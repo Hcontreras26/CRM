@@ -16311,7 +16311,7 @@
    {
     "tipo": "puede",
     "claves": [
-     "ventas.view_equipo"
+     "ventas.view"
     ]
    }
   ],
