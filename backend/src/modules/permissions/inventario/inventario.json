@@ -688,6 +688,72 @@
   "puertas": []
  },
  {
+  "id": "PUT /api/asignacion/:id/paises/:pais",
+  "tipo": "ruta",
+  "modulo": "asignacion",
+  "metodo": "PUT",
+  "ruta": "/api/asignacion/:id/paises/:pais",
+  "relativa": "PUT /:id/paises/:pais",
+  "controlador": "ponerPais",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "webhooks_salientes.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/asignacion/:id/paises/:pais",
+  "tipo": "ruta",
+  "modulo": "asignacion",
+  "metodo": "DELETE",
+  "ruta": "/api/asignacion/:id/paises/:pais",
+  "relativa": "DELETE /:id/paises/:pais",
+  "controlador": "quitarPais",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "webhooks_salientes.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/asignacion/:id/sedes",
+  "tipo": "ruta",
+  "modulo": "asignacion",
+  "metodo": "PUT",
+  "ruta": "/api/asignacion/:id/sedes",
+  "relativa": "PUT /:id/sedes",
+  "controlador": "ponerSedes",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "webhooks_salientes.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "DELETE /api/asignacion/:id",
   "tipo": "ruta",
   "modulo": "asignacion",
@@ -22324,6 +22390,136 @@
   "ruta": "/api/woocommerce/scrape-preview",
   "relativa": "POST /scrape-preview",
   "controlador": "scrapePreview",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "woocommerce.sync"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/woocommerce/webs-catalogo",
+  "tipo": "ruta",
+  "modulo": "woocommerce",
+  "metodo": "GET",
+  "ruta": "/api/woocommerce/webs-catalogo",
+  "relativa": "GET /webs-catalogo",
+  "controlador": "listar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "woocommerce.view"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/woocommerce/webs-catalogo",
+  "tipo": "ruta",
+  "modulo": "woocommerce",
+  "metodo": "POST",
+  "ruta": "/api/woocommerce/webs-catalogo",
+  "relativa": "POST /webs-catalogo",
+  "controlador": "crear",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "woocommerce.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/woocommerce/webs-catalogo/:id",
+  "tipo": "ruta",
+  "modulo": "woocommerce",
+  "metodo": "PATCH",
+  "ruta": "/api/woocommerce/webs-catalogo/:id",
+  "relativa": "PATCH /webs-catalogo/:id",
+  "controlador": "cambiar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "woocommerce.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/woocommerce/webs-catalogo/:id",
+  "tipo": "ruta",
+  "modulo": "woocommerce",
+  "metodo": "DELETE",
+  "ruta": "/api/woocommerce/webs-catalogo/:id",
+  "relativa": "DELETE /webs-catalogo/:id",
+  "controlador": "borrar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "woocommerce.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/woocommerce/webs-catalogo/:id/importar",
+  "tipo": "ruta",
+  "modulo": "woocommerce",
+  "metodo": "POST",
+  "ruta": "/api/woocommerce/webs-catalogo/:id/importar",
+  "relativa": "POST /webs-catalogo/:id/importar",
+  "controlador": "importar",
   "publica": false,
   "guardias": [
    {
