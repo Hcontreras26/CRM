@@ -727,6 +727,14 @@ export const CAMBIOS_DE_MENU = [
     rutas: { 'Moodle › Conexión del campus': 'GET /api/integrations/' },
     aprobadoPor: 'Diego, 25/11',
   },
+  {
+    id: 'menu-tareas-programadas',
+    que: '«Sistema › Módulos y tareas programadas», nueva: cada tarea programada con su encendido, su ritmo y su hora, cuándo corrió y cómo le fue. Solo el super admin (`tareas_programadas.view`, clave nueva).',
+    motivo: 'CRM#1276 (Diego, 28/11): «una pantalla Módulos y tareas programadas en Configuración, solo para superadmin». Es una pantalla nueva con su permiso y su ruta nuevos: nadie pierde nada.',
+    perfiles: { superadmin: ['+ Sistema › Módulos y tareas programadas'] },
+    rutas: { 'Sistema › Módulos y tareas programadas': 'GET /api/tareas-programadas/' },
+    aprobadoPor: 'Diego, 28/11',
+  },
 ];
 
 /**

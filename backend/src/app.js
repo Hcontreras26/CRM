@@ -68,6 +68,7 @@ import { senalDeLaPeticion } from './shared/services/moodle.limitador.js';
 import makeModule from './modules/make/index.js';
 import messagesModule from './modules/messages/index.js';
 import statusModule from './modules/status/index.js';
+import tareasProgramadasModule from './modules/tareas-programadas/index.js';
 import registroModule from './modules/registro/index.js';
 import wcWebhook from './modules/woocommerce/wc.webhook.js';
 import moodleAvisos from './modules/consultas/consultas.webhook.js';
@@ -135,6 +136,7 @@ import { startReporteSemanalScheduler } from './jobs/reporteSemanalScheduler.js'
 import { startMcpRotacionScheduler } from './jobs/mcpRotacionScheduler.js';
 import { startMoodleAvisosScheduler } from './jobs/moodleAvisosScheduler.js';
 import { startMcpVigilanciaScheduler } from './jobs/mcpVigilanciaScheduler.js';
+import { refrescar as refrescarTareas, iniciarAjustes as iniciarAjustesTareas } from './jobs/tareas.ajustes.js';
 import { startCorreoEntranteScheduler } from './jobs/correoEntranteScheduler.js';
 import { startPasoVencidoScheduler } from './jobs/pasoVencidoScheduler.js';
 import { startFeedbackDia7Scheduler } from './jobs/feedbackDia7Scheduler.js';
@@ -414,6 +416,8 @@ const ALL_MODULES = [
   { name: 'cobros-externos', mod: cobrosExternosModule },
   // Monitask (#236): siempre montado; cada ruta contesta 404 con MONITASK_ACTIVO apagado.
   { name: 'monitask', mod: monitaskModule },
+  // Configuración › Módulos y tareas programadas (#1276): solo super admin.
+  { name: 'tareas-programadas', mod: tareasProgramadasModule },
 ];
 if (!linksPagoActivos()) logger.info('Modulo SKIP (solo en pruebas): /api/links-pago');
 if (!tareasActivas()) logger.info('Modulo SKIP (solo en pruebas): /api/tasks');
@@ -552,8 +556,12 @@ if (process.env.NODE_ENV !== 'test') {
   // los correos saldrían con enlaces a localhost (#1154). Mejor que PM2 lo
   // enseñe al desplegar que enterarse por las encuestas que nadie contesta.
   comprobarBaseDeLaEncuesta();
-  app.listen(PORT, () => {
+  app.listen(PORT, async () => {
     logger.info(`CRM API corriendo en puerto ${PORT}`);
+    // #1276: lo puesto en «Módulos y tareas programadas», antes de la primera vuelta de
+    // ninguna tarea (si no, una apagada en la pantalla daría una vuelta al arrancar).
+    await refrescarTareas();
+    iniciarAjustesTareas();
     startEmailSequenceScheduler();
     startWooCommerceSyncScheduler();
     startReminderScheduler();

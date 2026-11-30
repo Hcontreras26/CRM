@@ -48,6 +48,6 @@ export function startSearchConsoleSyncScheduler() {
     return;
   }
   vigilar('search_console', 'Sincronización de Search Console', () => vuelta(), TICK_MS,
-    { alArrancarMs: 3 * 60 * 1000 });
+    { cadaCon: 'GSC_SYNC_TICK_MS', alArrancarMs: 3 * 60 * 1000 });
   logger.info({ tickMs: TICK_MS }, 'Sincronización de Search Console iniciada');
 }

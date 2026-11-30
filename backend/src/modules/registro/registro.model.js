@@ -317,6 +317,8 @@ function enCristiano(action, details) {
     // es como se apuntaba antes.
     // CRM#1034: una factura emitida por error, borrada con su motivo.
     'factura.eliminar_por_error': `Eliminó la factura ${d.codigo || `#${d.invoice_id}`}, emitida por error: ${d.motivo || '—'}`,
+    // #1276: Configuración › Módulos y tareas programadas.
+    'tareas.ajuste': `Cambió la tarea programada «${d.titulo || d.tarea || '—'}»: ${Object.entries(d.cambios || {}).map(([k, v]) => `${k} → ${v === null ? 'la del servidor' : JSON.stringify(v)}`).join(', ') || '—'}`,
     password_changed: 'Cambió su contraseña',
     change_password: 'Cambió su contraseña',
   };

@@ -41,7 +41,7 @@ describe('el resumen del día y el reporte semanal la usan', () => {
     const fs = await import('node:fs');
     for (const f of ['resumenDiarioScheduler.js', 'reporteSemanalScheduler.js']) {
       const src = fs.readFileSync(new URL(`../src/jobs/${f}`, import.meta.url), 'utf8');
-      expect(src, f).toMatch(/vigilar\([^)]*\{ alArrancarMs: AL_ARRANCAR_MS \}\)/);
+      expect(src, f).toMatch(/vigilar\([^;]*alArrancarMs: AL_ARRANCAR_MS[^;]*\);/);
     }
   });
 });

@@ -72,6 +72,7 @@ export const ROUTE_TITLES = {
   '/configuracion/campos': 'Campos personalizados',
   '/prospectos/proceso': 'Proceso comercial',
   '/configuracion/claves': 'Claves y variables',
+  '/configuracion/tareas-programadas': 'Módulos y tareas programadas',
   '/conexion/mcp': 'Conexión MCP',
   '/conexion/conectores': 'Conectores',
   '/conexion/webhooks': 'Webhooks',

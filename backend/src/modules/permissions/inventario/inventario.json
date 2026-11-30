@@ -17678,6 +17678,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/tareas-programadas/",
+  "tipo": "ruta",
+  "modulo": "tareas-programadas",
+  "metodo": "GET",
+  "ruta": "/api/tareas-programadas/",
+  "relativa": "GET /",
+  "controlador": "listar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tareas_programadas.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/tareas-programadas/:nombre",
+  "tipo": "ruta",
+  "modulo": "tareas-programadas",
+  "metodo": "PATCH",
+  "ruta": "/api/tareas-programadas/:nombre",
+  "relativa": "PATCH /:nombre",
+  "controlador": "cambiar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tareas_programadas.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/tasks/github",
   "tipo": "ruta",
   "modulo": "tasks",

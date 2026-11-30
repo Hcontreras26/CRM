@@ -39,6 +39,6 @@ export function startGoogleAnalyticsSyncScheduler() {
     return;
   }
   vigilar('google_analytics', 'Sincronización de Google Analytics', () => vuelta(), TICK_MS,
-    { alArrancarMs: 2 * 60 * 1000 });
+    { cadaCon: 'GA4_SYNC_TICK_MS', alArrancarMs: 2 * 60 * 1000 });
   logger.info({ tickMs: TICK_MS }, 'Sincronización de Google Analytics iniciada');
 }

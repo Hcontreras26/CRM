@@ -21,6 +21,7 @@
 import { query } from '../shared/config/db.js';
 import { logger } from '../shared/utils/logger.js';
 import { enSegundoPlano } from '../shared/services/moodle.limitador.js';
+import { ajusteDe, alCambiar } from './tareas.ajustes.js';
 
 const tareas = new Map();
 
@@ -144,9 +145,17 @@ export { DIAS_QUE_SE_GUARDAN };
  * «en segundo plano»: lo que llame a Moodle espera detrás de lo que pide una persona
  * (shared/services/moodle.limitador.js).
  */
-export function vigilar(nombre, titulo, tick, cadaMs, { alArrancarMs = null } = {}) {
+export function vigilar(nombre, titulo, tick, cadaMs, {
+  alArrancarMs = null, apagadaCon = null, cadaCon = null, horas = [], frase = null,
+} = {}) {
+  const anterior = tareas.get(nombre);
+  if (anterior?.timer) clearInterval(anterior.timer);
   tareas.set(nombre, {
-    nombre, titulo, cadaMs,
+    nombre, titulo, frase,
+    // El de siempre (o el del .env, que ya viene en `cadaMs`); la pantalla lo puede cambiar (#1276).
+    cadaMsBase: cadaMs,
+    cadaMs: cadaMs,
+    apagadaCon, cadaCon, horas,
     desde: ARRANQUE,
     ultima: null,        // cuando termino de dar la ultima vuelta
     duracionMs: null,
@@ -154,12 +163,18 @@ export function vigilar(nombre, titulo, tick, cadaMs, { alArrancarMs = null } = 
     fallos: 0,
     ultimoFallo: null,   // { cuando, mensaje }
     corriendo: false,
+    apagada: false,
+    timer: null,
     desfaseMs: desfaseDe(nombre, cadaMs),
   });
 
   const envuelto = async () => {
     const t = tareas.get(nombre);
     if (!t) return; // la quitaron (las pruebas) con una vuelta ya en camino
+    // Apagada (en la pantalla o con su *_DISABLED): no da la vuelta ni la apunta,
+    // pero sigue programada, para volver en cuanto la enciendan (#1276).
+    t.apagada = apagadaEfectiva(t).valor;
+    if (t.apagada) return;
     // Si la vuelta anterior sigue viva no se solapa. Las tareas ya se protegen
     // por dentro, pero asi el dato de «corriendo» es de verdad y no de fe.
     if (t.corriendo) return;
@@ -191,10 +206,71 @@ export function vigilar(nombre, titulo, tick, cadaMs, { alArrancarMs = null } = 
     }
   };
 
+  const t = tareas.get(nombre);
+  t.envuelto = envuelto;
+  t.apagada = apagadaEfectiva(t).valor;
   if (alArrancarMs !== null) setTimeout(envuelto, alArrancarMs);
-  const desfase = tareas.get(nombre).desfaseMs;
-  return setInterval(desfase ? () => { setTimeout(envuelto, desfase); } : envuelto, cadaMs);
+  programar(t);
+  return t.timer;
 }
+
+/** (Re)programa el intervalo de una tarea con el ritmo que vale ahora. */
+function programar(t) {
+  if (t.timer) clearInterval(t.timer);
+  t.cadaMs = cadaEfectivo(t).ms;
+  t.desfaseMs = desfaseDe(t.nombre, t.cadaMs);
+  const desfase = t.desfaseMs;
+  t.timer = setInterval(desfase ? () => { setTimeout(t.envuelto, desfase); } : t.envuelto, t.cadaMs);
+}
+
+// ─── Lo que dice la pantalla (#1276) ──────────────────────────────────────
+
+const SI = ['1', 'true', 'si', 'sí', 'yes', 'on'];
+
+/** ¿Apagada? `{ valor, origen }`: la pantalla, el `*_DISABLED` del servidor o encendida de serie. */
+export function apagadaEfectiva(t, env = process.env) {
+  const p = ajusteDe(t.nombre);
+  if (p && p.apagada !== null && p.apagada !== undefined) return { valor: !!p.apagada, origen: 'pantalla' };
+  if (t.apagadaCon && env[t.apagadaCon] !== undefined && String(env[t.apagadaCon]).trim() !== '') {
+    return { valor: SI.includes(String(env[t.apagadaCon]).trim().toLowerCase()), origen: 'servidor' };
+  }
+  return { valor: false, origen: 'defecto' };
+}
+
+/** Cada cuánto: `{ ms, origen }`. */
+export function cadaEfectivo(t, env = process.env) {
+  const p = ajusteDe(t.nombre);
+  if (p?.cada_minutos) return { ms: p.cada_minutos * 60_000, origen: 'pantalla' };
+  const deEnv = t.cadaCon ? Number.parseInt(env[t.cadaCon], 10) : NaN;
+  if (Number.isFinite(deEnv) && deEnv > 0) return { ms: t.cadaMsBase, origen: 'servidor' };
+  return { ms: t.cadaMsBase, origen: 'defecto' };
+}
+
+/**
+ * La hora de un aviso de una tarea (0-23): la de la pantalla, la de su
+ * variable del `.env` o `defecto`. Las tareas la piden en cada vuelta, así un
+ * cambio vale en la siguiente sin reiniciar.
+ */
+export function horaDe(nombre, variable, defecto, env = process.env) {
+  return horaEfectiva(nombre, variable, defecto, env).valor;
+}
+
+export function horaEfectiva(nombre, variable, defecto, env = process.env) {
+  const p = ajusteDe(nombre)?.horas?.[variable];
+  if (Number.isInteger(p) && p >= 0 && p <= 23) return { valor: p, origen: 'pantalla' };
+  const n = Number.parseInt(env[variable], 10);
+  if (Number.isInteger(n) && n >= 0 && n <= 23) return { valor: n, origen: 'servidor' };
+  return { valor: defecto, origen: 'defecto' };
+}
+
+// Cuando cambia lo de la pantalla, se reprograma lo que haya cambiado de ritmo
+// y se anota si está apagada (para la pantalla de estado), al momento.
+alCambiar(() => {
+  for (const t of tareas.values()) {
+    t.apagada = apagadaEfectiva(t).valor;
+    if (t.envuelto && cadaEfectivo(t).ms !== t.cadaMs) programar(t);
+  }
+});
 
 /**
  * El desfase de cada tarea: fijo, sale del nombre (siempre el mismo para la misma tarea,
@@ -251,7 +327,10 @@ export function tareasProgramadas(ahora = Date.now()) {
       const desdeArranque = ahora - t.desde;
       const margen = margenDe(t.cadaMs);
       let estado;
-      if (t.ultima === null) {
+      if (t.apagada) {
+        // Apagada a propósito (#1276): ni caída ni esperando.
+        estado = 'apagada';
+      } else if (t.ultima === null) {
         // Nunca ha dado una vuelta. Solo es un problema si ya deberia haberla
         // dado: una tarea diaria a los diez minutos de arrancar esta bien.
         estado = desdeArranque > margen ? 'caida' : 'esperando';
@@ -275,9 +354,38 @@ export function tareasProgramadas(ahora = Date.now()) {
         // Unico campo con texto de dentro. Si esta pantalla llega a enseñarse
         // fuera, es lo que hay que quitar — ver #26.
         detalle: t.ultimoFallo?.mensaje || null,
+        apagada: !!t.apagada,
       };
     })
     .sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+}
+
+/**
+ * Lo que enseña «Módulos y tareas programadas» de cada tarea (#1276): si está
+ * apagada, cada cuánto va y sus horas, cada cosa con de dónde sale ('pantalla',
+ * 'servidor' o 'defecto') y el nombre de su variable del `.env`.
+ */
+export function ajustesDeTareas(env = process.env) {
+  return [...tareas.values()].map((t) => {
+    const apagada = apagadaEfectiva(t, env);
+    const cada = cadaEfectivo(t, env);
+    return {
+      nombre: t.nombre,
+      titulo: t.titulo,
+      frase: t.frase,
+      apagada: { ...apagada, variable: t.apagadaCon },
+      cada: { minutos: Math.round(cada.ms / 60_000 * 100) / 100, origen: cada.origen, variable: t.cadaCon },
+      horas: (t.horas || []).map((h) => ({
+        variable: h.con, etiqueta: h.etiqueta, defecto: h.defecto, ...horaEfectiva(t.nombre, h.con, h.defecto, env),
+      })),
+    };
+  }).sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+}
+
+/** Si hay una tarea con ese nombre en este proceso, y sus horas. */
+export function tareaRegistrada(nombre) {
+  const t = tareas.get(nombre);
+  return t ? { nombre: t.nombre, titulo: t.titulo, horas: (t.horas || []).map((h) => h.con) } : null;
 }
 
 /** Para las pruebas. */
