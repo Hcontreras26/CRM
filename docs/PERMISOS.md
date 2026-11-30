@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1038 rutas en 77 módulos, y 31 acciones con condición dentro de una ruta.
+1039 rutas en 77 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -1198,6 +1198,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
 |---|---|---|---|---|
 | listar | `GET /api/tareas-programadas/` | (no existía) | (ruta nueva) | `tareas_programadas.view` |
+| cambiarModulo | `PATCH /api/tareas-programadas/modulos/:clave` | (no existía) | (ruta nueva) | `tareas_programadas.edit` |
 | cambiar | `PATCH /api/tareas-programadas/:nombre` | (no existía) | (ruta nueva) | `tareas_programadas.edit` |
 
 ## tasks
@@ -2026,8 +2027,8 @@ lo que pide para tener sentido (editar pide ver).
 
 | Permiso | Clave | Qué deja hacer | De serie | Necesita |
 |---|---|---|---|---|
-| Ver las tareas programadas | `tareas_programadas.view` | Cuáles están encendidas, cada cuánto van, a qué hora, y cuándo corrieron por última vez y cómo les fue. | solo superadmin |  |
-| Cambiar las tareas programadas | `tareas_programadas.edit` | Encender o apagar cada tarea, cada cuánto va y la hora de sus avisos, sin reiniciar el servidor. | solo superadmin | `tareas_programadas.view` |
+| Ver los módulos y las tareas programadas | `tareas_programadas.view` | Qué módulos están encendidos y de dónde sale; qué tareas, cada cuánto van, a qué hora, y cuándo corrieron por última vez y cómo les fue. | solo superadmin |  |
+| Cambiar los módulos y las tareas programadas | `tareas_programadas.edit` | Encender o apagar cada módulo (también lo que aún está en pruebas, como el cobro automático) y cada tarea, cada cuánto va y la hora de sus avisos, sin reiniciar el servidor. | solo superadmin | `tareas_programadas.view` |
 
 ### Claves y variables
 

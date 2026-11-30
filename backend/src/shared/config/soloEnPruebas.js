@@ -1,3 +1,5 @@
+import { valorEnPantalla } from './modulosPantalla.js';
+
 /**
  * Espejo en el servidor de `frontend/src/shared/lib/soloEnPruebas.js`.
  *
@@ -15,14 +17,34 @@
  * Es una función y no una constante para que las pruebas puedan pasarle el
  * entorno que quieran.
  */
-/**
- * ¿Está encendido lo que aún no está aprobado? Fuera de producción, en /testeo, o en
- * producción si se aprobó con su interruptor (`INTERRUPTOR=1`).
- */
-export function enPruebasOAprobado(interruptor, env = process.env) {
-  if (env[interruptor] === '1') return true;
+/** ¿Es un servidor de pruebas (local, tests o /testeo)? */
+export function esServidorDePruebas(env = process.env) {
   if (env.NODE_ENV !== 'production') return true;
   return /\/testeo(\/|$)/.test(env.CRM_BASE_URL || '');
+}
+
+/**
+ * ¿Está encendido lo que aún no está aprobado? Lo que diga la pantalla
+ * (Configuración › Módulos y tareas programadas, CRM#1276); si no dice nada, en
+ * producción si se aprobó con su interruptor (`INTERRUPTOR=1`), y siempre fuera
+ * de producción y en /testeo.
+ */
+export function enPruebasOAprobado(interruptor, env = process.env) {
+  const p = valorEnPantalla(interruptor);
+  if (p !== undefined) return p;
+  if (env[interruptor] === '1') return true;
+  return esServidorDePruebas(env);
+}
+
+/**
+ * De dónde sale el encendido de un `*_EN_PRODUCCION`, para la pantalla:
+ * 'pantalla', 'servidor' (la variable a 1), 'pruebas' (encendido por ser un
+ * servidor de pruebas) o 'serie' (apagado en producción hasta aprobarlo).
+ */
+export function origenEnProduccion(interruptor, env = process.env) {
+  if (valorEnPantalla(interruptor) !== undefined) return 'pantalla';
+  if (env[interruptor] === '1') return 'servidor';
+  return esServidorDePruebas(env) ? 'pruebas' : 'serie';
 }
 
 export function tareasActivas(env = process.env) {
@@ -129,7 +151,9 @@ export function seguimientoLinksActivo(env = process.env) {
  * prospecto, con los topes de ritmo de siempre; si no hay conversación, no sale.
  */
 export function recordatorioWhatsappActivo(env = process.env) {
-  return seguimientoLinksActivo(env) && env.LINKS_PAGO_RECORDATORIO_WHATSAPP === '1';
+  if (!seguimientoLinksActivo(env)) return false;
+  const p = valorEnPantalla('LINKS_PAGO_RECORDATORIO_WHATSAPP');
+  return p !== undefined ? p : env.LINKS_PAGO_RECORDATORIO_WHATSAPP === '1';
 }
 
 /**
@@ -144,3 +168,29 @@ export function recordatorioWhatsappActivo(env = process.env) {
 export function redactorasMoodleActivo(env = process.env) {
   return enPruebasOAprobado('REDACTORAS_MOODLE_EN_PRODUCCION', env);
 }
+
+/**
+ * Cada `*_EN_PRODUCCION` con la función que dice si está encendido. Las tareas
+ * programadas de un módulo lo miran en cada vuelta (`vigilar(..., { modulo })`)
+ * y las rutas, en cada petición (`soloConModulo`). CRM#1276.
+ */
+export const MODULOS_EN_PRODUCCION = {
+  TAREAS_EN_PRODUCCION: tareasActivas,
+  FACTURAS_COLABORADOR_EN_PRODUCCION: facturasColaboradorActivas,
+  LINKS_PAGO_EN_PRODUCCION: linksPagoActivos,
+  PROYECTOS_IA_EN_PRODUCCION: proyectosIAActivos,
+  PLUGIN_MOODLE_EN_PRODUCCION: pluginMoodleActivo,
+  FORMACIONES_MOODLE_EN_PRODUCCION: formacionesMoodleActivas,
+  COBRO_AUTOMATICO_EN_PRODUCCION: cobroAutomaticoActivo,
+  LINKS_PAGO_SEGUIMIENTO_EN_PRODUCCION: seguimientoLinksActivo,
+  REDACTORAS_MOODLE_EN_PRODUCCION: redactorasMoodleActivo,
+};
+
+/** ¿Está encendido ese módulo? Una clave desconocida, encendido (no esconde nada por un error). */
+export function moduloEncendido(clave, env = process.env) {
+  const fn = MODULOS_EN_PRODUCCION[clave];
+  return fn ? fn(env) : true;
+}
+
+/** Para `vigilar(..., { modulo: deModulo('LINKS_PAGO_EN_PRODUCCION') })`: la tarea corre solo con su módulo encendido. */
+export const deModulo = (clave) => ({ clave, encendido: () => moduloEncendido(clave) });

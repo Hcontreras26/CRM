@@ -147,6 +147,10 @@ export { DIAS_QUE_SE_GUARDAN };
  */
 export function vigilar(nombre, titulo, tick, cadaMs, {
   alArrancarMs = null, apagadaCon = null, cadaCon = null, horas = [], frase = null,
+  // El módulo del que es la tarea (CRM#1276, segunda parte): { clave, encendido }.
+  // Con el módulo apagado la tarea sigue programada pero no da la vuelta, y en
+  // cuanto lo encienden en la pantalla vuelve sola, sin reiniciar.
+  modulo = null,
 } = {}) {
   const anterior = tareas.get(nombre);
   if (anterior?.timer) clearInterval(anterior.timer);
@@ -155,7 +159,7 @@ export function vigilar(nombre, titulo, tick, cadaMs, {
     // El de siempre (o el del .env, que ya viene en `cadaMs`); la pantalla lo puede cambiar (#1276).
     cadaMsBase: cadaMs,
     cadaMs: cadaMs,
-    apagadaCon, cadaCon, horas,
+    apagadaCon, cadaCon, horas, modulo,
     desde: ARRANQUE,
     ultima: null,        // cuando termino de dar la ultima vuelta
     duracionMs: null,
@@ -175,6 +179,7 @@ export function vigilar(nombre, titulo, tick, cadaMs, {
     // pero sigue programada, para volver en cuanto la enciendan (#1276).
     t.apagada = apagadaEfectiva(t).valor;
     if (t.apagada) return;
+    if (t.modulo && !moduloEncendidoDe(t)) return;
     // Si la vuelta anterior sigue viva no se solapa. Las tareas ya se protegen
     // por dentro, pero asi el dato de «corriendo» es de verdad y no de fe.
     if (t.corriendo) return;
@@ -235,6 +240,15 @@ export function apagadaEfectiva(t, env = process.env) {
     return { valor: SI.includes(String(env[t.apagadaCon]).trim().toLowerCase()), origen: 'servidor' };
   }
   return { valor: false, origen: 'defecto' };
+}
+
+/** ¿Está encendido el módulo de la tarea? Si su interruptor falla, se da por encendido. */
+function moduloEncendidoDe(t) {
+  try {
+    return !!t.modulo.encendido();
+  } catch {
+    return true;
+  }
 }
 
 /** Cada cuánto: `{ ms, origen }`. */
@@ -374,6 +388,8 @@ export function ajustesDeTareas(env = process.env) {
       titulo: t.titulo,
       frase: t.frase,
       apagada: { ...apagada, variable: t.apagadaCon },
+      // El módulo del que depende, si tiene (CRM#1276): apagado, la tarea no corre.
+      modulo: t.modulo ? { clave: t.modulo.clave, encendido: moduloEncendidoDe(t) } : null,
       cada: { minutos: Math.round(cada.ms / 60_000 * 100) / 100, origen: cada.origen, variable: t.cadaCon },
       horas: (t.horas || []).map((h) => ({
         variable: h.con, etiqueta: h.etiqueta, defecto: h.defecto, ...horaEfectiva(t.nombre, h.con, h.defecto, env),
