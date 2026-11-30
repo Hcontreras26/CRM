@@ -319,6 +319,8 @@ function enCristiano(action, details) {
     'factura.eliminar_por_error': `Eliminó la factura ${d.codigo || `#${d.invoice_id}`}, emitida por error: ${d.motivo || '—'}`,
     // #1277: Conexión → MCP → Seguridad. Solo qué ajustes, nunca los valores.
     'mcp.seguridad': `Cambió la seguridad del MCP: ${(d.claves || []).join(', ') || '—'}`,
+    // CRM#1301: borrada sin enviar para rehacerla; su cobro vuelve a la cola.
+    'factura.devolver_a_cola': `Devolvió a la cola de facturación la factura ${d.codigo || `#${d.invoice_id}`}${d.total != null ? ` (${d.total} €)` : ''}${d.cobro ? `, cobro del ${d.cobro.fecha}` : ''}: ${d.motivo || '—'}${d.factura_automatica_en_pausa ? ' (factura automática de la venta en pausa)' : ''}`,
     password_changed: 'Cambió su contraseña',
     change_password: 'Cambió su contraseña',
   };
