@@ -45,7 +45,7 @@ export function leerCredencialGoogleAds(valor) {
  */
 export async function refreshGoogleAdsAccessToken({ clientId, clientSecret, refreshToken }) {
   if (!clientId || !clientSecret) {
-    return { ok: false, code: 'missing_oauth_config', message: 'Faltan GOOGLE_OAUTH_CLIENT_ID o GOOGLE_OAUTH_CLIENT_SECRET' };
+    return { ok: false, code: 'missing_oauth_config', message: 'Falta el cliente OAuth de Google: ponlo en Integraciones › Google Ads › App de Google del CRM' };
   }
   if (!refreshToken) {
     return { ok: false, code: 'missing_refresh_token', message: 'La credencial no tiene refresh_token' };

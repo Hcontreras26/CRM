@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1042 rutas en 77 módulos, y 31 acciones con condición dentro de una ruta.
+1052 rutas en 77 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -559,6 +559,16 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | grupos | `GET /api/google-ads/campanas/:campaignId/grupos` | (no existía) | (ruta nueva) | `google_ads.view` |
 | asignarCampus | `PATCH /api/google-ads/campanas/:campaignId/campus` | (no existía) | (ruta nueva) | `google_ads.edit` |
 | sincronizar | `POST /api/google-ads/sincronizar` | (no existía) | (ruta nueva) | `google_ads.edit` |
+| verConexion | `GET /api/google-ads/conexion` | (no existía) | (ruta nueva) | `integrations.view` |
+| guardarConexion | `PUT /api/google-ads/conexion` | (no existía) | (ruta nueva) | `google_ads.edit` |
+| probarConexion | `POST /api/google-ads/conexion/probar` | (no existía) | (ruta nueva) | `google_ads.edit` |
+| autorizar | `POST /api/google-ads/conexion/autorizar` | (no existía) | (ruta nueva) | `google_ads.edit` |
+| quitarConexion | `DELETE /api/google-ads/conexion` | (no existía) | (ruta nueva) | `google_ads.edit` |
+| verApp | `GET /api/google-ads/app` | (no existía) | (ruta nueva) | `google_ads.app` |
+| guardarApp | `PUT /api/google-ads/app` | (no existía) | (ruta nueva) | `google_ads.app` |
+| probarApp | `POST /api/google-ads/app/probar` | (no existía) | (ruta nueva) | `google_ads.app` |
+| quitarApp | `DELETE /api/google-ads/app` | (no existía) | (ruta nueva) | `google_ads.app` |
+| vueltaOAuth | `GET /api/google-ads/oauth/callback` | (no existía) | (ruta nueva) | — |
 
 ## google-analytics
 
@@ -1648,7 +1658,8 @@ lo que pide para tener sentido (editar pide ver).
 | Permiso | Clave | Qué deja hacer | De serie | Necesita |
 |---|---|---|---|---|
 | Ver Google Ads | `google_ads.view` | Campañas, grupos y anuncios de Google con su gasto, y lo que han traído al CRM. | Admin, Soporte, Project manager |  |
-| Sincronizar Google Ads | `google_ads.edit` | Traer ya los datos de Google Ads de un campus y asociar campañas a otro campus. | Admin, Soporte | `google_ads.view` |
+| Conectar y sincronizar Google Ads | `google_ads.edit` | Conectar la cuenta de Google Ads del campus en Integraciones (probarla y quitarla), traer ya sus datos y asociar campañas a otro campus. | Admin, Soporte | `google_ads.view` |
+| Configurar la app de Google | `google_ads.app` | El cliente OAuth de Google (ID y secreto) y el developer token de la MCC con los que el CRM habla con Google Ads, de todo el CRM: ponerlos, probarlos y quitarlos. Solo para quien ve el CRM entero. | solo superadmin | `google_ads.edit`, `google_ads.view` |
 
 ## Catálogo
 

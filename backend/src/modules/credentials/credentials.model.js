@@ -233,6 +233,8 @@ export function secretoVisible(value) {
       // Cuenta de servicio de Google (GA4, Search Console): el ID de la clave, que es
       // lo que enseña Google Cloud en «Claves». Nunca un trozo de `private_key`.
       if (o?.type === 'service_account') return String(o.private_key_id || o.client_email || '····');
+      // Google Ads (#1145): el ID de cliente, nunca la cola del refresh token.
+      if (typeof o?.refresh_token === 'string') return String(o.customer_id || '····');
     } catch { /* no es JSON: vale el valor entero */ }
   }
   return texto;

@@ -7589,6 +7589,260 @@
   "puertas": []
  },
  {
+  "id": "GET /api/google-ads/conexion",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "GET",
+  "ruta": "/api/google-ads/conexion",
+  "relativa": "GET /conexion",
+  "controlador": "verConexion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/google-ads/conexion",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "PUT",
+  "ruta": "/api/google-ads/conexion",
+  "relativa": "PUT /conexion",
+  "controlador": "guardarConexion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/google-ads/conexion/probar",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "POST",
+  "ruta": "/api/google-ads/conexion/probar",
+  "relativa": "POST /conexion/probar",
+  "controlador": "probarConexion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/google-ads/conexion/autorizar",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "POST",
+  "ruta": "/api/google-ads/conexion/autorizar",
+  "relativa": "POST /conexion/autorizar",
+  "controlador": "autorizar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/google-ads/conexion",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "DELETE",
+  "ruta": "/api/google-ads/conexion",
+  "relativa": "DELETE /conexion",
+  "controlador": "quitarConexion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/google-ads/app",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "GET",
+  "ruta": "/api/google-ads/app",
+  "relativa": "GET /app",
+  "controlador": "verApp",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.app"
+    ]
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/google-ads/app",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "PUT",
+  "ruta": "/api/google-ads/app",
+  "relativa": "PUT /app",
+  "controlador": "guardarApp",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.app"
+    ]
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/google-ads/app/probar",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "POST",
+  "ruta": "/api/google-ads/app/probar",
+  "relativa": "POST /app/probar",
+  "controlador": "probarApp",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.app"
+    ]
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/google-ads/app",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "DELETE",
+  "ruta": "/api/google-ads/app",
+  "relativa": "DELETE /app",
+  "controlador": "quitarApp",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.app"
+    ]
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/google-ads/oauth/callback",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "GET",
+  "ruta": "/api/google-ads/oauth/callback",
+  "relativa": "GET /callback",
+  "controlador": "vueltaOAuth",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
   "id": "GET /api/google-analytics/estado",
   "tipo": "ruta",
   "modulo": "google-analytics",

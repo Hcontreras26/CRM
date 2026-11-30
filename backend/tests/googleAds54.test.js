@@ -1,4 +1,17 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+
+// La app de Google (#1273), solo del `.env`: estas pruebas no miran la base, y
+// así no las cambia otra prueba que guarde una app en la pantalla a la vez.
+vi.mock('../src/modules/google-ads/google-ads.app.js', async (original) => {
+  const real = await original();
+  return {
+    ...real,
+    appDeGoogle: async ({ env = process.env } = {}) => {
+      const s = real.delServidor(env);
+      return { ...s, origen: { cliente: s.clientId && s.clientSecret ? 'servidor' : null, developer_token: s.developerToken ? 'servidor' : null } };
+    },
+  };
+});
 
 /**
  * Google Ads (CRM#54), lo que no necesita base: la credencial, el cliente de la
@@ -75,7 +88,9 @@ describe('el cliente de la API', () => {
   it('sin developer token no llama a Google', async () => {
     delete process.env.GOOGLE_ADS_DEVELOPER_TOKEN;
     let llamado = false;
-    await expect(buscar(cred, 'SELECT', { fetchImpl: async () => { llamado = true; }, token: 'a' })).rejects.toThrow(/DEVELOPER_TOKEN/);
+    // Desde la #1273 se pone en la pantalla: el mensaje dice dónde.
+    await expect(buscar(cred, 'SELECT', { fetchImpl: async () => { llamado = true; }, token: 'a' }))
+      .rejects.toMatchObject({ code: 'GOOGLE_ADS_SIN_DEVELOPER_TOKEN', message: expect.stringMatching(/developer token.*App de Google del CRM/) });
     expect(llamado).toBe(false);
   });
 });
