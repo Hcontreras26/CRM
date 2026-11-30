@@ -107,7 +107,12 @@ export async function renovar(req, res, next) {
   try {
     soloTodoElCrm(req);
     const resumen = await app.renovarAhora();
-    await anotar(req, 'meta_app.renovar', { servicio: SERVICIO_APP, entorno: 'produccion' });
+    // Cuántos se revisaron y renovaron, para el Registro (CRM#1249).
+    await anotar(req, 'meta_app.renovar', {
+      servicio: SERVICIO_APP,
+      entorno: 'produccion',
+      cuentas: { revisadas: resumen?.revisadas, renovadas: resumen?.renovadas, fallidas: resumen?.fallidas },
+    });
     res.json({ success: true, data: { resumen, estado: await app.estado() } });
   } catch (err) { next(err); }
 }
