@@ -173,6 +173,8 @@ async function findProductByExactName(projectId, nombre) {
   const { rows } = await query(
     `SELECT id, wc_product_id FROM products
      WHERE project_id = $1 AND LOWER(TRIM(nombre)) = LOWER(TRIM($2))
+       -- Los de otra web de catálogo (migración 346) no son de esta tienda.
+       AND catalogo_web_id IS NULL
      LIMIT 1`,
     [projectId, nombre]
   );

@@ -22,6 +22,8 @@ import {
 } from '@/modules/product-categories/api/categories.api';
 
 import ArbolDeCategorias from '@/modules/product-categories/components/ArbolDeCategorias';
+import { etiquetaCatalogo, pasaFiltroCatalogo, CATALOGO_GENERAL } from '@/shared/lib/catalogoPorPais';
+import { nombreDelPais } from '@/shared/lib/paises';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 
@@ -69,6 +71,8 @@ export default function ProductsPage() {
   const [selectedCat, setSelectedCat] = useState<CategoryNode | null>(null);
   const [catSearch, setCatSearch] = useState('');
   const [productSearch, setProductSearch] = useState('');
+  // Filtro por web de catálogo (migración 346): '' todas, 'general' sin país, 'IE'…
+  const [webFiltro, setWebFiltro] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('active');
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
@@ -146,8 +150,15 @@ export default function ProductsPage() {
   const selectedIds = useMemo(() => selectedCat ? collectDescendantIds(selectedCat) : null, [selectedCat]);
 
   // Filtrar productos
+  // Los países de las otras webs del catálogo que tiene este campus (migración 346).
+  const paisesCatalogo = useMemo(
+    () => Array.from(new Set(products.map((p) => etiquetaCatalogo(p.pais_catalogo)).filter(Boolean))).sort(),
+    [products],
+  );
+
   const filteredProducts = useMemo(() => {
     let list = products;
+    if (webFiltro) list = list.filter((p) => pasaFiltroCatalogo(p.pais_catalogo, webFiltro));
     if (general && campusFiltro) list = list.filter((p) => p.project_id === campusFiltro);
     if (selectedIds) list = list.filter((p) => p.categoria_id != null && selectedIds.has(p.categoria_id));
     if (statusFilter === 'active') list = list.filter((p) => p.active);
@@ -161,7 +172,7 @@ export default function ProductsPage() {
       );
     }
     return list;
-  }, [products, selectedIds, statusFilter, productSearch, general, campusFiltro]);
+  }, [products, selectedIds, statusFilter, productSearch, general, campusFiltro, webFiltro]);
 
   function openCreate() { setEditingProduct(null); setFormOpen(true); }
   function openEdit(product: any) { setEditingProduct(product); setFormOpen(true); }
@@ -386,6 +397,18 @@ export default function ProductsPage() {
                 className="w-full h-9 pl-9 pr-3 rounded-md border bg-card text-sm focus:outline-none focus:border-primary"
               />
             </div>
+            {paisesCatalogo.length > 0 && (
+              <select
+                aria-label="Web del catálogo"
+                value={webFiltro}
+                onChange={(e) => setWebFiltro(e.target.value)}
+                className="h-9 px-3 rounded-md border bg-card text-sm"
+              >
+                <option value="">Todas las webs</option>
+                <option value={CATALOGO_GENERAL}>Web principal (sin país)</option>
+                {paisesCatalogo.map((c) => <option key={c} value={c}>{c} · {nombreDelPais(c)}</option>)}
+              </select>
+            )}
           </div>
 
           {loading ? (
@@ -432,7 +455,17 @@ export default function ProductsPage() {
                     </span>
                   </div>
 
-                  <h3 className="font-semibold">{product.nombre}</h3>
+                  <h3 className="font-semibold flex items-center gap-1.5">
+                    <span>{product.nombre}</span>
+                    {etiquetaCatalogo(product.pais_catalogo) && (
+                      <span
+                        title={`De la web de ${nombreDelPais(product.pais_catalogo)}`}
+                        className="flex-shrink-0 text-[10px] font-bold text-sky-800 bg-sky-100 dark:bg-sky-950/40 dark:text-sky-300 px-1.5 py-0.5 rounded"
+                      >
+                        {etiquetaCatalogo(product.pais_catalogo)}
+                      </span>
+                    )}
+                  </h3>
                   {general && product.proyecto_nombre && (
                     <p className="text-[11px] text-muted-foreground mt-0.5 truncate" aria-label={`Campus: ${product.proyecto_nombre}`}>
                       Campus · {product.proyecto_nombre}
