@@ -7,6 +7,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import { invoicesApi } from '../api/invoices.api';
 import type { InvoiceSequence, Issuer } from '../api/invoices.api';
 import { toast } from '@/shared/hooks/useToast';
+import PasoAPaso, { Ruta } from '@/shared/components/ui/PasoAPaso';
 
 export default function InvoicingConfigPage() {
   const { activeProject } = useProjectContext() as { activeProject: { id?: number | null; nombre?: string } };
@@ -174,6 +175,23 @@ export default function InvoicingConfigPage() {
           </Link>
         )}
       />
+
+      <div className="bg-card border border-border rounded-lg p-5">
+        <PasoAPaso
+          id="facturacion-configuracion"
+          abiertoAlEmpezar={issuers.length === 0}
+          que={<>Los datos con los que el CRM emite las facturas de este campus: qué empresa factura (razón social, NIF, dirección, IBAN y logo), con qué serie y desde qué número. Sin al menos una empresa no se puede facturar.</>}
+          pasos={[
+            <>Ten a mano la <Ruta>tarjeta de identificación fiscal</Ruta> de la empresa (o el modelo 036/037 de Hacienda): de ahí salen la razón social exacta, el NIF/CIF y el domicilio fiscal. El IBAN, del banco; el logo, en PNG o JPG.</>,
+            <>En <Ruta>Empresas emisoras</Ruta>, pulsa <Ruta>+ Añadir empresa</Ruta> y rellena razón social y NIF (obligatorios), dirección, ciudad, país e IBAN. Marca <Ruta>Empresa por defecto</Ruta> en la que más se use y pulsa <Ruta>Guardar</Ruta>. Repite con cada empresa que facture.</>,
+            <>En <Ruta>Defaults por proyecto</Ruta>, pon la <Ruta>Serie por defecto</Ruta> (una letra o palabra corta: A, FAC…), el método de pago habitual y el <Ruta>Pie de pago</Ruta> con los datos del banco. Pulsa <Ruta>Guardar defaults</Ruta>.</>,
+            <>Revisa en <Ruta>Regímenes fiscales y coletillas</Ruta> el IVA y el texto legal de cada caso con vuestra asesoría, y guarda cada uno.</>,
+            <>Si venís de otro programa de facturas, en <Ruta>Numeración correlativa</Ruta> pon el año, la serie y el <Ruta>último número usado</Ruta> allí, y pulsa <Ruta>Aplicar</Ruta>: la siguiente factura seguirá la numeración. Si empezáis de cero, no toques nada.</>,
+          ]}
+          alGuardar={<>Cada factura nueva lleva los datos de la empresa elegida (la «por defecto» sale ya puesta) y el siguiente número de su serie, sin huecos. Cambiar la empresa no toca las facturas ya emitidas.</>}
+          comprobar={<>Haz una proforma de prueba en <Ruta>Finanzas › Facturas › Nueva proforma</Ruta> (una factura de verdad gastaría un número de la serie), descarga el PDF y mira que salgan bien la empresa, el NIF, la dirección y el logo. En <Ruta>Secuencias activas</Ruta>, abajo, se ve el último número usado de cada serie.</>}
+        />
+      </div>
 
       <div className="bg-card border border-border rounded-lg p-5 space-y-4">
         <h3 className="font-semibold text-sm">Defaults por proyecto</h3>
