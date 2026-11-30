@@ -24,6 +24,9 @@ export interface Product {
   fecha_inicio?: string | null;
   fecha_fin?: string | null;
   url_info?: string | null;
+  // Producto importado de otra web del catálogo del campus, con su país (migración 346).
+  catalogo_web_id?: number | null;
+  pais_catalogo?: string | null;
   active?: boolean;
   estado_creacion?: ProductStatus;
   payment_links?: PaymentLink[];
