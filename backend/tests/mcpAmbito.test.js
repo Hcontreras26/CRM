@@ -345,6 +345,14 @@ describe('cada consulta va acotada a los campus de la persona', () => {
     expect(conSiete).toEqual([]);
   });
 
+  it('#1250: el informe «canales» de un campus ajeno da error, sin llegar a la base', async () => {
+    const soloIseih = ambitoDe('gestor', [PROYECTOS[0]]);
+    const informe = HERRAMIENTAS.find((h) => h.nombre === 'informe');
+    consultas.length = 0;
+    await expect(informe.ejecutar(soloIseih, { tipo: 'canales', proyecto_id: 20 })).rejects.toThrow(/campus 20/);
+    expect(consultas).toEqual([]);
+  });
+
   it('un campus ajeno no llega a la base', async () => {
     const soloIseih = ambitoDe('gestor', [PROYECTOS[0]]);
     for (const h of HERRAMIENTAS.filter((x) => 'proyecto_id' in x.entrada)) {
