@@ -1,4 +1,4 @@
--- 345 · Las tareas programadas, desde la pantalla (CRM#1276, primera parte)
+-- 347 · Las tareas programadas, desde la pantalla (CRM#1276, primera parte)
 --
 -- Norma del 27/11: nada de `.env` para lo que se puede poner en la pantalla.
 -- Hasta ahora cada tarea programada se apagaba con su `*_DISABLED`, iba cada
@@ -16,7 +16,8 @@
 --                   tiene, por el nombre de su variable (una tarea puede tener
 --                   dos, como el resumen del día y el plan de mañana).
 --
--- La 344 la reserva la #1277 (seguridad del MCP). Se puede pasar dos veces.
+-- La 344 es de la #1277 (seguridad del MCP), la 345 de Ángel José (#1202) y la 346 del catálogo por país: esta,
+-- la 347, la que dijo Diego en la PR #1288. Se puede pasar dos veces.
 
 CREATE TABLE IF NOT EXISTS tareas_ajustes (
   nombre        TEXT PRIMARY KEY CHECK (nombre ~ '^[a-z0-9_]+$'),

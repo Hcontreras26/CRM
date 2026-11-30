@@ -12,7 +12,7 @@ import jwt from 'jsonwebtoken';
  * siempre. Se prueban las tres situaciones para el encendido, el ritmo y la
  * hora, que valen sin reiniciar; quién puede verlo y cambiarlo; y el Registro.
  *
- * Contra la base LOCAL (tests/setup.js), con la migración 345.
+ * Contra la base LOCAL (tests/setup.js), con la migración 347.
  *
  *   npx vitest run tests/tareasProgramadas1276.test.js
  */

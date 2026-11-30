@@ -46,7 +46,7 @@ export async function refrescar() {
     ponerAjustes(rows);
     return rows.length;
   } catch (err) {
-    // 42P01: la migración 345 aún no está. Se sigue con el servidor, como antes.
+    // 42P01: la migración 347 aún no está. Se sigue con el servidor, como antes.
     if (err?.code !== '42P01') logger.warn({ err: err.message }, 'Tareas: no se pudieron leer los ajustes de la pantalla');
     return 0;
   }
