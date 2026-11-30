@@ -280,6 +280,31 @@ const LISTA = [
         ]
       },
       {
+        "titulo": "Webs de otros países",
+        "items": [
+          {
+            "titulo": "Prospectos de webs de otros países, con su país y su programa",
+            "texto": "Si un campus tiene webs en otros países o idiomas, se añaden en Productos › WooCommerce, en «Otras webs del catálogo», cada una con su país, e «Importar ahora» trae sus programas. El prospecto que entra por una de esas webs sale con su país y con su programa, aunque llegue en inglés o en francés. En el Catálogo y en la ficha, cada programa de esas webs lleva su país.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/productos/woocommerce",
+            "boton": "Ir a WooCommerce"
+          },
+          {
+            "titulo": "Cada país, a su propio flujo",
+            "texto": "En Conexión › Asignación de leads, cada país puede tener su propio destino: el escenario de Make que contesta al alumno en su idioma. El prospecto de ese país va a su destino con la misma gestora; los demás siguen como hasta ahora. Si el formulario no dice de qué web viene, el país sale de la sede («Enviado desde …»). Mientras no se configure nada, todo funciona igual que hoy.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/conexion/asignacion-leads",
+            "boton": "Ir a Asignación de leads"
+          }
+        ]
+      },
+      {
         "titulo": "Moodle y tutores",
         "items": [
           {
@@ -515,7 +540,8 @@ const LISTA = [
       "En Reportes, «Campus y país de entrada» cuenta a cada gestora su mitad de una venta compartida, no la venta entera.",
       "La líder de equipo ve «Eliminar» en los prospectos de su equipo que no tienen venta.",
       "Formaciones: el orden de los módulos se guarda 1, 2, 3… y ya no cambia al volver a guardar.",
-      "Tareas, Usuarios y el Manual usan los colores del diseño, también en modo oscuro."
+      "Tareas, Usuarios y el Manual usan los colores del diseño, también en modo oscuro.",
+      "Links de pago: al añadir cuotas, las nuevas vuelven a su día (29, 30 o 31) después de febrero en vez de quedarse en el 28, y con ellas las fechas de cobro en Stripe."
     ]
   },
   {
