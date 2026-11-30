@@ -51,12 +51,20 @@ export default function InterruptorMcp({ estado, puedeApagar, onCambio }: {
         </p>
         <p className="text-xs text-muted-foreground">
           {estado.porEnv
-            ? 'Apagado desde el servidor (MCP_DISABLED=1). Para encenderlo hay que quitarlo del .env y reiniciar.'
+            ? 'Apagado desde el servidor (MCP_DISABLED en el .env): el botón de aquí no puede encenderlo. Hay que quitarlo del .env y reiniciar.'
             : estado.apagado
               ? `Lo apagó ${estado.cambiadoPor || 'un super admin'} el ${cuando(estado.cambiadoAt)}${estado.motivo ? ` · «${estado.motivo}»` : ''}.`
               : 'Si algo va mal (una URL filtrada, consultas raras), apágalo: todas las URLs dejan de responder al momento.'}
         </p>
       </div>
+      {/* #1277: con MCP_DISABLED en el .env el botón no puede nada. Antes se escondía
+          sin más y no se sabía por qué; ahora sale bloqueado y lo dice. */}
+      {puedeApagar && estado.porEnv && (
+        <button type="button" disabled title="Para encenderlo hay que quitar MCP_DISABLED del .env del servidor y reiniciar"
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-sm font-semibold border border-border bg-muted text-muted-foreground cursor-not-allowed">
+          <Power size={14} weight="bold" /> Apagado desde el servidor
+        </button>
+      )}
       {puedeApagar && !estado.porEnv && (
         <button
           onClick={() => cambiar(!estado.apagado)}

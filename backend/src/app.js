@@ -135,6 +135,7 @@ import { startReporteSemanalScheduler } from './jobs/reporteSemanalScheduler.js'
 import { startMcpRotacionScheduler } from './jobs/mcpRotacionScheduler.js';
 import { startMoodleAvisosScheduler } from './jobs/moodleAvisosScheduler.js';
 import { startMcpVigilanciaScheduler } from './jobs/mcpVigilanciaScheduler.js';
+import { iniciarAjustes as iniciarAjustesMcp } from './modules/mcp/mcp.ajustes.js';
 import { startCorreoEntranteScheduler } from './jobs/correoEntranteScheduler.js';
 import { startPasoVencidoScheduler } from './jobs/pasoVencidoScheduler.js';
 import { startFeedbackDia7Scheduler } from './jobs/feedbackDia7Scheduler.js';
@@ -601,6 +602,8 @@ if (process.env.NODE_ENV !== 'test') {
     startMcpRotacionScheduler();
     startMoodleAvisosScheduler();
     startMcpVigilanciaScheduler();
+    // #1277: la seguridad del MCP puesta en la pantalla, en memoria y al día cada minuto.
+    iniciarAjustesMcp();
     startCorreoEntranteScheduler();
     startWebhooksSalientesScheduler();
     startAsignacionScheduler();

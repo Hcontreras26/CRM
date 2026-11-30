@@ -317,6 +317,8 @@ function enCristiano(action, details) {
     // es como se apuntaba antes.
     // CRM#1034: una factura emitida por error, borrada con su motivo.
     'factura.eliminar_por_error': `Eliminó la factura ${d.codigo || `#${d.invoice_id}`}, emitida por error: ${d.motivo || '—'}`,
+    // #1277: Conexión → MCP → Seguridad. Solo qué ajustes, nunca los valores.
+    'mcp.seguridad': `Cambió la seguridad del MCP: ${(d.claves || []).join(', ') || '—'}`,
     password_changed: 'Cambió su contraseña',
     change_password: 'Cambió su contraseña',
   };
