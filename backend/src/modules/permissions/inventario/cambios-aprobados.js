@@ -179,6 +179,17 @@ CAMBIOS.push({
   aprobadoPor: 'Diego, 06/11',
 });
 
+// #1272 (Diego, 28/11): la opción A de la issue.
+CAMBIOS.push({
+  id: 'resumen-ventas-gestora',
+  que: 'La gestora puede pedir el resumen de Ventas (las cinco tarjetas de arriba), recortado a lo suyo, como la serie, el desglose y los países. Las ventas por asesora, la tabla del equipo y las ventas sin formación siguen solo para el equipo de administración.',
+  motivo: 'Prueba de usabilidad del 28/11: a la gestora `/ventas/resumen` le daba 403 y las tarjetas se quedaban cargando para siempre. El controlador ya la recortaba a lo suyo (`filtrosDeQuery` → `alcanceComercial`): no ve nada que no viera ya en la serie y el desglose.',
+  filas: ['GET /api/ventas/resumen'],
+  roles: ['gestor'],
+  sentido: 'gana',
+  aprobadoPor: 'Diego, 28/11',
+});
+
 /** ¿Está aprobado (o pendiente de aprobar en esta lista) que esta fila cambie para este rol? */
 export function cambioPrevisto(filaId, rol) {
   return CAMBIOS.find((c) => c.filas.includes(filaId) && c.roles.includes(rol)) || null;
