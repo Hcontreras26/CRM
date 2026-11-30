@@ -93,12 +93,20 @@ export async function upsert(req, res, next) {
  * el valor habria salido sin dejar rastro — que es justo el caso que no puede
  * darse.
  */
+/** Las que no se revelan nunca, ni a soporte. */
+const NO_SE_REVELAN = new Set(['google_ads']);
+
 export async function revelar(req, res, next) {
   try {
     const id = parseInt(req.params.id);
     if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
     const cred = await model.revelar(id);
     if (!cred) throw new AppError('Credencial no encontrada', 404, 'NOT_FOUND');
+    // Google Ads (#1145, Diego): el refresh token no vuelve nunca a la pantalla
+    // ni a la API. Se cambia volviendo a «Conectar con Google» en Integraciones.
+    if (NO_SE_REVELAN.has(cred.service)) {
+      throw new AppError('Esta credencial no se enseña: lleva el permiso de Google del campus. Para cambiarla, vuelve a conectar en Integraciones del campus.', 403, 'CREDENCIAL_NO_REVELABLE');
+    }
 
     await anotar(req, ACCIONES.VER, {
       id: cred.id, servicio: cred.service,

@@ -10,6 +10,7 @@ import { sendEmail } from '../shared/services/brevo.service.js';
 import * as P from '../shared/services/email-plantilla.service.js';
 import { refreshGoogleAdsAccessToken, leerCredencialGoogleAds } from '../shared/services/googleAds.service.js';
 import { vigilar } from './latido.js';
+import { appDeGoogle } from '../modules/google-ads/google-ads.app.js';
 
 const TICK_MS = parseInt(process.env.GOOGLE_TOKEN_TICK_MS || String(24 * 60 * 60 * 1000));
 
@@ -108,8 +109,8 @@ async function notifyReactivated(cred, adminEmails) {
 }
 
 async function processOne(cred, adminEmails) {
-  const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET;
+  // El cliente OAuth: el de la pantalla (CRM#1273) o, si no, el del `.env`.
+  const { clientId, clientSecret } = await appDeGoogle();
 
   let refreshToken;
   try {

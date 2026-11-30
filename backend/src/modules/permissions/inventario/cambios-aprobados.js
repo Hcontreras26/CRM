@@ -741,7 +741,7 @@ export const CAMBIOS_DE_MENU = [
     rutas: {
       'Publicidad › Google Ads': 'GET /api/google-ads/estado',
     },
-    aprobadoPor: 'Pendiente de Diego (CRM#54)',
+    aprobadoPor: 'Diego, 27/11',
   },
 ];
 

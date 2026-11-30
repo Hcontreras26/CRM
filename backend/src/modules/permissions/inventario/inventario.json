@@ -688,6 +688,72 @@
   "puertas": []
  },
  {
+  "id": "PUT /api/asignacion/:id/paises/:pais",
+  "tipo": "ruta",
+  "modulo": "asignacion",
+  "metodo": "PUT",
+  "ruta": "/api/asignacion/:id/paises/:pais",
+  "relativa": "PUT /:id/paises/:pais",
+  "controlador": "ponerPais",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "webhooks_salientes.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/asignacion/:id/paises/:pais",
+  "tipo": "ruta",
+  "modulo": "asignacion",
+  "metodo": "DELETE",
+  "ruta": "/api/asignacion/:id/paises/:pais",
+  "relativa": "DELETE /:id/paises/:pais",
+  "controlador": "quitarPais",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "webhooks_salientes.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/asignacion/:id/sedes",
+  "tipo": "ruta",
+  "modulo": "asignacion",
+  "metodo": "PUT",
+  "ruta": "/api/asignacion/:id/sedes",
+  "relativa": "PUT /:id/sedes",
+  "controlador": "ponerSedes",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "webhooks_salientes.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "DELETE /api/asignacion/:id",
   "tipo": "ruta",
   "modulo": "asignacion",
@@ -1362,6 +1428,28 @@
   "ruta": "/api/certifex/diplomas/avisos",
   "relativa": "POST /diplomas/avisos",
   "controlador": "avisos",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "diplomas.emit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/certifex/diplomas/avisos/lote",
+  "tipo": "ruta",
+  "modulo": "certifex",
+  "metodo": "POST",
+  "ruta": "/api/certifex/diplomas/avisos/lote",
+  "relativa": "POST /diplomas/avisos/lote",
+  "controlador": "avisosLote",
   "publica": false,
   "guardias": [
    {
@@ -4311,6 +4399,160 @@
   "puertas": []
  },
  {
+  "id": "GET /api/correos/buzones",
+  "tipo": "ruta",
+  "modulo": "correos",
+  "metodo": "GET",
+  "ruta": "/api/correos/buzones",
+  "relativa": "GET /buzones",
+  "controlador": "listar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "correos.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/correos/buzones",
+  "tipo": "ruta",
+  "modulo": "correos",
+  "metodo": "POST",
+  "ruta": "/api/correos/buzones",
+  "relativa": "POST /buzones",
+  "controlador": "crear",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "correos.buzones"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/correos/buzones/probar",
+  "tipo": "ruta",
+  "modulo": "correos",
+  "metodo": "POST",
+  "ruta": "/api/correos/buzones/probar",
+  "relativa": "POST /buzones/probar",
+  "controlador": "probar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "correos.buzones"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/correos/buzones/:id",
+  "tipo": "ruta",
+  "modulo": "correos",
+  "metodo": "PATCH",
+  "ruta": "/api/correos/buzones/:id",
+  "relativa": "PATCH /buzones/:id",
+  "controlador": "cambiar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "correos.buzones"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/correos/buzones/:id",
+  "tipo": "ruta",
+  "modulo": "correos",
+  "metodo": "DELETE",
+  "ruta": "/api/correos/buzones/:id",
+  "relativa": "DELETE /buzones/:id",
+  "controlador": "quitar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "correos.buzones"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/correos/buzones/:id/probar",
+  "tipo": "ruta",
+  "modulo": "correos",
+  "metodo": "POST",
+  "ruta": "/api/correos/buzones/:id/probar",
+  "relativa": "POST /buzones/:id/probar",
+  "controlador": "probar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "correos.buzones"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/correos/buzones/:id/correo-de-empresa",
+  "tipo": "ruta",
+  "modulo": "correos",
+  "metodo": "POST",
+  "ruta": "/api/correos/buzones/:id/correo-de-empresa",
+  "relativa": "POST /buzones/:id/correo-de-empresa",
+  "controlador": "usarComoCorreoDeEmpresa",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "correos.buzones"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/correos/:id",
   "tipo": "ruta",
   "modulo": "correos",
@@ -6687,6 +6929,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/feedback/exportar",
+  "tipo": "ruta",
+  "modulo": "feedback",
+  "metodo": "GET",
+  "ruta": "/api/feedback/exportar",
+  "relativa": "GET /exportar",
+  "controlador": "exportar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "feedback.exportar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/feedback/lead/:leadId",
   "tipo": "ruta",
   "modulo": "feedback",
@@ -7322,6 +7586,260 @@
     "nombre": "deSusCampus"
    }
   ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/google-ads/conexion",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "GET",
+  "ruta": "/api/google-ads/conexion",
+  "relativa": "GET /conexion",
+  "controlador": "verConexion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/google-ads/conexion",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "PUT",
+  "ruta": "/api/google-ads/conexion",
+  "relativa": "PUT /conexion",
+  "controlador": "guardarConexion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/google-ads/conexion/probar",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "POST",
+  "ruta": "/api/google-ads/conexion/probar",
+  "relativa": "POST /conexion/probar",
+  "controlador": "probarConexion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/google-ads/conexion/autorizar",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "POST",
+  "ruta": "/api/google-ads/conexion/autorizar",
+  "relativa": "POST /conexion/autorizar",
+  "controlador": "autorizar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/google-ads/conexion",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "DELETE",
+  "ruta": "/api/google-ads/conexion",
+  "relativa": "DELETE /conexion",
+  "controlador": "quitarConexion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/google-ads/app",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "GET",
+  "ruta": "/api/google-ads/app",
+  "relativa": "GET /app",
+  "controlador": "verApp",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.app"
+    ]
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/google-ads/app",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "PUT",
+  "ruta": "/api/google-ads/app",
+  "relativa": "PUT /app",
+  "controlador": "guardarApp",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.app"
+    ]
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/google-ads/app/probar",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "POST",
+  "ruta": "/api/google-ads/app/probar",
+  "relativa": "POST /app/probar",
+  "controlador": "probarApp",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.app"
+    ]
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/google-ads/app",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "DELETE",
+  "ruta": "/api/google-ads/app",
+  "relativa": "DELETE /app",
+  "controlador": "quitarApp",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.app"
+    ]
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/google-ads/oauth/callback",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "GET",
+  "ruta": "/api/google-ads/oauth/callback",
+  "relativa": "GET /callback",
+  "controlador": "vueltaOAuth",
+  "publica": true,
+  "guardias": [],
   "puertas": []
  },
  {
@@ -9333,6 +9851,28 @@
   "puertas": [
    "invoices.gestionar"
   ]
+ },
+ {
+  "id": "POST /api/invoices/:id/eliminar-por-error",
+  "tipo": "ruta",
+  "modulo": "invoices",
+  "metodo": "POST",
+  "ruta": "/api/invoices/:id/eliminar-por-error",
+  "relativa": "POST /:id/eliminar-por-error",
+  "controlador": "eliminarPorError",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas.eliminar_por_error"
+    ]
+   }
+  ],
+  "puertas": []
  },
  {
   "id": "POST /api/invoices/:id/rectificar",
@@ -11881,6 +12421,174 @@
     "tipo": "puede",
     "claves": [
      "mensajes.usar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/meta-ads/app",
+  "tipo": "ruta",
+  "modulo": "meta-ads",
+  "metodo": "GET",
+  "ruta": "/api/meta-ads/app",
+  "relativa": "GET /app",
+  "controlador": "ver",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "meta_ads.app"
+    ]
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "meta_ads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/meta-ads/app",
+  "tipo": "ruta",
+  "modulo": "meta-ads",
+  "metodo": "PUT",
+  "ruta": "/api/meta-ads/app",
+  "relativa": "PUT /app",
+  "controlador": "guardar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "meta_ads.app"
+    ]
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "meta_ads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/meta-ads/app/probar",
+  "tipo": "ruta",
+  "modulo": "meta-ads",
+  "metodo": "POST",
+  "ruta": "/api/meta-ads/app/probar",
+  "relativa": "POST /app/probar",
+  "controlador": "probar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "meta_ads.app"
+    ]
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "meta_ads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/meta-ads/app",
+  "tipo": "ruta",
+  "modulo": "meta-ads",
+  "metodo": "DELETE",
+  "ruta": "/api/meta-ads/app",
+  "relativa": "DELETE /app",
+  "controlador": "quitar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "meta_ads.app"
+    ]
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "meta_ads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/meta-ads/app/ajustes",
+  "tipo": "ruta",
+  "modulo": "meta-ads",
+  "metodo": "PUT",
+  "ruta": "/api/meta-ads/app/ajustes",
+  "relativa": "PUT /app/ajustes",
+  "controlador": "guardarAjustes",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "meta_ads.app"
+    ]
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "meta_ads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/meta-ads/app/renovar",
+  "tipo": "ruta",
+  "modulo": "meta-ads",
+  "metodo": "POST",
+  "ruta": "/api/meta-ads/app/renovar",
+  "relativa": "POST /app/renovar",
+  "controlador": "renovar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "meta_ads.app"
+    ]
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "meta_ads.edit"
     ]
    }
   ],
@@ -19343,6 +20051,94 @@
   ]
  },
  {
+  "id": "GET /api/tutores/supervision",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "GET",
+  "ruta": "/api/tutores/supervision",
+  "relativa": "GET /supervision",
+  "controlador": "supervisionLista",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.supervisar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/tutores/supervision/:id/mi-campus",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "GET",
+  "ruta": "/api/tutores/supervision/:id/mi-campus",
+  "relativa": "GET /supervision/:id/mi-campus",
+  "controlador": "supervisionMiCampus",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.supervisar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/tutores/supervision/:id/tareas",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "GET",
+  "ruta": "/api/tutores/supervision/:id/tareas",
+  "relativa": "GET /supervision/:id/tareas",
+  "controlador": "supervisionTareas",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.supervisar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/tutores/supervision/:id/redaccion-moodle",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "GET",
+  "ruta": "/api/tutores/supervision/:id/redaccion-moodle",
+  "relativa": "GET /supervision/:id/redaccion-moodle",
+  "controlador": "supervisionRedaccion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.supervisar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/tutores/buscar",
   "tipo": "ruta",
   "modulo": "tutores",
@@ -20158,6 +20954,50 @@
     "tipo": "puede",
     "claves": [
      "users.aviso_correo"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/users/:id/cambios-de-correo",
+  "tipo": "ruta",
+  "modulo": "users",
+  "metodo": "GET",
+  "ruta": "/api/users/:id/cambios-de-correo",
+  "relativa": "GET /:id/cambios-de-correo",
+  "controlador": "cambiosDeCorreo",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "users.cambios_correo"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/users/:id/cambios-de-correo/anular",
+  "tipo": "ruta",
+  "modulo": "users",
+  "metodo": "POST",
+  "ruta": "/api/users/:id/cambios-de-correo/anular",
+  "relativa": "POST /:id/cambios-de-correo/anular",
+  "controlador": "anularCambioDeCorreo",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "users.cambios_correo"
     ]
    }
   ],
@@ -21956,6 +22796,136 @@
   "ruta": "/api/woocommerce/scrape-preview",
   "relativa": "POST /scrape-preview",
   "controlador": "scrapePreview",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "woocommerce.sync"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/woocommerce/webs-catalogo",
+  "tipo": "ruta",
+  "modulo": "woocommerce",
+  "metodo": "GET",
+  "ruta": "/api/woocommerce/webs-catalogo",
+  "relativa": "GET /webs-catalogo",
+  "controlador": "listar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "woocommerce.view"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/woocommerce/webs-catalogo",
+  "tipo": "ruta",
+  "modulo": "woocommerce",
+  "metodo": "POST",
+  "ruta": "/api/woocommerce/webs-catalogo",
+  "relativa": "POST /webs-catalogo",
+  "controlador": "crear",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "woocommerce.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/woocommerce/webs-catalogo/:id",
+  "tipo": "ruta",
+  "modulo": "woocommerce",
+  "metodo": "PATCH",
+  "ruta": "/api/woocommerce/webs-catalogo/:id",
+  "relativa": "PATCH /webs-catalogo/:id",
+  "controlador": "cambiar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "woocommerce.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/woocommerce/webs-catalogo/:id",
+  "tipo": "ruta",
+  "modulo": "woocommerce",
+  "metodo": "DELETE",
+  "ruta": "/api/woocommerce/webs-catalogo/:id",
+  "relativa": "DELETE /webs-catalogo/:id",
+  "controlador": "borrar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "woocommerce.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/woocommerce/webs-catalogo/:id/importar",
+  "tipo": "ruta",
+  "modulo": "woocommerce",
+  "metodo": "POST",
+  "ruta": "/api/woocommerce/webs-catalogo/:id/importar",
+  "relativa": "POST /webs-catalogo/:id/importar",
+  "controlador": "importar",
   "publica": false,
   "guardias": [
    {

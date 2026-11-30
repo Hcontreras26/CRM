@@ -1,12 +1,14 @@
 import { AppError } from '../../shared/utils/AppError.js';
 import { refreshGoogleAdsAccessToken, leerCredencialGoogleAds } from '../../shared/services/googleAds.service.js';
+import { appDeGoogle } from './google-ads.app.js';
 
 /**
  * El cliente de la API de Google Ads (CRM#54), sin dependencias: REST + GAQL.
  *
  * Hacen falta cuatro cosas, y ninguna se inventa:
- *   · el cliente OAuth de la app (GOOGLE_OAUTH_CLIENT_ID / _SECRET, ya estaban);
- *   · el developer token de la cuenta de administrador (GOOGLE_ADS_DEVELOPER_TOKEN);
+ *   · el cliente OAuth de la app y el developer token de la MCC: la «App de Google
+ *     del CRM» de la tarjeta (#1273) o, si no, el `.env` (GOOGLE_OAUTH_CLIENT_ID /
+ *     _SECRET, GOOGLE_ADS_DEVELOPER_TOKEN). Ver google-ads.app.js;
  *   · por campus, en Claves › «google_ads»: el refresh token y la cuenta
  *     (`customer_id`), y si se entra por una cuenta de administrador, su id
  *     (`login_customer_id`, o GOOGLE_ADS_LOGIN_CUSTOMER_ID para todas).
@@ -34,12 +36,17 @@ export function credencialParaDatos(valor) {
 }
 
 export async function tokenDeAcceso(cred) {
+  const app = await appDeGoogle();
   const r = await refreshGoogleAdsAccessToken({
-    clientId: process.env.GOOGLE_OAUTH_CLIENT_ID,
-    clientSecret: process.env.GOOGLE_OAUTH_CLIENT_SECRET,
+    clientId: app.clientId,
+    clientSecret: app.clientSecret,
     refreshToken: cred.refreshToken,
   });
-  if (!r.ok) throw new AppError(`Google no renovó el token (${r.code}): ${r.message}`, 502, 'GOOGLE_ADS_TOKEN');
+  if (!r.ok) {
+    const err = new AppError(`Google no renovó el token (${r.code}): ${r.message}`, 502, 'GOOGLE_ADS_TOKEN');
+    err.codigoGoogle = r.code;
+    throw err;
+  }
   return r.accessToken;
 }
 
@@ -51,13 +58,26 @@ function mensajeDeError(body, status) {
 }
 
 /**
+ * El código de Google del error (`USER_PERMISSION_DENIED`,
+ * `DEVELOPER_TOKEN_NOT_APPROVED`…): viene como `{ authorizationError: '…' }`.
+ * Sirve para explicarlo en castellano en «Probar» (#1145).
+ */
+export function codigoDeError(body) {
+  const codigo = body?.error?.details?.[0]?.errors?.[0]?.errorCode;
+  const valor = codigo && typeof codigo === 'object' ? Object.values(codigo)[0] : null;
+  return valor ? String(valor) : (body?.error?.status ? String(body.error.status) : null);
+}
+
+/**
  * Una consulta GAQL, con todas sus páginas. Devuelve las filas tal cual las da
  * Google (objetos anidados: `campaign.name`, `metrics.costMicros`…).
  * `fetchImpl` y `token` se pueden pasar en las pruebas.
  */
 export async function buscar(cred, gaql, { fetchImpl = fetch, token = null } = {}) {
-  const developerToken = process.env.GOOGLE_ADS_DEVELOPER_TOKEN;
-  if (!developerToken) throw new AppError('Falta GOOGLE_ADS_DEVELOPER_TOKEN en el servidor', 500, 'GOOGLE_ADS_SIN_DEVELOPER_TOKEN');
+  const { developerToken } = await appDeGoogle();
+  if (!developerToken) {
+    throw new AppError('Falta el developer token de Google Ads: ponlo en Integraciones › Google Ads › App de Google del CRM.', 500, 'GOOGLE_ADS_SIN_DEVELOPER_TOKEN');
+  }
   const acceso = token || await tokenDeAcceso(cred);
   const headers = {
     Authorization: `Bearer ${acceso}`,
@@ -76,7 +96,12 @@ export async function buscar(cred, gaql, { fetchImpl = fetch, token = null } = {
     });
     let body = {};
     try { body = await res.json(); } catch { /* sin cuerpo */ }
-    if (!res.ok) throw new AppError(`Google Ads: ${mensajeDeError(body, res.status)}`, 502, 'GOOGLE_ADS_API');
+    if (!res.ok) {
+      const err = new AppError(`Google Ads: ${mensajeDeError(body, res.status)}`, 502, 'GOOGLE_ADS_API');
+      err.codigoGoogle = codigoDeError(body);
+      err.httpStatus = res.status;
+      throw err;
+    }
     filas.push(...(body.results || []));
     pageToken = body.nextPageToken;
     if (!pageToken) break;
@@ -107,9 +132,10 @@ export function consultas(desde, hasta) {
 export async function probarCredencial(valor, opciones = {}) {
   const c = leerCredencialGoogleAds(valor);
   if (c.error) return { result: 'failed', message: c.error };
+  const app = await appDeGoogle({ marcar: false });
   const r = await refreshGoogleAdsAccessToken({
-    clientId: process.env.GOOGLE_OAUTH_CLIENT_ID,
-    clientSecret: process.env.GOOGLE_OAUTH_CLIENT_SECRET,
+    clientId: app.clientId,
+    clientSecret: app.clientSecret,
     refreshToken: c.refreshToken,
   });
   if (!r.ok) return { result: 'expired', code: r.code, message: r.message };
