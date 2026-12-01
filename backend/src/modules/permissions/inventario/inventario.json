@@ -17043,6 +17043,12 @@
   "guardias": [
    {
     "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "soporte.gestionar"
+    ]
    }
   ],
   "puertas": []
