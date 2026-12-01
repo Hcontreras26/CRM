@@ -71,7 +71,7 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
-  clearInterval(reloj);
+  reloj?.parar();
   latido._internos.tareas.delete(NOMBRE);
   vi.useRealTimers();
   if (desfaseAntes === undefined) delete process.env.TAREAS_DESFASE_MAX_MS; else process.env.TAREAS_DESFASE_MAX_MS = desfaseAntes;
@@ -237,5 +237,79 @@ describe('el Registro', () => {
     const r = await listar(SUPER);
     expect(fila(r.body).ultima).toMatchObject({ ok: false, mensaje: 'Moodle no contesta', duracionMs: 12 });
     await q('DELETE FROM registro_tareas WHERE nombre = $1', [NOMBRE]);
+  });
+});
+
+// ─── Revisión de Diego en la #1288 (01/12) ───────────────────────────────
+describe('revisión de Diego (#1288)', () => {
+  it('una tarea con hora fija: cada 60 minutos como mucho (con 90 se saltaría su hora)', async () => {
+    const r = await cambiar(SUPER, NOMBRE, { cada_minutos: 90 });
+    expect(r.status).toBe(400);
+    expect(r.body.error).toMatch(/hora fija: cada 60 minutos como mucho/);
+    expect((await cambiar(SUPER, NOMBRE, { cada_minutos: 60 })).status).toBe(200);
+    expect(fila((await listar(SUPER)).body).cada).toMatchObject({ minutos: 60, maxMinutos: 60 });
+  });
+
+  it('uno guardado antes del tope (en la base) tampoco pasa de 60', async () => {
+    await q(`INSERT INTO tareas_ajustes (nombre, cada_minutos) VALUES ($1, 120)`, [NOMBRE]);
+    await ajustes.refrescar();
+    expect(latido.cadaEfectivo(latido._internos.tareas.get(NOMBRE)).ms).toBe(60 * 60_000);
+  });
+
+  it('una tarea sin hora sigue pudiendo ir cada 90 minutos (hasta una semana)', async () => {
+    const h = latido.vigilar('prueba_1288_sin_hora', 'Sin hora #1288', async () => {}, 15 * 60_000);
+    try {
+      const r = await cambiar(SUPER, 'prueba_1288_sin_hora', { cada_minutos: 90 });
+      expect(r.status).toBe(200);
+      expect(r.body.data.tarea.cada).toMatchObject({ minutos: 90, maxMinutos: 10080 });
+    } finally {
+      await q(`DELETE FROM tareas_ajustes WHERE nombre = 'prueba_1288_sin_hora'`);
+      h.parar();
+    }
+  });
+
+  it('del .env solo apaga «1», como antes de la #1276: desplegar no cambia nada', async () => {
+    const t = latido._internos.tareas.get(NOMBRE);
+    for (const v of ['true', 'sí', 'yes', 'on', '0']) {
+      expect(latido.apagadaEfectiva(t, { PRUEBA1276_DISABLED: v }).valor, v).toBe(false);
+    }
+    expect(latido.apagadaEfectiva(t, { PRUEBA1276_DISABLED: '1' })).toEqual({ valor: true, origen: 'servidor' });
+    expect(latido.apagadaEfectiva(t, { PRUEBA1276_DISABLED: ' 1 ' }).valor).toBe(true);
+  });
+
+  it('el asa de vigilar() para la tarea aunque se haya reprogramado después', async () => {
+    let n = 0;
+    const h = latido.vigilar('prueba_1288_asa', 'Asa #1288', async () => { n += 1; }, 15 * 60_000);
+    try {
+      await cambiar(SUPER, 'prueba_1288_asa', { cada_minutos: 2 }); // reprograma: otro timer
+      expect(h.parar()).toBe(true);
+      await pasar(10 * 60_000);
+      expect(n).toBe(0);
+      expect(latido._internos.tareas.has('prueba_1288_asa')).toBe(false);
+    } finally {
+      await q(`DELETE FROM tareas_ajustes WHERE nombre = 'prueba_1288_asa'`);
+      await ajustes.refrescar();
+    }
+  });
+});
+
+describe('la lectura de consultas sigue al repaso del plugin (#1288)', () => {
+  it('apagado o con otro ritmo en la pantalla: campusConPluginAlDia y su margen lo ven', async () => {
+    const plugin = await import('../src/modules/consultas/consultas.plugin.js');
+    const env = { PLUGIN_MOODLE_EN_PRODUCCION: '1', NODE_ENV: 'test' };
+    expect(plugin.minutosPluginAlDia(env)).toBe(35); // 2 × 15 + 5, de serie
+    await q(`INSERT INTO tareas_ajustes (nombre, cada_minutos) VALUES ('moodle_sincronizacion', 30)
+             ON CONFLICT (nombre) DO UPDATE SET cada_minutos = 30, apagada = NULL`);
+    await ajustes.refrescar();
+    try {
+      expect(plugin.minutosPluginAlDia(env)).toBe(65); // 2 × 30 + 5: el de la pantalla
+      await q(`UPDATE tareas_ajustes SET apagada = TRUE WHERE nombre = 'moodle_sincronizacion'`);
+      await ajustes.refrescar();
+      // Apagado en la pantalla: ningún campus se salta la lectura de 5 minutos.
+      expect((await plugin.campusConPluginAlDia(env)).size).toBe(0);
+    } finally {
+      await q(`DELETE FROM tareas_ajustes WHERE nombre = 'moodle_sincronizacion'`);
+      await ajustes.refrescar();
+    }
   });
 });

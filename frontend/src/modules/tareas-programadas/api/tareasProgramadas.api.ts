@@ -8,7 +8,8 @@ export interface TareaProgramada {
   titulo: string;
   frase: string | null;
   apagada: { valor: boolean; origen: Origen; variable: string | null };
-  cada: { minutos: number; origen: Origen; variable: string | null };
+  /** maxMinutos: 60 si sale a una hora fija (CRM#1288); si no, una semana. */
+  cada: { minutos: number; origen: Origen; variable: string | null; maxMinutos?: number };
   horas: Array<{ variable: string; etiqueta: string; defecto: number; valor: number; origen: Origen }>;
   /** El latido de este proceso: bien, fallando, caida, esperando o apagada. */
   estado: string | null;

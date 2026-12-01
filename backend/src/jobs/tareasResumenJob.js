@@ -144,6 +144,8 @@ export function startTareasResumenScheduler() {
   // Siempre programado; con TAREAS_RESUMEN_ACTIVO apagado no da la vuelta (CRM#1276).
   vigilar('tareas_resumen', 'Tareas: resumen de la tarde (lunes a viernes)', () => runTareasResumen(), TICK_MS, {
     cadaCon: 'TAREAS_RESUMEN_TICK_MS', alArrancarMs: 2 * 60 * 1000,
+    // Sale a su hora (TAREAS_RESUMEN_HORA): como mucho, cada hora (CRM#1288).
+    conHora: true,
     // Con el tablero (TAREAS_EN_PRODUCCION) y su propio interruptor encendidos.
     modulo: { clave: 'TAREAS_RESUMEN_ACTIVO', encendido: () => deModulo('TAREAS_EN_PRODUCCION').encendido() && resumenActivo() },
   });
