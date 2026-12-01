@@ -4023,6 +4023,94 @@
   "puertas": []
  },
  {
+  "id": "GET /api/conversions/:id/adicionales",
+  "tipo": "ruta",
+  "modulo": "conversions",
+  "metodo": "GET",
+  "ruta": "/api/conversions/:id/adicionales",
+  "relativa": "GET /:id/adicionales",
+  "controlador": "listar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "conversions.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/conversions/:id/adicionales",
+  "tipo": "ruta",
+  "modulo": "conversions",
+  "metodo": "POST",
+  "ruta": "/api/conversions/:id/adicionales",
+  "relativa": "POST /:id/adicionales",
+  "controlador": "anadir",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "conversions.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/conversions/:id/adicionales/:itemId",
+  "tipo": "ruta",
+  "modulo": "conversions",
+  "metodo": "DELETE",
+  "ruta": "/api/conversions/:id/adicionales/:itemId",
+  "relativa": "DELETE /:id/adicionales/:itemId",
+  "controlador": "quitar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "conversions.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/conversions/:id/adicionales/:itemId/cobro",
+  "tipo": "ruta",
+  "modulo": "conversions",
+  "metodo": "POST",
+  "ruta": "/api/conversions/:id/adicionales/:itemId/cobro",
+  "relativa": "POST /:id/adicionales/:itemId/cobro",
+  "controlador": "cobrar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "conversions.cobros"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/conversions/:id/baja",
   "tipo": "ruta",
   "modulo": "conversions",
@@ -5986,6 +6074,28 @@
     "tipo": "puede",
     "claves": [
      "facturas.cola"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/factura-automatica/venta/:conversionId/quitar-pausa",
+  "tipo": "ruta",
+  "modulo": "factura-automatica",
+  "metodo": "POST",
+  "ruta": "/api/factura-automatica/venta/:conversionId/quitar-pausa",
+  "relativa": "POST /venta/:conversionId/quitar-pausa",
+  "controlador": "quitarPausa",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas.devolver_a_cola"
     ]
    }
   ],
@@ -8161,6 +8271,84 @@
   "puertas": []
  },
  {
+  "id": "PUT /api/integrations/google/gsc/umbrales",
+  "tipo": "ruta",
+  "modulo": "integrations",
+  "metodo": "PUT",
+  "ruta": "/api/integrations/google/gsc/umbrales",
+  "relativa": "PUT /google/gsc/umbrales",
+  "controlador": "guardarUmbrales",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.google"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/integrations/google/:servicio/sincronizacion",
+  "tipo": "ruta",
+  "modulo": "integrations",
+  "metodo": "PUT",
+  "ruta": "/api/integrations/google/:servicio/sincronizacion",
+  "relativa": "PUT /google/:servicio/sincronizacion",
+  "controlador": "ponerSincronizacion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.google"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/integrations/google/:servicio/sincronizar",
+  "tipo": "ruta",
+  "modulo": "integrations",
+  "metodo": "POST",
+  "ruta": "/api/integrations/google/:servicio/sincronizar",
+  "relativa": "POST /google/:servicio/sincronizar",
+  "controlador": "sincronizarAhora",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.google"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/integrations/google/:servicio",
   "tipo": "ruta",
   "modulo": "integrations",
@@ -9463,6 +9651,28 @@
     "tipo": "puede",
     "claves": [
      "facturas.eliminar_por_error"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/invoices/:id/devolver-a-cola",
+  "tipo": "ruta",
+  "modulo": "invoices",
+  "metodo": "POST",
+  "ruta": "/api/invoices/:id/devolver-a-cola",
+  "relativa": "POST /:id/devolver-a-cola",
+  "controlador": "devolverACola",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas.devolver_a_cola"
     ]
    }
   ],
@@ -16545,7 +16755,7 @@
    {
     "tipo": "puede",
     "claves": [
-     "ventas.view_equipo"
+     "ventas.view"
     ]
    }
   ],
@@ -17167,6 +17377,12 @@
   "guardias": [
    {
     "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "soporte.gestionar"
+    ]
    }
   ],
   "puertas": []

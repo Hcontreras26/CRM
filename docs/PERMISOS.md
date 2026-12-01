@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1036 rutas en 76 módulos, y 31 acciones con condición dentro de una ruta.
+1045 rutas en 76 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -298,6 +298,10 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | list | `GET /api/conversions/:id/refunds` | sesión | superadmin, admin, gestor, soporte, project_manager | `conversions.view` |
 | create | `POST /api/conversions/:id/refunds` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `conversions.devoluciones` |
 | remove | `DELETE /api/conversions/refunds/:refundId` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `conversions.devoluciones` |
+| listar | `GET /api/conversions/:id/adicionales` | (no existía) | (ruta nueva) | `conversions.view` |
+| anadir | `POST /api/conversions/:id/adicionales` | (no existía) | (ruta nueva) | `conversions.edit` |
+| quitar | `DELETE /api/conversions/:id/adicionales/:itemId` | (no existía) | (ruta nueva) | `conversions.edit` |
+| cobrar | `POST /api/conversions/:id/adicionales/:itemId/cobro` | (no existía) | (ruta nueva) | `conversions.cobros` |
 | get | `GET /api/conversions/:id/baja` | (no existía) | (ruta nueva) | `conversions.view` |
 | set | `PUT /api/conversions/:id/baja` | (no existía) | (ruta nueva) | `conversions.baja_alumno` |
 | remove | `DELETE /api/conversions/:id/baja` | (no existía) | (ruta nueva) | `conversions.baja_alumno` |
@@ -448,6 +452,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | interruptor | `GET /api/factura-automatica/interruptor` | (no existía) | (ruta nueva) | `facturas.view` |
 | estado | `GET /api/factura-automatica/venta/:conversionId` | (no existía) | (ruta nueva) | `facturas.view` |
 | reenviar | `POST /api/factura-automatica/venta/:conversionId/reenviar` | (no existía) | (ruta nueva) | `facturas.cola` |
+| quitarPausa | `POST /api/factura-automatica/venta/:conversionId/quitar-pausa` | (no existía) | (ruta nueva) | `facturas.devolver_a_cola` |
 | verEnvio | `GET /api/factura-automatica/venta/:conversionId/envio` | (no existía) | (ruta nueva) | `facturas.view` |
 | guardarEnvio | `PUT /api/factura-automatica/venta/:conversionId/envio` | (no existía) | (ruta nueva) | `facturas.envio_auto` |
 | guardarDatosFiscales | `PUT /api/factura-automatica/venta/:conversionId/datos-fiscales` | (no existía) | (ruta nueva) | `conversions.edit` |
@@ -615,6 +620,9 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | ver | `GET /api/integrations/moodle/categorias` | (no existía) | (ruta nueva) | `integrations.view` |
 | guardar | `PUT /api/integrations/moodle/categorias` | (no existía) | (ruta nueva) | `integrations.edit` |
 | sitios | `POST /api/integrations/google/gsc/sitios` | (no existía) | (ruta nueva) | `integrations.google` |
+| guardarUmbrales | `PUT /api/integrations/google/gsc/umbrales` | (no existía) | (ruta nueva) | `integrations.google` |
+| ponerSincronizacion | `PUT /api/integrations/google/:servicio/sincronizacion` | (no existía) | (ruta nueva) | `integrations.google` |
+| sincronizarAhora | `POST /api/integrations/google/:servicio/sincronizar` | (no existía) | (ruta nueva) | `integrations.google` |
 | ver | `GET /api/integrations/google/:servicio` | (no existía) | (ruta nueva) | `integrations.view` |
 | guardar | `PUT /api/integrations/google/:servicio` | (no existía) | (ruta nueva) | `integrations.google` |
 | probar | `POST /api/integrations/google/:servicio/probar` | (no existía) | (ruta nueva) | `integrations.google` |
@@ -676,6 +684,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | anular | `POST /api/invoices/:id/anular` | (no existía) | (ruta nueva) | `facturas.gestionar` |
 | destroy | `DELETE /api/invoices/:id` | sesión · roleGuard(admin, superadmin, gestor) +superadmin +soporte por el atajo · a mano: invoices.model.js · puedeGestionarFactura | superadmin, admin y gestor con «factura_manager» | `facturas.gestionar` |
 | eliminarPorError | `POST /api/invoices/:id/eliminar-por-error` | (no existía) | (ruta nueva) | `facturas.eliminar_por_error` |
+| devolverACola | `POST /api/invoices/:id/devolver-a-cola` | (no existía) | (ruta nueva) | `facturas.devolver_a_cola` |
 | rectificar | `POST /api/invoices/:id/rectificar` | sesión · roleGuard(admin, superadmin, gestor) +superadmin +soporte por el atajo · a mano: invoices.model.js · puedeGestionarFactura | superadmin, admin y gestor con «factura_manager» | `facturas.gestionar` |
 | emitir | `POST /api/invoices/:id/emitir` | sesión | superadmin, admin, gestor, soporte, project_manager | `facturas.emitir_borrador` |
 | completarDatos | `POST /api/invoices/:id/completar-datos` | sesión | superadmin, admin, gestor, soporte, project_manager | `facturas.completar` |
@@ -1114,7 +1123,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
 |---|---|---|---|---|
 | create | `POST /api/ventas/` | sesión · roleGuard(gestor, admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, gestor, soporte | `ventas.registrar` |
-| resumenVentas | `GET /api/ventas/resumen` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `ventas.view_equipo` |
+| resumenVentas | `GET /api/ventas/resumen` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `ventas.view` |
 | ventasPorAsesora | `GET /api/ventas/por-asesora` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `ventas.view_equipo` |
 | sinFormacion | `GET /api/ventas/sin-formacion` | (no existía) | (ruta nueva) | `ventas.view_equipo` |
 | ventasPorCliente | `GET /api/ventas/por-cliente` | sesión | superadmin, admin, gestor, soporte, project_manager | `ventas.view` |
@@ -1154,7 +1163,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | descargarAdjunto | `GET /api/soporte/adjuntos/:adjuntoId` | (no existía) | (ruta nueva) | lo de cada uno |
 | porId | `GET /api/soporte/:id` | (no existía) | (ruta nueva) | lo de cada uno |
 | responder | `POST /api/soporte/:id/mensajes` | (no existía) | (ruta nueva) | lo de cada uno |
-| cambiarEstado | `PATCH /api/soporte/:id/estado` | (no existía) | (ruta nueva) | lo de cada uno |
+| cambiarEstado | `PATCH /api/soporte/:id/estado` | (no existía) | (ruta nueva) | `soporte.gestionar` |
 | subirAdjunto | `POST /api/soporte/:id/adjuntos` | (no existía) | (ruta nueva) | lo de cada uno |
 | borrar | `DELETE /api/soporte/:id` | (no existía) | (ruta nueva) | lo de cada uno |
 
@@ -1526,7 +1535,7 @@ lo que pide para tener sentido (editar pide ver).
 |---|---|---|---|---|
 | Ver sus ventas | `ventas.view` | Sus cifras: por cliente, por producto, facturado y su evolución. | Admin, Gestora, Soporte, Project manager, Líder de equipo |  |
 | Registrar una venta | `ventas.registrar` | Apuntar una venta nueva desde Ventas. | Admin, Gestora, Soporte, Líder de equipo | `ventas.view` |
-| Ver las ventas del equipo | `ventas.view_equipo` | El resumen y las ventas por asesora de todo el equipo. | Admin, Soporte, Project manager, Líder de equipo | `ventas.view` |
+| Ver las ventas del equipo | `ventas.view_equipo` | Las ventas por asesora y la tabla de todo el equipo (el resumen de arriba lo ve cada uno con lo suyo). | Admin, Soporte, Project manager, Líder de equipo | `ventas.view` |
 | Metas de venta | `ventas.metas` | Poner y quitar metas (una gestora, solo la suya; un admin, la de su gente). · nunca: Tutor, Soporte, Project manager, Colaborador | Admin, Gestora, Líder de equipo | `ventas.view` |
 
 ## Tareas
@@ -1723,6 +1732,7 @@ lo que pide para tener sentido (editar pide ver).
 | Poner número al cobrar | `facturas.emitir` | Que el cobro salga facturado y la proforma sin esperar visto bueno. | Admin | `facturas.view` |
 | Anular y abonar | `facturas.gestionar` | Anular una emitida con su motivo (sale su abono), abonar (rectificativa), asociar a una venta, corregir facturas y borrar proformas y borradores. Diego, 19/11/2026: también las gestoras, cualquier factura de su campus. | Admin, Gestora, Líder de equipo | `facturas.view` |
 | Eliminar una emitida por error | `facturas.eliminar_por_error` | Borrar, con su motivo, una factura emitida por error: solo si no se ha enviado, no tiene cobro y es la última de su serie. Si no, se anula con su abono. Queda en el Registro. | Admin | `facturas.view` |
+| Devolver a la cola de facturación | `facturas.devolver_a_cola` | Borrar, con su motivo, una factura mal emitida y sin enviar que es la última de su serie: su cobro vuelve a «Pendientes de facturar» y la buena sale con el mismo número. Una gestora, en sus ventas. Queda en el Registro. | Admin, Gestora, Líder de equipo | `facturas.view` |
 | Emitir desde la cola | `facturas.cola` | Emitir los cobros de la cola, cobrar proformas y mover la fecha «al día». | solo superadmin | `facturas.view` |
 | Auditoría de facturación | `facturas.auditoria` | Ver el aviso de facturación pausada, auditar y reanudarla con «Marcar como solucionado». | Admin | `facturas.view` |
 | Elegir el envío de la factura | `facturas.envio_auto` | «Enviar factura automáticamente: Sí / No» y «Enviar a este correo» al registrar una venta o crear un link, y cambiarlo en la venta. | Admin | `facturas.view` |
@@ -1814,7 +1824,7 @@ lo que pide para tener sentido (editar pide ver).
 |---|---|---|---|---|
 | Ver integraciones | `integrations.view` | Los servicios conectados (Stripe, Brevo…). | Admin, Soporte, Project manager |  |
 | Configurar integraciones | `integrations.edit` | Conectarlos, probarlos y desconectarlos. | Admin, Soporte | `integrations.view` |
-| Conectar Google Analytics y Search Console | `integrations.google` | Subir la cuenta de servicio de Google de un campus, elegir su propiedad de GA4 o de Search Console, probarla y quitarla. | Admin | `integrations.view` |
+| Conectar Google Analytics y Search Console | `integrations.google` | Subir la cuenta de servicio de Google de un campus, elegir su propiedad de GA4 o de Search Console, probarla y quitarla; encender su sincronización, sincronizar ahora y poner los umbrales del aviso de caída de Search Console. | Admin | `integrations.view` |
 | Ver la salud de las conexiones | `integrations.salud` | Si cada conexión de sus campus funciona (Stripe, Moodle, WooCommerce, Brevo, Meta, webhooks), con su última señal y el motivo si falla; y comprobarlas ahora. | Admin | `integrations.view` |
 
 ## Análisis
@@ -1972,6 +1982,12 @@ lo que pide para tener sentido (editar pide ver).
 | Pedir acceso o permiso | `accesos.pedir` | Pedir un alta, un permiso, un campus o Claude: queda como ticket de Soporte para que lo prepare soporte. | Admin, Gestora, Soporte, Project manager, Tutor, Colaborador, Tutor redactor, Líder de equipo |  |
 | Ver las peticiones de acceso | `accesos.view` | Las peticiones de acceso del equipo (un admin, las de sus campus). | Admin, Soporte |  |
 | Gestionar las peticiones de acceso | `accesos.gestionar` | Marcarlas en preparación, hechas o rechazadas y contestar a quien las pidió. | Admin, Soporte | `accesos.view` |
+
+### Soporte
+
+| Permiso | Clave | Qué deja hacer | De serie | Necesita |
+|---|---|---|---|---|
+| Atender tickets de Soporte | `soporte.gestionar` | Responder los tickets, escribir notas internas y cambiarles el estado (en curso, resuelto, cerrado). | Admin, Soporte |  |
 
 ### Solicitudes de cambio
 
