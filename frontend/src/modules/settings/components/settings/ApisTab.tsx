@@ -7,6 +7,7 @@ import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { toast } from '@/shared/hooks/useToast';
 import { SERVICES_CATALOG } from './shared';
 import { lista } from '@/shared/lib/lista';
+import PasoAPaso, { EnlaceFuera, Ruta } from '@/shared/components/ui/PasoAPaso';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 
@@ -86,6 +87,7 @@ export default function ApisTab() {
                   onTest={() => cred && handleTest(cred.id)}
                   onDelete={() => cred && handleDelete(cred.id)}
                 />
+                {svc.service === 'claude' && <GuiaClaveClaude configurada={!!cred} />}
                 {svc.service === 'claude' && iaEnUso && (
                   <p role="status" data-ia-en-uso={iaEnUso.origen || 'ninguna'}
                     className={`text-xs px-1 ${iaEnUso.origen ? 'text-muted-foreground' : 'text-warning-soft-foreground'}`}>
@@ -219,5 +221,26 @@ function CredentialDialog({ open, onClose, service, projectId, existing, onSaved
         </div>
       </div>
     </Portal>
+  );
+}
+
+/** El paso a paso de la clave de Claude (#1279). */
+function GuiaClaveClaude({ configurada }: { configurada: boolean }) {
+  return (
+    <div className="px-1">
+      <PasoAPaso
+        id="clave-claude"
+        abiertoAlEmpezar={!configurada}
+        que={<>La clave con la que el CRM habla con Claude (de Anthropic): el chat con IA, los informes, «Preguntar» y la lectura semanal. Es una para toda la web; un campus puede tener la suya en <Ruta>Configuración › Claves y variables</Ruta>, y entonces manda la del campus.</>}
+        pasos={[
+          <>Entra en <EnlaceFuera href="https://console.anthropic.com/settings/keys">console.anthropic.com</EnlaceFuera> con la cuenta de la empresa y ve a <Ruta>Settings › API keys</Ruta>.</>,
+          <>Comprueba en <Ruta>Settings › Billing</Ruta> que la cuenta tiene saldo: sin saldo, la clave existe pero Claude no contesta.</>,
+          <>Pulsa <Ruta>Create Key</Ruta>, ponle un nombre que diga dónde se usa (por ejemplo «CRM 360») y cópiala. Empieza por <code>sk-ant-</code> y solo se ve una vez.</>,
+          <>Aquí, en la tarjeta de Claude de arriba, pulsa <Ruta>Configurar</Ruta> (o <Ruta>Editar</Ruta> si ya hay una), pégala en <Ruta>API Key / Token</Ruta> (deja «Metadata» vacío) y pulsa <Ruta>Guardar</Ruta>.</>,
+        ]}
+        alGuardar={<>Se guarda cifrada y desde entonces se enseña tapada (solo los últimos caracteres). Sustituye a la del servidor (<code>ANTHROPIC_API_KEY</code>), que queda de reserva: debajo de la tarjeta se dice cuál se está usando.</>}
+        comprobar={<>Pulsa <Ruta>Test</Ruta>: el CRM pregunta a Anthropic si acepta la clave, sin gastar nada, y debe quedar en «ok». Si la rechaza, está mal copiada o revocada: repite el paso 3. Para ver que de verdad contesta, haz una pregunta en el chat con IA; si dice que no hay saldo, es el paso 2.</>}
+      />
+    </div>
   );
 }
