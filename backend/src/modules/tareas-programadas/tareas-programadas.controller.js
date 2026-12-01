@@ -1,7 +1,7 @@
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { AppError } from '../../shared/utils/AppError.js';
-import { ajustesDeTareas, tareaRegistrada, tareasProgramadas } from '../../jobs/latido.js';
+import { ajustesDeTareas, tareaRegistrada, tareasProgramadas, MAX_MINUTOS_CON_HORA } from '../../jobs/latido.js';
 import * as ajustes from '../../jobs/tareas.ajustes.js';
 import { nombreSchema, cambiosSchema } from './tareas-programadas.validation.js';
 
@@ -63,6 +63,14 @@ export async function cambiar(req, res, next) {
     const cambios = validar(cambiosSchema, req.body);
     const tarea = tareaRegistrada(nombre);
     if (!tarea) throw new AppError('Esa tarea no está programada en este servidor.', 404, 'NOT_FOUND');
+    // Las que miran «¿es la hora?» (CRM#1288, revisión de Diego): con un ritmo de
+    // 90 o 120 minutos la vuelta puede no caer nunca en su hora y el correo deja
+    // de salir sin ningún error. Como mucho, una hora.
+    if (tarea.conHora && cambios.cada_minutos != null && cambios.cada_minutos > MAX_MINUTOS_CON_HORA) {
+      throw new AppError(
+        `«${tarea.titulo}» sale a una hora fija: cada ${MAX_MINUTOS_CON_HORA} minutos como mucho, o se saltaría su hora.`,
+        400, 'VALIDATION_ERROR');
+    }
 
     if (cambios.horas) {
       const desconocida = Object.keys(cambios.horas).find((v) => !tarea.horas.includes(v));

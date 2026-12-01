@@ -109,12 +109,17 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
             <Procedencia o={t.cada.origen} variable={t.cada.variable} />
             <label className="inline-flex items-center gap-1">
               Cada
-              <input type="number" min={1} max={10080} value={minutos} onChange={(e) => setMinutos(e.target.value)}
+              <input type="number" min={1} max={t.cada.maxMinutos ?? 10080} value={minutos} onChange={(e) => setMinutos(e.target.value)}
                 disabled={!puedeCambiar || guardando} aria-label={`${t.titulo}: cada cuántos minutos`}
                 className="h-7 w-20 px-2 rounded-md border border-border bg-background tabular-nums" />
               min
             </label>
             <span className="text-muted-foreground">({ritmo(t.cada.minutos)})</span>
+            {t.cada.maxMinutos === 60 && (
+              <span className="text-muted-foreground" title="Sale a una hora fija: con un ritmo más lento podría saltarse su hora">
+                (como mucho 60, sale a su hora)
+              </span>
+            )}
             {t.cada.origen === 'pantalla' && puedeCambiar && (
               <button type="button" onClick={() => enviar({ cada_minutos: null }, 'Devuelta al servidor')} title="Que vuelva a mandar el servidor"
                 className="p-1 rounded hover:bg-muted"><ArrowCounterClockwise size={12} /></button>

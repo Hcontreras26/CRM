@@ -21,7 +21,7 @@ describe('una tarea puede dar una vuelta nada más arrancar', () => {
     // El intervalo, con el desfase fijo de la tarea (27/11: que no coincidan todas).
     await vi.advanceTimersByTimeAsync(30 * 60 * 1000 + desfaseDe('prueba_al_arrancar', 30 * 60 * 1000));
     expect(tick).toHaveBeenCalledTimes(2);
-    clearInterval(reloj);
+    reloj.parar();
   });
 
   it('sin la opción, como siempre: la primera vuelta llega con el intervalo (más su desfase)', async () => {
@@ -32,7 +32,7 @@ describe('una tarea puede dar una vuelta nada más arrancar', () => {
     expect(tick).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
     expect(tick).toHaveBeenCalledTimes(1);
-    clearInterval(reloj);
+    reloj.parar();
   });
 });
 
