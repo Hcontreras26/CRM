@@ -174,7 +174,7 @@ describe('cada cuánto: pantalla, servidor o de serie', () => {
       modulo.encendido.mockReturnValue(true);
       expect(latido.proximaVueltaDe('prueba_1276_modulo')).toBeInstanceOf(Date);
     } finally {
-      clearInterval(timer);
+      timer.parar();
       latido._internos.tareas.delete('prueba_1276_modulo');
     }
   });

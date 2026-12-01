@@ -295,12 +295,15 @@ export function apagadaEfectiva(t, env = process.env) {
   return { valor: false, origen: 'defecto' };
 }
 
-/** ¿Está encendido el módulo de la tarea? Si su interruptor falla, se da por encendido. */
+/**
+ * ¿Está encendido el módulo de la tarea? Si su interruptor falla, lo que diga
+ * el módulo (`siFalla`): encendido de serie, APAGADO si mueve dinero (CRM#1299).
+ */
 function moduloEncendidoDe(t) {
   try {
     return !!t.modulo.encendido();
   } catch {
-    return true;
+    return t.modulo.siFalla !== false;
   }
 }
 

@@ -110,3 +110,31 @@ describe('los módulos (#1276, segunda parte)', () => {
     expect((await screen.findByTestId('modulo-apagado-links_pago_caducidad')).textContent).toMatch(/LINKS_PAGO_EN_PRODUCCION\) está apagado/);
   });
 });
+
+describe('revisión de Diego en la #1299', () => {
+  it('en producción, un «pruebas» apagado no se puede encender desde aquí, y lo dice', async () => {
+    api.listar.mockResolvedValue({ success: true, data: { tareas: [], grupos: GRUPOS, modulos: [
+      modulo({ clave: 'COBRO_AUTOMATICO_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', titulo: 'Cobro automático de cuotas',
+        encendido: false, origen: 'serie', variable: 'COBRO_AUTOMATICO_EN_PRODUCCION', de_serie: null, solo_apagar: true }),
+      modulo({ clave: 'PLUGIN_MOODLE_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', titulo: 'Plugin del CRM en Moodle',
+        encendido: true, origen: 'servidor', variable: 'PLUGIN_MOODLE_EN_PRODUCCION', de_serie: null, solo_apagar: false }),
+    ] } });
+    render(<TareasProgramadasPage />);
+    const cobro = await screen.findByRole('switch', { name: 'Cobro automático de cuotas: encendido' });
+    expect(cobro.disabled).toBe(true);
+    expect(screen.getByTestId('solo-apagar-COBRO_AUTOMATICO_EN_PRODUCCION').textContent).toMatch(/desplegando COBRO_AUTOMATICO_EN_PRODUCCION=1/);
+    // El que ya enciende el servidor sí se puede apagar.
+    expect(screen.getByRole('switch', { name: 'Plugin del CRM en Moodle: encendido' }).disabled).toBe(false);
+  });
+
+  it('los que el frontal decide al compilar avisan de que esperan a la #1278', async () => {
+    api.listar.mockResolvedValue({ success: true, data: { tareas: [], grupos: GRUPOS, modulos: [
+      modulo({ clave: 'TAREAS_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', titulo: 'Tablero de tareas',
+        encendido: true, origen: 'pruebas', variable: 'TAREAS_EN_PRODUCCION', de_serie: null, pantallas_al_compilar: true }),
+      modulo(),
+    ] } });
+    render(<TareasProgramadasPage />);
+    expect((await screen.findByTestId('al-compilar-TAREAS_EN_PRODUCCION')).textContent).toMatch(/#1278/);
+    expect(screen.queryByTestId('al-compilar-MONITASK_ACTIVO')).toBeNull();
+  });
+});

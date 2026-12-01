@@ -413,7 +413,8 @@ const ALL_MODULES = [
   // Incidencias (#253), al lado de Soporte: sobre todo las de capa 8. Migración 238.
   { name: 'incidencias', mod: incidenciasModule },
   // Links de pago (#680): solo en pruebas también en el servidor, hasta que Diego lo apruebe.
-  { name: 'links-pago', mod: linksPagoModule, encendido: linksPagoActivos },
+  // Mueve dinero: si el interruptor falla, apagado (CRM#1299).
+  { name: 'links-pago', mod: linksPagoModule, encendido: linksPagoActivos, siFalla: false },
   // Siempre montado: cada ruta contesta 404 con su interruptor apagado (#766).
   { name: 'cobros-externos', mod: cobrosExternosModule },
   // Monitask (#236): siempre montado; cada ruta contesta 404 con MONITASK_ACTIVO apagado.
@@ -455,13 +456,13 @@ async function loadActiveBundles() {
 const activeBundles = await loadActiveBundles();
 const allowedModuleNames = activeBundles ? resolveActiveModules(activeBundles) : null;
 
-for (const { name, mod, encendido } of ALL_MODULES) {
+for (const { name, mod, encendido, siFalla = true } of ALL_MODULES) {
   if (allowedModuleNames && !allowedModuleNames.has(name)) {
     logger.info(`Modulo SKIP (bundle inactivo): ${mod.prefix}`);
     continue;
   }
   // Un módulo con interruptor: el filtro va delante de todas sus rutas (también alias y públicas).
-  const puerta = encendido ? [soloConModulo(encendido)] : [];
+  const puerta = encendido ? [soloConModulo(encendido, { siFalla })] : [];
   app.use(mod.prefix, ...puerta, mod.router);
   logger.info(`Modulo registrado: ${mod.prefix}${encendido ? ` (con interruptor; ahora ${encendido() ? 'encendido' : 'apagado'})` : ''}`);
   // Nombres viejos que se siguen atendiendo. Al pasar las rutas al castellano

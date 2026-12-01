@@ -1,7 +1,7 @@
 import {
   tareasActivas, facturasColaboradorActivas, linksPagoActivos, proyectosIAActivos,
   pluginMoodleActivo, formacionesMoodleActivas, cobroAutomaticoActivo, seguimientoLinksActivo,
-  recordatorioWhatsappActivo, redactorasMoodleActivo, origenEnProduccion,
+  recordatorioWhatsappActivo, redactorasMoodleActivo, origenEnProduccion, encendibleDesdePantalla,
 } from '../../shared/config/soloEnPruebas.js';
 import { valorEnPantalla } from '../../shared/config/modulosPantalla.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
@@ -29,6 +29,14 @@ import { compraDirectaActiva } from '../stripe-payments/compra-directa.service.j
  *     Encendido en local y en /testeo; en producción, apagado hasta aprobarlo.
  *   · 'interruptor': los `*_ACTIVO`. Con su valor de siempre (`deSerie`).
  *
+ * En PRODUCCIÓN un 'pruebas' solo se APAGA desde aquí (CRM#1299, revisión de
+ * Diego): se enciende desplegando su `=1`, cuando Diego lo aprueba.
+ *
+ * `pantallasAlCompilar`: sus pantallas las decide el frontal AL COMPILAR
+ * (SOLO_EN_PRUEBAS) hasta la #1278. Encenderlo aquí no las hace aparecer, y
+ * apagarlo deja sus pantallas pidiendo a una API que contesta «no encontrado».
+ * La pantalla lo avisa.
+ *
  * No entran los que ya tienen su tarea (#1202 factura automática y su auditoría, #1203
  * correos de administración, #1205 cobros, #1207 Moodle, #1223 GA4 y Search
  * Console, #1209 app de Meta) ni los VITE_* del frontal (#1278).
@@ -43,12 +51,12 @@ export const GRUPOS = {
 export const MODULOS = [
   // ── Paso a producción ──────────────────────────────────────────────────────
   {
-    clave: 'TAREAS_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', titulo: 'Tablero de tareas',
+    clave: 'TAREAS_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', pantallasAlCompilar: true, titulo: 'Tablero de tareas',
     frase: 'El tablero del equipo, sus correos (el de la mañana y el de la tarde) y el aviso de GitHub. Apagado, la pantalla y su API contestan «no encontrado».',
     encendido: tareasActivas,
   },
   {
-    clave: 'FACTURAS_COLABORADOR_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', titulo: 'Facturas de colaboradores',
+    clave: 'FACTURAS_COLABORADOR_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', pantallasAlCompilar: true, titulo: 'Facturas de colaboradores',
     frase: 'La lista, el enlace del mes, «Mi factura» y los avisos a la empresa. Apagado, no se pide ninguna factura.',
     encendido: facturasColaboradorActivas,
   },
@@ -73,7 +81,7 @@ export const MODULOS = [
     encendido: recordatorioWhatsappActivo, requiere: 'LINKS_PAGO_SEGUIMIENTO_EN_PRODUCCION',
   },
   {
-    clave: 'PROYECTOS_IA_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', titulo: 'Proyectos IA: cobros y Supabase',
+    clave: 'PROYECTOS_IA_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', pantallasAlCompilar: true, titulo: 'Proyectos IA: cobros y Supabase',
     frase: 'Los cobros de cada proyecto IA y la conexión con su Supabase (importar y quitar las pruebas). El monitor y el tope de gasto de la IA van siempre.',
     encendido: proyectosIAActivos,
   },
@@ -88,7 +96,7 @@ export const MODULOS = [
     encendido: formacionesMoodleActivas, requiere: 'PLUGIN_MOODLE_EN_PRODUCCION',
   },
   {
-    clave: 'REDACTORAS_MOODLE_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', titulo: 'Redactoras en Moodle',
+    clave: 'REDACTORAS_MOODLE_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', pantallasAlCompilar: true, titulo: 'Redactoras en Moodle',
     frase: 'En la ficha de la tutora redactora y en su «Mi campus», si su cuenta de cada campus está lista y con qué rol. Solo lee del Moodle.',
     encendido: redactorasMoodleActivo,
   },
@@ -183,6 +191,9 @@ export function estadoDe(m, cambio = null, env = process.env) {
     variable: m.clave,
     de_serie: m.tipo === 'pruebas' ? null : !!m.deSerie,
     requiere: req ? { clave: req.clave, titulo: req.titulo } : null,
+    // En producción, un 'pruebas' que el servidor no enciende solo se puede apagar (CRM#1299).
+    solo_apagar: m.tipo === 'pruebas' && !encendibleDesdePantalla(m.clave, env),
+    pantallas_al_compilar: !!m.pantallasAlCompilar,
     cambiado_por: cambio?.cambiadoPor || null,
     cambiado_at: cambio?.cambiadoAt || null,
   };

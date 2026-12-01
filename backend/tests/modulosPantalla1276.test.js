@@ -119,14 +119,90 @@ describe('lo que aún está en pruebas (*_EN_PRODUCCION): pantalla, servidor o l
 
   it('lo que necesita otro módulo no se enciende solo: el cobro automático sin links de pago', async () => {
     enProduccion();
-    await poner('COBRO_AUTOMATICO_EN_PRODUCCION', true);
+    vi.stubEnv('COBRO_AUTOMATICO_EN_PRODUCCION', '1');
+    vi.stubEnv('LINKS_PAGO_EN_PRODUCCION', '');
     expect(cobroAutomaticoActivo()).toBe(false);
     let m = moduloEn((await listar()).body, 'COBRO_AUTOMATICO_EN_PRODUCCION');
-    expect(m).toMatchObject({ encendido: false, en_pantalla: true, requiere: { clave: 'LINKS_PAGO_EN_PRODUCCION' } });
-    await poner('LINKS_PAGO_EN_PRODUCCION', true);
+    expect(m).toMatchObject({ encendido: false, origen: 'servidor', requiere: { clave: 'LINKS_PAGO_EN_PRODUCCION' } });
+    vi.stubEnv('LINKS_PAGO_EN_PRODUCCION', '1');
     expect(cobroAutomaticoActivo()).toBe(true);
     m = moduloEn((await listar()).body, 'COBRO_AUTOMATICO_EN_PRODUCCION');
     expect(m.encendido).toBe(true);
+  });
+
+  // Revisión de Diego en la #1299: «a producción, solo lo que él revisó».
+  it('en producción la pantalla APAGA, pero no enciende: 409 y no cambia nada', async () => {
+    enProduccion();
+    vi.stubEnv('COBRO_AUTOMATICO_EN_PRODUCCION', '');
+    vi.stubEnv('LINKS_PAGO_EN_PRODUCCION', '1');
+    expect(moduloEn((await listar()).body, 'COBRO_AUTOMATICO_EN_PRODUCCION')).toMatchObject({ solo_apagar: true });
+    const r = await poner('COBRO_AUTOMATICO_EN_PRODUCCION', true);
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ success: false, code: 'SOLO_DESPLEGANDO' });
+    expect(r.body.error).toMatch(/desplegando COBRO_AUTOMATICO_EN_PRODUCCION=1/);
+    expect(cobroAutomaticoActivo()).toBe(false);
+    expect((await q('SELECT 1 FROM modulos_ajustes WHERE clave = $1', ['COBRO_AUTOMATICO_EN_PRODUCCION'])).length).toBe(0);
+    // Uno que ya enciende el servidor sí se apaga.
+    expect(moduloEn((await listar()).body, 'LINKS_PAGO_EN_PRODUCCION')).toMatchObject({ solo_apagar: false });
+    expect((await poner('LINKS_PAGO_EN_PRODUCCION', false)).status).toBe(200);
+    expect(cobroAutomaticoActivo()).toBe(false);
+  });
+
+  it('un «encendido» que ya estuviera en la base no enciende nada en producción', async () => {
+    enProduccion();
+    vi.stubEnv('TAREAS_EN_PRODUCCION', '');
+    ponerModulos([{ clave: 'TAREAS_EN_PRODUCCION', encendido: true }]);
+    expect(tareasActivas()).toBe(false);
+    expect(moduloEn((await listar()).body, 'TAREAS_EN_PRODUCCION')).toMatchObject({ encendido: false, origen: 'serie' });
+  });
+
+  it('en /testeo se puede encender y apagar desde la pantalla, como hasta ahora', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('CRM_BASE_URL', 'https://360crm.tech/testeo/');
+    expect((await poner('TAREAS_EN_PRODUCCION', false)).status).toBe(200);
+    expect(tareasActivas()).toBe(false);
+    const r = await poner('TAREAS_EN_PRODUCCION', true);
+    expect(r.status).toBe(200);
+    expect(r.body.data.modulo).toMatchObject({ encendido: true, origen: 'pantalla', solo_apagar: false });
+  });
+
+  it('los que el frontal decide al compilar lo dicen (esperan a la #1278)', async () => {
+    const r = await listar();
+    const al = r.body.data.modulos.filter((m) => m.pantallas_al_compilar).map((m) => m.clave).sort();
+    expect(al).toEqual(['FACTURAS_COLABORADOR_EN_PRODUCCION', 'PROYECTOS_IA_EN_PRODUCCION', 'REDACTORAS_MOODLE_EN_PRODUCCION', 'TAREAS_EN_PRODUCCION']);
+  });
+});
+
+describe('si el interruptor falla (#1299)', () => {
+  it('lo que mueve dinero se da por APAGADO; lo demás, encendido', async () => {
+    const roto = () => { throw new Error('se cayó'); };
+    const llamar = async (mw) => new Promise((ok) => mw({}, {}, (err) => ok(err)));
+    expect(await llamar(soloConModulo(roto))).toBeUndefined();
+    const err = await llamar(soloConModulo(roto, { siFalla: false }));
+    expect(err).toMatchObject({ statusCode: 404, code: 'NOT_FOUND' });
+    expect(deModulo('COBRO_AUTOMATICO_EN_PRODUCCION').siFalla).toBe(false);
+    expect(deModulo('LINKS_PAGO_EN_PRODUCCION').siFalla).toBe(false);
+    expect(deModulo('LINKS_PAGO_SEGUIMIENTO_EN_PRODUCCION').siFalla).toBe(false);
+    expect(deModulo('TAREAS_EN_PRODUCCION').siFalla).toBe(true);
+  });
+
+  it('una tarea de cobro con el interruptor roto no da la vuelta', async () => {
+    vi.stubEnv('TAREAS_DESFASE_MAX_MS', '0');
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
+    const vueltas = { dinero: 0, otra: 0 };
+    const roto = () => { throw new Error('se cayó'); };
+    const a = latido.vigilar('prueba_1299_dinero', 'Cobro #1299', async () => { vueltas.dinero += 1; }, 60_000,
+      { modulo: { clave: 'COBRO_AUTOMATICO_EN_PRODUCCION', encendido: roto, siFalla: false } });
+    const b = latido.vigilar('prueba_1299_otra', 'Otra #1299', async () => { vueltas.otra += 1; }, 60_000,
+      { modulo: { clave: 'TAREAS_EN_PRODUCCION', encendido: roto } });
+    try {
+      await vi.advanceTimersByTimeAsync(3 * 60_000);
+      expect(vueltas.dinero).toBe(0);
+      expect(vueltas.otra).toBeGreaterThan(0);
+    } finally {
+      a.parar(); b.parar();
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -164,22 +240,22 @@ describe('los interruptores (*_ACTIVO): pantalla, servidor o de serie', () => {
 describe('sin reiniciar', () => {
   it('las rutas de un módulo: 404 apagado y contestan en cuanto se enciende, sin volver a montar nada', async () => {
     enProduccion();
-    vi.stubEnv('TAREAS_EN_PRODUCCION', '');
+    vi.stubEnv('TAREAS_EN_PRODUCCION', '1');
+    expect((await request.get('/api/de-tareas/hola')).status).toBe(200);
+
+    await poner('TAREAS_EN_PRODUCCION', false);
     const apagado = await request.get('/api/de-tareas/hola');
     expect(apagado.status).toBe(404);
     expect(apagado.body).toMatchObject({ success: false, code: 'NOT_FOUND' });
 
-    await poner('TAREAS_EN_PRODUCCION', true);
-    const encendido = await request.get('/api/de-tareas/hola');
-    expect(encendido.status).toBe(200);
-
-    await poner('TAREAS_EN_PRODUCCION', false);
-    expect((await request.get('/api/de-tareas/hola')).status).toBe(404);
+    await poner('TAREAS_EN_PRODUCCION', null); // vuelve a mandar el .env (=1)
+    expect((await request.get('/api/de-tareas/hola')).status).toBe(200);
   });
 
   it('una tarea de un módulo apagado sigue programada pero no da la vuelta; al encenderlo, sí', async () => {
     enProduccion();
-    vi.stubEnv('TAREAS_EN_PRODUCCION', '');
+    vi.stubEnv('TAREAS_EN_PRODUCCION', '1');
+    await poner('TAREAS_EN_PRODUCCION', false);
     vi.stubEnv('TAREAS_DESFASE_MAX_MS', '0');
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
     const vueltas = { n: 0 };
@@ -192,11 +268,11 @@ describe('sin reiniciar', () => {
       const t = (await listar()).body.data.tareas.find((x) => x.nombre === NOMBRE);
       expect(t.modulo).toEqual({ clave: 'TAREAS_EN_PRODUCCION', encendido: false });
 
-      await poner('TAREAS_EN_PRODUCCION', true);
+      await poner('TAREAS_EN_PRODUCCION', null);
       await vi.advanceTimersByTimeAsync(2 * 60_000);
       expect(vueltas.n).toBeGreaterThan(0);
     } finally {
-      clearInterval(reloj);
+      reloj.parar();
       latido._internos.tareas.delete(NOMBRE);
       vi.useRealTimers();
     }
@@ -220,18 +296,18 @@ describe('lo que no vale y quién puede', () => {
 describe('el Registro', () => {
   it('qué módulo, cómo estaba y cómo queda, y quién; nada si no cambia', async () => {
     enProduccion();
-    vi.stubEnv('TAREAS_EN_PRODUCCION', '');
+    vi.stubEnv('TAREAS_EN_PRODUCCION', '1');
     const [{ desde }] = await q('SELECT COALESCE(MAX(id), 0) AS desde FROM user_activity_log');
-    await poner('TAREAS_EN_PRODUCCION', true);
-    await poner('TAREAS_EN_PRODUCCION', true); // igual: no se anota otra vez
+    await poner('TAREAS_EN_PRODUCCION', false);
+    await poner('TAREAS_EN_PRODUCCION', false); // igual: no se anota otra vez
     const filas = await q(
       `SELECT details FROM user_activity_log WHERE user_id = $1 AND action = 'modulos.ajuste' AND id > $2 ORDER BY id`, [SUPER.id, desde]);
     const deEste = filas.filter((f) => f.details.modulo === 'TAREAS_EN_PRODUCCION');
     expect(deEste).toHaveLength(1);
     expect(deEste[0].details).toMatchObject({
       modulo: 'TAREAS_EN_PRODUCCION', titulo: 'Tablero de tareas',
-      antes: { en_pantalla: null, encendido: false },
-      despues: { en_pantalla: true, encendido: true, origen: 'pantalla' },
+      antes: { en_pantalla: null, encendido: true },
+      despues: { en_pantalla: false, encendido: false, origen: 'pantalla' },
     });
   });
 });

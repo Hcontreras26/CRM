@@ -10,11 +10,14 @@ import { AppError } from '../utils/AppError.js';
  * programadas, contesta, sin reiniciar.
  *
  * @param {() => boolean} encendido  p. ej. `tareasActivas` o `monitaskActivo`
+ * @param {{ siFalla?: boolean }} [opciones]  qué suponer si el interruptor
+ *   falla: encendido de serie (no esconder nada por un error), APAGADO en lo
+ *   que mueve dinero (CRM#1299, revisión de Diego; `siFallaDe` en soloEnPruebas.js).
  */
-export function soloConModulo(encendido) {
+export function soloConModulo(encendido, { siFalla = true } = {}) {
   return function comprobarModulo(_req, _res, next) {
-    let si = true;
-    try { si = !!encendido(); } catch { si = true; }
+    let si = siFalla;
+    try { si = !!encendido(); } catch { si = siFalla; }
     if (!si) return next(new AppError('No encontrado', 404, 'NOT_FOUND'));
     return next();
   };

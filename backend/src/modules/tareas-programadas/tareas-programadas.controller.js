@@ -108,6 +108,13 @@ export async function cambiarModulo(req, res, next) {
     const { encendido } = validar(cambioModuloSchema, req.body);
     const m = moduloDe(clave);
     if (!m) throw new AppError('Ese módulo no se puede encender desde aquí.', 404, 'NOT_FOUND');
+    // A producción, solo lo que Diego revisó (CRM#1299): desde aquí se apaga,
+    // pero encenderlo es desplegar su `=1`.
+    if (encendido === true && estadoDe(m).solo_apagar) {
+      throw new AppError(
+        `En producción, «${m.titulo}» se enciende desplegando ${m.clave}=1, cuando Diego lo apruebe. Desde aquí solo se puede apagar.`,
+        409, 'SOLO_DESPLEGANDO');
+    }
     const estabaEncendido = estadoDe(m).encendido;
     const antes = await guardarModulo(clave, encendido, req.user.userId);
     const despues = estadoDe(m, (await quienCambioModulos()).get(clave));

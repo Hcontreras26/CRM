@@ -86,6 +86,16 @@ export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio
                           <WarningCircle size={12} weight="fill" /> Necesita «{falta.titulo}», que está apagado: mientras tanto no hace nada.
                         </p>
                       )}
+                      {m.solo_apagar && !m.encendido && (
+                        <p className="text-[11px] text-muted-foreground mt-0.5 inline-flex items-center gap-1" data-testid={`solo-apagar-${m.clave}`}>
+                          <WarningCircle size={12} weight="fill" /> En producción se enciende desplegando {m.variable}=1, cuando Diego lo apruebe. Desde aquí solo se apaga.
+                        </p>
+                      )}
+                      {m.pantallas_al_compilar && (
+                        <p className="text-[11px] text-warning-soft-foreground mt-0.5 inline-flex items-center gap-1" data-testid={`al-compilar-${m.clave}`}>
+                          <WarningCircle size={12} weight="fill" /> Sus pantallas las decide el frontal al compilar (hasta la #1278): encenderlo aquí no las hace aparecer, y apagarlo las deja en «no encontrado».
+                        </p>
+                      )}
                     </div>
                     <label className="inline-flex items-center gap-2 text-xs">
                       <span title={m.origen === 'servidor' ? `${m.variable} en el .env` : undefined}
@@ -94,7 +104,7 @@ export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio
                       </span>
                       <span className="font-medium">{m.encendido ? 'Encendido' : 'Apagado'}</span>
                       <input type="checkbox" role="switch" aria-label={`${m.titulo}: encendido`} checked={m.encendido}
-                        disabled={!puedeCambiar || guardando}
+                        disabled={!puedeCambiar || guardando || (!!m.solo_apagar && !m.encendido)}
                         onChange={(e) => setPendiente({ m, encendido: e.target.checked })} />
                       {m.origen === 'pantalla' && puedeCambiar && (
                         <button type="button" onClick={() => setPendiente({ m, encendido: null })}

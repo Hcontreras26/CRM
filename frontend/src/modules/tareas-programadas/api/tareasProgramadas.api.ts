@@ -41,6 +41,10 @@ export interface Modulo {
   variable: string;
   de_serie: boolean | null;
   requiere: { clave: string; titulo: string } | null;
+  /** En producción, sin su `=1` en el servidor: desde aquí solo se apaga (CRM#1299). */
+  solo_apagar?: boolean;
+  /** Sus pantallas las decide el frontal al compilar, hasta la #1278. */
+  pantallas_al_compilar?: boolean;
   cambiado_por: string | null;
   cambiado_at: string | null;
 }
