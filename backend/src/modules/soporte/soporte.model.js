@@ -181,29 +181,22 @@ export async function adjuntosDe(ticketId) {
  * calcularia sobre el mensaje siguiente y saldria mas alto que la realidad.
  */
 export async function responder(ticketId, autorId, cuerpo, interna = false, { esSolucion = false } = {}) {
-  // Un cliente DEDICADO: con `query` (pool.query) cada llamada puede salir por
-  // otra conexion, y entonces BEGIN, las escrituras y COMMIT no son la misma
-  // transaccion y no hay atomicidad. Mismo patron que el reparto de leads.
+  return enTransaccion((c) => escribirMensaje(c, { ticketId, autorId, cuerpo, interna, esSolucion }));
+}
+
+/**
+ * Las escrituras de Soporte que tienen que ir juntas, con un cliente DEDICADO:
+ * con `query` (pool.query) cada llamada puede salir por otra conexion, y
+ * entonces BEGIN, las escrituras y COMMIT no son la misma transaccion. Mismo
+ * patron que el reparto de leads.
+ */
+async function enTransaccion(fn) {
   const c = await getClient();
   try {
     await c.query('BEGIN');
-    const { rows } = await c.query(
-      `INSERT INTO ticket_mensajes (ticket_id, autor_id, cuerpo, interna, es_solucion)
-       VALUES ($1,$2,$3,$4,$5) RETURNING id`,
-      [ticketId, autorId, cuerpo, interna, esSolucion]
-    );
-    // Una nota interna no cuenta como respuesta: no la ve quien pregunto.
-    if (!interna) {
-      await c.query(
-        `UPDATE tickets
-            SET primera_respuesta_at = COALESCE(primera_respuesta_at, NOW())
-          WHERE id = $1 AND abierto_por IS DISTINCT FROM $2`,
-        [ticketId, autorId]
-      );
-    }
-    await c.query('UPDATE tickets SET updated_at = NOW() WHERE id = $1', [ticketId]);
+    const r = await fn(c);
     await c.query('COMMIT');
-    return rows[0].id;
+    return r;
   } catch (e) {
     await c.query('ROLLBACK').catch(() => {});
     throw e;
@@ -212,12 +205,31 @@ export async function responder(ticketId, autorId, cuerpo, interna = false, { es
   }
 }
 
-export async function cambiarEstado(id, estado) {
+async function escribirMensaje(c, { ticketId, autorId, cuerpo, interna = false, esSolucion = false }) {
+  const { rows } = await c.query(
+    `INSERT INTO ticket_mensajes (ticket_id, autor_id, cuerpo, interna, es_solucion)
+     VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+    [ticketId, autorId, cuerpo, interna, esSolucion]
+  );
+  // Una nota interna no cuenta como respuesta: no la ve quien pregunto.
+  if (!interna) {
+    await c.query(
+      `UPDATE tickets
+          SET primera_respuesta_at = COALESCE(primera_respuesta_at, NOW())
+        WHERE id = $1 AND abierto_por IS DISTINCT FROM $2`,
+      [ticketId, autorId]
+    );
+  }
+  await c.query('UPDATE tickets SET updated_at = NOW() WHERE id = $1', [ticketId]);
+  return rows[0].id;
+}
+
+async function escribirEstado(c, id, estado) {
   // El `::text` no es adorno: `$2` se usa como valor de una columna VARCHAR y
   // dentro de un IN, y sin el cast Postgres no deduce un tipo unico — responde
   // «inconsistent types deduced for parameter $2» y el UPDATE no escribe nada.
   // Con la respuesta ignorada, el ticket se quedaba abierto en silencio.
-  const { rows } = await query(
+  const { rowCount } = await c.query(
     `UPDATE tickets
         SET estado = $2::text,
             cerrado_at = CASE
@@ -228,8 +240,36 @@ export async function cambiarEstado(id, estado) {
               ELSE NULL
             END,
             updated_at = NOW()
-      WHERE id = $1 RETURNING id`, [id, estado]);
-  return rows.length ? porId(id) : null;
+      WHERE id = $1`, [id, estado]);
+  return rowCount > 0;
+}
+
+export async function cambiarEstado(id, estado) {
+  // Una sola escritura: sin cliente dedicado, como siempre.
+  const ok = await escribirEstado({ query }, id, estado);
+  return ok ? porId(id) : null;
+}
+
+/**
+ * Resolver (o cerrar) con su solucion, TODO o NADA (CRM#1315, revision de
+ * Diego): antes la solucion se guardaba y el estado se cambiaba aparte; si
+ * fallaba lo segundo, la solucion quedaba en el hilo con el ticket abierto, y
+ * al reintentar se guardaba otra.
+ */
+export async function cambiarEstadoConSolucion(id, autorId, estado, solucion) {
+  const ok = await enTransaccion(async (c) => {
+    if (!(await escribirEstado(c, id, estado))) return false;
+    await escribirMensaje(c, { ticketId: id, autorId, cuerpo: solucion, esSolucion: true });
+    return true;
+  });
+  return ok ? porId(id) : null;
+}
+
+/** ¿Tiene ya el hilo una solucion? Cerrar uno que ya la lleva no la vuelve a pedir. */
+export async function tieneSolucion(ticketId) {
+  const { rowCount } = await query(
+    'SELECT 1 FROM ticket_mensajes WHERE ticket_id = $1 AND es_solucion LIMIT 1', [ticketId]);
+  return rowCount > 0;
 }
 
 export async function guardarAdjunto({ ticketId, mensajeId, nombre, clave, mime, bytes, subidoPor }) {
@@ -276,17 +316,32 @@ export async function destinatariosDelAviso(projectId) {
 /**
  * Las personas del CRM para «Lo reporta» (CRM#1307): las activas, por nombre.
  * Solo id y nombre: es para elegir a quien, no una ficha.
+ *
+ * `campus` es el alcance de quien apunta (CRM#1315, revision de Diego): `null`
+ * (superadmin y soporte) son todas; si no, las que tienen alguno de esos
+ * campus. Sin esto, un admin del campus A apuntaba un ticket a nombre de
+ * alguien del campus B, que lo recibia en su campana y contaba como suyo.
  */
-export async function personas() {
+export async function personas(campus = null) {
+  if (campus == null) {
+    const { rows } = await query(
+      'SELECT id, nombre FROM users WHERE active = true ORDER BY nombre, id');
+    return rows;
+  }
   const { rows } = await query(
-    'SELECT id, nombre FROM users WHERE active = true ORDER BY nombre, id');
+    `SELECT u.id, u.nombre FROM users u
+      WHERE u.active = true
+        AND EXISTS (SELECT 1 FROM user_projects up
+                     WHERE up.user_id = u.id AND up.active = true
+                       AND up.project_id = ANY($1::int[]))
+      ORDER BY u.nombre, u.id`, [campus.map(Number)]);
   return rows;
 }
 
-/** ¿Existe esa persona y esta activa? Un ticket no se apunta a nombre de una baja. */
-export async function personaActiva(id) {
-  const { rowCount } = await query('SELECT 1 FROM users WHERE id = $1 AND active = true', [id]);
-  return rowCount > 0;
+/** ¿Esta en las personas que puede elegir quien apunta? Mismo alcance que `personas`. */
+export async function personaAlAlcance(id, campus = null) {
+  const lista = await personas(campus);
+  return lista.some((p) => Number(p.id) === Number(id));
 }
 
 /** ¿Existe ese proyecto? Para que una clave foranea rota no salga como un 500. */

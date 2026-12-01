@@ -23,9 +23,11 @@ const modelo = {
   adjuntosDe: vi.fn(async () => []),
   responder: vi.fn(async () => 1),
   cambiarEstado: vi.fn(async () => ({ id: '1' })),
+  cambiarEstadoConSolucion: vi.fn(async () => ({ id: '1' })),
+  tieneSolucion: vi.fn(async () => false),
   proyectoExiste: vi.fn(async () => true),
   destinatariosDelAviso: vi.fn(async () => []),
-  personaActiva: vi.fn(async () => true),
+  personaAlAlcance: vi.fn(async () => true),
   personas: vi.fn(async () => [{ id: 4, nombre: 'Laura' }]),
 };
 vi.mock('../src/modules/soporte/soporte.model.js', () => modelo);
@@ -36,9 +38,12 @@ const avisado = vi.fn(async () => {});
 vi.mock('../src/modules/notifications/notifications.service.js', () => ({
   notifyUsers: (...a) => avisado(...a),
 }));
+const campusDe = { 9: [1], 10: [] };
 vi.mock('../src/shared/utils/ambito.js', () => ({
-  campusDeLaPersona: async () => [],
+  campusDeLaPersona: async (id) => campusDe[id] || [],
   veTodoElCrm: (u) => ['superadmin', 'soporte'].includes(u?.role),
+  campusParaRecortar: async (req) => (['superadmin', 'soporte'].includes(req.user?.role)
+    ? null : (campusDe[req.user?.userId]?.length ? campusDe[req.user.userId] : [-1])),
 }));
 vi.mock('../src/shared/services/localStorage.service.js', () => ({
   saveLocal: vi.fn(), getLocal: vi.fn(), deleteLocal: vi.fn(),
@@ -89,21 +94,43 @@ describe('resolver con su solución', () => {
     expect(error?.code).toBe('SOLUCION_REQUERIDA');
   });
 
-  it('con solución: la guarda como mensaje marcado, resuelve y avisa a quien lo reportó', async () => {
+  it('con solución: solución y estado en UNA transacción, y avisa a quien lo reportó', async () => {
     const { res, error } = await llamar(ctrl.cambiarEstado, {
       user: SOPORTE, params: { id: '1' }, body: { status: 'resolved', solucion: 'Faltaba el permiso; ya está.' },
     });
     expect(error).toBeNull();
-    expect(modelo.responder).toHaveBeenCalledWith(1, 2, 'Faltaba el permiso; ya está.', false, { esSolucion: true });
-    expect(modelo.cambiarEstado).toHaveBeenCalledWith(1, 'resolved');
-    // La solución va ANTES del cambio de estado: si fallara, el ticket no queda resuelto sin ella.
-    expect(modelo.responder.mock.invocationCallOrder[0]).toBeLessThan(modelo.cambiarEstado.mock.invocationCallOrder[0]);
+    // Revisión de Diego (#1315): nada de guardar la solución y cambiar el estado por separado.
+    expect(modelo.cambiarEstadoConSolucion).toHaveBeenCalledWith(1, 2, 'resolved', 'Faltaba el permiso; ya está.');
+    expect(modelo.responder).not.toHaveBeenCalled();
+    expect(modelo.cambiarEstado).not.toHaveBeenCalled();
     expect(avisado).toHaveBeenCalledWith(expect.objectContaining({
       targetUserIds: [4], type: 'ticket_respondido', link_path: '/soporte/1',
     }));
     // Devuelve el ticket entero, con su hilo, para que la ficha se pinte sin otra llamada.
     expect(modelo.mensajesDe).toHaveBeenCalledWith(1, { incluirInternas: true });
     expect(res.cuerpo.success).toBe(true);
+  });
+
+  it('pasar a «Cerrado» también pide la solución (norma de Diego)', async () => {
+    const { error } = await llamar(ctrl.cambiarEstado, { user: SOPORTE, params: { id: '1' }, body: { status: 'closed' } });
+    expect(error?.code).toBe('SOLUCION_REQUERIDA');
+    expect(error?.message).toMatch(/cerrado/);
+    const { error: e2 } = await llamar(ctrl.cambiarEstado, { user: SOPORTE, params: { id: '1' }, body: { status: 'closed', solucion: 'Duplicado del 12.' } });
+    expect(e2).toBeNull();
+    expect(modelo.cambiarEstadoConSolucion).toHaveBeenCalledWith(1, 2, 'closed', 'Duplicado del 12.');
+    expect(avisado).toHaveBeenCalledWith(expect.objectContaining({ message: 'Cerrado: Duplicado del 12.' }));
+  });
+
+  it('cerrar uno ya resuelto, o uno que ya lleva su solución, no la vuelve a pedir', async () => {
+    modelo.porId.mockResolvedValue({ ...abierto, status: 'resolved' });
+    const { error } = await llamar(ctrl.cambiarEstado, { user: SOPORTE, params: { id: '1' }, body: { status: 'closed' } });
+    expect(error).toBeNull();
+    expect(modelo.cambiarEstado).toHaveBeenCalledWith(1, 'closed');
+
+    modelo.porId.mockResolvedValue({ ...abierto, status: 'in_review' });
+    modelo.tieneSolucion.mockResolvedValueOnce(true); // resuelto, reabierto y vuelto a cerrar
+    const { error: e2 } = await llamar(ctrl.cambiarEstado, { user: SOPORTE, params: { id: '1' }, body: { status: 'closed' } });
+    expect(e2).toBeNull();
   });
 
   it('uno que ya estaba resuelto no pide otra solución', async () => {
@@ -130,6 +157,7 @@ describe('resolver con su solución', () => {
     const { error } = await llamar(ctrl.cambiarEstado, { user: LAURA, params: { id: '1' }, body: { status: 'resolved', solucion: 'x' } });
     expect(error?.statusCode).toBe(403);
     expect(modelo.responder).not.toHaveBeenCalled();
+    expect(modelo.cambiarEstadoConSolucion).not.toHaveBeenCalled();
   });
 });
 
@@ -193,11 +221,22 @@ describe('«Lo reporta»', () => {
     expect(ajeno?.statusCode).toBe(404);
   });
 
-  it('una persona que no está activa no vale', async () => {
-    modelo.personaActiva.mockResolvedValueOnce(false);
+  it('una persona fuera de su alcance (o de baja) no vale: el mismo 400', async () => {
+    modelo.personaAlAlcance.mockResolvedValueOnce(false);
     const { error } = await llamar(ctrl.crear, { user: SOPORTE, body: { ...base, reportaId: 99 } });
     expect(error?.statusCode).toBe(400);
     expect(modelo.crear).not.toHaveBeenCalled();
+  });
+
+  it('«Lo reporta» con alcance (#1315): un admin solo elige entre las personas de sus campus', async () => {
+    const ADMIN = { userId: 9, role: 'admin', nombre: 'Diego' };
+    await llamar(ctrl.crear, { user: ADMIN, body: { ...base, reportaId: 4 } });
+    expect(modelo.personaAlAlcance).toHaveBeenCalledWith(4, [1]);
+    await llamar(ctrl.personas, { user: ADMIN });
+    expect(modelo.personas).toHaveBeenCalledWith([1]);
+    // Soporte y superadmin, todas.
+    await llamar(ctrl.personas, { user: SOPORTE });
+    expect(modelo.personas).toHaveBeenLastCalledWith(null);
   });
 });
 

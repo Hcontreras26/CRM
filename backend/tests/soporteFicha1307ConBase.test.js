@@ -33,6 +33,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pool.query('DELETE FROM tickets WHERE titulo LIKE $1', ['[1307]%']);
+  await pool.query('DELETE FROM user_projects WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)', ['%@test-soporte1307.com']);
   await pool.query('DELETE FROM users WHERE email LIKE $1', ['%@test-soporte1307.com']);
   await pool.end();
 });
@@ -102,12 +103,20 @@ describe('«Lo reporta»', () => {
     expect(t.apuntadoPor).toBeNull();
   });
 
-  it('personas() trae a las activas, y personaActiva() distingue una baja', async () => {
+  it('personas() trae a las activas; con campus, solo las de esos campus (#1315)', async () => {
+    await pool.query(
+      `INSERT INTO user_projects (user_id, project_id, active) VALUES ($1, $2, TRUE)
+       ON CONFLICT DO NOTHING`, [ana, CAMPUS]);
     const lista = await model.personas();
     expect(lista.find((p) => p.id === ana)).toEqual({ id: ana, nombre: 'Ana 1307' });
+    const delCampus = (await model.personas([CAMPUS])).map((p) => p.id);
+    expect(delCampus).toContain(ana);
+    expect(delCampus).not.toContain(beto); // sin campus: fuera del alcance de un admin
+    expect(await model.personaAlAlcance(beto, [CAMPUS])).toBe(false);
+    expect(await model.personaAlAlcance(beto, null)).toBe(true);
+    expect(await model.personaAlAlcance(ana, [-1])).toBe(false);
     await pool.query('UPDATE users SET active = FALSE WHERE id = $1', [beto]);
-    expect(await model.personaActiva(beto)).toBe(false);
-    expect(await model.personaActiva(ana)).toBe(true);
+    expect(await model.personaAlAlcance(beto, null)).toBe(false); // una baja no vale
     await pool.query('UPDATE users SET active = TRUE WHERE id = $1', [beto]);
   });
 });
@@ -123,5 +132,32 @@ describe('la solución en el hilo', () => {
     ]);
     const t = await model.porId(ids.conCampus);
     expect(t.primeraRespuestaAt).not.toBeNull();
+  });
+});
+
+describe('resolver con su solución, todo o nada (#1315)', () => {
+  it('guarda la solución y cambia el estado a la vez', async () => {
+    const t = await model.cambiarEstadoConSolucion(ids.general, beto, 'resolved', 'Hecho en la 2.6');
+    expect(t.status).toBe('resolved');
+    expect(t.cerradoAt).not.toBeNull();
+    const hilo = await model.mensajesDe(ids.general);
+    expect(hilo.filter((m) => m.esSolucion).map((m) => m.body)).toEqual(['Hecho en la 2.6']);
+    expect(await model.tieneSolucion(ids.general)).toBe(true);
+    expect(await model.tieneSolucion(ids.conCampus + 999999)).toBe(false);
+  });
+
+  it('si falla una de las dos escrituras, no queda ninguna', async () => {
+    const antes = await model.porId(ids.conCampus);
+    const nHilo = (await model.mensajesDe(ids.conCampus)).length;
+    // El estado se escribe bien y el mensaje revienta (un autor que no existe,
+    // clave foránea): el estado tampoco se queda.
+    await expect(model.cambiarEstadoConSolucion(ids.conCampus, 2147483000, 'resolved', 'No debe quedar'))
+      .rejects.toThrow();
+    expect((await model.mensajesDe(ids.conCampus)).length).toBe(nHilo);
+    expect((await model.porId(ids.conCampus)).status).toBe(antes.status);
+  });
+
+  it('un ticket que no existe: null y sin mensaje', async () => {
+    expect(await model.cambiarEstadoConSolucion(2147483000, beto, 'resolved', 'x')).toBeNull();
   });
 });

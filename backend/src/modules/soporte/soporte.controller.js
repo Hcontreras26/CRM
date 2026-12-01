@@ -10,7 +10,7 @@ import { explicarPermisos } from '../permissions/permissions.service.js';
 import { saveLocal, getLocal, deleteLocal } from '../../shared/services/localStorage.service.js';
 import { sendTicketNuevoEmail } from '../../shared/services/brevo.service.js';
 import { notifyUsers } from '../notifications/notifications.service.js';
-import { veTodoElCrm, campusDeLaPersona } from '../../shared/utils/ambito.js';
+import { veTodoElCrm, campusDeLaPersona, campusParaRecortar } from '../../shared/utils/ambito.js';
 
 /**
  * Quien atiende Soporte puede responder, cambiar el estado y ver las notas internas.
@@ -180,8 +180,10 @@ export async function crear(req, res, next) {
       if (!(await tienePermiso(req, 'soporte.reportar_por_otro'))) {
         throw new AppError('No puedes apuntar un ticket a nombre de otra persona', 403, 'FORBIDDEN');
       }
-      if (!(await model.personaActiva(reportaId))) {
-        throw new AppError('Esa persona no está en el CRM', 400, 'VALIDATION_ERROR');
+      // Activa Y de su alcance (CRM#1315): la misma lista que le ofrece la
+      // pantalla. Fuera de ella, el mismo 400 exista o no esa persona.
+      if (!(await model.personaAlAlcance(reportaId, await campusParaRecortar(req)))) {
+        throw new AppError('Esa persona no está entre las que puedes elegir', 400, 'VALIDATION_ERROR');
       }
     }
     const t = await model.crear({
@@ -285,6 +287,9 @@ function avisarAlAutor(req, t, message) {
   }).catch((e) => logger.error({ err: e.message, ticketId: t.id }, 'Aviso de ticket respondido: error'));
 }
 
+/** Los estados en los que un ticket queda acabado: los dos piden su solucion. */
+const ACABADOS = ['resolved', 'closed'];
+
 export async function cambiarEstado(req, res, next) {
   try {
     // Solo quien administra: `exigirAcceso` deja pasar a quien abrio el ticket,
@@ -297,18 +302,24 @@ export async function cambiarEstado(req, res, next) {
     const { status, solucion } = parsear(cambiarEstadoSchema, req.body);
     // LA SOLUCION AL RESOLVER (CRM#1307). Es la norma: cada ajuste queda como
     // ticket resuelto con su descripcion y su solucion. Se pide al PASAR a
-    // «Resuelto»; uno que ya lo estaba no la vuelve a pedir. Una peticion de
+    // «Resuelto» o a «Cerrado» (CRM#1315, Diego: cerrar directamente tambien
+    // deja el ticket acabado); uno que ya estaba en uno de los dos, o que ya
+    // lleva su solucion en el hilo, no la vuelve a pedir. Una peticion de
     // acceso tiene su nota opcional en su propia ruta y no la pide.
-    const pasaAResuelto = status === 'resolved' && t.status !== 'resolved';
-    if (pasaAResuelto && t.kind !== 'access' && !solucion) {
-      throw new AppError('Escribe la solución para dejarlo resuelto', 400, 'SOLUCION_REQUERIDA');
+    const acaba = ACABADOS.includes(status);
+    const pasaAAcabado = acaba && !ACABADOS.includes(t.status);
+    if (pasaAAcabado && t.kind !== 'access' && !solucion && !(await model.tieneSolucion(id))) {
+      throw new AppError(
+        `Escribe la solución para dejarlo ${status === 'closed' ? 'cerrado' : 'resuelto'}`, 400, 'SOLUCION_REQUERIDA');
     }
-    if (solucion && status === 'resolved') {
-      await model.responder(id, req.user.userId, solucion, false, { esSolucion: true });
-    }
-    const actualizado = await model.cambiarEstado(id, status);
-    if (pasaAResuelto) {
-      avisarAlAutor(req, t, solucion ? `Resuelto: ${solucion.slice(0, 200)}` : 'Tu ticket está resuelto');
+    // La solucion y el estado, en UNA transaccion (CRM#1315): si falla el
+    // estado no queda una solucion suelta en el hilo de un ticket abierto.
+    const actualizado = solucion && acaba
+      ? await model.cambiarEstadoConSolucion(id, req.user.userId, status, solucion)
+      : await model.cambiarEstado(id, status);
+    if (pasaAAcabado) {
+      const que = status === 'closed' ? 'Cerrado' : 'Resuelto';
+      avisarAlAutor(req, t, solucion ? `${que}: ${solucion.slice(0, 200)}` : `Tu ticket está ${que.toLowerCase()}`);
     }
     res.json({ success: true, data: actualizado ? await ticketEntero(req, id) : null });
   } catch (err) { next(err); }
@@ -320,7 +331,9 @@ export async function cambiarEstado(req, res, next) {
  */
 export async function personas(req, res, next) {
   try {
-    res.json({ success: true, data: await model.personas() });
+    // Solo las de su alcance (CRM#1315): superadmin y soporte, todas; el
+    // resto, las de sus campus.
+    res.json({ success: true, data: await model.personas(await campusParaRecortar(req)) });
   } catch (err) { next(err); }
 }
 

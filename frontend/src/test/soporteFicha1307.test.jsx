@@ -149,6 +149,27 @@ describe('el estado, con desplegable', () => {
     await waitFor(() => expect(patch).toHaveBeenCalledWith('/soporte/12/estado', { status: 'resolved', solucion: 'Se corrigió la plantilla del PDF' }));
   });
 
+  it('pasar a «Cerrado» también pide la solución (#1315)', async () => {
+    como('soporte');
+    patch.mockResolvedValue({ success: true, data: { ...TICKET, status: 'closed' } });
+    pinta(<EstadoTicket ticket={TICKET} />);
+    await elegir('Cerrado');
+    const campo = await screen.findByLabelText('Solución');
+    expect(screen.getByText('Dejarlo cerrado')).toBeTruthy();
+    fireEvent.change(campo, { target: { value: 'Duplicado del #11' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar el ticket' }));
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/soporte/12/estado', { status: 'closed', solucion: 'Duplicado del #11' }));
+  });
+
+  it('cerrar uno resuelto, o uno que ya lleva su solución, no la vuelve a pedir', async () => {
+    como('soporte');
+    patch.mockResolvedValue({ success: true, data: { ...TICKET, status: 'closed' } });
+    pinta(<EstadoTicket ticket={{ ...TICKET, status: 'resolved' }} />);
+    await elegir('Cerrado');
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/soporte/12/estado', { status: 'closed' }));
+    expect(screen.queryByLabelText('Solución')).toBeNull();
+  });
+
   it('a otro estado va directo, sin preguntar', async () => {
     como('soporte');
     patch.mockResolvedValue({ success: true, data: { ...TICKET, status: 'follow_up' } });
