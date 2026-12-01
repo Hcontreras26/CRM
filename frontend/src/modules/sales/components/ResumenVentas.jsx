@@ -29,6 +29,7 @@ function Cifra({ icon: Icon, etiqueta, valor, pie }) {
 export default function ResumenVentas({ projectId, issuerId = null, from, to, responsableId = null, paisEntrada = null, compartidas = null }) {
   const [d, setD] = useState(null);
   const [cargando, setCargando] = useState(true);
+  const [fallo, setFallo] = useState(false);
 
   useEffect(() => {
     // Sin campus ni empresa es «Todos»: el servidor recorta a lo de quien
@@ -37,6 +38,7 @@ export default function ResumenVentas({ projectId, issuerId = null, from, to, re
     // para siempre (#218, comprobado en /testeo el 05/11).
     let vivo = true;
     setCargando(true);
+    setFallo(false);
     const p = new URLSearchParams();
     if (projectId) p.set('projectId', String(projectId));
     if (issuerId) p.set('issuerId', String(issuerId));
@@ -46,11 +48,26 @@ export default function ResumenVentas({ projectId, issuerId = null, from, to, re
     if (paisEntrada) p.set('paisEntrada', paisEntrada);
     if (compartidas) p.set('compartidas', compartidas);
     client.get(`/ventas/resumen?${p}`)
-      .then((r) => { if (vivo) setD(r.success ? r.data : null); })
-      .catch(() => { if (vivo) setD(null); })
+      .then((r) => {
+        if (!vivo) return;
+        setD(r.success ? r.data : null);
+        setFallo(!r.success || !r.data);
+      })
+      .catch(() => { if (vivo) { setD(null); setFallo(true); } })
       .finally(() => { if (vivo) setCargando(false); });
     return () => { vivo = false; };
   }, [projectId, issuerId, from, to, responsableId, paisEntrada, compartidas]);
+
+  // Tras un error (o sin respuesta) no se queda en «cargando» para siempre: lo
+  // dice. Antes, a la gestora el 403 de /ventas/resumen dejaba las cinco
+  // tarjetas en gris sin fin (#1272).
+  if (!cargando && (fallo || !d)) {
+    return (
+      <div className="bg-card border border-border rounded-lg p-4 text-sm text-muted-foreground">
+        No se ha podido cargar el resumen de ventas de este periodo.
+      </div>
+    );
+  }
 
   if (cargando || !d) {
     return (

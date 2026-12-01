@@ -1,4 +1,5 @@
 import { AppError } from '../../shared/utils/AppError.js';
+import { marcarAdicionales } from './adicionales.js';
 import { programarAlta } from '../apostillas/apostillas.alta.js';
 import { nombreDeLasLineas } from './nombre-de-las-lineas.js';
 import { activa as facturaAutomaticaActiva } from '../factura-automatica/factura-automatica.config.js';
@@ -111,7 +112,10 @@ export async function create(data, userId, opciones = {}) {
 
   // Con lineas, el nombre son sus cursos, sin «2x» (#223): ver nombre-de-las-lineas.js.
   // Va antes de los cruces con el catalogo: «Curso A» cruza, «1x Curso A» no.
-  const deLasLineas = nombreDeLasLineas(data.items);
+  // Los adicionales (la apostilla, CRM#1298) son líneas de la venta pero no su
+  // curso: se marcan aquí y no dan nombre a la venta ni la dejan sin curso.
+  if (Array.isArray(data.items) && data.items.length) data.items = await marcarAdicionales(data.items);
+  const deLasLineas = nombreDeLasLineas((data.items || []).filter((it) => !it?.adicional));
   if (deLasLineas) data.producto_contratado = deLasLineas;
 
   // Auto-lookup de producto_contratado_id si llega el texto pero no el id.
