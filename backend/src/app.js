@@ -570,9 +570,9 @@ if (process.env.NODE_ENV !== 'test') {
     startDocumentOrphanScheduler();
     startGoogleAdsTokenScheduler();
     startMetaAdsSyncScheduler();
-    // Sincronización de Google Analytics 4 (CRM#55). Apagada sin GA4_SYNC_ACTIVO=1.
+    // Sincronización de Google Analytics 4 (CRM#55): solo los campus encendidos en su tarjeta (CRM#1210).
     startGoogleAnalyticsSyncScheduler();
-    // Sincronización de Search Console (CRM#36). Apagada sin GSC_SYNC_ACTIVO=1.
+    // Sincronización de Search Console (CRM#36): solo los campus encendidos en su tarjeta (CRM#1210).
     startSearchConsoleSyncScheduler();
     // Sincronización de Google Ads (CRM#54). Apagada sin GOOGLE_ADS_SYNC_ACTIVO=1.
     startGoogleAdsSyncScheduler();
