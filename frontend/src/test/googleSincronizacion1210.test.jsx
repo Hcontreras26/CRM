@@ -112,12 +112,30 @@ describe('la sincronización del campus', () => {
     expect(await screen.findByText(/no tiene acceso a la propiedad 123/)).toBeTruthy();
   });
 
-  it('ya había una en marcha (409): lo dice y no se queda esperando', async () => {
-    api.get.mockResolvedValue({ success: true, data: conectada('ga4') });
-    api.post.mockRejectedValue(Object.assign(new Error('x'), { data: { error: 'Ya se está sincronizando Google Analytics 4 de este campus. Espera a que acabe.' } }));
+  it('ya había una en marcha (409 GOOGLE_SYNC_EN_CURSO): no es un error, espera esa misma y enseña cómo acabó', async () => {
+    api.get.mockResolvedValueOnce({ success: true, data: conectada('ga4') }) // al abrir
+      .mockResolvedValueOnce({ success: true, data: conectada('ga4', { sincronizando: true, resultado_ahora: null }) }) // la de otro, sigue
+      .mockResolvedValue({ success: true, data: conectada('ga4', {
+        sincronizando: false,
+        resultado_ahora: { ok: true, dias: 5, mensaje: 'Hecho: datos de los últimos 5 días.', at: '2026-11-30T10:00:00Z' },
+      }) });
+    api.post.mockRejectedValue(Object.assign(new Error('x'), {
+      status: 409,
+      data: { success: false, error: 'Ya se está sincronizando Google Analytics 4 de este campus. Espera a que acabe.', code: 'GOOGLE_SYNC_EN_CURSO' },
+    }));
     render(<GoogleCredencialCard projectId={10} servicio="ga4" />);
     fireEvent.click(await screen.findByRole('button', { name: /Sincronizar ahora/ }));
-    expect(await screen.findByText(/Ya se está sincronizando/)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Sincronizando…/ })).toBeTruthy();
+    expect(screen.queryByText(/Ya se está sincronizando/)).toBeNull();
+    expect(await screen.findByText(/últimos 5 días/)).toBeTruthy();
+  });
+
+  it('otro error al pulsar: lo dice y no se queda esperando', async () => {
+    api.get.mockResolvedValue({ success: true, data: conectada('ga4') });
+    api.post.mockRejectedValue(Object.assign(new Error('x'), { status: 500, data: { error: 'Google no responde' } }));
+    render(<GoogleCredencialCard projectId={10} servicio="ga4" />);
+    fireEvent.click(await screen.findByRole('button', { name: /Sincronizar ahora/ }));
+    expect(await screen.findByText(/Google no responde/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Sincronizar ahora/ })).toBeTruthy();
   });
 

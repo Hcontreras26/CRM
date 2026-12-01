@@ -185,6 +185,12 @@ export default function GoogleSincronizacion<E>({
       if (res.data?.estado) alCambiar(res.data.estado);
       setSincronizando(true);
     } catch (e) {
+      // Ya había una vuelta en marcha (otra persona, la automática): no es un
+      // error, es esperar a esa misma (CRM#1296, revisión de Diego).
+      if ((e as { data?: { code?: string } })?.data?.code === 'GOOGLE_SYNC_EN_CURSO') {
+        setSincronizando(true);
+        return;
+      }
       setResultado({ ok: false, mensaje: mensajeDe(e) });
     }
   }
