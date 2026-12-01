@@ -30,6 +30,12 @@ export const ACCIONES = {
   PROBAR: 'credencial.probar',
 };
 
+/** De `cuentas`, solo lo que es un número: aquí no entra nada más. */
+function soloNumeros(cuentas) {
+  if (!cuentas || typeof cuentas !== 'object') return {};
+  return Object.fromEntries(Object.entries(cuentas).filter(([, v]) => typeof v === 'number' && Number.isFinite(v)));
+}
+
 /**
  * Anota lo que se acaba de hacer.
  *
@@ -37,7 +43,7 @@ export const ACCIONES = {
  * avisa fuerte, porque un acceso a una credencial sin anotar es justo lo que
  * esto viene a evitar — y si empieza a fallar hay que enterarse.
  */
-export async function anotar(req, accion, { servicio, projectId = null, entorno = null, id = null }) {
+export async function anotar(req, accion, { servicio, projectId = null, entorno = null, id = null, cuentas = null }) {
   try {
     await query(
       `INSERT INTO user_activity_log (user_id, action, details, ip_address)
@@ -46,7 +52,8 @@ export async function anotar(req, accion, { servicio, projectId = null, entorno 
         req.user?.userId || null,
         accion,
         // Solo el QUE, nunca el valor. Ver la cabecera.
-        JSON.stringify({ id, servicio, project_id: projectId, entorno }),
+        // `cuentas`: solo números (cuántos tokens se revisaron, CRM#1249).
+        JSON.stringify({ ...soloNumeros(cuentas), id, servicio, project_id: projectId, entorno }),
         req.ip || req.headers['x-forwarded-for'] || null,
       ]
     );
