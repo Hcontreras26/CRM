@@ -1,4 +1,4 @@
-import { query } from '../../shared/config/db.js';
+import { query, getClient } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { ponerAjustesDePantalla, enLaPantalla } from './mcp.config.js';
@@ -65,7 +65,7 @@ export const GRUPOS = [
     clave: 'respuestas', titulo: 'Respuestas',
     ayuda: 'Lo más que Claude se lleva en una sola consulta. Si hay más, se le dice que hay más y que afine la pregunta.',
     ajustes: [
-      { clave: 'MCP_MAX_FILAS', tipo: 'entero', defecto: 100, min: 1, max: 5000, etiqueta: 'Filas como mucho por respuesta' },
+      { clave: 'MCP_MAX_FILAS', tipo: 'entero', defecto: 100, min: 1, max: 500, etiqueta: 'Filas como mucho por respuesta' },
     ],
   },
   {
@@ -170,12 +170,18 @@ export async function refrescar() {
 
 let reloj = null;
 
-/** Al arrancar: los lee ya y luego cada minuto, para que los vean todos los procesos. */
-export function iniciarAjustes({ cadaMs = 60_000 } = {}) {
-  refrescar();
+/**
+ * Al arrancar: los lee ya y luego cada minuto, para que los vean todos los
+ * procesos. Devuelve la primera lectura para que `app.js` la ESPERE antes de
+ * escuchar (CRM#1286, revisión de Diego): sin eso, tras un reinicio había un
+ * momento en que mandaba el `.env`, por ejemplo sin el «código obligatorio»
+ * puesto en la pantalla.
+ */
+export async function iniciarAjustes({ cadaMs = 60_000 } = {}) {
   if (reloj) clearInterval(reloj);
   reloj = setInterval(refrescar, cadaMs);
   reloj.unref?.();
+  return refrescar();
 }
 
 /**
@@ -216,20 +222,33 @@ export async function guardar(cambios, userId) {
   if (!textos.length) throw new AppError('No hay nada que guardar.', 400, 'VALIDATION_ERROR');
   await refrescar();
   const cambiadas = [];
-  for (const [clave, texto] of textos) {
-    const antes = enLaPantalla(clave);
-    if (texto === null) {
-      if (antes === undefined) continue;
-      await query('DELETE FROM mcp_ajustes WHERE clave = $1', [clave]);
-    } else {
-      if (antes === texto) continue;
-      await query(
-        `INSERT INTO mcp_ajustes (clave, valor, updated_by, updated_at) VALUES ($1, $2, $3, NOW())
-         ON CONFLICT (clave) DO UPDATE SET valor = $2, updated_by = $3, updated_at = NOW()`,
-        [clave, texto, userId]
-      );
+  // Todo o nada (CRM#1286, revisión de Diego): un fallo a mitad no deja la
+  // seguridad del MCP con unas claves cambiadas y otras no. Cliente DEDICADO:
+  // con `query` cada llamada puede ir por otra conexión y no hay transacción.
+  const c = await getClient();
+  try {
+    await c.query('BEGIN');
+    for (const [clave, texto] of textos) {
+      const antes = enLaPantalla(clave);
+      if (texto === null) {
+        if (antes === undefined) continue;
+        await c.query('DELETE FROM mcp_ajustes WHERE clave = $1', [clave]);
+      } else {
+        if (antes === texto) continue;
+        await c.query(
+          `INSERT INTO mcp_ajustes (clave, valor, updated_by, updated_at) VALUES ($1, $2, $3, NOW())
+           ON CONFLICT (clave) DO UPDATE SET valor = $2, updated_by = $3, updated_at = NOW()`,
+          [clave, texto, userId]
+        );
+      }
+      cambiadas.push(clave);
     }
-    cambiadas.push(clave);
+    await c.query('COMMIT');
+  } catch (err) {
+    await c.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    c.release();
   }
   await refrescar();
   return cambiadas;

@@ -145,8 +145,8 @@ describe('de dónde sale cada valor: pantalla, servidor o de serie', () => {
 
 describe('lo que no vale', () => {
   it.each([
-    [{ MCP_MAX_FILAS: 0 }, /entre 1 y 5000/],
-    [{ MCP_MAX_FILAS: 99999 }, /entre 1 y 5000/],
+    [{ MCP_MAX_FILAS: 0 }, /entre 1 y 500./],
+    [{ MCP_MAX_FILAS: 99999 }, /entre 1 y 500./],
     [{ MCP_MAX_FILAS: '' }, /número entero/],
     [{ MCP_CODIGO_OBLIGATORIO: 'quizá' }, /sí o no/],
     [{ MCP_ALERTA_MADRUGADA: 'por la noche' }, /0-6/],

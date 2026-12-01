@@ -553,6 +553,10 @@ if (process.env.NODE_ENV !== 'test') {
   // los correos saldrían con enlaces a localhost (#1154). Mejor que PM2 lo
   // enseñe al desplegar que enterarse por las encuestas que nadie contesta.
   comprobarBaseDeLaEncuesta();
+  // #1277: la seguridad del MCP puesta en la pantalla, en memoria y al día cada
+  // minuto. Se ESPERA antes de escuchar (revisión de Diego en la #1286): si no,
+  // las primeras peticiones tras un reinicio iban con lo del `.env`.
+  await iniciarAjustesMcp();
   app.listen(PORT, () => {
     logger.info(`CRM API corriendo en puerto ${PORT}`);
     startEmailSequenceScheduler();
@@ -602,8 +606,6 @@ if (process.env.NODE_ENV !== 'test') {
     startMcpRotacionScheduler();
     startMoodleAvisosScheduler();
     startMcpVigilanciaScheduler();
-    // #1277: la seguridad del MCP puesta en la pantalla, en memoria y al día cada minuto.
-    iniciarAjustesMcp();
     startCorreoEntranteScheduler();
     startWebhooksSalientesScheduler();
     startAsignacionScheduler();

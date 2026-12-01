@@ -13,7 +13,7 @@ vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
 const { default: SeguridadMcp } = await import('@/modules/mcp/components/SeguridadMcp');
 const { default: InterruptorMcp } = await import('@/modules/mcp/components/InterruptorMcp');
 
-const ajuste = (extra) => ({ tipo: 'entero', min: 1, max: 5000, cero: false, servidor: null, defecto: 100, ...extra });
+const ajuste = (extra) => ({ tipo: 'entero', min: 1, max: 500, cero: false, servidor: null, defecto: 100, ...extra });
 const DATOS = {
   grupos: [
     { clave: 'respuestas', titulo: 'Respuestas', ayuda: 'Lo más que Claude se lleva.', ajustes: [
