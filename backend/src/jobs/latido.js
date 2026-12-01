@@ -209,6 +209,8 @@ export function vigilar(nombre, titulo, tick, cadaMs, {
   const t = tareas.get(nombre);
   t.envuelto = envuelto;
   t.apagada = apagadaEfectiva(t).valor;
+  // Cuándo toca la vuelta de arranque, para `proximaVueltaDe` (CRM#1210).
+  t.alArrancarEn = alArrancarMs !== null ? Date.now() + alArrancarMs : null;
   if (alArrancarMs !== null) setTimeout(envuelto, alArrancarMs);
   programar(t);
   return t.timer;
@@ -220,7 +222,33 @@ function programar(t) {
   t.cadaMs = cadaEfectivo(t).ms;
   t.desfaseMs = desfaseDe(t.nombre, t.cadaMs);
   const desfase = t.desfaseMs;
+  // El intervalo cuenta desde aquí: cambiar el ritmo en la pantalla lo reprograma.
+  t.programadaEn = Date.now();
   t.timer = setInterval(desfase ? () => { setTimeout(t.envuelto, desfase); } : t.envuelto, t.cadaMs);
+}
+
+/**
+ * Cuándo da su próxima vuelta una tarea, o `null` si no corre en este proceso o
+ * está apagada. Lo enseña la tarjeta de GA4 y Search Console («próxima vuelta»,
+ * CRM#1210).
+ *
+ * Sale de cómo está programada DE VERDAD, no de un reloj aparte:
+ *   - el intervalo que vale ahora, también si se cambió en la pantalla (#1276),
+ *     que la reprograma desde ese momento;
+ *   - su desfase;
+ *   - y la vuelta de arranque, si aún no ha llegado.
+ */
+export function proximaVueltaDe(nombre, ahora = Date.now()) {
+  const t = tareas.get(nombre);
+  if (!t?.timer || t.programadaEn == null) return null;
+  if (apagadaEfectiva(t).valor) return null;
+  const a = ahora instanceof Date ? ahora.getTime() : ahora;
+  // Las vueltas del intervalo caen en programadaEn + desfase + k·cada, con k ≥ 1.
+  const base = t.programadaEn + (t.desfaseMs || 0);
+  const k = Math.max(1, Math.floor((a - base) / t.cadaMs) + 1);
+  let proxima = base + k * t.cadaMs;
+  if (t.alArrancarEn != null && t.alArrancarEn > a) proxima = Math.min(proxima, t.alArrancarEn);
+  return new Date(proxima);
 }
 
 // ─── Lo que dice la pantalla (#1276) ──────────────────────────────────────

@@ -146,6 +146,25 @@ describe('cada cuánto: pantalla, servidor o de serie', () => {
     await cambiar(SUPER, NOMBRE, { cada_minutos: null });
     expect(latido._internos.tareas.get(NOMBRE).cadaMs).toBe(15 * 60_000);
   });
+
+  // La «próxima vuelta» de la tarjeta de GA4 y Search Console (CRM#1210) sale de
+  // aquí. Con un reloj aparte (cada TICK_MS desde el arranque) mentía en cuanto
+  // se cambiaba el ritmo en esta pantalla, que reprograma la tarea al momento.
+  it('la próxima vuelta sigue al ritmo de la pantalla, y apagada no hay', async () => {
+    await cambiar(SUPER, NOMBRE, { cada_minutos: 2 });
+    const t = latido._internos.tareas.get(NOMBRE);
+    const desde = t.programadaEn;
+    expect(latido.proximaVueltaDe(NOMBRE, desde + 1000).getTime()).toBe(desde + 2 * 60_000);
+    expect(latido.proximaVueltaDe(NOMBRE, desde + 2 * 60_000 + 1).getTime()).toBe(desde + 4 * 60_000);
+
+    await cambiar(SUPER, NOMBRE, { cada_minutos: null });
+    const otra = latido._internos.tareas.get(NOMBRE).programadaEn;
+    expect(latido.proximaVueltaDe(NOMBRE, otra + 1000).getTime()).toBe(otra + 15 * 60_000);
+
+    await cambiar(SUPER, NOMBRE, { apagada: true });
+    expect(latido.proximaVueltaDe(NOMBRE)).toBeNull();
+    expect(latido.proximaVueltaDe('no_existe')).toBeNull();
+  });
 });
 
 describe('la hora: pantalla, servidor o de serie', () => {
