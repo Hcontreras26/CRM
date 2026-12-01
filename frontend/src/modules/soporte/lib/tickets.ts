@@ -138,12 +138,7 @@ export async function listTickets(filtros: FiltrosTickets = {}): Promise<Ticket[
   return r.success && Array.isArray(r.data) ? r.data : [];
 }
 
-/** ¿Administra los tickets? Lo mismo que decide el servidor (`administra`, por rol: es alcance). */
-export function administraTickets(role?: string | null): boolean {
-  return ['admin', 'superadmin', 'soporte'].includes(role ?? '');
-}
-
-/** Las personas del CRM para «Lo reporta». Solo con `tickets.reportar_por_otro`. */
+/** Las personas del CRM para «Lo reporta». Solo con `soporte.reportar_por_otro`. */
 export async function personasParaReportar(): Promise<Array<{ id: number; nombre: string }>> {
   const r = await client.get('/soporte/personas').catch(() => ({ success: false, data: [] }));
   return r.success && Array.isArray(r.data) ? r.data : [];

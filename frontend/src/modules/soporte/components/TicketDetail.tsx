@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from '@/shared/hooks/useToast';
-import { useAuth } from '@/contexts/AuthContext';
 import usePermission from '@/shared/hooks/usePermission';
 import {
   Paperclip, PaperPlaneRight, CheckCircle, LockSimple, ArrowSquareOut, Question, CircleNotch,
@@ -10,7 +9,7 @@ import EstadoTicket from './EstadoTicket';
 import { TONE_BG, KIND_ICON, fechaHora } from './ticketUi';
 import { resumenDeAcceso } from '../lib/accesos';
 import {
-  getTicket, addComment, subirAdjunto, abrirAdjunto, administraTickets,
+  getTicket, addComment, subirAdjunto, abrirAdjunto,
   duracionCorta, segundosEntre,
   TICKET_STATUS, TICKET_SEVERITY, TICKET_KIND,
   type Ticket,
@@ -34,7 +33,6 @@ export default function TicketDetail({ id, enPanel = false }: {
   /** En el panel flotante: el enlace «Abrir en Soporte» lleva a la página. */
   enPanel?: boolean;
 }) {
-  const { user } = useAuth() as { user: { role?: string } | null };
   const { can } = usePermission();
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -63,8 +61,9 @@ export default function TicketDetail({ id, enPanel = false }: {
   }
 
   const esAcceso = ticket.kind === 'access';
-  // Cambiar el estado: quien administra (y en una petición de acceso, quien las gestiona).
-  const administra = administraTickets(user?.role);
+  // Atender el ticket (estado, nota interna): «Atender tickets de Soporte» (`soporte.gestionar`,
+  // CRM#1316). En una petición de acceso, quien las gestiona.
+  const administra = can('soporte.gestionar');
   const mueveEstado = esAcceso ? can('accesos.gestionar') : administra;
   const status = TICKET_STATUS[ticket.status] || TICKET_STATUS.open;
   const severity = TICKET_SEVERITY[ticket.severity] || TICKET_SEVERITY.low;

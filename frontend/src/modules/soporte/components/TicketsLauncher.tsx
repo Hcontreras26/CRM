@@ -1,6 +1,5 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
 import { toast } from '@/shared/hooks/useToast';
-import { useAuth } from '@/contexts/AuthContext';
 import Portal from '@/shared/components/ui/portal';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
@@ -14,7 +13,7 @@ import { resumenDeAcceso } from '../lib/accesos';
 import EstadoTicket from './EstadoTicket';
 import { TONE_BG, KIND_ICON, fechaCorta } from './ticketUi';
 import {
-  listTickets, deleteTicket, administraTickets,
+  listTickets, deleteTicket,
   type Ticket as TicketDato,
   TICKET_STATUS, TICKET_SEVERITY, TICKET_KIND,
 } from '../lib/tickets';
@@ -195,12 +194,12 @@ function TicketCard({ ticket, onOpen }: { ticket: TicketDato; onOpen: () => void
   const kind = TICKET_KIND[ticket.kind] || TICKET_KIND.question;
   const KindIcon = KIND_ICON[ticket.kind] || Question;
   const [confirmOpen, setConfirmOpen] = useState(false);
-  // Cambiar el estado y borrar un ticket es cosa de quien administra (el servidor lo exige igual).
-  const { user } = useAuth() as { user: { role?: string } | null };
+  // Cambiar el estado y borrar un ticket es cosa de quien administra (el servidor lo exige igual:
+  // a un usuario raso le devolvería 403 y, como estas llamadas no muestran el error, fallaría callado).
   // Una petición de acceso (CRM#820) la mueve quien tiene «Gestionar las peticiones de acceso».
   const { can } = usePermission();
   const esAcceso = ticket.kind === 'access';
-  const administra = esAcceso ? can('accesos.gestionar') : administraTickets(user?.role);
+  const administra = esAcceso ? can('accesos.gestionar') : can('soporte.gestionar');
   const queSePide = esAcceso ? resumenDeAcceso(ticket.acceso) : [];
 
   function doDelete() {

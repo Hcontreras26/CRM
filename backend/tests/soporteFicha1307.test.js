@@ -10,7 +10,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  *   - PASAR A «RESUELTO» PIDE LA SOLUCIÓN, y se guarda como mensaje del ticket
  *     marcado como solución. Uno que ya estaba resuelto no la vuelve a pedir;
  *     una petición de acceso tampoco (tiene su nota opcional).
- *   - QUIEN LO REPORTA: apuntarlo por otro pide `tickets.reportar_por_otro`;
+ *   - QUIEN LO REPORTA: apuntarlo por otro pide `soporte.reportar_por_otro`;
  *     el ticket pasa a ser de esa persona y queda dicho quién lo apuntó.
  *   - A QUIEN LO REPORTÓ LE LLEGA LA RESPUESTA a la campana; una nota interna no.
  */
@@ -43,11 +43,11 @@ vi.mock('../src/shared/utils/ambito.js', () => ({
 vi.mock('../src/shared/services/localStorage.service.js', () => ({
   saveLocal: vi.fn(), getLocal: vi.fn(), deleteLocal: vi.fn(),
 }));
-// Los valores de serie del catálogo: `tickets.reportar_por_otro` y `accesos.*`,
+// Los valores de serie del catálogo: `soporte.*` (atender y «Lo reporta», #1316) y `accesos.*`,
 // admin y soporte (y el superadmin, siempre).
 vi.mock('../src/shared/middleware/permissions.js', () => ({
   tienePermiso: async (req, ...claves) => ['admin', 'soporte', 'superadmin'].includes(req.user?.role)
-    && claves.some((c) => c.startsWith('accesos.') || c === 'tickets.reportar_por_otro'),
+    && claves.some((c) => c.startsWith('accesos.') || c.startsWith('soporte.')),
 }));
 vi.mock('../src/modules/permissions/permissions.service.js', () => ({
   explicarPermisos: async () => ({ mapa: {} }),
@@ -148,6 +148,16 @@ describe('responder', () => {
   it('quien lo reportó no se avisa a sí mismo', async () => {
     await llamar(ctrl.responder, { user: LAURA, params: { id: '1' }, body: { body: 'Sigue pasando' } });
     expect(avisado).not.toHaveBeenCalled();
+  });
+
+  // Desde la #1316 `administra()` es asíncrona (`soporte.gestionar`). Llamada sin
+  // `await` devuelve una promesa, que cuenta como «sí»: el hilo que vuelve al
+  // responder llevaría las notas internas a quien abrió el ticket.
+  it('quien no atiende Soporte recibe el hilo SIN notas internas, y soporte con ellas', async () => {
+    await llamar(ctrl.responder, { user: LAURA, params: { id: '1' }, body: { body: 'Sigue pasando' } });
+    expect(modelo.mensajesDe).toHaveBeenLastCalledWith(1, { incluirInternas: false });
+    await llamar(ctrl.responder, { user: SOPORTE, params: { id: '1' }, body: { body: 'Lo miro' } });
+    expect(modelo.mensajesDe).toHaveBeenLastCalledWith(1, { incluirInternas: true });
   });
 });
 

@@ -37,7 +37,7 @@ export const crearTicketSchema = z.object({
   projectId: z.coerce.number().int().positive().max(2147483647).optional().nullable(),
   // «Lo reporta» (CRM#1307): la persona del CRM de quien es el ticket, cuando lo
   // apunta otra (admin o soporte). Vacio = quien lo escribe. Apuntarlo por otro
-  // pide `tickets.reportar_por_otro`; lo comprueba el controlador.
+  // pide `soporte.reportar_por_otro`; lo comprueba el controlador.
   reportaId: z.coerce.number().int().positive().max(2147483647).optional().nullable(),
 });
 

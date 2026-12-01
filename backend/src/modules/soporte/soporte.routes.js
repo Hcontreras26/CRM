@@ -44,7 +44,7 @@ router.get('/tiempos', ctrl.tiempos);
 
 // «Lo reporta» (CRM#1307): a quien se le puede apuntar un ticket. Solo para
 // quien puede apuntarlo por otra persona.
-router.get('/personas', puede('tickets.reportar_por_otro'), ctrl.personas);
+router.get('/personas', puede('soporte.reportar_por_otro'), ctrl.personas);
 
 // Pedir acceso o permiso (CRM#820): un ticket del tipo «acceso» en esta misma
 // bandeja. Pedir, cualquiera con sesion (tambien el tutor, el colaborador y el
@@ -65,7 +65,7 @@ router.get('/adjuntos/:adjuntoId', ctrl.descargarAdjunto);
 
 router.get('/:id', ctrl.porId);
 router.post('/:id/mensajes', ctrl.responder);
-router.patch('/:id/estado', ctrl.cambiarEstado);
+router.patch('/:id/estado', puede('soporte.gestionar'), ctrl.cambiarEstado);
 router.post('/:id/adjuntos', uploadDoc, ctrl.subirAdjunto);
 router.delete('/:id', ctrl.borrar);
 

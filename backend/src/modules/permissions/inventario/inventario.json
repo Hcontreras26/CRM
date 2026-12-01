@@ -17267,7 +17267,7 @@
    {
     "tipo": "puede",
     "claves": [
-     "tickets.reportar_por_otro"
+     "soporte.reportar_por_otro"
     ]
    }
   ],
@@ -17399,6 +17399,12 @@
   "guardias": [
    {
     "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "soporte.gestionar"
+    ]
    }
   ],
   "puertas": []

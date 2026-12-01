@@ -3,14 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import BarraFiltros from '@/shared/components/ui/BarraFiltros';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
-import { useAuth } from '@/contexts/AuthContext';
+import usePermission from '@/shared/hooks/usePermission';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { Ticket, Sparkle, ArrowRight, Plus, Question } from '@phosphor-icons/react';
 import { ETIQUETA_VERSION } from '@/shared/config/version';
 import EstadoTicket from '../components/EstadoTicket';
 import { TONE_BG, KIND_ICON, fechaCorta } from '../components/ticketUi';
 import {
-  listTickets, tiemposTickets, administraTickets, duracionCorta, segundosEntre,
+  listTickets, tiemposTickets, duracionCorta, segundosEntre,
   TICKET_STATUS, TICKET_KIND,
   type Ticket as TicketDato, type TicketStatus, type TicketKind, type TiemposTickets,
 } from '../lib/tickets';
@@ -34,9 +34,10 @@ const abrirNuevo = () => window.dispatchEvent(new Event('crm:open-ticket-create'
 
 export default function SoportePage() {
   const navigate = useNavigate();
-  const { user } = useAuth() as { user: { role?: string } | null };
   const { projects } = useProjectContext() as { projects: Array<{ id: number; nombre: string }> };
-  const administra = administraTickets(user?.role);
+  // Quien atiende Soporte (`soporte.gestionar`, CRM#1316) ve las cifras y el filtro por autor.
+  const { can } = usePermission();
+  const administra = can('soporte.gestionar');
 
   const [estado, setEstado] = useState<TicketStatus | ''>('');
   const [kind, setKind] = useState<TicketKind | ''>('');

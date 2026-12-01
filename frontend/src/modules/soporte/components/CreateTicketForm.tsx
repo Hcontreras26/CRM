@@ -48,8 +48,8 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
   // Arranca en el de arriba (o en «General» con «Todos»), pero se ve y se cambia.
   const [campus, setCampus] = useState<string>(activeProject?.id ? String(activeProject.id) : GENERAL);
   // «LO REPORTA» (CRM#1307): quien apunta un ticket por otra persona dice de quién
-  // es. Solo con `tickets.reportar_por_otro`; vacío = quien lo escribe.
-  const reportaPorOtro = can('tickets.reportar_por_otro');
+  // es. Solo con `soporte.reportar_por_otro`; vacío = quien lo escribe.
+  const reportaPorOtro = can('soporte.reportar_por_otro');
   const [personas, setPersonas] = useState<Array<{ id: number; nombre: string }>>([]);
   const [reporta, setReporta] = useState<string>('');
   const [enviando, setEnviando] = useState(false);
