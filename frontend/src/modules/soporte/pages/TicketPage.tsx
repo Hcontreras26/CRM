@@ -10,7 +10,7 @@ import TicketDetail from '../components/TicketDetail';
 export default function TicketPage() {
   const { id = '' } = useParams();
   return (
-    <div className="space-y-3 pb-8 max-w-3xl">
+    <div className="space-y-3 pb-8 max-w-3xl mx-auto">
       <Link to="/soporte" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
         <ArrowLeft size={12} weight="bold" /> Todos los tickets
       </Link>
