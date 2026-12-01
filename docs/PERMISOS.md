@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1045 rutas en 76 módulos, y 31 acciones con condición dentro de una ruta.
+1046 rutas en 76 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -1157,6 +1157,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | listar | `GET /api/soporte/` | (no existía) | (ruta nueva) | lo de cada uno |
 | crear | `POST /api/soporte/` | (no existía) | (ruta nueva) | lo de cada uno |
 | tiempos | `GET /api/soporte/tiempos` | (no existía) | (ruta nueva) | lo de cada uno |
+| personas | `GET /api/soporte/personas` | (no existía) | (ruta nueva) | `tickets.reportar_por_otro` |
 | pedirAcceso | `POST /api/soporte/accesos` | (no existía) | (ruta nueva) | `accesos.pedir` |
 | listarAccesos | `GET /api/soporte/accesos` | (no existía) | (ruta nueva) | `accesos.view` |
 | gestionarAcceso | `PATCH /api/soporte/accesos/:id` | (no existía) | (ruta nueva) | `accesos.gestionar` |
@@ -1982,6 +1983,12 @@ lo que pide para tener sentido (editar pide ver).
 | Pedir acceso o permiso | `accesos.pedir` | Pedir un alta, un permiso, un campus o Claude: queda como ticket de Soporte para que lo prepare soporte. | Admin, Gestora, Soporte, Project manager, Tutor, Colaborador, Tutor redactor, Líder de equipo |  |
 | Ver las peticiones de acceso | `accesos.view` | Las peticiones de acceso del equipo (un admin, las de sus campus). | Admin, Soporte |  |
 | Gestionar las peticiones de acceso | `accesos.gestionar` | Marcarlas en preparación, hechas o rechazadas y contestar a quien las pidió. | Admin, Soporte | `accesos.view` |
+
+### Tickets de soporte
+
+| Permiso | Clave | Qué deja hacer | De serie | Necesita |
+|---|---|---|---|---|
+| Apuntar tickets de otra persona | `tickets.reportar_por_otro` | Abrir un ticket a nombre de otra persona del CRM («Lo reporta»): el ticket es suyo y queda dicho quién lo apuntó. | Admin, Soporte |  |
 
 ### Solicitudes de cambio
 

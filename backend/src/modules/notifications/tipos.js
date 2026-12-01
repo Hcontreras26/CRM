@@ -72,6 +72,12 @@ export const TIPOS = {
     clase: ACCION, etiqueta: 'Ticket de soporte', agrupa: false,
     descripcion: 'Alguien del equipo ha reportado una averia o pedido algo',
   },
+  // CRM#1307: a quien reporto el ticket, cuando soporte le responde o lo da por
+  // resuelto con su solucion. Solo cuenta lo que ha pasado.
+  ticket_respondido: {
+    clase: AVISO, etiqueta: 'Respuesta a tu ticket', agrupa: false,
+    descripcion: 'Soporte ha respondido o resuelto un ticket tuyo',
+  },
   // CRM#820: alguien pide un alta, un permiso, un campus o Claude. Le llega a
   // soporte y a los admins del campus que puedan verlo; hay que prepararlo.
   acceso_pedido: {

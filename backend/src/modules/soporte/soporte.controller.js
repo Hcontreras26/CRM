@@ -36,9 +36,12 @@ async function alcanceDe(req) {
 }
 
 /** ¿Alcanza este ticket quien pregunta, dado su alcance? */
-function alcanza(alcance, req, { autorId, projectId }) {
+function alcanza(alcance, req, { autorId, apuntadoPorId = null, projectId }) {
   if (alcance.tipo === 'todo') return true;
   if (autorId != null && autorId === req.user.userId) return true;
+  // Quien lo apunto por otra persona (CRM#1307) lo sigue viendo: sin esto, un
+  // admin que apunta uno «General» a nombre de otro lo perdia al guardarlo.
+  if (apuntadoPorId != null && apuntadoPorId === req.user.userId) return true;
   if (alcance.tipo === 'campus') {
     return projectId != null && alcance.projectIds.includes(Number(projectId));
   }
@@ -58,7 +61,7 @@ function alcanza(alcance, req, { autorId, projectId }) {
  */
 async function exigirAcceso(req, id) {
   const t = await model.porId(id);
-  if (!t || !alcanza(await alcanceDe(req), req, { autorId: t.autorId, projectId: t.projectId })) {
+  if (!t || !alcanza(await alcanceDe(req), req, { autorId: t.autorId, apuntadoPorId: t.apuntadoPorId, projectId: t.projectId })) {
     throw new AppError('Ticket no encontrado', 404, 'NOT_FOUND');
   }
   // Una peticion de acceso ajena pide ademas «Ver las peticiones de acceso»
@@ -98,10 +101,13 @@ function parsear(schema, datos) {
 
 export async function listar(req, res, next) {
   try {
-    const f = parsear(listarSchema, req.query);
+    const { projectId, ...f } = parsear(listarSchema, req.query);
     const alcance = await alcanceDe(req);
     const data = await model.listar({
       ...f,
+      // «General (sin campus)» del filtro de /soporte (CRM#1307).
+      projectId: projectId === 'general' ? undefined : projectId,
+      sinCampus: projectId === 'general',
       // El recorte lo decide el servidor, no la pantalla: esconder el filtro y
       // fiarse seria dejar la puerta abierta a quien escriba la direccion.
       // `null` = sin recorte (superadmin y soporte); si no, los suyos y los de
@@ -158,9 +164,25 @@ async function exigirCampusPropio(req, projectId) {
 
 export async function crear(req, res, next) {
   try {
-    const d = parsear(crearTicketSchema, req.body);
+    const { reportaId, ...d } = parsear(crearTicketSchema, req.body);
     await exigirCampusPropio(req, d.projectId);
-    const t = await model.crear({ ...d, abiertoPor: req.user.userId });
+    // «Lo reporta» (CRM#1307): el ticket es de quien lo reporta —lo ve, le
+    // llegan las respuestas— y queda dicho quien lo apunto. Apuntarlo por otro
+    // es un permiso del catalogo, no un rol.
+    const porOtro = reportaId != null && reportaId !== req.user.userId;
+    if (porOtro) {
+      if (!(await tienePermiso(req, 'tickets.reportar_por_otro'))) {
+        throw new AppError('No puedes apuntar un ticket a nombre de otra persona', 403, 'FORBIDDEN');
+      }
+      if (!(await model.personaActiva(reportaId))) {
+        throw new AppError('Esa persona no está en el CRM', 400, 'VALIDATION_ERROR');
+      }
+    }
+    const t = await model.crear({
+      ...d,
+      abiertoPor: porOtro ? reportaId : req.user.userId,
+      apuntadoPor: porOtro ? req.user.userId : null,
+    });
 
     // EL AVISO VA POR LA CAMPANA, NO POR CORREO.
     //
@@ -183,8 +205,12 @@ export async function crear(req, res, next) {
         targetUserIds,
         type: 'ticket_nuevo',
         title: t.title,
-        message: `${req.user?.nombre || 'Alguien del equipo'} ha abierto un ticket`,
-        link_path: '/soporte',
+        message: porOtro
+          // El nombre, de la base: el token no lo lleva y salía «Alguien del equipo».
+          ? `${t.apuntadoPor || req.user?.nombre || 'Alguien del equipo'} ha apuntado un ticket de ${t.autor || 'otra persona'}`
+          : `${t.autor || req.user?.nombre || 'Alguien del equipo'} ha abierto un ticket`,
+        // Directo a su ficha (CRM#1307).
+        link_path: `/soporte/${t.id}`,
         metadata: { ticketId: t.id, kind: t.kind, severity: t.severity, url: t.url },
         triggered_by_user_id: req.user.userId,
       }) : null))
@@ -211,16 +237,46 @@ export async function crear(req, res, next) {
 export async function responder(req, res, next) {
   try {
     const id = idDe(req.params.id);
-    await exigirAcceso(req, id);
+    const antes = await exigirAcceso(req, id);
     const { body, interna } = parsear(responderSchema, req.body);
     // Solo quien administra puede dejar notas internas: si quien abrio el
     // ticket pudiera marcarlas, escribiria algo que el equipo no lee.
     const esInterna = interna && administra(req);
     await model.responder(id, req.user.userId, body, esInterna);
-    const t = await model.porId(id);
-    t.comments = await model.mensajesDe(id, { incluirInternas: administra(req) });
+    // A quien lo reporto le llega la respuesta a la campana (CRM#1307): hasta
+    // ahora nadie contestaba desde la pantalla, y una respuesta que nadie lee no
+    // responde. Una nota interna no: no la ve.
+    const t = await ticketEntero(req, id);
+    if (!esInterna) {
+      // El nombre, del propio mensaje (el token no lo lleva).
+      const quien = t?.comments?.at(-1)?.autor || req.user?.nombre || 'Soporte';
+      avisarAlAutor(req, antes, `${quien} ha respondido: ${body.slice(0, 200)}`);
+    }
     res.status(201).json({ success: true, data: t });
   } catch (err) { next(err); }
+}
+
+/** El ticket con su hilo y sus adjuntos, como lo devuelve `porId`. */
+async function ticketEntero(req, id) {
+  const t = await model.porId(id);
+  if (!t) return null;
+  t.comments = await model.mensajesDe(id, { incluirInternas: administra(req) });
+  t.attachments = await model.adjuntosDe(id);
+  return t;
+}
+
+/** La campana de quien reporto el ticket, si no es quien actua. Sin esperar. */
+function avisarAlAutor(req, t, message) {
+  if (!t?.autorId || t.autorId === req.user.userId) return;
+  notifyUsers({
+    targetUserIds: [t.autorId],
+    type: 'ticket_respondido',
+    title: t.title,
+    message,
+    link_path: `/soporte/${t.id}`,
+    metadata: { ticketId: t.id, kind: t.kind },
+    triggered_by_user_id: req.user.userId,
+  }).catch((e) => logger.error({ err: e.message, ticketId: t.id }, 'Aviso de ticket respondido: error'));
 }
 
 export async function cambiarEstado(req, res, next) {
@@ -230,9 +286,35 @@ export async function cambiarEstado(req, res, next) {
     // issue #38 no lo pide) y dejarlo fuera de lo que el equipo mira.
     if (!administra(req)) throw new AppError('No autorizado', 403, 'FORBIDDEN');
     const id = idDe(req.params.id);
-    await exigirGestionSiEsAcceso(req, await exigirAcceso(req, id));
-    const { status } = parsear(cambiarEstadoSchema, req.body);
-    res.json({ success: true, data: await model.cambiarEstado(id, status) });
+    const t = await exigirAcceso(req, id);
+    await exigirGestionSiEsAcceso(req, t);
+    const { status, solucion } = parsear(cambiarEstadoSchema, req.body);
+    // LA SOLUCION AL RESOLVER (CRM#1307). Es la norma: cada ajuste queda como
+    // ticket resuelto con su descripcion y su solucion. Se pide al PASAR a
+    // «Resuelto»; uno que ya lo estaba no la vuelve a pedir. Una peticion de
+    // acceso tiene su nota opcional en su propia ruta y no la pide.
+    const pasaAResuelto = status === 'resolved' && t.status !== 'resolved';
+    if (pasaAResuelto && t.kind !== 'access' && !solucion) {
+      throw new AppError('Escribe la solución para dejarlo resuelto', 400, 'SOLUCION_REQUERIDA');
+    }
+    if (solucion && status === 'resolved') {
+      await model.responder(id, req.user.userId, solucion, false, { esSolucion: true });
+    }
+    const actualizado = await model.cambiarEstado(id, status);
+    if (pasaAResuelto) {
+      avisarAlAutor(req, t, solucion ? `Resuelto: ${solucion.slice(0, 200)}` : 'Tu ticket está resuelto');
+    }
+    res.json({ success: true, data: actualizado ? await ticketEntero(req, id) : null });
+  } catch (err) { next(err); }
+}
+
+/**
+ * Las personas para «Lo reporta» (CRM#1307). Con `tickets.reportar_por_otro`
+ * en la ruta: es el mismo permiso que deja usarlas.
+ */
+export async function personas(req, res, next) {
+  try {
+    res.json({ success: true, data: await model.personas() });
   } catch (err) { next(err); }
 }
 
@@ -269,7 +351,7 @@ export async function descargarAdjunto(req, res, next) {
   try {
     const a = await model.adjuntoPorId(idDe(req.params.adjuntoId, 'Adjunto'));
     if (!a) throw new AppError('Adjunto no encontrado', 404, 'NOT_FOUND');
-    if (!alcanza(await alcanceDe(req), req, { autorId: a.abierto_por, projectId: a.ticket_project_id })) {
+    if (!alcanza(await alcanceDe(req), req, { autorId: a.abierto_por, apuntadoPorId: a.apuntado_por, projectId: a.ticket_project_id })) {
       throw new AppError('Adjunto no encontrado', 404, 'NOT_FOUND');
     }
     const { buffer } = await getLocal(a.clave);

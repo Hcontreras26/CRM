@@ -646,6 +646,16 @@ export const SECCIONES = [
         ],
       },
       {
+        // CRM#1307 (Diego, 01/12): quien apunta un ticket por otra persona (admin o
+        // soporte) dice de quién es con «Lo reporta». El ticket pasa a ser de esa
+        // persona y queda dicho quién lo apuntó. Ver y responder tickets sigue
+        // con su alcance de siempre (soporte.controller.js).
+        clave: 'tickets', nombre: 'Tickets de soporte', acciones: [
+          a('reportar_por_otro', 'Apuntar tickets de otra persona', 'Abrir un ticket a nombre de otra persona del CRM («Lo reporta»): el ticket es suyo y queda dicho quién lo apuntó.',
+            ADMIN_SOPORTE, { independiente: true }),
+        ],
+      },
+      {
         clave: 'change_requests', nombre: 'Solicitudes de cambio', acciones: [
           a('view', 'Ver solicitudes', 'Las solicitudes de cambio y sus adjuntos.', TODOS),
           a('create', 'Pedir un cambio', 'Abrir una solicitud.', TODOS),

@@ -17252,6 +17252,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/soporte/personas",
+  "tipo": "ruta",
+  "modulo": "soporte",
+  "metodo": "GET",
+  "ruta": "/api/soporte/personas",
+  "relativa": "GET /personas",
+  "controlador": "personas",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tickets.reportar_por_otro"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/soporte/accesos",
   "tipo": "ruta",
   "modulo": "soporte",

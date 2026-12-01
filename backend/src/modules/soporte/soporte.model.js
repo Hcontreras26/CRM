@@ -32,6 +32,9 @@ function comoLoEsperaLaPantalla(r) {
     projectName: r.proyecto_nombre || null,
     autor: r.autor_nombre || null,
     autorId: r.abierto_por,
+    // Quien lo apunto por el (CRM#1307). Null si lo apunto la misma persona.
+    apuntadoPor: r.apuntado_nombre || null,
+    apuntadoPorId: r.apuntado_por ?? null,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     // Los dos instantes, para que la pantalla pueda restar sin que el servidor
@@ -44,20 +47,21 @@ function comoLoEsperaLaPantalla(r) {
 }
 
 const SELECT = `
-  SELECT t.*, u.nombre AS autor_nombre, p.nombre AS proyecto_nombre
+  SELECT t.*, u.nombre AS autor_nombre, ap.nombre AS apuntado_nombre, p.nombre AS proyecto_nombre
     FROM tickets t
     LEFT JOIN users u ON u.id = t.abierto_por
+    LEFT JOIN users ap ON ap.id = t.apuntado_por
     LEFT JOIN projects p ON p.id = t.project_id`;
 
 export async function crear({
-  abiertoPor, projectId, kind, severity, title, description,
+  abiertoPor, apuntadoPor = null, projectId, kind, severity, title, description,
   steps, expected, actual, whyItMatters, url,
 }) {
   const { rows } = await query(
-    `INSERT INTO tickets (abierto_por, project_id, kind, severity, titulo,
+    `INSERT INTO tickets (abierto_por, apuntado_por, project_id, kind, severity, titulo,
                           descripcion, pasos, esperado, observado, por_que_importa, url)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-    [abiertoPor, projectId, kind, severity, title, description,
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+    [abiertoPor, apuntadoPor, projectId, kind, severity, title, description,
       steps, expected, actual, whyItMatters, url]
   );
   return porId(rows[0].id);
@@ -91,7 +95,8 @@ export async function porId(id) {
  * de un cliente, asi que no es una lista para todo el mundo.
  */
 export async function listar({
-  estado, kind, projectId, alcance = null, sinAccesosDe = null, page = 1, limit = 50,
+  estado, kind, projectId, sinCampus = false, abiertoPor = null, q = null,
+  alcance = null, sinAccesosDe = null, page = 1, limit = 50,
 }) {
   const cond = [];
   const params = [];
@@ -99,11 +104,30 @@ export async function listar({
   if (estado) { cond.push(`t.estado = $${i++}`); params.push(estado); }
   if (kind) { cond.push(`t.kind = $${i++}`); params.push(kind); }
   if (projectId) { cond.push(`t.project_id = $${i++}`); params.push(projectId); }
+  // «General (sin campus)» en el filtro de /soporte (CRM#1307).
+  else if (sinCampus) cond.push('t.project_id IS NULL');
+  if (abiertoPor) { cond.push(`t.abierto_por = $${i++}`); params.push(abiertoPor); }
+  // El buscador (CRM#1307): titulo y descripcion, o el numero («12» o «#12»).
+  if (q) {
+    const num = /^#?\d{1,9}$/.test(q) ? Number(q.replace('#', '')) : null;
+    const patron = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    if (num) {
+      cond.push(`(t.titulo ILIKE $${i} OR t.descripcion ILIKE $${i} OR t.id = $${i + 1})`);
+      params.push(patron, num);
+      i += 2;
+    } else {
+      cond.push(`(t.titulo ILIKE $${i} OR t.descripcion ILIKE $${i})`);
+      params.push(patron);
+      i += 1;
+    }
+  }
   // El alcance de quien pregunta: los tickets que abrio el y los de sus campus.
   // Una lista de campus vacia deja solo los suyos; sin alcance (`null`), todos.
+  // Y los que apunto el por otra persona (CRM#1307).
   if (alcance) {
-    cond.push(`(t.abierto_por = $${i++} OR t.project_id = ANY($${i++}::int[]))`);
+    cond.push(`(t.abierto_por = $${i} OR t.apuntado_por = $${i} OR t.project_id = ANY($${i + 1}::int[]))`);
     params.push(alcance.userId, (alcance.projectIds || []).map(Number));
+    i += 2;
   }
   // Quien no tiene «Ver las peticiones de acceso» (CRM#820) no ve las de otros,
   // aunque sean de su campus: solo las que pidio el.
@@ -132,7 +156,7 @@ export async function listar({
 
 export async function mensajesDe(ticketId, { incluirInternas = true } = {}) {
   const { rows } = await query(
-    `SELECT m.id, m.cuerpo AS body, m.interna, m.created_at AS "createdAt",
+    `SELECT m.id, m.cuerpo AS body, m.interna, m.es_solucion AS "esSolucion", m.created_at AS "createdAt",
             m.autor_id AS "autorId", u.nombre AS autor
        FROM ticket_mensajes m
        LEFT JOIN users u ON u.id = m.autor_id
@@ -156,7 +180,7 @@ export async function adjuntosDe(ticketId) {
  * se guardara el mensaje y fallara el sello, el tiempo de respuesta se
  * calcularia sobre el mensaje siguiente y saldria mas alto que la realidad.
  */
-export async function responder(ticketId, autorId, cuerpo, interna = false) {
+export async function responder(ticketId, autorId, cuerpo, interna = false, { esSolucion = false } = {}) {
   // Un cliente DEDICADO: con `query` (pool.query) cada llamada puede salir por
   // otra conexion, y entonces BEGIN, las escrituras y COMMIT no son la misma
   // transaccion y no hay atomicidad. Mismo patron que el reparto de leads.
@@ -164,9 +188,9 @@ export async function responder(ticketId, autorId, cuerpo, interna = false) {
   try {
     await c.query('BEGIN');
     const { rows } = await c.query(
-      `INSERT INTO ticket_mensajes (ticket_id, autor_id, cuerpo, interna)
-       VALUES ($1,$2,$3,$4) RETURNING id`,
-      [ticketId, autorId, cuerpo, interna]
+      `INSERT INTO ticket_mensajes (ticket_id, autor_id, cuerpo, interna, es_solucion)
+       VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+      [ticketId, autorId, cuerpo, interna, esSolucion]
     );
     // Una nota interna no cuenta como respuesta: no la ve quien pregunto.
     if (!interna) {
@@ -225,7 +249,7 @@ export async function clavesDeAdjuntos(ticketId) {
 
 export async function adjuntoPorId(id) {
   const { rows } = await query(
-    `SELECT a.*, t.abierto_por, t.project_id AS ticket_project_id FROM ticket_adjuntos a
+    `SELECT a.*, t.abierto_por, t.apuntado_por, t.project_id AS ticket_project_id FROM ticket_adjuntos a
        JOIN tickets t ON t.id = a.ticket_id
       WHERE a.id = $1`, [id]);
   return rows[0] || null;
@@ -247,6 +271,22 @@ export async function destinatariosDelAviso(projectId) {
       ORDER BY u.id`,
     [projectId ?? null]);
   return rows.map((r) => r.id);
+}
+
+/**
+ * Las personas del CRM para «Lo reporta» (CRM#1307): las activas, por nombre.
+ * Solo id y nombre: es para elegir a quien, no una ficha.
+ */
+export async function personas() {
+  const { rows } = await query(
+    'SELECT id, nombre FROM users WHERE active = true ORDER BY nombre, id');
+  return rows;
+}
+
+/** ¿Existe esa persona y esta activa? Un ticket no se apunta a nombre de una baja. */
+export async function personaActiva(id) {
+  const { rowCount } = await query('SELECT 1 FROM users WHERE id = $1 AND active = true', [id]);
+  return rowCount > 0;
 }
 
 /** ¿Existe ese proyecto? Para que una clave foranea rota no salga como un 500. */
