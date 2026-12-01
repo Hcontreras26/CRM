@@ -6,6 +6,7 @@ import usePermission from '@/shared/hooks/usePermission';
 import { metaApi, MetaAccount, MetaCampaign, MetaDashboard, MetaRoiRow, MetaAdSet, MetaAd } from '../api/metaAds.api';
 import { toast } from '@/shared/hooks/useToast';
 import { ErrorDeCarga, datosDe, mensajeDe } from '../components/EstadoDeCarga';
+import { estadoMeta, objetivoMeta, optimizacionMeta } from '../lib/textosMeta';
 
 /** Lo que se pide a la vez para el rango: cada uno puede fallar por su cuenta. */
 type Bloque = 'dashboard' | 'campaigns' | 'roi' | 'products';
@@ -149,10 +150,10 @@ export default function MetaAdsPage() {
 
   async function handleBackfill() {
     if (!account) return;
-    if (!confirm(`Re-descargar 90 días desde Meta para "${account.ad_account_nombre || account.ad_account_id}"? Tarda ~20 min (3 niveles).`)) return;
+    if (!confirm(`¿Traer otra vez el histórico de los últimos 90 días de Meta para "${account.ad_account_nombre || account.ad_account_id}"? Tarda unos 20 minutos.`)) return;
     try {
       await metaApi.backfill(account.id, 90);
-      toast({ title: 'Backfill iniciado', description: 'Se ejecuta en background. Recarga en unos minutos.' });
+      toast({ title: 'Trayendo el histórico', description: 'Se hace en segundo plano. Recarga en unos minutos.' });
     } catch (err: any) {
       toast({ title: 'Error', description: err?.data?.error || err?.message, variant: 'destructive' });
     }
@@ -302,15 +303,15 @@ export default function MetaAdsPage() {
           </button>
           <button onClick={handleBackfill}
             disabled={filterAccountId == null && accounts.length > 1}
-            title={filterAccountId == null && accounts.length > 1 ? 'Selecciona una cuenta concreta para re-backfillear' : 'Re-descargar últimos 90 días en background'}
+            title={filterAccountId == null && accounts.length > 1 ? 'Elige una cuenta concreta para traer su histórico' : 'Traer el histórico de los últimos 90 días, en segundo plano'}
             className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
-            <ArrowsClockwise size={14} /> 90d
+            <ArrowsClockwise size={14} /> Traer el histórico
           </button>
           <button onClick={() => setShowAddAccount(true)} title="Conectar otra cuenta publicitaria al mismo proyecto"
             className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted flex items-center gap-1.5">
             <Plus size={14} weight="bold" /> Cuenta
           </button>
-          <button onClick={() => setTab('config')} title="Configuración (token, cuenta, desconectar)"
+          <button onClick={() => setTab('config')} title="Configuración (clave de acceso, cuenta, desconectar)"
             className={`h-9 px-3 rounded-md border text-sm font-medium flex items-center gap-1.5 ${tab === 'config' ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card hover:bg-muted'}`}>
             <Gear size={14} weight="duotone" /> Configuración
           </button>
@@ -349,8 +350,8 @@ export default function MetaAdsPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <KpiCard icon={Receipt} label="Gasto" value={fmtMoney(dashboard.totals.spend, currency)} tone="violet" />
           <KpiCard icon={Eye} label="Impresiones" value={fmtNum(dashboard.totals.impressions)} tone="blue" />
-          <KpiCard icon={CursorClick} label="Leads" value={fmtNum(dashboard.totals.leads)} hint={`CTR ${dashboard.totals.ctr ? dashboard.totals.ctr.toFixed(2) + '%' : '—'}`} tone="emerald" />
-          <KpiCard icon={Target} label="CPL" value={dashboard.totals.cpl != null ? fmtMoney(dashboard.totals.cpl, currency) : '—'} tone="amber" />
+          <KpiCard icon={CursorClick} label="Prospectos" value={fmtNum(dashboard.totals.leads)} hint={`CTR ${dashboard.totals.ctr ? dashboard.totals.ctr.toFixed(2) + '%' : '—'}`} tone="emerald" />
+          <KpiCard icon={Target} label="Coste por prospecto" value={dashboard.totals.cpl != null ? fmtMoney(dashboard.totals.cpl, currency) : '—'} tone="amber" />
         </div>
       )}
 
@@ -411,13 +412,13 @@ export default function MetaAdsPage() {
                     <th className="text-left px-3 py-2 font-medium">Estado</th>
                     <th className="text-right px-3 py-2 font-medium">Gasto</th>
                     <th className="text-right px-3 py-2 font-medium">Impr.</th>
-                    <th className="text-right px-3 py-2 font-medium">Clicks · CTR</th>
-                    <th className="text-right px-3 py-2 font-medium">Leads Meta</th>
+                    <th className="text-right px-3 py-2 font-medium">Clics · CTR</th>
+                    <th className="text-right px-3 py-2 font-medium">Prospectos (Meta)</th>
                     {/* Los del CRM van aparte y NO sustituyen a los de Meta: son
                         dos cuentas distintas, y verlas juntas es lo que explica
                         la diferencia. Meta solo cuenta su formulario; el CRM
                         cuenta a quien entro de verdad, por la UTM de campaña. */}
-                    <th className="text-right px-3 py-2 font-medium">Leads CRM · CPL</th>
+                    <th className="text-right px-3 py-2 font-medium">Prospectos (CRM) · coste</th>
                     <th className="text-right px-3 py-2 font-medium">Ventas</th>
                     <th className="text-right px-3 py-2 font-medium w-24">Productos</th>
                   </tr>
@@ -541,8 +542,8 @@ function DailyChart({ daily, currency }: { daily: MetaDashboard['daily']; curren
             <div className="absolute bottom-full mb-1 hidden group-hover:block bg-popover border border-border rounded p-2 text-[10px] shadow-lg z-10 whitespace-nowrap">
               <p className="font-semibold">{d.date}</p>
               <p>Gasto: {fmtMoney(d.spend, currency)}</p>
-              <p>Leads: {d.leads}</p>
-              <p>Clicks: {fmtNum(d.clicks)}</p>
+              <p>Prospectos: {d.leads}</p>
+              <p>Clics: {fmtNum(d.clicks)}</p>
             </div>
           </div>
         );
@@ -592,13 +593,13 @@ function CampaignRow({ c, projectId, currency, dateFrom, dateTo, onAssociate, on
             </button>
             <div className="min-w-0 flex-1">
               <p className="font-medium truncate max-w-md" title={c.nombre}>{c.nombre}</p>
-              <p className="text-[11px] text-muted-foreground truncate">{c.objective || '—'}</p>
+              <p className="text-[11px] text-muted-foreground truncate" title={c.objective || undefined}>{objetivoMeta(c.objective)}</p>
             </div>
           </div>
         </td>
         <td className="px-3 py-2.5">
           <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${STATUS_TONE[c.effective_status || c.status || ''] || 'bg-muted text-muted-foreground'}`}>
-            {c.effective_status || c.status || '—'}
+            {estadoMeta(c.effective_status || c.status)}
           </span>
         </td>
         <td className="px-3 py-2.5 text-right tabular-nums font-semibold">{fmtMoney(c.total_spend, currency)}</td>
@@ -698,13 +699,13 @@ function AdSetRow({ a, projectId, currency, dateFrom, dateTo, onAssociate }:
             </button>
             <div className="min-w-0 flex-1">
               <p className="text-xs truncate max-w-md" title={a.nombre}>{a.nombre}</p>
-              <p className="text-[10px] text-muted-foreground truncate">{a.optimization_goal || a.billing_event || '—'}</p>
+              <p className="text-[10px] text-muted-foreground truncate" title={a.optimization_goal || a.billing_event || undefined}>{optimizacionMeta(a.optimization_goal || a.billing_event)}</p>
             </div>
           </div>
         </td>
         <td className="px-3 py-2">
           <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${STATUS_TONE[a.effective_status || a.status || ''] || 'bg-muted text-muted-foreground'}`}>
-            {a.effective_status || a.status || '—'}
+            {estadoMeta(a.effective_status || a.status)}
           </span>
         </td>
         <td className="px-3 py-2 text-right tabular-nums">{fmtMoney(a.total_spend, currency)}</td>
@@ -760,7 +761,7 @@ function AdRow({ ad, currency }: { ad: MetaAd; currency: string }) {
       </td>
       <td className="px-3 py-1.5">
         <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-semibold ${STATUS_TONE[ad.effective_status || ad.status || ''] || 'bg-muted text-muted-foreground'}`}>
-          {ad.effective_status || ad.status || '—'}
+          {estadoMeta(ad.effective_status || ad.status)}
         </span>
       </td>
       <td className="px-3 py-1.5 text-right tabular-nums">{fmtMoney(ad.total_spend, currency)}</td>
@@ -794,7 +795,7 @@ function ProductsViewTable({ rows, currency }: { rows: any[]; currency: string }
             <th className="text-left px-4 py-2 font-medium">Producto</th>
             <th className="text-left px-3 py-2 font-medium">Campañas / Conjuntos activos</th>
             <th className="text-right px-3 py-2 font-medium">Gasto</th>
-            <th className="text-right px-3 py-2 font-medium">Leads · CPL</th>
+            <th className="text-right px-3 py-2 font-medium">Prospectos · coste</th>
             <th className="text-right px-3 py-2 font-medium">Ventas · Facturado</th>
             <th className="text-right px-3 py-2 font-medium">ROI</th>
           </tr>
@@ -843,16 +844,16 @@ function ProductLinks({ links }: { links: Array<{ scope: string; id: string; nam
     <div className="space-y-1">
       {camp.map((l) => (
         <div key={l.id} className="flex items-center gap-1.5">
-          <span className="text-[9px] px-1 py-0.5 rounded bg-info-soft text-info-soft-foreground font-semibold">Camp</span>
+          <span className="text-[9px] px-1 py-0.5 rounded bg-info-soft text-info-soft-foreground font-semibold">Campaña</span>
           <span className="truncate max-w-xs" title={l.name}>{l.name}</span>
-          {l.status && <span className={`text-[9px] px-1 py-0.5 rounded ${STATUS_TONE[l.status] || 'bg-muted'}`}>{l.status}</span>}
+          {l.status && <span className={`text-[9px] px-1 py-0.5 rounded ${STATUS_TONE[l.status] || 'bg-muted'}`}>{estadoMeta(l.status)}</span>}
         </div>
       ))}
       {ads.map((l) => (
         <div key={l.id} className="flex items-center gap-1.5">
-          <span className="text-[9px] px-1 py-0.5 rounded bg-info-soft text-info-soft-foreground font-semibold">AdSet</span>
+          <span className="text-[9px] px-1 py-0.5 rounded bg-info-soft text-info-soft-foreground font-semibold">Conjunto</span>
           <span className="truncate max-w-xs" title={l.name}>{l.name}</span>
-          {l.status && <span className={`text-[9px] px-1 py-0.5 rounded ${STATUS_TONE[l.status] || 'bg-muted'}`}>{l.status}</span>}
+          {l.status && <span className={`text-[9px] px-1 py-0.5 rounded ${STATUS_TONE[l.status] || 'bg-muted'}`}>{estadoMeta(l.status)}</span>}
         </div>
       ))}
     </div>

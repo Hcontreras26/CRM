@@ -30,7 +30,7 @@ export default function ConnectWizard({ projectId, projectName, onConnected }: P
     try {
       const res = await metaApi.connect({ project_id: projectId, ad_account_id: adAccountId.trim(), access_token: token.trim() });
       const data = (res as any)?.data;
-      toast({ title: 'Cuenta conectada', description: `${data?.ad_account_nombre || adAccountId} — backfill 90 días iniciado en background` });
+      toast({ title: 'Cuenta conectada', description: `${data?.ad_account_nombre || adAccountId} — trayendo el histórico de 90 días en segundo plano` });
       onConnected?.();
     } catch (err: any) {
       toast({ title: 'No se pudo conectar', description: err?.data?.error || err?.message || 'Error', variant: 'destructive' });
@@ -126,7 +126,7 @@ export default function ConnectWizard({ projectId, projectName, onConnected }: P
           disabled={saving || testing || !adAccountId || !token}
           className="h-10 px-5 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
         >
-          {saving ? 'Conectando…' : 'Conectar y empezar backfill (90 días)'}
+          {saving ? 'Conectando…' : 'Conectar y traer el histórico (90 días)'}
         </button>
       </div>
     </div>
