@@ -15,6 +15,7 @@ import FechaInicioEditable from '@/modules/conversions/components/FechaInicioEdi
 import usePermission from '@/shared/hooks/usePermission';
 import EnlazarStripeCard from '../components/EnlazarStripeCard';
 import BajaAlumnoCard from '../components/BajaAlumnoCard';
+import AdicionalesVentaCard from '../components/AdicionalesVentaCard';
 import ApostillasBloque from '@/modules/apostillas/components/ApostillasBloque';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 // Links de pago (#680): solo en pruebas; la tarjeta se esconde sola en /crm.
@@ -258,8 +259,11 @@ export default function SaleDetailPage() {
         <FacturaAutomaticaVentaCard conversionId={venta.id} />
         {/* La baja o el desistimiento del alumno (25/11): no toca facturas, cobros ni Moodle. */}
         <BajaAlumnoCard conversionId={venta.id} />
+        {/* Los adicionales de la venta (CRM#1298): la apostilla, desglosada, con su
+            importe; añadirla, quitarla o cobrarla aparte. Al cambiar, se relee la venta. */}
+        <AdicionalesVentaCard conversionId={venta.id} onCambio={() => setRecarga((n) => n + 1)} />
         {/* La Apostilla de La Haya de la venta (CRM#1130): solo si la lleva. */}
-        <ApostillasBloque conversionId={venta.id} />
+        <ApostillasBloque key={`apostillas-${recarga}`} conversionId={venta.id} />
         {venta.project_id != null && (
           <LinksDePagoCard projectId={venta.project_id} leadId={venta.lead_id} conversionId={venta.id} conRecorrido />
         )}

@@ -160,7 +160,9 @@ describe('antes y después de #423, persona por persona (#423)', () => {
         // Y el MCP del colaborador (Diego, 12/11, #752): bloqueado siempre, aunque tuviera la casilla.
         'colaborador-sin-mcp',
         // Y las gestoras que corrigen facturas (Diego, 19/11): por su rol.
-        'gestoras-corrigen-facturas'].includes(d.cambio?.id));
+        'gestoras-corrigen-facturas',
+        // Y el resumen de Ventas de la gestora, recortado a lo suyo (CRM#1272): por su rol.
+        'resumen-ventas-gestora'].includes(d.cambio?.id));
     expect(conCasilla.map((d) => `${d.persona.role} · ${d.fila.id}`)).toEqual([]);
   });
 });
