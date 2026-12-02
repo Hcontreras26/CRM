@@ -30,7 +30,7 @@ export default function AccionNoPermitida({
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        toast({ title: 'No puedes hacerlo', description: porque });
+        toast({ title: 'No puedes hacerlo', description: porque, variant: 'info' });
       }}
       className={`${className} opacity-50 cursor-not-allowed`}
     >

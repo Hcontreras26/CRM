@@ -60,7 +60,7 @@ describe('el botón apagado', () => {
     expect(b.getAttribute('aria-disabled')).toBe('true');
     expect(b.title).toBe('Para esto hace falta X.');
     fireEvent.click(b);
-    expect(toast).toHaveBeenCalledWith({ title: 'No puedes hacerlo', description: 'Para esto hace falta X.' });
+    expect(toast).toHaveBeenCalledWith({ title: 'No puedes hacerlo', description: 'Para esto hace falta X.', variant: 'info' });
   });
 
   it('usePorQueNo: null con el permiso; sin él, la frase con el nombre del catálogo', async () => {
