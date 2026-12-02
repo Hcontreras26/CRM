@@ -90,6 +90,7 @@ import { tipoDelMenu } from '@/shared/lib/proyectosIA';
 import { abrirPedirAcceso } from '@/modules/soporte/lib/accesos';
 import { MARCA } from '@/shared/config/marca';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
 
 import { reagruparMenu } from './bloquesDelMenu';
 
@@ -324,7 +325,9 @@ export const SECCIONES_DE_ANTES = [
       // desde «Mi campus». La pantalla sigue en /mis-cursos para los enlaces de los correos.
       // #681: sus cursos en Moodle, con lo que tiene por corregir y contestar.
       // Y administración (Diego, 25/11), con «Mi campus de administración»: todo el campus.
-      { label: 'Mi campus', to: '/mis-cursos/campus', detail: 'Por corregir, dudas y alumnos', icon: ClipboardText, roles: ['superadmin', 'admin', 'tutor', 'tutor_redactor'], statusTag: 'Pruebas', permiso: ['tutores.mis_cursos', 'tutores.campus_administracion', 'tutores.supervisar'] },
+      // Quien solo supervisa tutores (sin cursos propios ni administración) no tiene nada
+      // por corregir: su detalle dice dónde está lo suyo (UX 28/11, CRM#1266).
+      { label: 'Mi campus', to: '/mis-cursos/campus', detail: 'Por corregir, dudas y alumnos', detailSoloSupervisa: 'Supervisar tutores', icon: ClipboardText, roles: ['superadmin', 'admin', 'tutor', 'tutor_redactor'], statusTag: 'Pruebas', permiso: ['tutores.mis_cursos', 'tutores.campus_administracion', 'tutores.supervisar'] },
       // Consultas de alumnos (#188): el tutor, su bandeja; administración, todas.
       { label: 'Consultas', to: '/consultas', detail: 'Las dudas de los alumnos', icon: ChatCircleText, roles: ['superadmin', 'admin', 'tutor', 'tutor_redactor'], module: 'tutores', statusTag: 'Pruebas', permiso: ['consultas.view', 'consultas.atender'], oPermiso: 'consultas.view' },
       { label: 'Sin tutor', to: '/tutores/sin-tutor', detail: 'Formaciones sin asignar', icon: Warning, roles: ['superadmin', 'admin'], module: 'tutores', permiso: 'tutores.gestionar', oPermiso: 'tutores.gestionar' },
@@ -885,7 +888,11 @@ export function esSoloColaboraciones(user) {
 export function entradasDeSeccion(section, { user, can, modules, projectType, soloColab }) {
   return section.items
     .filter((item) => !item.permiso || [].concat(item.permiso).some((p) => pasaPermisoDeRoles({ permiso: p }, can)))
-    .filter((item) => canSeeItem(item, rolesDe(user), modules, projectType, soloColab, user, can));
+    .filter((item) => canSeeItem(item, rolesDe(user), modules, projectType, soloColab, user, can))
+    // Quien solo supervisa tutores (UX 28/11, CRM#1266): en «Mi campus» no hay nada
+    // suyo por corregir, así que el detalle dice lo que sí encuentra. La regla es la
+    // misma con la que la pantalla le abre la pestaña «Supervisión de tutores».
+    .map((item) => (item.detailSoloSupervisa && soloSupervisaTutores(can) ? { ...item, detail: item.detailSoloSupervisa } : item));
 }
 
 /**
