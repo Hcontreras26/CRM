@@ -8,6 +8,7 @@ import {
 import client from '@/shared/api/client';
 
 import { toast } from '@/shared/hooks/useToast';
+import GuiaMake from '../components/GuiaMake';
 
 interface MakeWebhook {
   id: number;
@@ -244,16 +245,7 @@ export default function MakeWebhookDetailPage() {
             <button onClick={rotateSecret} title="Rotar secret" className="px-3 rounded-md border border-border hover:bg-muted"><ArrowsClockwise size={14} /></button>
           </div>
         </div>
-        <div className="bg-info-soft border border-info/30 rounded-md p-3 text-[11px] text-info-soft-foreground">
-         <p className="font-semibold mb-1">Configuración en Make:</p>
-          <ol className="list-decimal list-inside space-y-0.5">
-            <li>Módulo "HTTP → Make a request"</li>
-            <li>Method: <code>POST</code> · URL: la de arriba</li>
-            <li>Headers: <code>X-Make-Secret</code> = secret de arriba</li>
-            <li>Body type: Raw / JSON · pega tu payload (con la asesora dentro)</li>
-            <li>Lanza un test → vuelve aquí para ver el payload capturado y mapear</li>
-          </ol>
-        </div>
+        <GuiaMake abiertoAlEmpezar={!hook.total_received} />
       </div>
 
       {/* Sample payload + mapeo */}

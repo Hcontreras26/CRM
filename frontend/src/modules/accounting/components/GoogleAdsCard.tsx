@@ -19,6 +19,10 @@ import GoogleAdsAppSeccion from './GoogleAdsAppSeccion';
  * vuelve nunca: se cambia volviendo a conectar.
  *
  * Debajo, a quien tiene `google_ads.app`, la «App de Google del CRM» (#1273).
+ *
+ * «Sincronizar este campus» (revisión de Diego del 01/12): la sincronización
+ * automática se enciende aquí, por campus, como la de GA4 y Search Console.
+ * GOOGLE_ADS_SYNC_ACTIVO del servidor solo vale mientras nadie la toque.
  */
 
 interface EstadoConexion {
@@ -35,8 +39,19 @@ interface EstadoConexion {
   ultima_prueba: { at: string; ok: boolean; mensaje: string | null } | null;
   ultima_sincronizacion: { at: string | null; estado: string | null; error: string | null } | null;
   sincronizacion_activa: boolean;
+  automatica?: Automatica | null;
   developer_token: boolean;
   oauth: { disponible: boolean; falta: string | null; redirect_uri: string | null };
+}
+
+/** La sincronización automática del campus y de dónde sale (como en GA4 y Search Console). */
+interface Automatica {
+  activa: boolean;
+  origen: 'pantalla' | 'servidor' | 'serie';
+  variable: string;
+  cambiada_por: string | null;
+  cambiada_at: string | null;
+  cada_horas: number;
 }
 
 const SIN_CONECTAR: EstadoConexion = {
@@ -82,6 +97,15 @@ export function formatearId(v: string): string {
   return `${n.slice(0, 3)}-${n.slice(3, 6)}-${n.slice(6)}`;
 }
 
+/** De dónde sale el interruptor, en una frase (los mismos textos que GA4 y Search Console). */
+export function deDonde(a: Automatica): string {
+  if (a.origen === 'pantalla') {
+    return `${a.activa ? 'Encendida' : 'Apagada'} aquí${a.cambiada_por ? ` por ${a.cambiada_por}` : ''}${a.cambiada_at ? ` el ${fecha(a.cambiada_at)}` : ''}.`;
+  }
+  if (a.origen === 'servidor') return `Encendida por la variable ${a.variable} del servidor (nadie la ha tocado aquí).`;
+  return 'Apagada de serie: nadie la ha encendido.';
+}
+
 function Estado({ data }: { data: EstadoConexion }) {
   const base = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap';
   if (data.estado === 'conectado') return <span className={`${base} bg-success-soft text-success-soft-foreground`}><CheckCircle size={10} weight="fill" /> Conectado</span>;
@@ -114,6 +138,7 @@ export default function GoogleAdsCard({ projectId }: { projectId: number }) {
   const [resultado, setResultado] = useState<{ ok: boolean; mensaje: string } | null>(null);
   const [quitarAbierto, setQuitarAbierto] = useState(false);
   const [verPasos, setVerPasos] = useState<boolean | null>(null);
+  const [cambiandoAuto, setCambiandoAuto] = useState(false);
 
   const aplicar = useCallback((d: EstadoConexion) => {
     setData(d);
@@ -190,6 +215,18 @@ export default function GoogleAdsCard({ projectId }: { projectId: number }) {
     }
   }
 
+  /** Enciende, apaga o deja al servidor (`null`) la automática de este campus. */
+  async function ponerAutomatica(activo: boolean | null) {
+    setCambiandoAuto(true);
+    try {
+      const r = await client.put<EstadoConexion>('/google-ads/conexion/sincronizacion', { projectId, activo });
+      if (r?.data && 'estado' in r.data) setData(r.data);
+      toast({ title: activo === null ? 'Google Ads: como diga el servidor' : `Google Ads: sincronización ${activo ? 'encendida' : 'apagada'}` });
+    } catch (e) {
+      toast({ title: 'No se ha podido cambiar la sincronización', description: mensajeDe(e), variant: 'destructive' });
+    } finally { setCambiandoAuto(false); }
+  }
+
   async function quitar() {
     try {
       const r = await client.delete<EstadoConexion>(`/google-ads/conexion?projectId=${projectId}`);
@@ -215,7 +252,7 @@ export default function GoogleAdsCard({ projectId }: { projectId: number }) {
             {data.ultima_sincronizacion?.estado === 'error' && data.ultima_sincronizacion.error && (
               <span className="text-destructive"> · falló: {data.ultima_sincronizacion.error}</span>
             )}
-            {data.conectada && !data.sincronizacion_activa && <span> · la sincronización automática está apagada en este servidor</span>}
+            {data.conectada && !data.sincronizacion_activa && <span> · la sincronización automática de este campus está apagada</span>}
           </p>
         </div>
         <Estado data={data} />
@@ -230,6 +267,35 @@ export default function GoogleAdsCard({ projectId }: { projectId: number }) {
             {data.autorizada_con && <> · autorizada con {data.autorizada_con}</>}
             {data.puesta_por && <> · puesta por {data.puesta_por}</>}
           </p>
+        )}
+
+        {data.conectada && data.automatica && (
+          <div className="rounded-md border border-border p-3 space-y-2" data-testid="google-ads-automatica">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 space-y-0.5 text-xs">
+                <p className="text-[11px] font-semibold text-muted-foreground">Sincronización automática</p>
+                <p data-testid="google-ads-automatica-origen">{deDonde(data.automatica)}</p>
+                <p className="text-muted-foreground">
+                  {data.automatica.activa
+                    ? <>Cada {data.automatica.cada_horas.toLocaleString('es-ES')} h trae las campañas y el gasto de los últimos días.</>
+                    : <>Apagada: no se trae nada solo. Lo ya traído se queda.</>}
+                </p>
+              </div>
+              {puedeConectar && (
+                <label className="inline-flex items-center gap-2 text-sm font-semibold cursor-pointer select-none">
+                  <input type="checkbox" role="switch" aria-checked={data.automatica.activa} checked={data.automatica.activa}
+                    disabled={cambiandoAuto} onChange={(e) => ponerAutomatica(e.target.checked)} className="h-4 w-4 accent-primary" />
+                  Sincronizar este campus
+                </label>
+              )}
+            </div>
+            {puedeConectar && data.automatica.origen === 'pantalla' && (
+              <button type="button" onClick={() => ponerAutomatica(null)} disabled={cambiandoAuto}
+                className="text-[11px] text-primary hover:underline disabled:opacity-50">
+                Dejar que lo decida el servidor ({data.automatica.variable})
+              </button>
+            )}
+          </div>
         )}
 
         <div>

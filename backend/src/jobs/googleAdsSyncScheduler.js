@@ -5,28 +5,32 @@
 // conversiones) o el hueco si estuvo parada. Un campus que falla no para a los
 // demás: el error queda en `google_ads_cuentas` y se ve en GET /api/google-ads/estado.
 //
-// APAGADO DE SERIE: sin GOOGLE_ADS_SYNC_ACTIVO=1 no arranca y `vuelta()` no
-// llama a Google ni toca la base.
+// QUÉ CAMPUS (revisión de Diego del 01/12, como GA4 y Search Console en la
+// CRM#1210). El interruptor es de cada campus, en su tarjeta de Integraciones ›
+// Google Ads («Sincronizar este campus»). Si nadie lo ha tocado, vale
+// GOOGLE_ADS_SYNC_ACTIVO del servidor como reserva; sin ella, apagado. Por eso
+// la tarea arranca siempre: sin ningún campus encendido, la vuelta no llama a
+// Google ni toca la base.
 
 import { logger } from '../shared/utils/logger.js';
-import { proyectosConGoogleAds, ponerAlDia, syncActivo } from '../modules/google-ads/google-ads.service.js';
+import { proyectosConGoogleAds, ponerAlDia, interruptorDe } from '../modules/google-ads/google-ads.service.js';
 import { vigilar } from './latido.js';
 
 const TICK_MS = parseInt(process.env.GOOGLE_ADS_SYNC_TICK_MS || String(3 * 60 * 60 * 1000), 10); // 3h
 let enMarcha = false;
 
 export async function vuelta({ ahora = new Date() } = {}) {
-  if (!syncActivo()) return { apagado: true };
   if (enMarcha) return { enMarcha: true };
   enMarcha = true;
-  const resumen = { campus: 0, ok: 0, fallidos: 0 };
+  const resumen = { campus: 0, ok: 0, fallidos: 0, apagados: 0 };
   try {
     for (const p of await proyectosConGoogleAds()) {
+      if (!interruptorDe(p).activo) { resumen.apagados += 1; continue; }
       const r = await ponerAlDia(p.project_id, { ahora });
       resumen.campus += 1;
       if (r.ok) resumen.ok += 1; else resumen.fallidos += 1;
     }
-    logger.info(resumen, 'Google Ads: vuelta hecha');
+    if (resumen.campus) logger.info(resumen, 'Google Ads: vuelta hecha');
     return resumen;
   } finally {
     enMarcha = false;
@@ -34,11 +38,7 @@ export async function vuelta({ ahora = new Date() } = {}) {
 }
 
 export function startGoogleAdsSyncScheduler() {
-  if (!syncActivo()) {
-    logger.info('Sincronización de Google Ads apagada (GOOGLE_ADS_SYNC_ACTIVO no está a 1)');
-    return;
-  }
   vigilar('google_ads_sync', 'Sincronización de Google Ads', () => vuelta(), TICK_MS,
     { alArrancarMs: 3 * 60 * 1000 });
-  logger.info({ tickMs: TICK_MS }, 'Sincronización de Google Ads iniciada');
+  logger.info({ tickMs: TICK_MS }, 'Sincronización de Google Ads programada (por campus)');
 }

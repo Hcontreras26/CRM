@@ -40,6 +40,13 @@ export const autorizarSchema = z.object({
   login_customer_id: ID_CLIENTE.optional().nullable(),
 }).strict();
 
+// La automática del campus desde la tarjeta (revisión de Diego del 01/12).
+export const sincronizacionSchema = z.object({
+  projectId: z.coerce.number().int().positive(),
+  // null = «como diga el servidor»: vuelve a la reserva del `.env`.
+  activo: z.boolean().nullable(),
+}).strict();
+
 export const probarSchema = z.object({
   projectId: z.coerce.number().int().positive(),
 }).strict();

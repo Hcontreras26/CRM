@@ -7751,6 +7751,32 @@
   "puertas": []
  },
  {
+  "id": "PUT /api/google-ads/conexion/sincronizacion",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "PUT",
+  "ruta": "/api/google-ads/conexion/sincronizacion",
+  "relativa": "PUT /conexion/sincronizacion",
+  "controlador": "ponerSincronizacion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/google-ads/conexion/probar",
   "tipo": "ruta",
   "modulo": "google-ads",
@@ -12229,6 +12255,50 @@
     "tipo": "puede",
     "claves": [
      "mcp.supervisar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/mcp/panel/seguridad",
+  "tipo": "ruta",
+  "modulo": "mcp",
+  "metodo": "GET",
+  "ruta": "/api/mcp/panel/seguridad",
+  "relativa": "GET /panel/seguridad",
+  "controlador": "verSeguridad",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "mcp.seguridad"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/mcp/panel/seguridad",
+  "tipo": "ruta",
+  "modulo": "mcp",
+  "metodo": "PUT",
+  "ruta": "/api/mcp/panel/seguridad",
+  "relativa": "PUT /panel/seguridad",
+  "controlador": "guardarSeguridad",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "mcp.seguridad"
     ]
    }
   ],

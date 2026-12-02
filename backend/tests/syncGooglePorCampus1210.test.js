@@ -10,7 +10,8 @@ import jwt from 'jsonwebtoken';
  * Lo que pide la issue en «Cómo se comprueba», sin GA4_SYNC_ACTIVO ni
  * GSC_SYNC_ACTIVO:
  *   1. se enciende un campus y la vuelta trae ese campus, y ningún otro;
- *   2. «Sincronizar ahora» trae los datos al momento;
+ *   2. «Sincronizar ahora» trae los datos (en segundo plano desde la #1245:
+ *      202, candado y 409, y el resultado en el estado);
  *   3. con los umbrales bajados, el aviso de caída sale con los nuevos;
  *   4. sin `integrations.google` no se toca nada (403).
  *
@@ -75,7 +76,9 @@ vi.mock('../src/shared/config/db.js', () => ({
 }));
 
 // La vuelta de cada campus, simulada: qué campus se han puesto al día.
-const puestos = vi.hoisted(() => ({ ga4: [], gsc: [], fallar: false }));
+// `espera`: una promesa que la vuelta de GA4 aguarda, para simular la primera
+// sincronización que tarda minutos (CRM#1245).
+const puestos = vi.hoisted(() => ({ ga4: [], gsc: [], fallar: false, espera: null }));
 vi.mock('../src/modules/google-analytics/google-analytics.service.js', async (original) => ({
   ...(await original()),
   proyectosConGA4: vi.fn(async () => [...mem.creds].filter((k) => k.startsWith('google_analytics|'))
@@ -83,6 +86,8 @@ vi.mock('../src/modules/google-analytics/google-analytics.service.js', async (or
     .map((pid) => ({ project_id: pid, nombre: `Campus ${pid}`, ...(mem.sync.ga4_sincronizacion.get(pid) || {}) }))),
   ponerAlDia: vi.fn(async (pid) => {
     puestos.ga4.push(pid);
+    if (puestos.espera) await puestos.espera;
+    if (puestos.fallar === 'lanza') throw new Error('socket hang up');
     return puestos.fallar ? { ok: false, dias: 3, error: 'User does not have sufficient permissions for this property' } : { ok: true, dias: 90 };
   }),
 }));
@@ -123,7 +128,7 @@ beforeEach(() => {
   for (const k of ENV) delete process.env[k];
   mem.creds = new Set(['google_analytics|10', 'google_analytics|11', 'gsc|10', 'gsc|11']);
   mem.sync.ga4_sincronizacion.clear(); mem.sync.gsc_sincronizacion.clear(); mem.log.length = 0;
-  puestos.ga4 = []; puestos.gsc = []; puestos.fallar = false; avisos.revisados = null;
+  puestos.ga4 = []; puestos.gsc = []; puestos.fallar = false; puestos.espera = null; avisos.revisados = null;
 });
 afterEach(() => {
   for (const k of ENV) { if (envAntes[k] === undefined) delete process.env[k]; else process.env[k] = envAntes[k]; }
@@ -199,23 +204,51 @@ describe('1 · se enciende un campus y la vuelta trae ese, y ningún otro', () =
   });
 });
 
+// En segundo plano desde la CRM#1245: contesta 202 y la tarjeta pregunta por
+// GET /google/:servicio hasta que `sincronizando` es false.
+const verGA4 = () => api.get('/api/integrations/google/ga4?projectId=10').set(ANA);
+async function hastaQueAcabe() {
+  for (let i = 0; i < 50; i += 1) {
+    const r = await verGA4();
+    if (!r.body.data.sincronizando) return r.body.data;
+    await new Promise((ok) => { setTimeout(ok, 5); });
+  }
+  throw new Error('la vuelta no acaba');
+}
+
 describe('2 · «Sincronizar ahora»', () => {
-  it('trae los datos del campus al momento, aunque la automática esté apagada', async () => {
+  it('trae los datos del campus, aunque la automática esté apagada, y el resultado sale en el estado', async () => {
     const r = await api.post('/api/integrations/google/ga4/sincronizar').set(ANA).send({ projectId: 10 });
-    expect(r.status).toBe(200);
-    expect(r.body.data).toMatchObject({ ok: true, dias: 90 });
-    expect(r.body.data.mensaje).toMatch(/90 días/);
-    expect(puestos.ga4).toEqual([10]);
+    expect(r.status).toBe(202);
+    expect(r.body.data.en_marcha).toBe(true);
     expect(r.body.data.estado.sincronizacion.activa).toBe(false); // no la enciende
-    expect(mem.log.map((l) => l.action)).toContain('integracion.google.sincronizar_ahora');
+    const fin = await hastaQueAcabe();
+    expect(fin.resultado_ahora).toMatchObject({ ok: true, dias: 90 });
+    expect(fin.resultado_ahora.mensaje).toMatch(/90 días/);
+    expect(puestos.ga4).toEqual([10]);
+    await vi.waitFor(() => expect(mem.log.map((l) => l.action)).toContain('integracion.google.sincronizar_ahora'));
+    expect(mem.log.find((l) => l.action === 'integracion.google.sincronizar_ahora').details).toMatchObject({ ok: true, dias: 90, project_id: 10 });
   });
 
   it('si Google falla, lo dice en castellano', async () => {
     puestos.fallar = true;
     const r = await api.post('/api/integrations/google/ga4/sincronizar').set(ANA).send({ projectId: 10 });
-    expect(r.status).toBe(200);
-    expect(r.body.data.ok).toBe(false);
-    expect(r.body.data.mensaje).toMatch(/no tiene acceso a la propiedad 123/);
+    expect(r.status).toBe(202);
+    const fin = await hastaQueAcabe();
+    expect(fin.resultado_ahora.ok).toBe(false);
+    expect(fin.resultado_ahora.mensaje).toMatch(/no tiene acceso a la propiedad 123/);
+  });
+
+  it('si la vuelta revienta, el candado se suelta y el fallo sale en el estado', async () => {
+    puestos.fallar = 'lanza';
+    expect((await api.post('/api/integrations/google/ga4/sincronizar').set(ANA).send({ projectId: 10 })).status).toBe(202);
+    const fin = await hastaQueAcabe();
+    expect(fin.resultado_ahora.ok).toBe(false);
+    expect(fin.resultado_ahora.mensaje).toBeTruthy();
+    // Suelto: se puede volver a lanzar.
+    puestos.fallar = false;
+    expect((await api.post('/api/integrations/google/ga4/sincronizar').set(ANA).send({ projectId: 10 })).status).toBe(202);
+    expect((await hastaQueAcabe()).resultado_ahora.ok).toBe(true);
   });
 
   it('sin la cuenta conectada → 404', async () => {
@@ -223,6 +256,41 @@ describe('2 · «Sincronizar ahora»', () => {
     const r = await api.post('/api/integrations/google/gsc/sincronizar').set(ANA).send({ projectId: 10 });
     expect(r.status).toBe(404);
     expect(puestos.gsc).toEqual([]);
+  });
+});
+
+describe('2b · en segundo plano (CRM#1245)', () => {
+  it('contesta antes de que acabe la vuelta, una segunda pulsación da 409 y al acabar sale el resultado', async () => {
+    let soltar;
+    puestos.espera = new Promise((ok) => { soltar = ok; });
+    const r = await api.post('/api/integrations/google/ga4/sincronizar').set(ANA).send({ projectId: 10 });
+    expect(r.status).toBe(202);
+    expect(r.body.data.estado.sincronizando).toBe(true);
+    expect(r.body.data.estado.resultado_ahora).toBeNull();
+    expect(mem.log.map((l) => l.action)).not.toContain('integracion.google.sincronizar_ahora'); // aún no ha acabado
+
+    const otra = await api.post('/api/integrations/google/ga4/sincronizar').set(ANA).send({ projectId: 10 });
+    expect(otra.status).toBe(409);
+    expect(otra.body.code).toBe('GOOGLE_SYNC_EN_CURSO');
+    expect(puestos.ga4).toEqual([10]); // la segunda no lanzó otra vuelta
+
+    // Lo que ve la tarjeta mientras pregunta.
+    expect((await verGA4()).body.data.sincronizando).toBe(true);
+
+    soltar();
+    const fin = await hastaQueAcabe();
+    expect(fin.sincronizando).toBe(false);
+    expect(fin.resultado_ahora).toMatchObject({ ok: true, dias: 90 });
+    expect(fin.resultado_ahora.at).toBeTruthy();
+  });
+
+  it('Search Console del mismo campus no espera a la vuelta de GA4', async () => {
+    let soltar;
+    puestos.espera = new Promise((ok) => { soltar = ok; });
+    expect((await api.post('/api/integrations/google/ga4/sincronizar').set(ANA).send({ projectId: 10 })).status).toBe(202);
+    expect((await api.post('/api/integrations/google/gsc/sincronizar').set(ANA).send({ projectId: 10 })).status).toBe(202);
+    soltar();
+    await hastaQueAcabe();
   });
 });
 

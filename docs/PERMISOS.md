@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1061 rutas en 77 módulos, y 31 acciones con condición dentro de una ruta.
+1064 rutas en 77 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -566,6 +566,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | sincronizar | `POST /api/google-ads/sincronizar` | (no existía) | (ruta nueva) | `google_ads.edit` |
 | verConexion | `GET /api/google-ads/conexion` | (no existía) | (ruta nueva) | `integrations.view` |
 | guardarConexion | `PUT /api/google-ads/conexion` | (no existía) | (ruta nueva) | `google_ads.edit` |
+| ponerSincronizacion | `PUT /api/google-ads/conexion/sincronizacion` | (no existía) | (ruta nueva) | `google_ads.edit` |
 | probarConexion | `POST /api/google-ads/conexion/probar` | (no existía) | (ruta nueva) | `google_ads.edit` |
 | autorizar | `POST /api/google-ads/conexion/autorizar` | (no existía) | (ruta nueva) | `google_ads.edit` |
 | quitarConexion | `DELETE /api/google-ads/conexion` | (no existía) | (ruta nueva) | `google_ads.edit` |
@@ -831,6 +832,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | cambiarAcceso | `PATCH /api/mcp/panel/personas/:id` | sesión · soloRoles(superadmin, admin) | superadmin, admin | `mcp.administrar` |
 | actividad | `GET /api/mcp/panel/actividad` | sesión · soloRoles(superadmin, admin) | superadmin, admin | `mcp.administrar` |
 | interruptor | `POST /api/mcp/panel/interruptor` | sesión · soloRoles(superadmin) | superadmin | `mcp.supervisar` |
+| verSeguridad | `GET /api/mcp/panel/seguridad` | (no existía) | (ruta nueva) | `mcp.seguridad` |
+| guardarSeguridad | `PUT /api/mcp/panel/seguridad` | (no existía) | (ruta nueva) | `mcp.seguridad` |
 | (anónima) | `GET /api/mcp/oauth/recurso/mcp/u/:secreto` | nada (pública) | cualquiera, sin sesión | — |
 | (anónima) | `GET /api/mcp/oauth/metadatos` | nada (pública) | cualquiera, sin sesión | — |
 | (anónima) | `GET /api/mcp/oauth/.well-known/oauth-authorization-server` | nada (pública) | cualquiera, sin sesión | — |
@@ -1958,6 +1961,7 @@ lo que pide para tener sentido (editar pide ver).
 | Usar el MCP | `mcp.usar` | Conectar su Claude al CRM con su URL personal. · nunca: Tutor, Tutor redactor, Colaborador · nunca si su rol principal es: Tutor, Tutor redactor, Colaborador | Admin |  |
 | Administrar el MCP | `mcp.administrar` | Dar o quitar el MCP a personas de sus campus y ver qué se ha consultado. | Admin |  |
 | Apagar el MCP | `mcp.supervisar` | El interruptor de emergencia y rechazar conexiones ajenas. | solo superadmin |  |
+| Ajustar la seguridad del MCP | `mcp.seguridad` | El código al conectar, la caducidad de las URLs, las alertas y a quién llegan, el máximo de filas y los límites de Moodle, para todo el CRM. | solo superadmin |  |
 
 ### Conectores
 

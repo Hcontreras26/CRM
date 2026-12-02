@@ -4,6 +4,7 @@ import { Copy, CheckCircle, Eye, EyeSlash, ArrowsClockwise } from '@phosphor-ico
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import { SectionTitle, useConfirm, inputClass } from './shared';
+import PasoAPaso, { Ruta } from '@/shared/components/ui/PasoAPaso';
 
 export default function WebhookTab({ project }) {
   const { ask, dialog: confirmDialog } = useConfirm();
@@ -43,6 +44,18 @@ export default function WebhookTab({ project }) {
   return (
     <div className="space-y-5 max-w-2xl">
       <SectionTitle title="Webhook de leads" subtitle="Endpoint HTTP para recibir prospectos desde formularios externos" />
+      <PasoAPaso
+        id="webhook-de-prospectos"
+        que={<>Una dirección del CRM a la que otra herramienta manda los prospectos de este campus en cuanto alguien rellena un formulario. Cada envío crea un prospecto, se reparte a una gestora y le llega el aviso por correo.</>}
+        pasos={[
+          <>Mira desde dónde vas a mandarlos. Esta dirección pide la clave en una <strong>cabecera</strong> (<code>X-API-Key</code>), así que hace falta una herramienta que deje poner cabeceras: Make, Zapier, n8n o un programador. Un formulario de Elementor o de WordPress <strong>no</strong> deja: para esos, usa <Ruta>Captación › Formularios</Ruta> (se pega en la web) o un conector de <Ruta>Conexión › Webhooks › Make</Ruta>.</>,
+          <>Pulsa <Ruta>Copiar</Ruta> junto a <Ruta>URL del webhook</Ruta> y pégala en la herramienta como dirección, con el método <code>POST</code>.</>,
+          <>Pulsa <Ruta>Copiar</Ruta> junto a <Ruta>API Key</Ruta> y ponla en una cabecera <code>X-API-Key</code> (o <code>Authorization: Bearer</code> y la clave).</>,
+          <>Manda el cuerpo en JSON con los campos de abajo: al menos <code>nombre</code> y <code>email</code> o <code>telefono</code>; el resto, si los tienes.</>,
+        ]}
+        alGuardar={<>Aquí no hay nada que guardar: la dirección y la clave ya existen. <Ruta>Regenerar</Ruta> crea una clave nueva y la vieja deja de valer al momento: habría que cambiarla en todas las herramientas que la usen.</>}
+        comprobar={<>Manda un envío de prueba con un correo tuyo. La herramienta debe recibir una respuesta <code>201</code>, y el prospecto sale arriba del todo en <Ruta>Prospectos</Ruta> con su gestora asignada. Un <code>401</code> es la clave (mal copiada o regenerada).</>}
+      />
 
       <div className="space-y-3 bg-muted/30 rounded-md p-4 border border-border">
         <div>

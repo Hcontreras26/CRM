@@ -39,6 +39,18 @@ export interface UmbralesAviso {
   cambiado_at: string | null;
 }
 
+/** Cómo acabó el último «Sincronizar ahora» (CRM#1245). */
+export interface ResultadoAhora { ok: boolean; dias: number | null; mensaje: string; at: string }
+
+/** Lo que mira la tarjeta del estado mientras pregunta. */
+interface EstadoDeLaVuelta { sincronizando?: boolean; resultado_ahora?: ResultadoAhora | null }
+
+/**
+ * Cada cuánto pregunta la tarjeta si ya acabó (CRM#1245). Un objeto para que
+ * las pruebas lo bajen.
+ */
+export const sondeo = { cadaMs: 3000 };
+
 interface Props<E> {
   servicio: 'ga4' | 'gsc';
   projectId: number;
@@ -46,6 +58,8 @@ interface Props<E> {
   automatica: Automatica | null | undefined;
   ultima: { at: string | null; estado: string | null; error: string | null } | null;
   umbrales?: UmbralesAviso | null;
+  /** El servidor dice que hay una vuelta en marcha (p. ej., al volver a abrir la pantalla). */
+  enMarcha?: boolean;
   puede: boolean;
   /** El estado nuevo de la tarjeta, tal cual lo devuelve el servidor. */
   alCambiar: (estado: E) => void;
@@ -95,16 +109,53 @@ export function errorDeUmbral(texto: string, max: number): string | null {
 const aTexto = (u: Umbrales) => Object.fromEntries(CAMPOS.map((c) => [c.k, String(u[c.k])])) as Record<keyof Umbrales, string>;
 
 export default function GoogleSincronizacion<E>({
-  servicio, projectId, nombre, automatica, ultima, umbrales, puede, alCambiar,
+  servicio, projectId, nombre, automatica, ultima, umbrales, enMarcha = false, puede, alCambiar,
 }: Props<E>) {
   const [cambiando, setCambiando] = useState(false);
-  const [sincronizando, setSincronizando] = useState(false);
+  const [sincronizando, setSincronizando] = useState(enMarcha);
   const [resultado, setResultado] = useState<{ ok: boolean; mensaje: string } | null>(null);
   const [texto, setTexto] = useState<Record<keyof Umbrales, string> | null>(umbrales ? aTexto(umbrales.valores) : null);
   const [guardando, setGuardando] = useState(false);
 
   useEffect(() => { setTexto(umbrales ? aTexto(umbrales.valores) : null); }, [umbrales]);
   useEffect(() => { setResultado(null); }, [projectId]);
+  // Se abrió la pantalla con una vuelta ya en marcha: a esperarla también.
+  useEffect(() => { if (enMarcha) setSincronizando(true); }, [enMarcha]);
+
+  // Mientras dure, pregunta por el estado hasta que deja de decir
+  // `sincronizando` (CRM#1245). Si se cierra la pantalla, la vuelta sigue en
+  // el servidor y al volver sale el resultado.
+  useEffect(() => {
+    if (!sincronizando) return undefined;
+    let vivo = true;
+    let reloj: ReturnType<typeof setTimeout>;
+    const preguntar = async () => {
+      try {
+        const res = await client.get<E>(`/integrations/google/${servicio}?projectId=${projectId}`);
+        if (!vivo) return;
+        const e = res.data as unknown as EstadoDeLaVuelta | undefined;
+        if (res.data) alCambiar(res.data);
+        if (e && !e.sincronizando) {
+          setSincronizando(false);
+          if (e.resultado_ahora) setResultado({ ok: e.resultado_ahora.ok, mensaje: e.resultado_ahora.mensaje });
+          return;
+        }
+      } catch (err) {
+        if (!vivo) return;
+        setSincronizando(false);
+        setResultado({
+          ok: false,
+          mensaje: `No se ha podido saber cómo va (${mensajeDe(err)}). La sincronización sigue en el servidor: vuelve a abrir la pantalla en un rato.`,
+        });
+        return;
+      }
+      reloj = setTimeout(preguntar, sondeo.cadaMs);
+    };
+    reloj = setTimeout(preguntar, sondeo.cadaMs);
+    return () => { vivo = false; clearTimeout(reloj); };
+    // alCambiar cambia en cada pintada del padre: no debe reiniciar la espera.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sincronizando, servicio, projectId]);
 
   const errores = useMemo(() => (texto
     ? Object.fromEntries(CAMPOS.map((c) => [c.k, errorDeUmbral(texto[c.k], c.max)])) as Record<keyof Umbrales, string | null>
@@ -127,17 +178,21 @@ export default function GoogleSincronizacion<E>({
   }
 
   async function sincronizarAhora() {
-    setSincronizando(true);
     setResultado(null);
     try {
-      const res = await client.post<{ ok: boolean; mensaje: string; estado: E }>(`/integrations/google/${servicio}/sincronizar`, { projectId });
-      if (res.data) {
-        setResultado({ ok: res.data.ok, mensaje: res.data.mensaje });
-        if (res.data.estado) alCambiar(res.data.estado);
-      }
+      // 202: la vuelta va en segundo plano; el efecto de arriba pregunta hasta que acaba.
+      const res = await client.post<{ en_marcha: boolean; mensaje: string; estado: E }>(`/integrations/google/${servicio}/sincronizar`, { projectId });
+      if (res.data?.estado) alCambiar(res.data.estado);
+      setSincronizando(true);
     } catch (e) {
+      // Ya había una vuelta en marcha (otra persona, la automática): no es un
+      // error, es esperar a esa misma (CRM#1296, revisión de Diego).
+      if ((e as { data?: { code?: string } })?.data?.code === 'GOOGLE_SYNC_EN_CURSO') {
+        setSincronizando(true);
+        return;
+      }
       setResultado({ ok: false, mensaje: mensajeDe(e) });
-    } finally { setSincronizando(false); }
+    }
   }
 
   async function guardarUmbrales(deSerie = false) {
@@ -203,7 +258,9 @@ export default function GoogleSincronizacion<E>({
         </button>
       )}
       {sincronizando && (
-        <p className="text-[11px] text-muted-foreground">La primera vez trae meses de datos y puede tardar un par de minutos.</p>
+        <p role="status" className="text-[11px] text-muted-foreground">
+          Sincronizando… La primera vez trae meses de datos y puede tardar unos minutos. Puedes cerrar la pantalla: sigue en el servidor.
+        </p>
       )}
       {resultado && (
         <p role="status" className={`text-xs p-2 rounded-md break-words ${resultado.ok ? 'bg-success-soft text-success-soft-foreground' : 'bg-destructive-soft text-destructive-soft-foreground'}`}>

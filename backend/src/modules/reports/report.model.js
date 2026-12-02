@@ -1661,15 +1661,35 @@ export const CANAL_DE_ORIGEN = `CASE
 export const CATEGORIA_DE_ORIGEN = categoriaEnSql(CANAL_DE_ORIGEN);
 const TEXTO_DE_CATEGORIA = Object.fromEntries([...CATEGORIAS.map((c) => [c.clave, c.texto]), [SIN_ORIGEN, 'Sin origen']]);
 
+// Lo de DENTRO de «IA» y de «Otros» (#1248): una categoría fija no dice si la IA
+// es ChatGPT o Perplexity, ni si «Otros» es TikTok o WhatsApp.
+//   · IA: la web de la que llegó (el host del referrer o, si no hay, de la
+//     utm_source: chatgpt.com, perplexity.ai…). Sin ninguna, '' («sin web»).
+//   · Otros: el canal guardado (tiktok_ads, whatsapp, instagram…).
+//   · El resto de categorías no se abre: NULL.
+// Las categorías NO cambian: el desglose es para mirar dentro.
+const HOST_DE_ORIGEN = `COALESCE(NULLIF(lower(substring(
+    COALESCE(NULLIF(lu.referrer, ''), NULLIF(lu.utm_source, ''))
+    from '^(?:[a-zA-Z][a-zA-Z0-9+.-]*://)?(?:www\.)?([^/:?#\s]+)')), ''), '')`;
+const DENTRO_DE_LA_CATEGORIA = `CASE (${CATEGORIA_DE_ORIGEN})
+    WHEN 'ia' THEN ${HOST_DE_ORIGEN}
+    WHEN 'otros' THEN COALESCE(lu.canal_detectado::text, '')
+    ELSE NULL END`;
+/** Las categorías que se pueden abrir, y por qué se abren. */
+export const CATEGORIAS_CON_DESGLOSE = { ia: 'web', otros: 'canal' };
+
 export async function origenDeLosProspectos({ projectId, projectIds, from, to, asesoraId, paisEntrada }) {
   const fv = buildFilter({ projectId, projectIds, from, to, asesoraId, paisEntrada }, 'c.fecha_conversion', 'c.project_id');
   const fl = buildFilter({ projectId, projectIds, from, to, asesoraId, paisEntrada }, ENTRY, 'l.project_id');
   const off = fv.params.length;
   const wl = fl.where.replace(/\$(\d+)/g, (_, n) => '$' + (Number(n) + off));
 
+  // Una fila por (categoría, lo de dentro). Las categorías se suman aquí abajo a
+  // partir de estas filas, así lo de dentro cuadra SIEMPRE con lo de fuera.
   const { rows } = await query(
     `WITH ventas AS (
        SELECT ${CATEGORIA_DE_ORIGEN} AS canal,
+              ${DENTRO_DE_LA_CATEGORIA} AS dentro,
               COUNT(*)::int AS ventas,
               COUNT(DISTINCT c.lead_id)::int AS clientes,
               ROUND(COALESCE(SUM(c.importe_total), 0), 2) AS vendido,
@@ -1681,10 +1701,11 @@ export async function origenDeLosProspectos({ projectId, projectIds, from, to, a
          LEFT JOIN lead_utms lu ON lu.lead_id = c.lead_id
          ${fv.where}
           AND NOT c.es_mensualidad
-        GROUP BY 1
+        GROUP BY 1, 2
      ),
      lds AS (
        SELECT ${CATEGORIA_DE_ORIGEN} AS canal,
+              ${DENTRO_DE_LA_CATEGORIA} AS dentro,
               COUNT(*)::int AS leads,
               COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM conversions cvx
                                               WHERE cvx.lead_id = l.id
@@ -1692,35 +1713,67 @@ export async function origenDeLosProspectos({ projectId, projectIds, from, to, a
          FROM (SELECT * FROM leads WHERE deleted_at IS NULL) l
          LEFT JOIN lead_utms lu ON lu.lead_id = l.id
          ${wl}
-        GROUP BY 1
+        GROUP BY 1, 2
      )
      SELECT COALESCE(ventas.canal, lds.canal) AS canal,
+            COALESCE(ventas.dentro, lds.dentro) AS dentro,
             COALESCE(lds.leads, 0) AS leads,
             COALESCE(lds.leads_convertidos, 0) AS leads_convertidos,
-            CASE WHEN COALESCE(lds.leads, 0) > 0
-                 THEN ROUND(COALESCE(lds.leads_convertidos, 0)::numeric * 100 / lds.leads, 1)
-                 ELSE 0 END AS tasa_conversion,
             COALESCE(ventas.ventas, 0) AS ventas,
             COALESCE(ventas.clientes, 0) AS clientes,
             COALESCE(ventas.vendido, 0) AS vendido,
             COALESCE(ventas.cobrado, 0) AS cobrado
        FROM ventas
-       FULL OUTER JOIN lds ON lds.canal = ventas.canal
-      ORDER BY vendido DESC, leads DESC`,
+       FULL OUTER JOIN lds ON lds.canal = ventas.canal AND lds.dentro IS NOT DISTINCT FROM ventas.dentro`,
     [...fv.params, ...fl.params]
   );
+
   const totalLeads = rows.reduce((s, r) => s + Number(r.leads || 0), 0);
-  return rows.map((r) => ({
-    ...r,
-    // `canal` es la clave de la categoría fija; `nombre`, cómo se llama en pantalla.
-    nombre: TEXTO_DE_CATEGORIA[r.canal] || r.canal,
-    tasa_conversion: Number(r.tasa_conversion),
-    vendido: Number(r.vendido),
-    cobrado: Number(r.cobrado),
-    // Qué parte de los prospectos del rango es de esta categoría. En `sin_origen`
-    // es EL porcentaje que dice si la tubería funciona.
-    pct_prospectos: totalLeads > 0 ? Number(((Number(r.leads || 0) * 100) / totalLeads).toFixed(1)) : 0,
-  }));
+  const cifras = (r) => {
+    const leads = Number(r.leads || 0);
+    const convertidos = Number(r.leads_convertidos || 0);
+    return {
+      leads,
+      leads_convertidos: convertidos,
+      tasa_conversion: leads > 0 ? Math.round((convertidos * 1000) / leads) / 10 : 0,
+      ventas: Number(r.ventas || 0),
+      clientes: Number(r.clientes || 0),
+      vendido: Math.round(Number(r.vendido || 0) * 100) / 100,
+      cobrado: Math.round(Number(r.cobrado || 0) * 100) / 100,
+      // Qué parte de los prospectos del rango es de esta fila. En `sin_origen`
+      // es EL porcentaje que dice si la tubería funciona.
+      pct_prospectos: totalLeads > 0 ? Number(((leads * 100) / totalLeads).toFixed(1)) : 0,
+    };
+  };
+  const sumar = (filas) => filas.reduce((a, r) => ({
+    leads: a.leads + Number(r.leads || 0),
+    leads_convertidos: a.leads_convertidos + Number(r.leads_convertidos || 0),
+    ventas: a.ventas + Number(r.ventas || 0),
+    clientes: a.clientes + Number(r.clientes || 0),
+    vendido: a.vendido + Number(r.vendido || 0),
+    cobrado: a.cobrado + Number(r.cobrado || 0),
+  }), { leads: 0, leads_convertidos: 0, ventas: 0, clientes: 0, vendido: 0, cobrado: 0 });
+  const orden = (a, b) => (b.vendido - a.vendido) || (b.leads - a.leads);
+
+  const porCategoria = new Map();
+  for (const r of rows) {
+    if (!porCategoria.has(r.canal)) porCategoria.set(r.canal, []);
+    porCategoria.get(r.canal).push(r);
+  }
+  return [...porCategoria.entries()].map(([canal, filas]) => {
+    const fila = {
+      // `canal` es la clave de la categoría fija; `nombre`, cómo se llama en pantalla.
+      canal,
+      nombre: TEXTO_DE_CATEGORIA[canal] || canal,
+      ...cifras(sumar(filas)),
+    };
+    if (CATEGORIAS_CON_DESGLOSE[canal]) {
+      // Lo de dentro, con las mismas cifras; `clave` es la web o el canal ('' = sin ninguno).
+      fila.desglose_por = CATEGORIAS_CON_DESGLOSE[canal];
+      fila.desglose = filas.map((r) => ({ clave: r.dentro || '', ...cifras(r) })).sort(orden);
+    }
+    return fila;
+  }).sort(orden);
 }
 
 // Prospectos y ventas por CAMPUS y PAÍS DE ENTRADA (#221): «Psiko Aprende ·

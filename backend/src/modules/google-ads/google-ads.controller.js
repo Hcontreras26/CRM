@@ -1,4 +1,6 @@
 import { AppError } from '../../shared/utils/AppError.js';
+import { query } from '../../shared/config/db.js';
+import { logger } from '../../shared/utils/logger.js';
 import { veTodoElCrm, campusDeLaPersona } from '../../shared/utils/ambito.js';
 import * as service from './google-ads.service.js';
 import * as conexion from './google-ads.conexion.js';
@@ -6,7 +8,7 @@ import * as appGoogle from './google-ads.app.js';
 import { anotar, ACCIONES } from '../credentials/credentials.registro.js';
 import {
   periodoSchema, campanaSchema, sincronizarSchema, asignarSchema,
-  conexionSchema, autorizarSchema, probarSchema, callbackSchema, appSchema, probarAppSchema,
+  conexionSchema, autorizarSchema, probarSchema, sincronizacionSchema, callbackSchema, appSchema, probarAppSchema,
 } from './google-ads.validation.js';
 
 const leer = (schema, datos) => {
@@ -23,9 +25,16 @@ export async function estado(req, res, next) {
       const mios = await campusDeLaPersona(req.user.userId);
       filas = filas.filter((f) => mios.includes(f.project_id));
     }
+    // La automática es de cada campus (revisión de Diego del 01/12): cada uno
+    // dice si la suya está encendida; `activo`, si alguno lo está.
+    filas = filas.map(({ sync_activo: _guardado, ...f }) => ({ ...f, sync_activa: service.interruptorDe({ sync_activo: _guardado }).activo }));
     res.json({
       success: true,
-      data: { activo: service.syncActivo(), developer_token: Boolean((await appGoogle.appDeGoogle({ marcar: false })).developerToken), campus: filas },
+      data: {
+        activo: filas.some((f) => f.sync_activa),
+        developer_token: Boolean((await appGoogle.appDeGoogle({ marcar: false })).developerToken),
+        campus: filas,
+      },
     });
   } catch (err) { next(err); }
 }
@@ -95,6 +104,30 @@ export async function guardarConexion(req, res, next) {
     const d = leer(conexionSchema, req.body || {});
     const { nueva } = await conexion.guardar(req.projectId, d, req.user.userId);
     await anotar(req, nueva ? ACCIONES.CREAR : ACCIONES.CAMBIAR, { servicio: service.SERVICIO, projectId: req.projectId, entorno: 'produccion' });
+    res.json({ success: true, data: await conexion.estado(req.projectId) });
+  } catch (err) { next(err); }
+}
+
+/**
+ * PUT /conexion/sincronizacion — enciende o apaga la sincronización automática
+ * del campus (revisión de Diego del 01/12: nada de GOOGLE_ADS_SYNC_ACTIVO en el
+ * `.env`). `activo` null la deja «como diga el servidor». Queda en el registro
+ * igual que la de GA4 y Search Console.
+ */
+export async function ponerSincronizacion(req, res, next) {
+  try {
+    const { activo } = leer(sincronizacionSchema, req.body || {});
+    const { antes, despues } = await service.ponerSincronizacion(req.projectId, activo, req.user.userId);
+    try {
+      await query(
+        `INSERT INTO user_activity_log (user_id, action, details, ip_address) VALUES ($1, $2, $3, $4)`,
+        [req.user?.userId || null, 'integracion.google.sincronizacion',
+          JSON.stringify({ servicio: service.SERVICIO, project_id: req.projectId, antes, despues }),
+          req.ip || req.headers['x-forwarded-for'] || null]
+      );
+    } catch (err) {
+      logger.error({ err: err.message }, 'Google Ads: no se pudo anotar el cambio de la sincronización');
+    }
     res.json({ success: true, data: await conexion.estado(req.projectId) });
   } catch (err) { next(err); }
 }

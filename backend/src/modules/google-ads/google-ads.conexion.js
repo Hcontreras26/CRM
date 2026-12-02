@@ -7,7 +7,7 @@ import * as credenciales from '../credentials/credentials.model.js';
 import { leerCredencialGoogleAds, refreshGoogleAdsAccessToken } from '../../shared/services/googleAds.service.js';
 import { estadoDe } from '../integrations/google.service.js';
 import { buscar, consultas } from './google-ads.client.js';
-import { SERVICIO, syncActivo, campusConLaCuenta, mensajeCuentaRepetida } from './google-ads.service.js';
+import { SERVICIO, interruptorDe, campusConLaCuenta, mensajeCuentaRepetida } from './google-ads.service.js';
 import { appDeGoogle } from './google-ads.app.js';
 
 /**
@@ -155,7 +155,11 @@ async function guardada(projectId) {
 async function sincronizacionDe(projectId) {
   try {
     const { rows } = await query(
-      `SELECT nombre, moneda, last_synced_at, last_status, last_error, updated_at FROM google_ads_cuentas WHERE project_id = $1`,
+      `SELECT g.nombre, g.moneda, g.last_synced_at, g.last_status, g.last_error, g.updated_at,
+              g.sync_activo, g.sync_cambiado_at, u.nombre AS sync_cambiado_por
+         FROM google_ads_cuentas g
+         LEFT JOIN users u ON u.id = g.sync_cambiado_por
+        WHERE g.project_id = $1`,
       [projectId]
     );
     return rows[0] || null;
@@ -182,6 +186,9 @@ export async function estado(projectId, env = process.env) {
     ? { at: fila.last_tested_at, ok: fila.last_test_result === 'ok', mensaje: meta.ultima_prueba_mensaje || null }
     : null;
   const sync = fila ? await sincronizacionDe(projectId) : null;
+  // La automática del campus (revisión de Diego del 01/12): lo de la tarjeta
+  // manda; si nadie la ha tocado, GOOGLE_ADS_SYNC_ACTIVO; y si no, apagada.
+  const interruptor = interruptorDe(sync);
   const app = await appDeGoogle({ marcar: false, env });
   const falta = faltaParaOAuth(app, env);
   return {
@@ -199,7 +206,15 @@ export async function estado(projectId, env = process.env) {
     ultima_sincronizacion: sync
       ? { at: sync.last_synced_at, estado: sync.last_status, error: sync.last_error || null }
       : null,
-    sincronizacion_activa: syncActivo(),
+    sincronizacion_activa: interruptor.activo,
+    automatica: {
+      activa: interruptor.activo,
+      origen: interruptor.origen,
+      variable: 'GOOGLE_ADS_SYNC_ACTIVO',
+      cambiada_por: sync?.sync_cambiado_por || null,
+      cambiada_at: sync?.sync_cambiado_at || null,
+      cada_horas: 3,
+    },
     developer_token: !!app.developerToken,
     oauth: { disponible: !falta, falta, redirect_uri: redirectUri(env) },
   };

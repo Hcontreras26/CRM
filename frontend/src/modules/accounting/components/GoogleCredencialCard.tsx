@@ -8,7 +8,7 @@ import {
 } from '@phosphor-icons/react';
 import { leerJsonCuenta, soloNumeros } from '../lib/cuentaServicioGoogle';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
-import GoogleSincronizacion, { type Automatica, type UmbralesAviso } from './GoogleSincronizacion';
+import GoogleSincronizacion, { type Automatica, type ResultadoAhora, type UmbralesAviso } from './GoogleSincronizacion';
 
 /**
  * GOOGLE ANALYTICS 4 Y SEARCH CONSOLE DEL CAMPUS (CRM#1099, Diego 25/11).
@@ -41,6 +41,9 @@ interface EstadoGoogle {
   sincronizacion?: Automatica;
   /** Solo Search Console: los umbrales del aviso de caída (CRM#1210). */
   umbrales_aviso?: UmbralesAviso;
+  /** Hay un «Sincronizar ahora» en marcha y cómo acabó el último (CRM#1245). */
+  sincronizando?: boolean;
+  resultado_ahora?: ResultadoAhora | null;
   otra_cuenta: { servicio: ServicioGoogle; client_email: string } | null;
 }
 
@@ -348,6 +351,7 @@ export default function GoogleCredencialCard({ projectId, servicio }: { projectI
             servicio={servicio} projectId={projectId} nombre={t.titulo}
             automatica={data.sincronizacion} ultima={data.ultima_sincronizacion}
             umbrales={servicio === 'gsc' ? data.umbrales_aviso : null}
+            enMarcha={!!data.sincronizando}
             puede={puedeConectar} alCambiar={aplicar} />
         )}
 

@@ -54,7 +54,7 @@ export default function SoftDeleteDialog({ open, lead, onClose, onDeleted }: Pro
     try {
       const res = await client.delete(`/leads/${lead.id}`, { data: { reason, motivo: motivo || null } } as any);
       if (res.success) {
-        toast({ title: 'Lead eliminado', description: `${lead.nombre} (${REASONS.find((r) => r.value === reason)?.label})` });
+        toast({ title: 'Prospecto eliminado', description: `${lead.nombre} (${REASONS.find((r) => r.value === reason)?.label})` });
         onDeleted?.();
       }
     } catch (err: any) {
@@ -110,7 +110,7 @@ export default function SoftDeleteDialog({ open, lead, onClose, onDeleted }: Pro
           <div className="flex items-start gap-2 p-3 rounded-md bg-warning-soft border border-warning/30">
             <Warning size={16} className="text-warning flex-shrink-0 mt-0.5" weight="duotone" />
             <p className="text-[11px] text-warning">
-              Soft delete: el prospecto se oculta de las listas y stats pero queda en la base de datos para auditoría. Se puede restaurar.
+              El prospecto deja de salir en las listas y en las cifras, pero se guarda y se puede recuperar.
             </p>
           </div>
         </div>
