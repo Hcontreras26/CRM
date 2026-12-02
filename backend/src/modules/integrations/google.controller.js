@@ -140,15 +140,31 @@ export async function ponerSincronizacion(req, res, next) {
   } catch (err) { next(err); }
 }
 
-/** POST /google/:servicio/sincronizar — «Sincronizar ahora», solo este campus. */
+/**
+ * POST /google/:servicio/sincronizar — «Sincronizar ahora», solo este campus.
+ *
+ * En segundo plano (CRM#1245): contesta enseguida con 202 y la tarjeta
+ * pregunta por GET /google/:servicio hasta que `sincronizando` es false. El
+ * registro se anota al acabar, con el resultado, como antes.
+ */
 export async function sincronizarAhora(req, res, next) {
   try {
     const s = google.servicioDe(req.params.servicio);
-    const r = await google.sincronizarAhora(req.params.servicio, req.projectId);
-    await anotarCambio(req, 'integracion.google.sincronizar_ahora', {
-      servicio: s.servicio, project_id: req.projectId, ok: r.ok, dias: r.dias,
+    const { vuelta } = await google.sincronizarAhora(req.params.servicio, req.projectId);
+    const projectId = req.projectId;
+    vuelta
+      .then((r) => anotarCambio(req, 'integracion.google.sincronizar_ahora', {
+        servicio: s.servicio, project_id: projectId, ok: r.ok, dias: r.dias,
+      }))
+      .catch((err) => logger.error({ err: err.message, projectId }, 'Integraciones Google: fallo al cerrar «Sincronizar ahora»'));
+    res.status(202).json({
+      success: true,
+      data: {
+        en_marcha: true,
+        mensaje: `Sincronizando ${s.nombre}. Puedes cerrar la pantalla: sigue en el servidor.`,
+        estado: await google.estado(req.params.servicio, projectId),
+      },
     });
-    res.json({ success: true, data: { ...r, estado: await google.estado(req.params.servicio, req.projectId) } });
   } catch (err) { next(err); }
 }
 

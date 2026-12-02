@@ -31,6 +31,12 @@ export const interruptorSchema = z.object({
   motivo: z.string().trim().max(300).optional(),
 });
 
+// La seguridad del MCP desde la pantalla (#1277): { CLAVE: valor | null }.
+// Cada valor lo comprueba mcp.ajustes.js (validar), que sabe de qué tipo es.
+export const seguridadSchema = z.object({
+  cambios: z.record(z.string().regex(/^MCP_[A-Z_]+$/), z.union([z.boolean(), z.number(), z.string().max(2000), z.null()])),
+});
+
 // Autorizar o rechazar un Claude conectado a una URL (#326).
 export const decisionSchema = z.object({
   decision: z.enum(['autorizar', 'rechazar']),

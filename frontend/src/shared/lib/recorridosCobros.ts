@@ -21,6 +21,8 @@ import { RECORRIDOS_GESTORA_E, type IdRecorridoGestoraE } from '@/shared/lib/rec
 import { RECORRIDOS_LINKS, type IdRecorridoLinks } from '@/shared/lib/recorridosLinksYCuotas';
 import { RECORRIDOS_APOSTILLAS, type IdRecorridoApostillas } from '@/shared/lib/recorridosApostillas';
 import { RECORRIDOS_SOPORTE, type IdRecorridoSoporte } from '@/shared/lib/recorridosSoporte';
+// Supervisión de tutores y la ficha de una formación (UX del 28/11, CRM#1266), en su propio fichero.
+import { RECORRIDOS_ACADEMICO, type IdRecorridoAcademico } from '@/shared/lib/recorridosAcademico';
 
 /**
  * LOS RECORRIDOS DE STRIPE Y DE LOS COBROS (Diego, 18/11: «deben haber tutorial
@@ -78,7 +80,8 @@ export type IdRecorridoCobros =
   | IdRecorridoGestoraE
   | IdRecorridoLinks
   | IdRecorridoApostillas
-  | IdRecorridoSoporte;
+  | IdRecorridoSoporte
+  | IdRecorridoAcademico;
 
 export interface RecorridoCobros {
   id: IdRecorridoCobros;
@@ -524,5 +527,7 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_APOSTILLAS,
   // ─── 12 · Soporte (CRM#1307): `recorridosSoporte.ts` ───
   ...RECORRIDOS_SOPORTE,
+  // ─── 13 · Supervisión de tutores y ficha de la formación (CRM#1266): `recorridosAcademico.ts` ───
+  ...RECORRIDOS_ACADEMICO,
 };
 

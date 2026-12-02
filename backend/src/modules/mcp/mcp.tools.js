@@ -106,6 +106,17 @@ export const INFORMES = {
     descripcion: 'Formaciones (productos) más vendidas.',
     ejecutar: reportes.formacionesMasVendidas,
   },
+  // Reportes › Canales (#48), por el MCP (#1250): la MISMA función que la pantalla
+  // (`GET /api/informes/canales`), con el mismo alcance (una gestora, lo suyo).
+  canales: {
+    descripcion: 'De dónde vienen los prospectos y las ventas, como Reportes › Canales: por categorías fijas (pago_google = anuncios de Google, '
+      + 'pago_meta = anuncios de Facebook e Instagram, organico = buscadores sin anuncio, ia = ChatGPT, Perplexity y otras IA, directo, '
+      + 'referido y otros = TikTok, WhatsApp, Instagram y lo demás). Cada una con prospectos, convertidos, tasa de conversión, ventas, '
+      + 'vendido, cobrado y % de los prospectos. «sin_origen» va APARTE y no se reparte entre las demás: son los prospectos de los que '
+      + 'no se sabe nada, y su porcentaje dice si la web y Make están trayendo el origen. Prospectos por su fecha de entrada y ventas por '
+      + 'su fecha de venta.',
+    ejecutar: reportes.origenDeLosProspectos,
+  },
   // ── Lo comercial del día a día (#325) ─────────────────────────────────────
   // Las MISMAS funciones que las pantallas de origen, para que las cifras
   // cuadren. Todas devuelven números agregados: ningún nombre ni contacto de
@@ -434,7 +445,7 @@ export const HERRAMIENTAS = [
   {
     nombre: 'ver_prospecto',
     titulo: 'Ver un prospecto',
-    descripcion: 'Ficha de un prospecto: datos de contacto, origen (con la campaña, el conjunto y el anuncio de Meta si vino de ahí, y la URL del anuncio), últimas interacciones y sus ventas.',
+    descripcion: 'Ficha de un prospecto: datos de contacto, origen (con la campaña, el conjunto y el anuncio de Meta si vino de ahí, y la URL del anuncio; el clic de Google Ads, `gclid`, y el de TikTok Ads, `ttclid`, si los trajo), últimas interacciones y sus ventas.',
     entrada: { ...DATOS_COMPLETOS, id: z.number().int().positive().describe('Id del prospecto') },
     ejecutar: async (ambito, a) => {
       const r = await model.verProspecto({ id: a.id, ...acotar(ambito, {}) });

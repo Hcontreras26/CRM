@@ -36,7 +36,7 @@ export default function MetaManual() {
           <li>Asigna la cuenta publicitaria al System User con permisos "Gestionar cuenta de anuncios".</li>
           <li>Genera un token con permisos <code className="bg-muted px-1 rounded text-xs">ads_read</code> + <code className="bg-muted px-1 rounded text-xs">business_management</code>, caducidad <strong>Nunca</strong>.</li>
           <li>En el CRM → Meta Ads → pega el <code className="bg-muted px-1 rounded text-xs">act_XXXXX</code> y el token. Se valida contra Meta antes de guardar.</li>
-          <li>El backfill 90 días (3 niveles) arranca en background. Tarda ~20 min — refresca después.</li>
+          <li>El histórico de 90 días (campañas, conjuntos y anuncios) se trae en segundo plano. Tarda unos 20 minutos: recarga después.</li>
         </ol>
       </Section>
 
@@ -44,7 +44,7 @@ export default function MetaManual() {
         <ul className="list-disc ml-5 space-y-1">
           <li>Un proyecto puede tener N cuentas publicitarias. El header muestra un selector cuando hay más de una.</li>
           <li>El botón <strong>+ Cuenta</strong> añade otra al mismo proyecto sin tocar las existentes.</li>
-          <li><strong>Sync, Backfill, Rotar token y Desconectar</strong> actúan SIEMPRE sobre la cuenta seleccionada.</li>
+          <li><strong>Sincronizar ahora, Traer el histórico, Rotar token y Desconectar</strong> actúan SIEMPRE sobre la cuenta seleccionada.</li>
           <li>Las vistas agregadas (KPIs, gráfica, tabla de campañas, ROI, Por producto) siempre suman <strong>todas las cuentas del proyecto</strong> — todavía no hay filtro "solo cuenta X" en esas vistas.</li>
         </ul>
       </Section>
@@ -63,12 +63,12 @@ export default function MetaManual() {
           No puedes pausar/activar/editar anuncios desde aquí. Para eso sigue usando <a href="https://adsmanager.facebook.com/" target="_blank" rel="noreferrer" className="text-primary hover:underline">Meta Ads Manager</a>.
         </Limit>
 
-        <Limit n={2} title="Backfill máximo 90 días">
+        <Limit n={2} title="El histórico, como mucho 90 días">
           La sincronización inicial trae los últimos 90 días. Para periodos más antiguos no hay opción todavía (Meta lo soporta hasta ~37 meses; queda como mejora futura).
         </Limit>
 
-        <Limit n={3} title="Sync incremental = solo ayer + hoy">
-          El botón "Sincronizar ahora" trae únicamente las últimas 24-48h. Si necesitas reactualizar un periodo más largo (corrección de Meta a posteriori), usa el botón <strong>90d</strong> (re-backfill completo).
+        <Limit n={3} title="«Sincronizar ahora» trae solo ayer y hoy">
+          El botón "Sincronizar ahora" trae únicamente las últimas 24-48h. Si necesitas reactualizar un periodo más largo (corrección de Meta a posteriori), usa el botón <strong>Traer el histórico</strong> (los 90 días enteros).
         </Limit>
 
         <Limit n={4} title="'Reach' (alcance) no es sumable cross-días">
@@ -96,7 +96,7 @@ export default function MetaManual() {
         </Limit>
 
         <Limit n={10} title="Cambios de cuenta en Meta tardan en reflejarse">
-          Si renombras una campaña en Meta, el CRM lo verá en el próximo sync (no en tiempo real). Adsets/ads eliminados en Meta se quedan en la DB del CRM con sus últimas métricas hasta el siguiente backfill completo.
+          Si renombras una campaña en Meta, el CRM lo verá en la próxima sincronización (no en tiempo real). Los conjuntos y anuncios borrados en Meta se quedan en el CRM con sus últimas cifras hasta que se vuelva a traer el histórico.
         </Limit>
 
         <Limit n={11} title="API limitada a v19 de Marketing API">
@@ -104,7 +104,7 @@ export default function MetaManual() {
         </Limit>
 
         <Limit n={12} title="Rate limit Meta — sync largo se pausa solo">
-          Si Meta nos avisa de uso &gt;75% del cuota, el CRM pausa 90 segundos. En errores 17/4/32/613 espera 120s y reintenta una vez. Si la cuenta tiene muchísimos adsets/ads y pasa rate limit dos veces seguidas, el backfill falla y hay que relanzarlo manualmente.
+          Si Meta nos avisa de uso &gt;75% del cuota, el CRM pausa 90 segundos. En errores 17/4/32/613 espera 120s y reintenta una vez. Si la cuenta tiene muchísimos conjuntos o anuncios y Meta la frena dos veces seguidas, traer el histórico falla y hay que volver a pulsarlo.
         </Limit>
 
         <Limit n={13} title="Google Ads no implementado todavía">

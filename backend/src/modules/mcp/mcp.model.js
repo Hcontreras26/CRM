@@ -474,6 +474,8 @@ export async function verProspecto({ id, projectIds, responsableId }) {
             pr.nombre AS producto_interes, u.nombre AS responsable,
             l.reincidente, l.lead_duplicado_de AS duplicado_de,
             lu.canal_detectado AS canal, lu.utm_source, lu.utm_medium, lu.utm_campaign, lu.utm_content, lu.utm_term,
+            -- El clic de Google Ads y el de TikTok Ads (#1271), con el mismo nombre que en lead_utms.
+            lu.gclid, lu.ttclid,
             ${ORIGEN_META}, lu.meta_origen_por, mad.url_destino AS meta_anuncio_url
        FROM leads l
        JOIN projects p ON p.id = l.project_id
