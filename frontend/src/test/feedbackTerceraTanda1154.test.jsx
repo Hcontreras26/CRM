@@ -106,8 +106,8 @@ describe('el CSV de respuestas', () => {
 
   it('«Cuándo se envió» es la fecha (en Madrid) y el motivo del envío va aparte', () => {
     const [cab, fila] = respuestasEnCsv(DATOS, [FILA]);
-    const cols = cab.split(',');
-    const vals = fila.split(',');
+    const cols = cab.split(';');
+    const vals = fila.split(';');
     const i = cols.indexOf('"Cuándo se envió"');
     expect(i).toBeGreaterThan(-1);
     // 23:30 UTC del 9 son las 00:30 del 10 en Madrid.

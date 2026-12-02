@@ -8,6 +8,7 @@ import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { ShoppingBag, FloppyDisk, ArrowsClockwise, Eye } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
+import PasoAPaso, { Ruta } from '@/shared/components/ui/PasoAPaso';
 import WebsDelCatalogo from '../components/WebsDelCatalogo';
 
 type SourceStrategy = 'wc_only' | 'wc_plus_cpt';
@@ -311,6 +312,21 @@ export default function WooCommercePage() {
 
       <div className="bg-card border border-border rounded-2xl p-5 w-full max-w-2xl space-y-3">
         <h3 className="font-bold">Credenciales</h3>
+        <PasoAPaso
+          id="woocommerce"
+          abiertoAlEmpezar={!creds}
+          que={<>La conexión con la tienda WooCommerce de este campus, para traer sus cursos al catálogo del CRM sin copiarlos a mano. Solo lee la tienda: no cambia nada en ella.</>}
+          pasos={[
+            <>En el primer campo, la dirección de la tienda: la de la web, con <code>https://</code> y sin nada detrás (por ejemplo <code>https://psikoaprende.com</code>).</>,
+            <>En el WordPress de la tienda, con un usuario administrador: <Ruta>WooCommerce › Ajustes › Avanzado › API REST › Añadir clave</Ruta>. Descripción «CRM», usuario el tuyo y permisos <Ruta>Lectura</Ruta>. Pulsa <Ruta>Generar clave API</Ruta>.</>,
+            <>Copia la <Ruta>Clave de cliente</Ruta> (empieza por <code>ck_</code>) en «Consumer key» y la <Ruta>Clave secreta de cliente</Ruta> (<code>cs_</code>) en «Consumer secret». La secreta solo se ve en ese momento.</>,
+            <>Elige la <Ruta>Divisa por defecto</Ruta> de los precios de la tienda y, si quieres que se mantenga al día sola, marca <Ruta>Sincronización automática</Ruta>.</>,
+            <>Solo si los cursos están en tipos de entrada propios o en campos de ACF (cursos, másteres, diplomados…): en el WordPress, <Ruta>Usuarios › Perfil › Contraseñas de aplicación</Ruta>, escribe «CRM» y pulsa <Ruta>Añadir nueva contraseña de aplicación</Ruta>. Pon aquí ese usuario y la contraseña generada, y en <Ruta>Estrategia de origen</Ruta> elige «WC + Custom Post Types».</>,
+            <>Pulsa <Ruta>Guardar</Ruta>.</>,
+          ]}
+          alGuardar={<>Las claves se guardan cifradas y la secreta no vuelve a enseñarse (al editar, déjala vacía para mantenerla). Con la sincronización automática, el servidor mira la tienda cada tantos minutos e importa si cambia el número de productos.</>}
+          comprobar={<>En <Ruta>Importar productos</Ruta>, pulsa <Ruta>Preview primer producto</Ruta>: si sale un curso de la tienda con su nombre y su precio, la conexión va. Revisa el mapeo de campos, guárdalo y pulsa <Ruta>Importar ahora</Ruta>; los cursos aparecen en Productos.</>}
+        />
         <input value={form.store_url} onChange={e => setForm({ ...form, store_url: e.target.value })} placeholder="https://tu-tienda.com" className="w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm" />
         <input value={form.consumer_key} onChange={e => setForm({ ...form, consumer_key: e.target.value })} placeholder="Consumer key (ck_...)" className="w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs" />
         <input value={form.consumer_secret} onChange={e => setForm({ ...form, consumer_secret: e.target.value })} type="password" placeholder={creds ? '(sin cambios — dejar vacio para mantener)' : 'Consumer secret (cs_...)'} className="w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs" />
