@@ -4,6 +4,8 @@ import { CHANNEL_LABELS as CANAL_LABELS } from '@/shared/components/ui/ChannelBa
 import Select from '@/shared/components/ui/Select';
 import type { Lead, Interaction, Reminder, LeadStatus } from '@/shared/types';
 import usePermission from '@/shared/hooks/usePermission';
+import AccionNoPermitida from '@/shared/components/ui/AccionNoPermitida';
+import { usePorQueNo } from '@/shared/lib/faltaPermiso';
 
 interface LeadSidebarProps {
   lead: Lead;
@@ -27,6 +29,9 @@ export default function LeadSidebar({
 }: LeadSidebarProps) {
   // Lo que dice el servidor (#423): sale si salía antes Y tiene el permiso.
   const { can, veGestoras } = usePermission();
+  const porQueNo = usePorQueNo();
+  const porQueNoFusionar = porQueNo('leads.edit', 'fusionar duplicados')
+    || (isAdmin ? null : 'Fusionar fichas duplicadas lo hace un admin de tu campus. Pídeselo indicando las dos fichas.');
   return (
     <div className="space-y-3">
       {/* `data-recorrido`: el paso «Cambiar estado» del recorrido de la ficha (#941). */}
@@ -75,7 +80,15 @@ export default function LeadSidebar({
               <Users size={14} weight="bold" /> Reasignar
             </button>
           )}
-          {isAdmin && can('leads.edit') && onOpenMerge && (
+          {/* Quién puede, como siempre (#423: «nada nuevo en pantalla»): admin con
+              `leads.edit`. A los demás ya no se les esconde: sale apagado y dice por
+              qué (CRM#1341; «no sabía si era un fallo o un permiso»). */}
+          {onOpenMerge && (porQueNoFusionar ? (
+            <AccionNoPermitida porque={porQueNoFusionar} testId="fusionar-no-permitido"
+              className="w-full h-9 rounded-md border border-border bg-card text-[13px] font-semibold flex items-center justify-center gap-2">
+              <GitMerge size={14} weight="bold" /> Fusionar duplicado
+            </AccionNoPermitida>
+          ) : (
             <button
               onClick={onOpenMerge}
               title="Fusionar este prospecto con un duplicado (combina interacciones, recordatorios, ventas, etc)"
@@ -83,7 +96,7 @@ export default function LeadSidebar({
             >
               <GitMerge size={14} weight="bold" /> Fusionar duplicado
             </button>
-          )}
+          ))}
         </div>
       </div>
 
