@@ -105,19 +105,24 @@ describe('en las pantallas', () => {
     expect(toast).toHaveBeenCalled();
   }, 30000);
 
-  it('«Fusionar duplicado»: quien podía, como siempre; a los demás, apagado y con su porqué (no escondido)', async () => {
-    permisos.mapa = { 'leads.edit': true };
+  it('«Fusionar duplicado» de la barra: al admin, como siempre; sin «Editar prospectos», apagado y dice cuál', async () => {
     const props = {
       lead: { id: 1, nombre: 'Ana', status: 'nuevo' }, interacciones: [], reminders: [],
       selectedEstado: '', onSelectedEstadoChange: () => {}, statusLoading: false, onEstadoUpdate: () => {},
       onOpenInteraction: () => {}, onOpenReminder: () => {}, onOpenReassign: () => {}, onOpenMerge: vi.fn(),
     };
-    const { unmount } = render(<LeadSidebar {...props} isAdmin />);
+    permisos.mapa = { 'leads.edit': true };
+    const a = render(<LeadSidebar {...props} isAdmin />);
     expect(screen.getByTitle(/Fusionar este prospecto/)).toBeTruthy();
-    unmount();
+    a.unmount();
+    // La gestora con el permiso fusiona desde la cabecera: aquí, nada nuevo (#423).
+    const b = render(<LeadSidebar {...props} isAdmin={false} />);
+    expect(screen.queryByTestId('fusionar-no-permitido')).toBeNull();
+    b.unmount();
+    permisos.mapa = {};
     render(<LeadSidebar {...props} isAdmin={false} />);
     const apagado = screen.getByTestId('fusionar-no-permitido');
-    expect(apagado.title).toMatch(/lo hace un admin de tu campus/);
+    await waitFor(() => expect(apagado.title).toContain('«Editar prospectos»'));
     fireEvent.click(apagado);
     expect(props.onOpenMerge).not.toHaveBeenCalled();
   }, 30000);

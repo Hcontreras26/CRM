@@ -30,8 +30,7 @@ export default function LeadSidebar({
   // Lo que dice el servidor (#423): sale si salía antes Y tiene el permiso.
   const { can, veGestoras } = usePermission();
   const porQueNo = usePorQueNo();
-  const porQueNoFusionar = porQueNo('leads.edit', 'fusionar duplicados')
-    || (isAdmin ? null : 'Fusionar fichas duplicadas lo hace un admin de tu campus. Pídeselo indicando las dos fichas.');
+  const porQueNoFusionar = porQueNo('leads.edit', 'fusionar duplicados');
   return (
     <div className="space-y-3">
       {/* `data-recorrido`: el paso «Cambiar estado» del recorrido de la ficha (#941). */}
@@ -80,10 +79,10 @@ export default function LeadSidebar({
               <Users size={14} weight="bold" /> Reasignar
             </button>
           )}
-          {/* Quién puede, como siempre (#423: «nada nuevo en pantalla»): admin con
-              `leads.edit`. A los demás ya no se les esconde: sale apagado y dice por
-              qué (CRM#1341; «no sabía si era un fallo o un permiso»). */}
-          {onOpenMerge && (porQueNoFusionar ? (
+          {/* Como siempre (#423: «nada nuevo en pantalla»), al admin con `leads.edit`;
+              la gestora fusiona desde «Fusionar» de la cabecera. Sin `leads.edit` ya no
+              se esconde: sale apagado y dice qué permiso falta (CRM#1341). */}
+          {onOpenMerge && (porQueNoFusionar || isAdmin) && (porQueNoFusionar ? (
             <AccionNoPermitida porque={porQueNoFusionar} testId="fusionar-no-permitido"
               className="w-full h-9 rounded-md border border-border bg-card text-[13px] font-semibold flex items-center justify-center gap-2">
               <GitMerge size={14} weight="bold" /> Fusionar duplicado
