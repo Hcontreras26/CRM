@@ -153,7 +153,7 @@ function AccountInfoSection({ account }: { account: MetaAccount }) {
     ['Zona horaria', account.timezone_name, false],
     ['Último sync', account.last_synced_at ? new Date(account.last_synced_at).toLocaleString('es-ES') : '—', false],
     ['Estado último sync', account.last_sync_status || '—', false],
-    ['Backfill 90d', account.backfill_done ? 'Completado' : 'Pendiente / en progreso', false],
+    ['Histórico de 90 días', account.backfill_done ? 'Traído' : 'Pendiente o trayéndose', false],
   ];
   return (
     <div className="space-y-2">
@@ -204,7 +204,7 @@ function AdvancedSection({ projectId, account, onDisconnect, onChanged }: { proj
       // Borra esta cuenta concreta (con sus campañas/daily) y crea la nueva al mismo proyecto.
       await metaApi.disconnect(account.id);
       await metaApi.connect({ project_id: projectId, ad_account_id: newAdAccount.trim(), access_token: newToken.trim() });
-      toast({ title: 'Cuenta cambiada', description: 'Backfill de 90 días iniciado en background.' });
+      toast({ title: 'Cuenta cambiada', description: 'Trayendo el histórico de 90 días en segundo plano.' });
       setReconnectOpen(false);
       setNewAdAccount(''); setNewToken('');
       onChanged();
@@ -222,7 +222,7 @@ function AdvancedSection({ projectId, account, onDisconnect, onChanged }: { proj
           <div className="min-w-0">
             <p className="text-sm font-semibold">Cambiar a otra cuenta de anuncios</p>
             <p className="text-[11px] text-muted-foreground mt-0.5">
-              Útil si te equivocaste de cuenta o quieres asociar este proyecto a otra. <strong>Borra todos los datos actuales</strong> y arranca un backfill nuevo.
+              Útil si te equivocaste de cuenta o quieres asociar este proyecto a otra. <strong>Borra todos los datos actuales</strong> y vuelve a traer el histórico.
             </p>
           </div>
           <button onClick={() => setReconnectOpen(!reconnectOpen)}

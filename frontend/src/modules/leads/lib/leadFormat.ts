@@ -64,6 +64,9 @@ export function getLeadExportColumns(): ExportColumn<Lead>[] {
     { key: 'estado', label: 'Estado', type: 'string', value: (l) => STATUS_LABELS_ES[l.estado] || l.estado || '' },
     { key: 'canal', label: 'Canal', type: 'string', value: (l) => l.canal || l.canal_detectado || '' },
     { key: 'origen', label: 'Origen', type: 'string', value: (l) => l.origen || '' },
+    // El clic de Google Ads y el de TikTok Ads que trajo al entrar (#1271). Vacíos si no hay.
+    { key: 'gclid', label: 'Clic de Google (gclid)', type: 'string', value: (l) => l.gclid || '' },
+    { key: 'ttclid', label: 'Clic de TikTok (ttclid)', type: 'string', value: (l) => l.ttclid || '' },
     { key: 'responsable', label: 'Responsable', type: 'string', value: (l) => l.responsable_nombre || '' },
     { key: 'producto_interes', label: 'Producto interés', type: 'string', value: (l) => l.producto_interes || '' },
     { key: 'pais', label: 'País', type: 'string', value: (l) => l.pais || '' },

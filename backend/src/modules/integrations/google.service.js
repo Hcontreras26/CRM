@@ -259,6 +259,8 @@ export async function estado(clave, projectId) {
     sincronizacion_activa: automatica.activa,
     sincronizacion: automatica,
     sincronizando: enCurso.has(`${clave}:${projectId}`),
+    // Cómo acabó el último «Sincronizar ahora» de este campus (CRM#1245).
+    resultado_ahora: resultadoAhora.get(`${clave}:${projectId}`) || null,
     ...(clave === 'gsc' ? { umbrales_aviso: umbralesParaTarjeta(sync) } : {}),
     // Para ofrecer «usar la misma cuenta» si el otro servicio ya está conectado.
     otra_cuenta: correoOtro ? { servicio: clave === 'ga4' ? 'gsc' : 'ga4', client_email: correoOtro } : null,
@@ -516,9 +518,42 @@ export async function ponerSincronizacion(clave, projectId, activo, userId) {
 }
 
 /**
+ * El resultado del último «Sincronizar ahora» de cada campus (CRM#1245): la
+ * tarjeta pregunta por el estado hasta que deja de decir `sincronizando` y
+ * entonces enseña esto. En memoria: tras reiniciar el servidor queda la última
+ * sincronización guardada en la base, que también dice si fue bien.
+ */
+const resultadoAhora = new Map();
+
+/** La vuelta de verdad, con el fallo de Google explicado. Nunca lanza. */
+async function vueltaExplicada(clave, s, projectId, ahora) {
+  let r;
+  try {
+    r = await s.ponerAlDia(projectId, { ahora });
+  } catch (err) {
+    r = { ok: false, dias: null, error: err?.message || String(err) };
+  }
+  if (r.ok) return { ok: true, dias: r.dias, mensaje: `Hecho: datos de los últimos ${r.dias} días traídos de ${s.nombre}.` };
+  let o = null;
+  try { o = await valorGuardado(s.servicio, projectId); } catch { /* el mensaje sale igual, sin la cuenta */ }
+  return {
+    ok: false,
+    dias: r.dias ?? null,
+    mensaje: explicarError(clave, { message: r.error }, {
+      clientEmail: o?.client_email, propertyId: o?.property_id, siteUrl: o?.site_url,
+    }),
+  };
+}
+
+/**
  * «Sincronizar ahora»: una vuelta ya para este campus, esté encendida la
- * automática o no (no la cambia). Hace falta la credencial. No lanza por un
- * fallo de Google: devuelve { ok, mensaje } con el error explicado.
+ * automática o no (no la cambia). Hace falta la credencial.
+ *
+ * En segundo plano (CRM#1245): la primera vez trae 180 días y tarda minutos,
+ * y nginx corta a los 60 s. Así que NO se espera: se lanza, el candado
+ * `enCurso` queda puesto mientras dura (otra pulsación = 409) y se devuelve
+ * `vuelta`, la promesa que acaba con { ok, dias, mensaje } (nunca falla). El
+ * estado de la tarjeta dice `sincronizando` y, al acabar, `resultado_ahora`.
  */
 export async function sincronizarAhora(clave, projectId, { ahora = new Date() } = {}) {
   const s = servicioDe(clave);
@@ -529,20 +564,19 @@ export async function sincronizarAhora(clave, projectId, { ahora = new Date() } 
     throw new AppError(`Ya se está sincronizando ${s.nombre} de este campus. Espera a que acabe.`, 409, 'GOOGLE_SYNC_EN_CURSO');
   }
   enCurso.add(k);
-  try {
-    const r = await s.ponerAlDia(projectId, { ahora });
-    if (r.ok) return { ok: true, dias: r.dias, mensaje: `Hecho: datos de los últimos ${r.dias} días traídos de ${s.nombre}.` };
-    const o = await valorGuardado(s.servicio, projectId);
-    return {
-      ok: false,
-      dias: r.dias,
-      mensaje: explicarError(clave, { message: r.error }, {
-        clientEmail: o?.client_email, propertyId: o?.property_id, siteUrl: o?.site_url,
-      }),
-    };
-  } finally {
-    enCurso.delete(k);
-  }
+  resultadoAhora.delete(k);
+  const vuelta = (async () => {
+    try {
+      const r = { ...(await vueltaExplicada(clave, s, projectId, ahora)), at: new Date().toISOString() };
+      // Primero el resultado y luego el candado: quien pregunte y ya no vea
+      // `sincronizando` tiene que encontrar el resultado.
+      resultadoAhora.set(k, r);
+      return r;
+    } finally {
+      enCurso.delete(k);
+    }
+  })();
+  return { en_marcha: true, vuelta };
 }
 
 /**

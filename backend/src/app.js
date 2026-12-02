@@ -139,6 +139,7 @@ import { startMcpVigilanciaScheduler } from './jobs/mcpVigilanciaScheduler.js';
 import { refrescar as refrescarTareas, iniciarAjustes as iniciarAjustesTareas } from './jobs/tareas.ajustes.js';
 import { refrescarModulos, iniciarModulos } from './shared/config/modulosPantalla.js';
 import { soloConModulo } from './shared/middleware/soloConModulo.js';
+import { iniciarAjustes as iniciarAjustesMcp } from './modules/mcp/mcp.ajustes.js';
 import { startCorreoEntranteScheduler } from './jobs/correoEntranteScheduler.js';
 import { startPasoVencidoScheduler } from './jobs/pasoVencidoScheduler.js';
 import { startFeedbackDia7Scheduler } from './jobs/feedbackDia7Scheduler.js';
@@ -561,6 +562,10 @@ if (process.env.NODE_ENV !== 'test') {
   // los correos saldrían con enlaces a localhost (#1154). Mejor que PM2 lo
   // enseñe al desplegar que enterarse por las encuestas que nadie contesta.
   comprobarBaseDeLaEncuesta();
+  // #1277: la seguridad del MCP puesta en la pantalla, en memoria y al día cada
+  // minuto. Se ESPERA antes de escuchar (revisión de Diego en la #1286): si no,
+  // las primeras peticiones tras un reinicio iban con lo del `.env`.
+  await iniciarAjustesMcp();
   app.listen(PORT, async () => {
     logger.info(`CRM API corriendo en puerto ${PORT}`);
     // #1276: lo puesto en «Módulos y tareas programadas», antes de la primera vuelta de

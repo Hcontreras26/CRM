@@ -18,6 +18,20 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } 
 const correos = vi.hoisted(() => ({ sendEmail: vi.fn(async () => ({ sent: true })) }));
 vi.mock('../src/shared/services/brevo.service.js', async (original) => ({ ...(await original()), ...correos }));
 
+// La renovación lee dos cosas que son de TODO el CRM: la fila `meta_app_ajustes`
+// (encendida, días de aviso…) y la app guardada en `api_credentials`. Otra
+// prueba (metaApp1209) las escribe y las borra mientras esta corre en paralelo,
+// y entonces la vuelta salía «apagada» o con otros días y no avisaba: un fallo
+// que iba y venía. Aquí se leen solo del `.env` que pone cada prueba.
+vi.mock('../src/modules/meta-ads/meta-app.config.js', async (original) => {
+  const m = await original();
+  return {
+    ...m,
+    valoresDeAjustes: (o = {}) => m.valoresDeAjustes({ ...o, fila: null }),
+    appEnUso: (o = {}) => m.appEnUso({ ...o, leer: async () => null }),
+  };
+});
+
 const { default: pool } = await import('../src/shared/config/db.js');
 const { vuelta, quienPuedeReconectar, TIPO_AVISO, _internals } = await import('../src/jobs/metaTokensScheduler.js');
 const { packToken } = await import('../src/modules/meta-ads/meta-ads.service.js');

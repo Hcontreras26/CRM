@@ -526,7 +526,7 @@ export const RECORRIDOS_FINANZAS: Record<IdRecorridoFinanzas, RecorridoFinanzas>
       {
         donde: anclaje('analisis-filtros'),
         titulo: 'Los filtros',
-        texto: 'Valen para las tres vistas: fechas (con atajos como «Este mes»), ventas compartidas o enteras, y una búsqueda por cliente, email o programa. «Quitar filtros» los quita todos.',
+        texto: 'Valen para las tres vistas: fechas (con atajos como «Este mes»), ventas compartidas o de una sola gestora, y una búsqueda por cliente, email o programa. «Quitar filtros» los quita todos.',
       },
       {
         donde: anclaje('analisis-vistas'),

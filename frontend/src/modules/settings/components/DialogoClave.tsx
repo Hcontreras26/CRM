@@ -4,6 +4,8 @@ import Portal from '@/shared/components/ui/portal';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import { credencialesApi, type Credencial } from '../api/credenciales.api';
+import type { ReactNode } from 'react';
+import PasoAPaso, { EnlaceFuera, Ruta } from '@/shared/components/ui/PasoAPaso';
 
 /**
  * Poner o cambiar una clave. Tarea #80.
@@ -140,6 +142,8 @@ export default function DialogoClave({ clave, onCerrar, onGuardada }: Props) {
               </div>
             </div>
 
+            <GuiaClave servicio={service} nueva={!cambio} />
+
             <label className="block">
               <span className="text-xs font-bold uppercase text-muted-foreground">
                 {cambio ? 'Clave nueva *' : 'Clave *'}
@@ -176,5 +180,43 @@ export default function DialogoClave({ clave, onCerrar, onGuardada }: Props) {
         </form>
       </div>
     </Portal>
+  );
+}
+
+/**
+ * De dónde se saca cada clave (#1279). Donde hay una pantalla propia, se manda
+ * allí: tiene su paso a paso y su «Probar», y es lo que hay que usar.
+ */
+const DE_DONDE: Record<string, ReactNode> = {
+  brevo: <>En <EnlaceFuera href="https://app.brevo.com/settings/keys/api">Brevo › SMTP y API › Claves API</EnlaceFuera> › <Ruta>Generar una nueva clave API</Ruta>. Empieza por <code>xkeysib-</code>. Mejor en <Ruta>Integraciones › Brevo (Sendinblue)</Ruta> del campus.</>,
+  stripe: <>En <EnlaceFuera href="https://dashboard.stripe.com/apikeys">Stripe › Desarrolladores › Claves de API</EnlaceFuera>. Mejor en <Ruta>Integraciones › Stripe</Ruta> del campus, que la prueba.</>,
+  meta: <>Ya no va aquí: se conecta en <Ruta>Publicidad › Meta Ads › Configuración</Ruta>.</>,
+  google_ads: <>El refresh token de OAuth de la cuenta de Google Ads. Cuando esté la tarjeta de Google Ads en <Ruta>Integraciones</Ruta> del campus (#1145), mejor allí, con su paso a paso.</>,
+  gsc: <>Se conecta en <Ruta>Integraciones › Search Console</Ruta> del campus, subiendo el JSON de la cuenta de servicio.</>,
+  google_analytics: <>Se conecta en <Ruta>Integraciones › Google Analytics 4</Ruta> del campus, subiendo el JSON de la cuenta de servicio.</>,
+  woocommerce: <>En el WordPress de la tienda: <Ruta>WooCommerce › Ajustes › Avanzado › API REST › Añadir clave</Ruta>. Mejor en la pantalla de <Ruta>WooCommerce</Ruta> del campus.</>,
+  evolution: <>La da quien administra el servidor de Evolution (el puente de WhatsApp): es su <code>AUTHENTICATION_API_KEY</code>.</>,
+  r2: <>En Cloudflare: <EnlaceFuera href="https://dash.cloudflare.com/?to=/:account/r2/api-tokens">R2 › Administrar tokens de API de R2</EnlaceFuera> › <Ruta>Crear token de API</Ruta>, con permiso de lectura y escritura sobre el bucket.</>,
+  make: <>En Make: <EnlaceFuera href="https://www.make.com/en/help/general/api-access-management">tu perfil › API › Añadir token</EnlaceFuera>.</>,
+  claude: <>En <EnlaceFuera href="https://console.anthropic.com/settings/keys">console.anthropic.com › Settings › API keys</EnlaceFuera> › <Ruta>Create Key</Ruta>. La global va mejor en <Ruta>Configuración › APIs globales</Ruta>.</>,
+  moodle: <>Se conecta en <Ruta>Integraciones › Campus (Moodle)</Ruta> del campus, con el plugin del CRM y un código.</>,
+  github: <>Se conecta en <Ruta>Tareas › Configurar tablero › GitHub</Ruta>, con su paso a paso.</>,
+};
+
+function GuiaClave({ servicio, nueva }: { servicio: string; nueva: boolean }) {
+  return (
+    <PasoAPaso
+      id="clave"
+      abiertoAlEmpezar={nueva}
+      que={<>Una clave de un servicio de fuera, guardada cifrada en el CRM en vez de en el <code>.env</code> del servidor. Para los servicios que tienen pantalla propia (Integraciones, Meta Ads, WooCommerce, el tablero), es mejor ponerla allí: tiene su paso a paso y su «Probar».</>}
+      pasos={[
+        <><Ruta>Servicio</Ruta>: de quién es la clave. De dónde se saca: {DE_DONDE[servicio] || 'del panel de ese servicio, en su apartado de claves o API.'}</>,
+        <><Ruta>Proyecto</Ruta>: el campus que la usa, o <Ruta>Global</Ruta> si vale para todos. Si hay de los dos, manda la del campus.</>,
+        <><Ruta>Entorno</Ruta>: <Ruta>Producción</Ruta> es la que usa /crm; <Ruta>Pruebas</Ruta>, la de /testeo. Pon una en cada uno: el aviso «Huecos entre entornos» de arriba dice cuál falta.</>,
+        <><Ruta>Clave</Ruta>: pégala entera, sin espacios al principio ni al final, y pulsa <Ruta>Guardar</Ruta>.</>,
+      ]}
+      alGuardar={<>Se guarda cifrada (AES-256) y en la tabla solo se ven los cuatro últimos caracteres. Manda sobre la del <code>.env</code> del servidor, que queda de reserva. Para cambiarla, «Editar» y pegar la nueva (sale en blanco a propósito). Cada guardado, cada cambio y cada «Ver» quedan en el <Ruta>Registro</Ruta> con quién y cuándo, sin el valor.</>}
+      comprobar={<>En la tabla, la columna de último uso dice cuándo la usó el CRM por última vez: si pone «nunca» tras un rato de uso normal, no la está leyendo nadie (servicio o proyecto equivocados). Donde hay pantalla propia, su botón «Probar» es la prueba de verdad.</>}
+    />
   );
 }

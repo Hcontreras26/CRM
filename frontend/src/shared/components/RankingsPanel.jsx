@@ -8,10 +8,10 @@
 // tiene «España» por defecto en casi todos los leads y daría un 99% falso.
 //
 // Cada fila es pulsable: abre las ventas que la componen.
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
-import { GlobeHemisphereWest, ListChecks, FileCsv, Signpost } from '@phosphor-icons/react';
+import { GlobeHemisphereWest, ListChecks, FileCsv, Signpost, CaretRight, CaretDown } from '@phosphor-icons/react';
 import DetalleMetricaDialog from '@/shared/components/DetalleMetricaDialog';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 
@@ -28,6 +28,15 @@ const CANALES = {
 };
 const etiquetaCanal = (c) => CANALES[c] || c || 'Sin origen';
 
+// Lo de dentro de «IA» y de «Otros» (#1248): la web de la que llegó o el canal guardado.
+const CANALES_FINOS = {
+  tiktok_ads: 'TikTok (anuncio)', whatsapp: 'WhatsApp', instagram: 'Instagram', web: 'Web', otro: 'Otro',
+  meta_ads: 'Meta Ads', google_ads: 'Google Ads', organico: 'Orgánico', directo: 'Directo', referido: 'Referido', chatgpt_ia: 'ChatGPT IA',
+};
+const etiquetaDentro = (padre, d) => (padre.desglose_por === 'web'
+  ? (d.clave || 'Sin web de origen')
+  : (CANALES_FINOS[d.clave] || d.clave || 'Sin canal'));
+
 const VISTAS = {
   paises: {
     etiqueta: 'Países', icon: GlobeHemisphereWest, endpoint: '/informes/paises', clave: 'pais',
@@ -43,7 +52,7 @@ const VISTAS = {
   canales: {
     etiqueta: 'Canales', titulo: 'Origen de los prospectos', icon: Signpost, endpoint: '/informes/canales', clave: 'canal',
     sinDetalle: true,
-    ayuda: 'De dónde llegó cada prospecto y cuánto se ha vendido y cobrado por canal: Pago Google, Pago Meta, Orgánico, IA (ChatGPT y las demás), Directo, Referido y Otros (TikTok, WhatsApp, Instagram). «Sin origen» son los prospectos de los que no se sabe nada: no se reparten entre los demás.',
+    ayuda: 'De dónde llegó cada prospecto y cuánto se ha vendido y cobrado por canal: Pago Google, Pago Meta, Orgánico, IA (ChatGPT y las demás), Directo, Referido y Otros (TikTok, WhatsApp, Instagram). «IA» y «Otros» se abren para ver qué web o qué canal hay dentro. «Sin origen» son los prospectos de los que no se sabe nada: no se reparten entre los demás.',
     cols: [
       { k: 'canal', h: 'Canal', t: 'canal' },
       { k: 'leads', h: 'Prospectos', t: 'num' },
@@ -74,6 +83,8 @@ export default function RankingsPanel({ from, to }) {
   const [cargando, setCargando] = useState(true);
   const [busca, setBusca] = useState('');
   const [detalle, setDetalle] = useState(null);
+  // Las categorías abiertas (#1248): solo «IA» y «Otros» traen `desglose`.
+  const [abiertas, setAbiertas] = useState(() => new Set());
   const conf = VISTAS[vista];
 
   useEffect(() => {
@@ -116,10 +127,14 @@ export default function RankingsPanel({ from, to }) {
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const linea = (f) => conf.cols.map((c) => {
       const v = f[c.k];
-      if (c.t === 'canal') return esc(etiquetaCanal(v));
+      if (c.t === 'canal') return esc(CANALES[v] ? etiquetaCanal(v) : (v || 'Sin origen'));
       return c.t ? esc(String(v ?? 0).replace('.', ',')) : esc(v);
     }).join(';');
-    const csv = [conf.cols.map((c) => esc(c.h)).join(';'), ...visibles.map(linea)].join('\n');
+    // En canales, debajo de «IA» y «Otros», lo de dentro («IA › chatgpt.com»).
+    const conDentro = visibles.flatMap((f) => [f, ...(f.desglose || []).map((d) => ({
+      ...d, [conf.clave]: `${etiquetaCanal(f[conf.clave])} › ${etiquetaDentro(f, d)}`,
+    }))]);
+    const csv = [conf.cols.map((c) => esc(c.h)).join(';'), ...conDentro.map(linea)].join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8;' }));
     a.download = `${vista}-${from || 'inicio'}_${to || 'hoy'}.csv`;
@@ -204,8 +219,8 @@ export default function RankingsPanel({ from, to }) {
             </thead>
             <tbody>
               {visibles.map((f) => (
+                <Fragment key={f[conf.clave]}>
                 <tr
-                  key={f[conf.clave]}
                   onClick={conf.sinDetalle ? undefined : () => setDetalle({
                     consulta: {
                       tipo: 'ventas',
@@ -222,7 +237,23 @@ export default function RankingsPanel({ from, to }) {
                       {c.t === 'eur' ? fmtMoney(f[c.k])
                         : c.t === 'num' ? fmtNum(f[c.k])
                           : c.t === 'pct' ? `${String(f[c.k] ?? 0).replace('.', ',')} %`
-                            : c.t === 'canal' ? etiquetaCanal(f[c.k])
+                            : c.t === 'canal' ? (f.desglose?.length ? (
+                              <button type="button" aria-expanded={abiertas.has(f[c.k])}
+                                aria-label={`${abiertas.has(f[c.k]) ? 'Cerrar' : 'Abrir'} ${etiquetaCanal(f[c.k])}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setAbiertas((a) => {
+                                    const n = new Set(a);
+                                    if (n.has(f[c.k])) n.delete(f[c.k]); else n.add(f[c.k]);
+                                    return n;
+                                  });
+                                }}
+                                className="inline-flex items-center gap-1 font-semibold hover:text-primary">
+                                {abiertas.has(f[c.k]) ? <CaretDown size={11} weight="bold" /> : <CaretRight size={11} weight="bold" />}
+                                {etiquetaCanal(f[c.k])}
+                                <span className="font-normal text-muted-foreground">({f.desglose.length})</span>
+                              </button>
+                            ) : etiquetaCanal(f[c.k]))
                               : (f[c.k] || '—')}
                     </td>
                   ))}
@@ -231,6 +262,24 @@ export default function RankingsPanel({ from, to }) {
                       style={{ width: `${Math.max(3, (Number(f.vendido || 0) / maxVendido) * 100)}%` }} />
                   </td>
                 </tr>
+                {abiertas.has(f[conf.clave]) && (f.desglose || []).map((d) => (
+                  <tr key={`${f[conf.clave]}-${d.clave}`} data-dentro-de={f[conf.clave]}
+                    className="border-b border-border/30 bg-muted/20 text-muted-foreground">
+                    {conf.cols.map((c) => (
+                      <td key={c.k} className={`px-3 py-1.5 ${c.t && c.t !== 'canal' ? 'text-right tabular-nums' : 'pl-8'}`}>
+                        {c.t === 'eur' ? fmtMoney(d[c.k])
+                          : c.t === 'num' ? fmtNum(d[c.k])
+                            : c.t === 'pct' ? `${String(d[c.k] ?? 0).replace('.', ',')} %`
+                              : etiquetaDentro(f, d)}
+                      </td>
+                    ))}
+                    <td className="px-3 py-1.5">
+                      <span className="block h-1 rounded-full bg-primary/40"
+                        style={{ width: `${Math.max(3, (Number(d.vendido || 0) / maxVendido) * 100)}%` }} />
+                    </td>
+                  </tr>
+                ))}
+                </Fragment>
               ))}
             </tbody>
           </table>
