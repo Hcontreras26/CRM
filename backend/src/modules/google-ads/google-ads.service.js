@@ -1,6 +1,7 @@
 import { query, getClient } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { AppError } from '../../shared/utils/AppError.js';
+import { interruptorDelCampus, envEncendido } from '../../shared/utils/interruptorCampus.js';
 import { getDecryptedValue } from '../credentials/credentials.model.js';
 import { credencialParaDatos, buscar, consultas, deMicros, tokenDeAcceso } from './google-ads.client.js';
 
@@ -23,10 +24,41 @@ export const SERVICIO = 'google_ads';
 const TZ = process.env.APP_TIMEZONE || 'Europe/Madrid';
 const ENTRADA = `(COALESCE(l.fecha_solicitud, l.created_at) AT TIME ZONE '${TZ}')::date`;
 
-/** El interruptor de la sincronización periódica. Apagado de serie. */
+/**
+ * La variable del servidor (GOOGLE_ADS_SYNC_ACTIVO). Desde la revisión de Diego
+ * del 01/12 solo es la RESERVA, como GA4 y Search Console (CRM#1210): vale para
+ * los campus en los que nadie ha tocado el interruptor de la tarjeta.
+ */
 export function syncActivo() {
-  const v = String(process.env.GOOGLE_ADS_SYNC_ACTIVO || '').trim().toLowerCase();
-  return v === '1' || v === 'true';
+  return envEncendido(process.env.GOOGLE_ADS_SYNC_ACTIVO);
+}
+
+/** Si un campus se sincroniza solo, y por qué (`fila` de `proyectosConGoogleAds`). */
+export function interruptorDe(fila) {
+  return interruptorDelCampus(fila?.sync_activo ?? null, syncActivo());
+}
+
+/**
+ * Enciende o apaga la sincronización automática del campus desde su tarjeta.
+ * `activo` null = «como diga el servidor». Devuelve cómo estaba y cómo queda,
+ * para el registro. La fila del campus se crea si aún no ha dado ninguna vuelta.
+ */
+export async function ponerSincronizacion(projectId, activo, userId) {
+  const { rows } = await query(`SELECT sync_activo FROM google_ads_cuentas WHERE project_id = $1`, [projectId]);
+  await query(
+    `INSERT INTO google_ads_cuentas (project_id, sync_activo, sync_cambiado_por, sync_cambiado_at)
+     VALUES ($1, $2, $3, NOW())
+     ON CONFLICT (project_id) DO UPDATE SET
+       sync_activo = EXCLUDED.sync_activo,
+       sync_cambiado_por = EXCLUDED.sync_cambiado_por,
+       sync_cambiado_at = NOW(),
+       updated_at = NOW()`,
+    [projectId, activo, userId || null]
+  );
+  return {
+    antes: interruptorDelCampus(rows[0]?.sync_activo ?? null, syncActivo()),
+    despues: interruptorDelCampus(activo, syncActivo()),
+  };
 }
 
 /** Días que se traen la primera vez. */
@@ -46,7 +78,7 @@ const CAMPUS = `COALESCE(c.project_id_asignado, c.project_id)`;
 export async function proyectosConGoogleAds() {
   const { rows } = await query(
     `SELECT ac.project_id, p.nombre, g.customer_id, g.nombre AS cuenta, g.moneda,
-            g.last_synced_at, g.last_status, g.last_error, g.backfill_done
+            g.last_synced_at, g.last_status, g.last_error, g.backfill_done, g.sync_activo
        FROM api_credentials ac
        JOIN projects p ON p.id = ac.project_id
        LEFT JOIN google_ads_cuentas g ON g.project_id = ac.project_id

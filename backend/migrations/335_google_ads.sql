@@ -17,7 +17,17 @@
 -- (utm_campaign = id o nombre de la campaña) y `conversions`, con las mismas
 -- reglas que «¿Dónde ponemos el dinero?» (#56).
 --
--- Todo detrás de GOOGLE_ADS_SYNC_ACTIVO (apagado de serie). Se puede pasar dos veces.
+-- La sincronización automática se enciende por campus desde su tarjeta de
+-- Integraciones (revisión de Diego del 01/12, norma del 27/11: nada de `.env`),
+-- como GA4 y Search Console en la 342:
+--
+--   · google_ads_cuentas.sync_activo   true / false lo ha decidido alguien en
+--                                      la pantalla. NULL = nadie lo ha tocado:
+--                                      vale GOOGLE_ADS_SYNC_ACTIVO del servidor
+--                                      como reserva y, sin él, apagado.
+--   · sync_cambiado_por / sync_cambiado_at   quién y cuándo, para la tarjeta.
+--
+-- Se puede pasar dos veces.
 
 BEGIN;
 
@@ -33,6 +43,13 @@ CREATE TABLE IF NOT EXISTS google_ads_cuentas (
     backfill_done   BOOLEAN NOT NULL DEFAULT false,
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- El interruptor del campus. Con ALTER y no en el CREATE: así también lo coge
+-- una base que ya tuviera la tabla de una versión anterior de esta migración.
+ALTER TABLE google_ads_cuentas
+    ADD COLUMN IF NOT EXISTS sync_activo       BOOLEAN,
+    ADD COLUMN IF NOT EXISTS sync_cambiado_por INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    ADD COLUMN IF NOT EXISTS sync_cambiado_at  TIMESTAMPTZ;
 
 CREATE TABLE IF NOT EXISTS google_ads_campanas (
     campaign_id         VARCHAR(30) PRIMARY KEY,

@@ -168,3 +168,44 @@ describe('la app de Google del CRM (#1273)', () => {
     expect(api.get).not.toHaveBeenCalledWith('/google-ads/app');
   });
 });
+
+describe('«Sincronizar este campus» (revisión de Diego del 01/12: nada de GOOGLE_ADS_SYNC_ACTIVO en el .env)', () => {
+  const auto = (extra = {}) => ({
+    activa: false, origen: 'serie', variable: 'GOOGLE_ADS_SYNC_ACTIVO', cambiada_por: null, cambiada_at: null, cada_horas: 3, ...extra,
+  });
+
+  it('dice de dónde sale y al encenderla manda el PUT del campus', async () => {
+    rutas({ con: conectada({ sincronizacion_activa: false, automatica: auto() }) });
+    api.put.mockResolvedValue({
+      success: true,
+      data: conectada({ sincronizacion_activa: true, automatica: auto({ activa: true, origen: 'pantalla', cambiada_por: 'Lucía' }) }),
+    });
+    render(<GoogleAdsCard projectId={10} />);
+    expect(await screen.findByTestId('google-ads-automatica-origen')).toHaveTextContent('Apagada de serie: nadie la ha encendido.');
+    fireEvent.click(screen.getByRole('switch', { name: 'Sincronizar este campus' }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/google-ads/conexion/sincronizacion', { projectId: 10, activo: true }));
+    expect(await screen.findByTestId('google-ads-automatica-origen')).toHaveTextContent('Encendida aquí por Lucía');
+  });
+
+  it('la encendida por el servidor lo dice; puesta aquí, se puede devolver al servidor', async () => {
+    rutas({ con: conectada({ automatica: auto({ activa: true, origen: 'servidor' }) }) });
+    const { unmount } = render(<GoogleAdsCard projectId={10} />);
+    expect(await screen.findByTestId('google-ads-automatica-origen')).toHaveTextContent('Encendida por la variable GOOGLE_ADS_SYNC_ACTIVO del servidor');
+    expect(screen.queryByRole('button', { name: /Dejar que lo decida el servidor/ })).toBeNull();
+    unmount();
+
+    rutas({ con: conectada({ automatica: auto({ activa: false, origen: 'pantalla' }) }) });
+    api.put.mockResolvedValue({ success: true, data: conectada({ automatica: auto() }) });
+    render(<GoogleAdsCard projectId={10} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Dejar que lo decida el servidor (GOOGLE_ADS_SYNC_ACTIVO)' }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/google-ads/conexion/sincronizacion', { projectId: 10, activo: null }));
+  });
+
+  it('sin `google_ads.edit` se ve el estado, sin interruptor', async () => {
+    permisos.mapa = { 'integrations.view': true };
+    rutas({ con: conectada({ automatica: auto({ activa: true, origen: 'pantalla' }) }) });
+    render(<GoogleAdsCard projectId={10} />);
+    expect(await screen.findByTestId('google-ads-automatica-origen')).toHaveTextContent('Encendida aquí');
+    expect(screen.queryByRole('switch')).toBeNull();
+  });
+});

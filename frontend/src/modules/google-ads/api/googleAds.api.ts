@@ -12,6 +12,8 @@ export interface EstadoCampus {
   last_status: 'ok' | 'error' | null;
   last_error: string | null;
   backfill_done: boolean | null;
+  /** La automática de ESTE campus (se enciende en Integraciones). */
+  sync_activa?: boolean;
 }
 export interface Estado { activo: boolean; developer_token: boolean; campus: EstadoCampus[] }
 

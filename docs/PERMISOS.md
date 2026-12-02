@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1063 rutas en 77 módulos, y 31 acciones con condición dentro de una ruta.
+1064 rutas en 77 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -566,6 +566,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | sincronizar | `POST /api/google-ads/sincronizar` | (no existía) | (ruta nueva) | `google_ads.edit` |
 | verConexion | `GET /api/google-ads/conexion` | (no existía) | (ruta nueva) | `integrations.view` |
 | guardarConexion | `PUT /api/google-ads/conexion` | (no existía) | (ruta nueva) | `google_ads.edit` |
+| ponerSincronizacion | `PUT /api/google-ads/conexion/sincronizacion` | (no existía) | (ruta nueva) | `google_ads.edit` |
 | probarConexion | `POST /api/google-ads/conexion/probar` | (no existía) | (ruta nueva) | `google_ads.edit` |
 | autorizar | `POST /api/google-ads/conexion/autorizar` | (no existía) | (ruta nueva) | `google_ads.edit` |
 | quitarConexion | `DELETE /api/google-ads/conexion` | (no existía) | (ruta nueva) | `google_ads.edit` |

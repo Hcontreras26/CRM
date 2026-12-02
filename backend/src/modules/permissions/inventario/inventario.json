@@ -7751,6 +7751,32 @@
   "puertas": []
  },
  {
+  "id": "PUT /api/google-ads/conexion/sincronizacion",
+  "tipo": "ruta",
+  "modulo": "google-ads",
+  "metodo": "PUT",
+  "ruta": "/api/google-ads/conexion/sincronizacion",
+  "relativa": "PUT /conexion/sincronizacion",
+  "controlador": "ponerSincronizacion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "google_ads.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/google-ads/conexion/probar",
   "tipo": "ruta",
   "modulo": "google-ads",
