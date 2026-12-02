@@ -517,8 +517,10 @@ export const SECCIONES_DE_ANTES = [
       // ofrecerlo.
       { label: 'Registro', to: '/registro', detail: 'Todo lo que ha pasado', icon: ClipboardText, roles: ['superadmin', 'admin'], permiso: 'registro.view' },
       // Los correos que salen del CRM (#146). Mismos roles que el Registro, y
-      // aqui pesa mas: esto enseña el TEXTO de correos a personas.
-      { label: 'Correos', to: '/correos', detail: 'Lo que ha mandado el CRM', icon: EnvelopeSimple, roles: ['superadmin', 'admin'], permiso: 'correos.view' },
+      // aqui pesa mas: esto enseña el TEXTO de correos a personas. El detalle
+      // nombra los buzones (UX 28/11, #1269): se conectan desde aquí, y solo con
+      // «lo que ha mandado el CRM» nadie los encontraba.
+      { label: 'Correos', to: '/correos', detail: 'Lo enviado y los buzones conectados', icon: EnvelopeSimple, roles: ['superadmin', 'admin'], permiso: 'correos.view' },
       // Lo que enseña pide `status.view` (piezas y correos), `credentials.view` o
       // `woocommerce.view`: sin ninguno, la pantalla era solo 403 (#631).
       { label: 'Status', to: '/status', detail: 'Si algo está caído', icon: Activity, permiso: ['status.view', 'credentials.view', 'woocommerce.view'] },
