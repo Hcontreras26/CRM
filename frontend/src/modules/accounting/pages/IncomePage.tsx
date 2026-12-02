@@ -595,17 +595,22 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
               </select>
             </>
           )}
-          <label className="text-xs font-semibold text-muted-foreground" htmlFor="filtro-compartidas">Reparto:</label>
-          <select
-            id="filtro-compartidas"
-            value={filterCompartidas}
-            onChange={(e) => setFiltros({ reparto: e.target.value })}
-            className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium"
-          >
-            <option value="todas">Todas</option>
-            <option value="solo">Solo compartidas</option>
-            <option value="enteras">Solo enteras</option>
-          </select>
+          {/* Etiqueta y desplegable juntos (UX 28/11, #1269): sueltos, al
+              partirse la fila «Reparto:» se quedaba al final de una y el
+              desplegable saltaba a la siguiente. */}
+          <span className="inline-flex items-center gap-2">
+            <label className="text-xs font-semibold text-muted-foreground" htmlFor="filtro-compartidas">Reparto:</label>
+            <select
+              id="filtro-compartidas"
+              value={filterCompartidas}
+              onChange={(e) => setFiltros({ reparto: e.target.value })}
+              className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium"
+            >
+              <option value="todas">Todas</option>
+              <option value="solo">Solo compartidas</option>
+              <option value="enteras">Solo de una gestora</option>
+            </select>
+          </span>
           {/* Aqui habia OTRO RangoRapido, ademas del de la fila «Rápido:»: salian
               dos filas de «Hoy · Ayer · …» en Ingresos y en Ventas, que es esta
               misma pantalla (#223, #234). Queda el de su fila. */}

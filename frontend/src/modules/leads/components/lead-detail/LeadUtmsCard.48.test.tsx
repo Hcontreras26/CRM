@@ -11,7 +11,9 @@ describe('Origen y UTMs en la ficha', () => {
       canal_detectado: 'chatgpt_ia', referrer: 'https://www.perplexity.ai/',
       gclid: 'Cj0KCQ-prueba', fbc: 'fb.1.1700000000000.IwAR-prueba',
     }} />);
-    expect(screen.getByText('Llegó desde (referrer)')).toBeTruthy();
+    // #1268: la web, en castellano y sin la dirección entera; la dirección, en «Datos técnicos».
+    expect(screen.getByText('Enlazado desde')).toBeTruthy();
+    expect(screen.getByText('perplexity.ai')).toBeTruthy();
     expect(screen.getByText('https://www.perplexity.ai/')).toBeTruthy();
     expect(screen.getByText('Cj0KCQ-prueba')).toBeTruthy();
     expect(screen.getByText('fb.1.1700000000000.IwAR-prueba')).toBeTruthy();
@@ -26,7 +28,7 @@ describe('Origen y UTMs en la ficha', () => {
 
   it('sin ellos no pinta esas filas vacías', () => {
     render(<LeadUtmsCard utms={{ utm_source: 'google', canal_detectado: 'organico' }} />);
-    expect(screen.queryByText('Llegó desde (referrer)')).toBeNull();
+    expect(screen.queryByText('Enlazado desde')).toBeNull();
     expect(screen.queryByText(/gclid/)).toBeNull();
     expect(screen.queryByText(/Clic de Meta/)).toBeNull();
     expect(screen.queryByText(/ttclid/)).toBeNull();

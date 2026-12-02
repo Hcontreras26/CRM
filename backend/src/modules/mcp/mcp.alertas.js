@@ -1,7 +1,7 @@
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { sendMcpAlertasEmail } from '../../shared/services/brevo.service.js';
-import { enteroEnv, siNoEnv } from './mcp.config.js';
+import { enteroEnv, siNoEnv, textoEnv } from './mcp.config.js';
 
 /**
  * Alertas del MCP de Claude (#195): avisar a Diego de lo raro.
@@ -28,9 +28,9 @@ import { enteroEnv, siNoEnv } from './mcp.config.js';
  * versión del mismo.
  */
 
-/** Umbrales, del .env en cada vuelta. 0 o vacío apaga esa alerta. */
+/** Umbrales, de la pantalla o del .env en cada vuelta (#1277). 0 o vacío apaga esa alerta. */
 export function configAlertas() {
-  const madrugada = String(process.env.MCP_ALERTA_MADRUGADA ?? '0-6').match(/^(\d{1,2})-(\d{1,2})$/);
+  const madrugada = textoEnv('MCP_ALERTA_MADRUGADA', '0-6').trim().match(/^(\d{1,2})-(\d{1,2})$/);
   return {
     activas: siNoEnv('MCP_ALERTAS', true),
     rafagaConsultas: enteroEnv('MCP_ALERTA_RAFAGA_CONSULTAS', 100, { cero: true }),
@@ -77,9 +77,9 @@ export function familia(cliente) {
   return String(cliente).trim().split(/[\s/(]/)[0].toLowerCase() || null;
 }
 
-/** A quién avisar: MCP_AVISO_EMAIL (separados por comas) o los super admin activos. */
+/** A quién avisar: MCP_AVISO_EMAIL (pantalla o .env, separados por comas) o los super admin activos. */
 export async function destinatariosVigilancia() {
-  const lista = String(process.env.MCP_AVISO_EMAIL || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const lista = textoEnv('MCP_AVISO_EMAIL', '').split(',').map((s) => s.trim()).filter(Boolean);
   if (lista.length) return lista;
   const { rows } = await query(`SELECT email FROM users WHERE role = 'superadmin' AND active = true`);
   return rows.map((r) => r.email);
