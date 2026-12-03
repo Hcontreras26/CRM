@@ -360,6 +360,7 @@ export default function UsersPanel() {
             ? () => desbloquearEnBrevo(dialogo.user)
             : undefined}
           verCambiosDeCorreo={dialogo.modo === 'editar' && can('users.cambios_correo')}
+          verCuentaMoodle={dialogo.modo === 'editar' && can('users.edit')}
         />
       )}
 
