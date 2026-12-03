@@ -130,13 +130,16 @@ export default function ShortcutsFAB() {
         })}
       </div>
 
-      {/* FAB principal */}
+      {/* FAB principal. `right-20` y no `right-16` (CRM#1307): el botón de tickets
+          va en `right-5` con 48 px de ancho (acaba a 68 px del borde), y con
+          `right-16` este se le montaba encima —con más z-index— y aquel solo se
+          pulsaba por el borde. */}
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
         aria-label={open ? 'Cerrar atajos' : 'Abrir atajos rápidos'}
         aria-expanded={open}
-        className={`fixed bottom-4 right-16 z-[57] w-11 h-11 rounded-full shadow-popover transition-all flex items-center justify-center
+        className={`fixed bottom-4 right-20 z-[57] w-11 h-11 rounded-full shadow-popover transition-all flex items-center justify-center
           ${open
             ? 'bg-card border border-border text-foreground hover:bg-muted'
             : 'bg-primary text-primary-foreground hover:scale-110'

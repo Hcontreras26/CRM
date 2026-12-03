@@ -35,10 +35,21 @@ export const crearTicketSchema = z.object({
     .transform((v) => (v && v.trim() ? v.trim() : null)),
   // Tope de INTEGER: mas alla, Postgres contesta con un error en vez de «no existe».
   projectId: z.coerce.number().int().positive().max(2147483647).optional().nullable(),
+  // «Lo reporta» (CRM#1307): la persona del CRM de quien es el ticket, cuando lo
+  // apunta otra (admin o soporte). Vacio = quien lo escribe. Apuntarlo por otro
+  // pide `soporte.reportar_por_otro`; lo comprueba el controlador.
+  reportaId: z.coerce.number().int().positive().max(2147483647).optional().nullable(),
 });
 
+/**
+ * Cambiar el estado (CRM#1307): al pasar a «Resuelto» se pide la solucion, que
+ * queda como mensaje del ticket. Que sea obligatoria lo decide el controlador:
+ * depende del estado que ya tenia (volver a guardar «Resuelto» no la pide).
+ */
 export const cambiarEstadoSchema = z.object({
   status: z.enum(ESTADO),
+  solucion: z.string().max(20000).optional().nullable()
+    .transform((v) => (v && v.trim() ? v.trim() : null)),
 });
 
 export const responderSchema = z.object({
@@ -53,7 +64,11 @@ export const responderSchema = z.object({
 export const listarSchema = z.object({
   estado: z.enum(ESTADO).optional(),
   kind: z.enum(KIND).optional(),
-  projectId: z.coerce.number().int().positive().optional(),
+  // Los filtros de /soporte (CRM#1307). `projectId=general`: los que no tienen campus.
+  projectId: z.union([z.literal('general'), z.coerce.number().int().positive().max(2147483647)]).optional(),
+  abiertoPor: z.coerce.number().int().positive().max(2147483647).optional(),
+  q: z.string().max(200).optional()
+    .transform((v) => (v && v.trim() ? v.trim() : undefined)),
   page: z.coerce.number().int().positive().optional().default(1),
   limit: z.coerce.number().int().positive().max(200).optional().default(50),
 });
