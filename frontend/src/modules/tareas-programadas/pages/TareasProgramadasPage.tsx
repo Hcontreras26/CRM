@@ -3,16 +3,16 @@ import { MagnifyingGlass, ArrowCounterClockwise, CheckCircle, WarningCircle, Clo
 import PageHeader from '@/shared/components/ui/PageHeader';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
-import { tareasProgramadasApi, type TareaProgramada, type CambiosTarea, type Origen } from '../api/tareasProgramadas.api';
+import { tareasProgramadasApi, type TareaProgramada, type CambiosTarea, type Origen, type Modulo } from '../api/tareasProgramadas.api';
+import ModulosSeccion from '../components/ModulosSeccion';
 
 /**
- * Configuración › Módulos y tareas programadas (#1276), primera parte: las
- * tareas. Cada una dice si está encendida, cada cuánto va, a qué hora salen
+ * Configuración › Módulos y tareas programadas (#1276). Arriba, los módulos
+ * (segunda parte: los `*_EN_PRODUCCION` y los `*_ACTIVO`, ModulosSeccion.tsx).
+ * Debajo, las tareas: cada una dice si está encendida, cada cuánto va, a qué hora salen
  * sus avisos, cuándo dio su última vuelta y cómo le fue. Lo que se cambia vale
  * sin reiniciar, y cada valor dice de dónde sale: «del CRM» (puesto aquí),
  * «del servidor» (su variable del .env) o «de serie».
- *
- * Los módulos (`*_EN_PRODUCCION`, `*_ACTIVO`) llegan en la segunda parte.
  */
 
 const ORIGEN: Record<Origen, string> = { pantalla: 'del CRM', servidor: 'del servidor', defecto: 'de serie' };
@@ -89,6 +89,11 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
                 : <span className="inline-flex items-center gap-1"><Clock size={12} /> Aún no ha dado ninguna vuelta</span>}
             {t.corriendo && <span>· corriendo ahora</span>}
           </p>
+          {t.modulo && !t.modulo.encendido && !t.apagada.valor && (
+            <p className="text-[11px] text-warning-soft-foreground inline-flex items-center gap-1" data-testid={`modulo-apagado-${t.nombre}`}>
+              <WarningCircle size={12} weight="fill" /> Su módulo ({t.modulo.clave}) está apagado: no da la vuelta hasta que lo enciendan arriba.
+            </p>
+          )}
           {t.cambiadoPor && <p className="text-[11px] text-muted-foreground">Cambiada en el CRM por {t.cambiadoPor} {hace(t.cambiadoAt)}.</p>}
         </div>
 
@@ -165,6 +170,8 @@ export default function TareasProgramadasPage() {
   const puedeVer = can('tareas_programadas.view');
   const puedeCambiar = can('tareas_programadas.edit');
   const [tareas, setTareas] = useState<TareaProgramada[] | null>(null);
+  const [modulos, setModulos] = useState<Modulo[]>([]);
+  const [grupos, setGrupos] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busca, setBusca] = useState('');
   const [verAyuda, setVerAyuda] = useState(false);
@@ -174,6 +181,8 @@ export default function TareasProgramadasPage() {
       const r = await tareasProgramadasApi.listar();
       if (!r.success) throw new Error('No se pudo leer');
       setTareas(r.data.tareas);
+      setModulos(r.data.modulos || []);
+      setGrupos(r.data.grupos || {});
       setError(null);
     } catch (e) {
       setError((e as Error).message);
@@ -188,7 +197,7 @@ export default function TareasProgramadasPage() {
   }, [tareas, busca]);
 
   if (!puedeVer) {
-    return <div className="p-8 text-sm text-muted-foreground">Esta pantalla es del super admin («Ver las tareas programadas»).</div>;
+    return <div className="p-8 text-sm text-muted-foreground">Esta pantalla es del super admin («Ver los módulos y las tareas programadas»).</div>;
   }
 
   const apagadas = (tareas || []).filter((t) => t.apagada.valor).length;
@@ -198,7 +207,9 @@ export default function TareasProgramadasPage() {
     <div className="space-y-5 pb-8">
       <PageHeader
         title="Módulos y tareas programadas"
-        subtitle={tareas ? `${tareas.length} tareas · ${apagadas} apagadas · ${fallando} con la última vuelta fallida` : 'Lo que el CRM hace solo, cada cierto tiempo'}
+        subtitle={tareas
+          ? `${modulos.filter((m) => m.encendido).length} de ${modulos.length} módulos encendidos · ${tareas.length} tareas · ${apagadas} apagadas · ${fallando} con la última vuelta fallida`
+          : 'Qué está encendido y lo que el CRM hace solo, cada cierto tiempo'}
       />
 
       <div className="bg-card border border-border rounded-lg p-4 text-xs">
@@ -208,11 +219,12 @@ export default function TareasProgramadasPage() {
         </button>
         {verAyuda && (
           <ol className="list-decimal list-inside space-y-1.5 mt-2 text-muted-foreground">
-            <li>Cada fila es una tarea que el CRM hace solo: leer correos, avisar de prospectos sin tocar, sincronizar Stripe… Dice cuándo dio su última vuelta y si fue bien.</li>
+            <li>Arriba, los <strong>módulos</strong>: partes enteras del CRM que se encienden o se apagan (lo que aún está en pruebas, como el cobro automático, y los interruptores como Monitask o las disputas de Stripe). Apagado, un módulo contesta «no encontrado» y sus tareas no corren. Cada cambio pide confirmación.</li>
+            <li>Cada fila de abajo es una tarea que el CRM hace solo: leer correos, avisar de prospectos sin tocar, sincronizar Stripe… Dice cuándo dio su última vuelta y si fue bien.</li>
             <li>El interruptor la enciende o la apaga, y «Cada» cambia cada cuántos minutos da la vuelta. Las que mandan avisos a una hora, además, tienen su hora. Vale al momento, sin reiniciar.</li>
             <li>Cada valor dice de dónde sale: <strong>del CRM</strong> (puesto aquí), <strong>fijado en el servidor</strong> (su variable del .env; pasa el ratón para ver cuál) o <strong>de serie</strong>. Lo de aquí manda sobre el servidor; la flecha lo devuelve al servidor.</li>
             <li>Cada cambio queda en el Registro con quién y cuándo.</li>
-            <li>Solo salen las tareas que este servidor tiene programadas: las de un módulo apagado (por ejemplo, el tablero en producción) no aparecen. Los módulos se encenderán desde aquí en la segunda parte.</li>
+            <li>Una tarea de un módulo apagado sigue en la lista, con un aviso, y no da la vuelta hasta que se enciende su módulo.</li>
           </ol>
         )}
       </div>
@@ -227,6 +239,11 @@ export default function TareasProgramadasPage() {
       {!tareas && !error && <p className="text-sm text-muted-foreground">Cargando…</p>}
       {tareas && tareas.length === 0 && (
         <p className="text-sm text-muted-foreground">Este servidor no tiene tareas programadas (en pruebas automáticas o recién arrancado).</p>
+      )}
+
+      {modulos.length > 0 && (
+        <ModulosSeccion modulos={modulos} grupos={grupos} puedeCambiar={puedeCambiar}
+          onCambio={(m) => { setModulos((xs) => xs.map((x) => (x.clave === m.clave ? m : x))); cargar(); }} />
       )}
 
       {vistas.length > 0 && (

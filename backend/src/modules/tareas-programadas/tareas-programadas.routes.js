@@ -7,6 +7,8 @@ import * as ctrl from './tareas-programadas.controller.js';
 const router = Router();
 router.use(verifyToken);
 router.get('/', puede('tareas_programadas.view'), ctrl.listar);
+// Los módulos (segunda parte): antes que `/:nombre`.
+router.patch('/modulos/:clave', puede('tareas_programadas.edit'), ctrl.cambiarModulo);
 router.patch('/:nombre', puede('tareas_programadas.edit'), ctrl.cambiar);
 
 export default router;

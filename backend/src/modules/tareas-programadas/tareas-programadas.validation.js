@@ -15,3 +15,11 @@ export const cambiosSchema = z.object({
     z.number().int().min(0, 'La hora va de 0 a 23.').max(23, 'La hora va de 0 a 23.').nullable(),
   ).optional(),
 }).refine((c) => Object.keys(c).length > 0, { message: 'No hay nada que cambiar.' });
+
+/** La clave de un módulo: su variable del `.env` (#1276, segunda parte). */
+export const claveModuloSchema = z.object({ clave: z.string().regex(/^[A-Z0-9_]+$/, 'Módulo desconocido') });
+
+/** Encendido (true), apagado (false) o como diga el servidor (null). */
+export const cambioModuloSchema = z.object({
+  encendido: z.boolean().nullable({ invalid_type_error: 'Encendido tiene que ser sí, no o «como diga el servidor».' }),
+}).strict();
