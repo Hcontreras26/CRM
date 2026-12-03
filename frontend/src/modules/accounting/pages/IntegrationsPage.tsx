@@ -12,6 +12,7 @@ import SupabaseCard from '../components/SupabaseCard';
 import CategoriasFormacionesMoodle from '../components/CategoriasFormacionesMoodle';
 import MonitaskCard from '@/modules/monitask/components/MonitaskCard';
 import GoogleCredencialCard from '../components/GoogleCredencialCard';
+import GoogleAdsCard from '../components/GoogleAdsCard';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import { SOLO_EN_PRUEBAS } from '@/shared/lib/soloEnPruebas';
@@ -245,6 +246,9 @@ export default function IntegrationsPage() {
               servicio y la propiedad, donde las leen sus módulos. */}
           <GoogleCredencialCard key={`ga4-${pid}`} projectId={pid} servicio="ga4" />
           <GoogleCredencialCard key={`gsc-${pid}`} projectId={pid} servicio="gsc" />
+          {/* Google Ads del campus (PR #1145): ID de cliente, MCC y «Conectar con Google»;
+              debajo, la app de Google del CRM (#1273), a quien tiene `google_ads.app`. */}
+          <GoogleAdsCard key={`gads-${pid}`} projectId={pid} />
         </div>
       )}
     </div>

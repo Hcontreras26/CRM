@@ -257,6 +257,15 @@ export const SECCIONES = [
           a('edit', 'Sincronizar Search Console', 'Traer ya los datos de Search Console de un campus.', ADMIN_SOPORTE),
         ],
       },
+      {
+        // CRM#54: campañas, grupos y anuncios de Google con su gasto y su coste por venta.
+        clave: 'google_ads', nombre: 'Google Ads', acciones: [
+          a('view', 'Ver Google Ads', 'Campañas, grupos y anuncios de Google con su gasto, y lo que han traído al CRM.', yPM(ADMIN_SOPORTE)),
+          a('edit', 'Conectar y sincronizar Google Ads', 'Conectar la cuenta de Google Ads del campus en Integraciones (probarla y quitarla), traer ya sus datos y asociar campañas a otro campus.', ADMIN_SOPORTE),
+          // CRM#1273: el cliente OAuth de Google y el developer token, de todo el CRM.
+          a('app', 'Configurar la app de Google', 'El cliente OAuth de Google (ID y secreto) y el developer token de la MCC con los que el CRM habla con Google Ads, de todo el CRM: ponerlos, probarlos y quitarlos. Solo para quien ve el CRM entero.', NADIE, { requiere: ['google_ads.edit'] }),
+        ],
+      },
     ],
   },
   {
