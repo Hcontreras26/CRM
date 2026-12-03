@@ -42,6 +42,10 @@ router.post('/', crearTicketLimiter, ctrl.crear);
 // llega a la consulta.
 router.get('/tiempos', ctrl.tiempos);
 
+// «Lo reporta» (CRM#1307): a quien se le puede apuntar un ticket. Solo para
+// quien puede apuntarlo por otra persona.
+router.get('/personas', puede('soporte.reportar_por_otro'), ctrl.personas);
+
 // Pedir acceso o permiso (CRM#820): un ticket del tipo «acceso» en esta misma
 // bandeja. Pedir, cualquiera con sesion (tambien el tutor, el colaborador y el
 // tutor redactor: su ruta esta en sus listas cerradas, shared/utils/roles.js);

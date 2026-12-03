@@ -662,6 +662,11 @@ export const SECCIONES = [
         // campus; quien lo tenga sin ser admin, todos los tickets, como soporte.
         clave: 'soporte', nombre: 'Soporte', acciones: [
           a('gestionar', 'Atender tickets de Soporte', 'Responder los tickets, escribir notas internas y cambiarles el estado (en curso, resuelto, cerrado).', ADMIN_SOPORTE, { independiente: true }),
+          // CRM#1307 (Diego, 01/12): quien apunta un ticket por otra persona (admin o
+          // soporte) dice de quién es con «Lo reporta». El ticket pasa a ser de esa
+          // persona y queda dicho quién lo apuntó.
+          a('reportar_por_otro', 'Apuntar tickets de otra persona', 'Abrir un ticket a nombre de otra persona del CRM («Lo reporta»): el ticket es suyo y queda dicho quién lo apuntó.',
+            ADMIN_SOPORTE, { independiente: true }),
         ],
       },
       {
@@ -712,6 +717,15 @@ export const SECCIONES = [
           a('view', 'Ver el estado', 'Errores, piezas y correos del sistema.', yPM(ADMIN_SOPORTE)),
           a('edit', 'Apuntar incidencias', 'Abrir y cerrar incidencias y cambiar el estado de cada pieza.', ADMIN_SOPORTE),
           a('vista_previa_correos', 'Vista previa de correos', 'Ver cómo salen los correos del sistema.', yPM(SOPORTE)),
+        ],
+      },
+      {
+        // CRM#1276: lo que antes solo se ponía en el .env de cada tarea programada
+        // (*_DISABLED, *_TICK_MS, *_HORA) y de cada módulo (*_EN_PRODUCCION, *_ACTIVO).
+        // De todo el CRM: solo el super admin.
+        clave: 'tareas_programadas', nombre: 'Módulos y tareas programadas', acciones: [
+          a('view', 'Ver los módulos y las tareas programadas', 'Qué módulos están encendidos y de dónde sale; qué tareas, cada cuánto van, a qué hora, y cuándo corrieron por última vez y cómo les fue.', NADIE),
+          a('edit', 'Cambiar los módulos y las tareas programadas', 'Encender o apagar cada módulo (también lo que aún está en pruebas, como el cobro automático) y cada tarea, cada cuánto va y la hora de sus avisos, sin reiniciar el servidor.', NADIE, { requiere: ['tareas_programadas.view'] }),
         ],
       },
       {

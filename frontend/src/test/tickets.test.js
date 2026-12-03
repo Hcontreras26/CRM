@@ -156,7 +156,18 @@ describe('cambiar y borrar', () => {
 
   it('el comentario va por POST y se le hace trim', async () => {
     await addComment('7', '  lo miro yo  ');
-    expect(post).toHaveBeenCalledWith('/soporte/7/mensajes', { body: 'lo miro yo' });
+    expect(post).toHaveBeenCalledWith('/soporte/7/mensajes', { body: 'lo miro yo', interna: false });
+  });
+
+  // CRM#1307: la ficha responde con «Nota interna» y resuelve con su solución.
+  it('una nota interna lo dice', async () => {
+    await addComment('7', 'para el equipo', true);
+    expect(post).toHaveBeenCalledWith('/soporte/7/mensajes', { body: 'para el equipo', interna: true });
+  });
+
+  it('resolver manda la solución con el estado', async () => {
+    await updateTicketStatus('7', 'resolved', '  era el permiso  ');
+    expect(patch).toHaveBeenCalledWith('/soporte/7/estado', { status: 'resolved', solucion: 'era el permiso' });
   });
 
   it('borrar va por DELETE y avisa', async () => {
@@ -172,12 +183,16 @@ describe('cambiar y borrar', () => {
     // Si no avisaran, la pantalla se quedaría enseñando el estado viejo sin
     // que nada indique que la operación no se hizo.
     patch.mockRejectedValue(new Error('x'));
+    post.mockRejectedValue(new Error('x'));
     del.mockRejectedValue(new Error('x'));
     const oido = vi.fn();
     window.addEventListener('crm:tickets-changed', oido);
-    await updateTicketStatus('7', 'closed');
+    // Desde la #1307 el estado y la respuesta DEVUELVEN el error (la ficha lo
+    // enseña: «Escribe la solución…»); antes fallaban callados. Avisan igual.
+    await expect(updateTicketStatus('7', 'closed')).rejects.toThrow('x');
+    await expect(addComment('7', 'hola')).rejects.toThrow('x');
     await deleteTicket('7');
-    expect(oido).toHaveBeenCalledTimes(2);
+    expect(oido).toHaveBeenCalledTimes(3);
     window.removeEventListener('crm:tickets-changed', oido);
   });
 });

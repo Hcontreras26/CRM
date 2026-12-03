@@ -1,6 +1,6 @@
 import { logger } from '../shared/utils/logger.js';
 import { devolverLosVencidos } from '../shared/services/estado-prospecto.service.js';
-import { vigilar } from './latido.js';
+import { vigilar, horaDe } from './latido.js';
 
 /**
  * «Se le paso el dia y nadie le escribio»: de vuelta a «por contactar».
@@ -22,7 +22,8 @@ import { vigilar } from './latido.js';
  */
 
 const TICK_MS = parseInt(process.env.PASO_VENCIDO_TICK_MS || String(60 * 60 * 1000), 10);
-const HORA = parseInt(process.env.PASO_VENCIDO_HORA || '3', 10);
+// La hora, de la pantalla (#1276), de PASO_VENCIDO_HORA o las 3.
+const hora = () => horaDe('paso_vencido', 'PASO_VENCIDO_HORA', 3);
 
 // De que dia se dio ya la vuelta buena. Con un tick de una hora, sin esto se
 // repetiria doce veces la misma madrugada.
@@ -31,7 +32,7 @@ let ultimoDia = null;
 async function vuelta() {
   const ahora = new Date();
   const dia = ahora.toISOString().slice(0, 10);
-  if (ahora.getHours() !== HORA || ultimoDia === dia) return null;
+  if (ahora.getHours() !== hora() || ultimoDia === dia) return null;
 
   try {
     const cuantos = await devolverLosVencidos();
@@ -44,10 +45,7 @@ async function vuelta() {
 }
 
 export function startPasoVencidoScheduler() {
-  if (process.env.PASO_VENCIDO_DISABLED === '1') {
-    logger.info('Vuelta a «por contactar» por paso vencido desactivada (PASO_VENCIDO_DISABLED=1)');
-    return;
-  }
-  vigilar('paso_vencido', 'Pasos vencidos: de vuelta a «por contactar»', vuelta, TICK_MS);
-  logger.info({ hora: HORA, tickMs: TICK_MS }, 'Vuelta a «por contactar» por paso vencido iniciada');
+  vigilar('paso_vencido', 'Pasos vencidos: de vuelta a «por contactar»', vuelta, TICK_MS, { apagadaCon: 'PASO_VENCIDO_DISABLED', cadaCon: 'PASO_VENCIDO_TICK_MS',
+    horas: [{ con: 'PASO_VENCIDO_HORA', defecto: 3, etiqueta: 'Hora de la vuelta' }] });
+  logger.info({ hora: hora(), tickMs: TICK_MS }, 'Vuelta a «por contactar» por paso vencido iniciada');
 }
