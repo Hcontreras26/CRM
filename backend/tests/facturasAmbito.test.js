@@ -100,7 +100,10 @@ describe('quien no', () => {
       request.get(`/api/invoices/lead-fiscal/${LEAD}`).set(h),
       request.post('/api/invoices').set(h).send({ projectId: P, conversionId: VENTA, leadId: LEAD }),
     ];
-    for (const r of await Promise.all(intentos)) expect(r.status).toBe(403);
+    // Todas por la guardia de facturas (403), salvo «facturas de la venta», que va por la de
+    // la venta: la ajena responde como si no existiera (404, CRM#1356).
+    const estados = (await Promise.all(intentos)).map((r) => r.status);
+    expect(estados).toEqual([403, 403, 403, 403, 403, 403, 403, 403, 404, 403, 403]);
     const [f] = await q(`SELECT estado FROM invoices WHERE id = $1`, [FACTURA]);
     expect(f.estado).toBe('emitida');
   });

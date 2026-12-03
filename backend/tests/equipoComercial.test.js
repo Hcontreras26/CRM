@@ -201,7 +201,7 @@ describe('lo que ve cada una', () => {
     expect(r.status).toBe(200);
     expect(idsDe(r)).toContain(V1);
     expect(idsDe(r)).not.toContain(V2);
-    expect((await pedir(LIDER, `/api/conversions/${V2}`)).status).toBe(403);
+    expect((await pedir(LIDER, `/api/conversions/${V2}`)).status).toBe(404); // CRM#1356: como si no existiera
     expect((await pedir(LIDER, `/api/conversions/${V1}`)).status).toBe(200);
   });
 

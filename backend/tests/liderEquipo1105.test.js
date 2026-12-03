@@ -209,7 +209,7 @@ describe('el alcance: ella y su equipo', () => {
     expect(r.status).toBe(200);
     expect(idsDe(r)).toContain(V1);
     expect(idsDe(r)).not.toContain(V_FUERA);
-    expect((await pedir(LIDER, `/api/conversions/${V_FUERA}`)).status).toBe(403);
+    expect((await pedir(LIDER, `/api/conversions/${V_FUERA}`)).status).toBe(404); // CRM#1356: como si no existiera
     const tabla = await pedir(LIDER, `/api/ventas/gestores-stats?projectId=${A}&periodo=all`);
     expect(tabla.status).toBe(200);
     const enTabla = tabla.body.data.gestores.map((g) => Number(g.user_id));
@@ -276,7 +276,7 @@ describe('lo que Diego añadió el 24/11: repartir una venta y el informe mensua
     expect(conFuera.status).toBe(403);
     expect(conFuera.body.code).toBe('FUERA_DE_TU_EQUIPO');
     // La venta de otra, ni tocarla.
-    expect((await repartir(LIDER, V_FUERA, mitad(G1, G2))).status).toBe(403);
+    expect((await repartir(LIDER, V_FUERA, mitad(G1, G2))).status).toBe(404); // CRM#1356
     // Una gestora no reparte.
     expect((await repartir(G1, V1, mitad(G1, G2))).status).toBe(403);
     // Las candidatas que le enseña la pantalla: ella y su equipo.
