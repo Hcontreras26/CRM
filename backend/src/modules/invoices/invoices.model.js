@@ -7,6 +7,7 @@ import { comoIds } from '../../shared/utils/roles.js';
 import { alcanceDeFacturas } from './invoices.alcance.js';
 import { CLASE_FACTURA, SOSPECHA_DUPLICADA } from './clase.sql.js';
 import { recalcularCobrado } from '../conversions/cobrado.js';
+import { esDeLaGestora } from '../conversions/parteDeGestora.js';
 import { frenarSiPosibleDuplicada, vieneConfirmada, normalizarNif } from './posible-duplicada.js';
 import { logger } from '../../shared/utils/logger.js';
 // Los datos fiscales que dio el alumno (#764): la fuente de toda factura de su venta.
@@ -2401,9 +2402,7 @@ export async function listVentasSinFactura({ projectId = null, projectIds = null
         AND ($3::date IS NULL OR c.fecha_conversion::date <= $3::date)
         -- Una gestora o un equipo comercial (QA del 09/11/2026): solo las
         -- suyas, con la regla de Ventas (conversion_reparto).
-        AND ($4::int[] IS NULL OR EXISTS (
-              SELECT 1 FROM conversion_reparto r
-               WHERE r.conversion_id = c.id AND r.vendedora_id = ANY($4::int[])))
+        AND ($4::int[] IS NULL OR ${esDeLaGestora('c', '$4')})
       ORDER BY c.fecha_conversion DESC NULLS LAST`,
     [lista, from || null, to || null,
       Array.isArray(personas) && personas.length ? personas.map(Number) : null]

@@ -17,8 +17,12 @@ import { RECORRIDOS_GESTORA_C, type IdRecorridoGestoraC } from '@/shared/lib/rec
 import { RECORRIDOS_GESTORA_D, type IdRecorridoGestoraD } from '@/shared/lib/recorridosGestoraD';
 // Lo que faltaba de Comercial (#941, tanda G: Convocatorias, los duplicados y Solicitud de admisión), en su propio fichero.
 import { RECORRIDOS_GESTORA_E, type IdRecorridoGestoraE } from '@/shared/lib/recorridosGestoraE';
+// Captación y publicidad (#941, tanda H: Email, Formularios, Widget web, Meta Ads y Google Analytics), en su propio fichero.
+import { RECORRIDOS_GESTORA_F, type IdRecorridoGestoraF } from '@/shared/lib/recorridosGestoraF';
 // Links de pago y cuotas, los principales (CRM#1012), en su propio fichero.
 import { RECORRIDOS_LINKS, type IdRecorridoLinks } from '@/shared/lib/recorridosLinksYCuotas';
+// Qué documento lleva cada cuota de la venta (CRM#1338), en su propio fichero.
+import { RECORRIDOS_CUOTAS_Y_FACTURAS, type IdRecorridoCuotasYFacturas } from '@/shared/lib/recorridosCuotasYFacturas';
 
 /**
  * LOS RECORRIDOS DE STRIPE Y DE LOS COBROS (Diego, 18/11: «deben haber tutorial
@@ -74,7 +78,9 @@ export type IdRecorridoCobros =
   | IdRecorridoGestoraC
   | IdRecorridoGestoraD
   | IdRecorridoGestoraE
-  | IdRecorridoLinks;
+  | IdRecorridoGestoraF
+  | IdRecorridoLinks
+  | IdRecorridoCuotasYFacturas;
 
 export interface RecorridoCobros {
   id: IdRecorridoCobros;
@@ -514,7 +520,11 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_GESTORA_D,
   // ─── 9 · Lo que faltaba de Comercial (#941, tanda G): `recorridosGestoraE.ts` ───
   ...RECORRIDOS_GESTORA_E,
+  // ─── 9 · Captación y publicidad (#941, tanda H): `recorridosGestoraF.ts` ───
+  ...RECORRIDOS_GESTORA_F,
   // ─── 10 · Links de pago y cuotas (CRM#1012): `recorridosLinksYCuotas.ts` ───
   ...RECORRIDOS_LINKS,
+  // ─── 13 · Cuotas y facturas de la venta (CRM#1338): `recorridosCuotasYFacturas.ts` ───
+  ...RECORRIDOS_CUOTAS_Y_FACTURAS,
 };
 
