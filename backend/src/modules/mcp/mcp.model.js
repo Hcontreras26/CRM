@@ -5,6 +5,8 @@ import { RIGE_HOY, formacionesSinTutor } from '../tutores/tutor.model.js';
 import { findAll as clientesDeLeads } from '../leads/lead.model.js';
 // `responsableId` es una persona o, con un equipo comercial (09/11/2026), varias.
 import { comoIds } from '../../shared/utils/roles.js';
+// La parte de cada gestora en una venta compartida: UNA sola forma (#1257).
+import { esDeLaGestora } from '../conversions/parteDeGestora.js';
 import { getTree as arbolDeCategorias } from '../product-categories/category.model.js';
 import * as nomina from '../payroll/payroll.model.js';
 import { claseDe, metaDe } from '../notifications/tipos.js';
@@ -567,7 +569,7 @@ function filtrosVentas({ projectIds, responsableId, vendedoraId, facturada, desd
   // Ventas tampoco las cuenta.
   f.cond.push('NOT COALESCE(c.es_mensualidad, false)');
   if (responsableId) {
-    f.add('EXISTS (SELECT 1 FROM conversion_reparto r WHERE r.conversion_id = c.id AND r.vendedora_id = ANY(?::int[]))', comoIds(responsableId));
+    f.add(esDeLaGestora('c', '?'), comoIds(responsableId));
   }
   // Una vendedora concreta (#325). Solo la pide quien ve todo el campus: a una gestora
   // se le impone ella misma arriba (responsableId) y esto no la ensancha.
@@ -676,7 +678,7 @@ function filtrosPagosStripe({ projectIds, responsableId, desde, hasta, estado, s
   // cargos de SUS ventas, con la misma regla que «listar_ventas». Un cargo sin
   // asociar no es de nadie y no le sale.
   if (responsableId) {
-    f.add('EXISTS (SELECT 1 FROM conversion_reparto r WHERE r.conversion_id = sp.conversion_id AND r.vendedora_id = ANY(?::int[]))', comoIds(responsableId));
+    f.add(esDeLaGestora('sp', '?', { columna: 'sp.conversion_id' }), comoIds(responsableId));
   }
   // Días de Madrid, como el resto del conector.
   if (desde) f.add(`${fechaLocal('sp.stripe_created_at')} >= ?::date`, desde);
