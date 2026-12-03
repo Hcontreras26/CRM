@@ -3,7 +3,9 @@ import { logger } from '../../shared/utils/logger.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { ajustesDeTareas, tareaRegistrada, tareasProgramadas, MAX_MINUTOS_CON_HORA } from '../../jobs/latido.js';
 import * as ajustes from '../../jobs/tareas.ajustes.js';
-import { nombreSchema, cambiosSchema } from './tareas-programadas.validation.js';
+import { nombreSchema, cambiosSchema, claveModuloSchema, cambioModuloSchema } from './tareas-programadas.validation.js';
+import { refrescarModulos, quienCambioModulos, guardarModulo } from '../../shared/config/modulosPantalla.js';
+import { MODULOS, GRUPOS, moduloDe, estadoDe } from './modulos.catalogo.js';
 
 /**
  * Configuración › Módulos y tareas programadas, primera parte: las tareas
@@ -11,7 +13,8 @@ import { nombreSchema, cambiosSchema } from './tareas-programadas.validation.js'
  * dónde sale cada cosa (la pantalla, el servidor o la de siempre), cuándo dio
  * su última vuelta y cómo le fue. Lo que se cambia vale sin reiniciar.
  *
- * Los módulos (`*_EN_PRODUCCION` y los `*_ACTIVO`) van en la segunda parte.
+ * Segunda parte: los módulos (`*_EN_PRODUCCION` y los `*_ACTIVO`), cada uno
+ * con su interruptor, su frase y de dónde sale (modulos.catalogo.js).
  */
 
 function validar(schema, datos) {
@@ -38,7 +41,8 @@ async function ultimasVueltas() {
 export async function listar(req, res, next) {
   try {
     await ajustes.refrescar();
-    const [vueltas, quien] = await Promise.all([ultimasVueltas(), ajustes.quienCambio()]);
+    await refrescarModulos();
+    const [vueltas, quien, quienModulos] = await Promise.all([ultimasVueltas(), ajustes.quienCambio(), quienCambioModulos()]);
     const estados = new Map(tareasProgramadas().map((t) => [t.nombre, t]));
     const tareas = ajustesDeTareas().map((t) => {
       const v = vueltas.get(t.nombre);
@@ -52,7 +56,8 @@ export async function listar(req, res, next) {
         cambiadoAt: quien.get(t.nombre)?.cambiadoAt || null,
       };
     });
-    res.json({ success: true, data: { tareas } });
+    const modulos = MODULOS.map((m) => estadoDe(m, quienModulos.get(m.clave)));
+    res.json({ success: true, data: { tareas, modulos, grupos: GRUPOS } });
   } catch (err) { next(err); }
 }
 
@@ -90,6 +95,51 @@ export async function cambiar(req, res, next) {
     const t = ajustesDeTareas().find((x) => x.nombre === nombre);
     res.json({ success: true, data: { tarea: t, cambiados } });
   } catch (err) { next(err); }
+}
+
+/**
+ * PATCH /api/tareas-programadas/modulos/:clave — { encendido: true | false | null }.
+ * null = devolverlo al servidor (su variable del `.env`) o a lo de siempre.
+ * Vale en la siguiente petición o vuelta, sin reiniciar.
+ */
+export async function cambiarModulo(req, res, next) {
+  try {
+    const { clave } = validar(claveModuloSchema, req.params);
+    const { encendido } = validar(cambioModuloSchema, req.body);
+    const m = moduloDe(clave);
+    if (!m) throw new AppError('Ese módulo no se puede encender desde aquí.', 404, 'NOT_FOUND');
+    // A producción, solo lo que Diego revisó (CRM#1299): desde aquí se apaga,
+    // pero encenderlo es desplegar su `=1`.
+    if (encendido === true && estadoDe(m).solo_apagar) {
+      throw new AppError(
+        `En producción, «${m.titulo}» se enciende desplegando ${m.clave}=1, cuando Diego lo apruebe. Desde aquí solo se puede apagar.`,
+        409, 'SOLO_DESPLEGANDO');
+    }
+    const estabaEncendido = estadoDe(m).encendido;
+    const antes = await guardarModulo(clave, encendido, req.user.userId);
+    const despues = estadoDe(m, (await quienCambioModulos()).get(clave));
+    if (antes !== encendido) {
+      await anotarEn(req, 'modulos.ajuste', {
+        modulo: clave, titulo: m.titulo,
+        antes: { en_pantalla: antes, encendido: estabaEncendido },
+        despues: { en_pantalla: encendido, encendido: despues.encendido, origen: despues.origen },
+      });
+      logger.info({ userId: req.user.userId, modulo: clave, encendido, efectivo: despues.encendido }, 'Módulos: cambiado desde la pantalla');
+    }
+    res.json({ success: true, data: { modulo: despues } });
+  } catch (err) { next(err); }
+}
+
+/** Una fila del Registro (user_activity_log), sin valores de claves. Nunca lanza. */
+async function anotarEn(req, accion, details) {
+  try {
+    await query(
+      'INSERT INTO user_activity_log (user_id, action, details, ip_address) VALUES ($1, $2, $3, $4)',
+      [req.user?.userId || null, accion, JSON.stringify(details), req.ip || req.headers['x-forwarded-for'] || null]
+    );
+  } catch (err) {
+    logger.error({ err: err.message, accion }, 'Módulos: no se pudo anotar el cambio en el Registro');
+  }
 }
 
 /** El Registro (user_activity_log): qué tarea, qué se cambió y quién. Nunca lanza. */

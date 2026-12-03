@@ -7,6 +7,7 @@ import {
   AVISO_TAREAS_DEL_DIA,
 } from '../modules/tasks/tasks.emails.js';
 import { marcaDeLaPersona } from '../shared/services/marca.service.js';
+import { deModulo } from '../shared/config/soloEnPruebas.js';
 
 /**
  * El correo de cada mañana del tablero de tareas (#210, fase 3): a cada persona,
@@ -69,5 +70,5 @@ export async function runTasksDailySummary({ ahora = new Date(), forzar = false 
 
 export function startTasksDailySummaryScheduler() {
   vigilar('tareas_del_dia', 'Tareas: correo de cada mañana', () => runTasksDailySummary(), TICK_MS, { apagadaCon: 'TAREAS_DIARIO_DISABLED', cadaCon: 'TAREAS_DIARIO_TICK_MS',
-    horas: [{ con: 'TAREAS_DIARIO_HORA', defecto: 8, etiqueta: 'Hora del correo' }] });
+    horas: [{ con: 'TAREAS_DIARIO_HORA', defecto: 8, etiqueta: 'Hora del correo' }], modulo: deModulo('TAREAS_EN_PRODUCCION') });
 }

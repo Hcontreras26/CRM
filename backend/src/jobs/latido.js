@@ -147,6 +147,10 @@ export { DIAS_QUE_SE_GUARDAN };
  */
 export function vigilar(nombre, titulo, tick, cadaMs, {
   alArrancarMs = null, apagadaCon = null, cadaCon = null, horas = [], frase = null, conHora = false,
+  // El módulo del que es la tarea (CRM#1276, segunda parte): { clave, encendido }.
+  // Con el módulo apagado la tarea sigue programada pero no da la vuelta, y en
+  // cuanto lo encienden en la pantalla vuelve sola, sin reiniciar.
+  modulo = null,
 } = {}) {
   const anterior = tareas.get(nombre);
   if (anterior?.timer) clearInterval(anterior.timer);
@@ -155,7 +159,7 @@ export function vigilar(nombre, titulo, tick, cadaMs, {
     // El de siempre (o el del .env, que ya viene en `cadaMs`); la pantalla lo puede cambiar (#1276).
     cadaMsBase: cadaMs,
     cadaMs: cadaMs,
-    apagadaCon, cadaCon, horas,
+    apagadaCon, cadaCon, horas, modulo,
     // Mira «¿es la hora?» en cada vuelta (las que tienen horas, o lo dice ella):
     // su ritmo no puede pasar de MAX_MINUTOS_CON_HORA (CRM#1288, revisión de Diego).
     conHora: !!conHora || horas.length > 0,
@@ -178,6 +182,7 @@ export function vigilar(nombre, titulo, tick, cadaMs, {
     // pero sigue programada, para volver en cuanto la enciendan (#1276).
     t.apagada = apagadaEfectiva(t).valor;
     if (t.apagada) return;
+    if (t.modulo && !moduloEncendidoDe(t)) return;
     // Si la vuelta anterior sigue viva no se solapa. Las tareas ya se protegen
     // por dentro, pero asi el dato de «corriendo» es de verdad y no de fe.
     if (t.corriendo) return;
@@ -258,6 +263,8 @@ export function proximaVueltaDe(nombre, ahora = Date.now()) {
   const t = tareas.get(nombre);
   if (!t?.timer || t.programadaEn == null) return null;
   if (apagadaEfectiva(t).valor) return null;
+  // Con su módulo apagado (#1276, parte 2) no da vueltas: tampoco hay próxima.
+  if (t.modulo && !moduloEncendidoDe(t)) return null;
   const a = ahora instanceof Date ? ahora.getTime() : ahora;
   // Las vueltas del intervalo caen en programadaEn + desfase + k·cada, con k ≥ 1.
   const base = t.programadaEn + (t.desfaseMs || 0);
@@ -286,6 +293,18 @@ export function apagadaEfectiva(t, env = process.env) {
     return { valor: String(env[t.apagadaCon]).trim() === '1', origen: 'servidor' };
   }
   return { valor: false, origen: 'defecto' };
+}
+
+/**
+ * ¿Está encendido el módulo de la tarea? Si su interruptor falla, lo que diga
+ * el módulo (`siFalla`): encendido de serie, APAGADO si mueve dinero (CRM#1299).
+ */
+function moduloEncendidoDe(t) {
+  try {
+    return !!t.modulo.encendido();
+  } catch {
+    return t.modulo.siFalla !== false;
+  }
 }
 
 /**
@@ -444,6 +463,8 @@ export function ajustesDeTareas(env = process.env) {
       titulo: t.titulo,
       frase: t.frase,
       apagada: { ...apagada, variable: t.apagadaCon },
+      // El módulo del que depende, si tiene (CRM#1276): apagado, la tarea no corre.
+      modulo: t.modulo ? { clave: t.modulo.clave, encendido: moduloEncendidoDe(t) } : null,
       cada: {
         minutos: Math.round(cada.ms / 60_000 * 100) / 100, origen: cada.origen, variable: t.cadaCon,
         // El tope de la pantalla: una semana, o una hora si mira la hora (CRM#1288).

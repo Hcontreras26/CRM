@@ -165,6 +165,19 @@ describe('cada cuánto: pantalla, servidor o de serie', () => {
     expect(latido.proximaVueltaDe(NOMBRE)).toBeNull();
     expect(latido.proximaVueltaDe('no_existe')).toBeNull();
   });
+
+  it('con su módulo apagado no hay próxima vuelta (no la va a dar)', () => {
+    const modulo = { clave: 'PRUEBA1276_MODULO', encendido: vi.fn(() => false) };
+    const timer = latido.vigilar('prueba_1276_modulo', 'Tarea de prueba con módulo', async () => {}, 60 * 60_000, { modulo });
+    try {
+      expect(latido.proximaVueltaDe('prueba_1276_modulo')).toBeNull();
+      modulo.encendido.mockReturnValue(true);
+      expect(latido.proximaVueltaDe('prueba_1276_modulo')).toBeInstanceOf(Date);
+    } finally {
+      timer.parar();
+      latido._internos.tareas.delete('prueba_1276_modulo');
+    }
+  });
 });
 
 describe('la hora: pantalla, servidor o de serie', () => {

@@ -2,6 +2,7 @@ import { logger } from '../shared/utils/logger.js';
 import { vigilar } from './latido.js';
 import { enMadrid } from './facturasColaboradorJob.js';
 import { avisarLlegadas, resumenPorPagar, resumenRecibidas } from '../modules/facturas-colaborador/avisos.service.js';
+import { deModulo } from '../shared/config/soloEnPruebas.js';
 
 /**
  * Facturas de colaboradores (#202): los avisos a la empresa (Diego, 04/11).
@@ -51,9 +52,9 @@ export async function runRecibidas({ ahora = new Date() } = {}) {
 export function startFacturasColaboradorAvisosScheduler() {
   // Se programan siempre; su *_DISABLED (o la pantalla, #1276) las deja paradas.
   vigilar('facturas_colaborador_llegadas', 'Facturas de colaboradores: aviso de llegada a la empresa',
-    () => runLlegadas(), TICK_LLEGADAS_MS, { apagadaCon: 'FACTURAS_COLABORADOR_LLEGADAS_DISABLED' });
+    () => runLlegadas(), TICK_LLEGADAS_MS, { apagadaCon: 'FACTURAS_COLABORADOR_LLEGADAS_DISABLED', modulo: deModulo('FACTURAS_COLABORADOR_EN_PRODUCCION') });
   vigilar('facturas_colaborador_por_pagar', 'Facturas de colaboradores: resumen diario «Faltan por pagar»',
-    () => runPorPagar(), TICK_RESUMEN_MS, { apagadaCon: 'FACTURAS_COLABORADOR_POR_PAGAR_DISABLED' });
+    () => runPorPagar(), TICK_RESUMEN_MS, { apagadaCon: 'FACTURAS_COLABORADOR_POR_PAGAR_DISABLED', modulo: deModulo('FACTURAS_COLABORADOR_EN_PRODUCCION') });
   vigilar('facturas_colaborador_recibidas', 'Facturas de colaboradores: resumen diario «Has recibido N facturas»',
-    () => runRecibidas(), TICK_RESUMEN_MS, { apagadaCon: 'FACTURAS_COLABORADOR_RECIBIDAS_DISABLED' });
+    () => runRecibidas(), TICK_RESUMEN_MS, { apagadaCon: 'FACTURAS_COLABORADOR_RECIBIDAS_DISABLED', modulo: deModulo('FACTURAS_COLABORADOR_EN_PRODUCCION') });
 }

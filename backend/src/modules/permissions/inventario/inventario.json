@@ -18092,6 +18092,28 @@
   "puertas": []
  },
  {
+  "id": "PATCH /api/tareas-programadas/modulos/:clave",
+  "tipo": "ruta",
+  "modulo": "tareas-programadas",
+  "metodo": "PATCH",
+  "ruta": "/api/tareas-programadas/modulos/:clave",
+  "relativa": "PATCH /modulos/:clave",
+  "controlador": "cambiarModulo",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tareas_programadas.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "PATCH /api/tareas-programadas/:nombre",
   "tipo": "ruta",
   "modulo": "tareas-programadas",

@@ -3,6 +3,7 @@ import { verifyToken } from '../../shared/middleware/auth.js';
 import { puede } from '../../shared/middleware/permissions.js';
 import { pluginMoodleActivo, redactorasMoodleActivo } from '../../shared/config/soloEnPruebas.js';
 import * as ctrl from './tutor.controller.js';
+import { soloConModulo } from '../../shared/middleware/soloConModulo.js';
 
 const router = Router();
 router.use(verifyToken);
@@ -60,16 +61,14 @@ router.get('/mi-campus/tareas/:projectId/:cursoId/:tareaId', puede(...MIS_CURSOS
 router.get('/mi-campus/cursos/:projectId/:cursoId', puede(...MIS_CURSOS), ctrl.verCurso);
 // La redactora ve lo suyo (#1026): su cuenta y su rol en los cursos que redacta, con el id
 // del token (sin `:id`: no puede pedir el de otra). Antes que `/:id/...`. Aún sin aprobar.
-if (redactorasMoodleActivo()) {
-  router.get('/mi-campus/redaccion-moodle', puede('tutores.mis_cursos'), ctrl.miRedaccionMoodle);
-}
+// Siempre montadas; con redactorasMoodleActivo() apagado, 404 en cada petición (CRM#1276).
+router.get('/mi-campus/redaccion-moodle', soloConModulo(redactorasMoodleActivo), puede('tutores.mis_cursos'), ctrl.miRedaccionMoodle);
 // Poner la nota ESCRIBE en el Moodle del alumno (por el plugin, `local_crm_calificar`):
 // con NODE_ENV=production no se monta —404— salvo en /testeo o con
 // PLUGIN_MOODLE_EN_PRODUCCION=1, como las rutas del plugin en consultas.routes.js.
 // Leer (Mi campus, la tarea, el curso, los archivos) sí va siempre: no cambia nada.
-if (pluginMoodleActivo()) {
-  router.post('/mi-campus/tareas/:projectId/:cursoId/:tareaId/calificar', puede(...MIS_CURSOS), ctrl.calificar);
-}
+// Siempre montadas; con pluginMoodleActivo() apagado, 404 en cada petición (CRM#1276).
+router.post('/mi-campus/tareas/:projectId/:cursoId/:tareaId/calificar', soloConModulo(pluginMoodleActivo), puede(...MIS_CURSOS), ctrl.calificar);
 router.get('/curso/:productId/brochure', puede('tutores.mis_cursos', 'tutores.gestionar'), ctrl.brochureDelCurso);
 
 // Supervisión de tutores (la dirección, 26/11/2026): los tutores de sus campus, su «Mi campus», lo
@@ -79,9 +78,8 @@ router.get('/supervision', puede('tutores.supervisar'), ctrl.supervisionLista);
 router.get('/supervision/:id/mi-campus', puede('tutores.supervisar'), ctrl.supervisionMiCampus);
 router.get('/supervision/:id/tareas', puede('tutores.supervisar'), ctrl.supervisionTareas);
 // Lo que redacta en Moodle (CRM#1026): con la misma condición que la ficha, aún sin aprobar.
-if (redactorasMoodleActivo()) {
-  router.get('/supervision/:id/redaccion-moodle', puede('tutores.supervisar'), ctrl.supervisionRedaccion);
-}
+// Siempre montadas; con redactorasMoodleActivo() apagado, 404 en cada petición (CRM#1276).
+router.get('/supervision/:id/redaccion-moodle', soloConModulo(redactorasMoodleActivo), puede('tutores.supervisar'), ctrl.supervisionRedaccion);
 
 // El buscador (Ctrl K, #591). Antes que `/:id`, o «buscar» se leería como un id.
 router.get('/buscar', puede('tutores.gestionar'), ctrl.buscar);
@@ -109,9 +107,8 @@ router.get('/:id/campus/:projectId/buscar-cuenta', puede('tutores.gestionar'), c
 router.post('/:id/campus/:projectId/vincular', puede('tutores.gestionar'), ctrl.vincularCuentaMoodle);
 // La redactora en Moodle (#1026): su cuenta y su rol en los cursos que redacta. Solo LEE,
 // pero aún sin aprobar: en producción, 404 salvo REDACTORAS_MOODLE_EN_PRODUCCION=1.
-if (redactorasMoodleActivo()) {
-  router.get('/:id/redaccion-moodle', puede('tutores.gestionar'), ctrl.redaccionMoodle);
-}
+// Siempre montadas; con redactorasMoodleActivo() apagado, 404 en cada petición (CRM#1276).
+router.get('/:id/redaccion-moodle', soloConModulo(redactorasMoodleActivo), puede('tutores.gestionar'), ctrl.redaccionMoodle);
 router.post('/:id/empresas', puede('tutores.gestionar'), ctrl.asignarEmpresa);
 router.delete('/:id/empresas/:issuerId', puede('tutores.gestionar'), ctrl.quitarEmpresa);
 router.patch('/:id/disponible', puede('tutores.gestionar'), ctrl.cambiarDisponible);

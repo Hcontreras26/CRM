@@ -137,6 +137,8 @@ import { startMcpRotacionScheduler } from './jobs/mcpRotacionScheduler.js';
 import { startMoodleAvisosScheduler } from './jobs/moodleAvisosScheduler.js';
 import { startMcpVigilanciaScheduler } from './jobs/mcpVigilanciaScheduler.js';
 import { refrescar as refrescarTareas, iniciarAjustes as iniciarAjustesTareas } from './jobs/tareas.ajustes.js';
+import { refrescarModulos, iniciarModulos } from './shared/config/modulosPantalla.js';
+import { soloConModulo } from './shared/middleware/soloConModulo.js';
 import { iniciarAjustes as iniciarAjustesMcp } from './modules/mcp/mcp.ajustes.js';
 import { startCorreoEntranteScheduler } from './jobs/correoEntranteScheduler.js';
 import { startPasoVencidoScheduler } from './jobs/pasoVencidoScheduler.js';
@@ -157,7 +159,7 @@ import { startFacturacionAuditoriaScheduler } from './jobs/facturacionAuditoriaJ
 import { startInformeMensualScheduler } from './jobs/informeMensualJob.js';
 import { startBrevoBloqueadosScheduler } from './jobs/brevoBloqueadosScheduler.js';
 import { startApostillasScheduler } from './jobs/apostillasScheduler.js';
-import { tareasActivas, facturasColaboradorActivas, linksPagoActivos, proyectosIAActivos, pluginMoodleActivo, cobroAutomaticoActivo, seguimientoLinksActivo } from './shared/config/soloEnPruebas.js';
+import { tareasActivas, facturasColaboradorActivas, linksPagoActivos, proyectosIAActivos, pluginMoodleActivo } from './shared/config/soloEnPruebas.js';
 import { porteroDelWebhook, topeDelEnvio, traducirTope } from './modules/webhook-tokens/portero.js';
 import { MAX_ENVIO_BYTES } from './modules/matriculas/admision.archivos.js';
 // La versión del CRM: la primera de Novedades, la misma que enseña el frontal (25/11).
@@ -203,14 +205,14 @@ app.use('/api/woocommerce/webhook', wcWebhook);
 // El aviso del plugin del CRM en cada Moodle (#679): cada mensaje privado del campus, firmado.
 // Solo en pruebas hasta aprobarlo (PLUGIN_MOODLE_EN_PRODUCCION): sin montar, responde 404 y
 // ningún campus puede conectarse ni avisar al CRM de producción.
-if (pluginMoodleActivo()) app.use('/api/moodle-avisos', moodleAvisos);
-else logger.info('Rutas SKIP (solo en pruebas): /api/moodle-avisos (plugin del CRM en Moodle)');
+// Siempre montado (CRM#1276): con el plugin apagado, 404 en cada petición.
+app.use('/api/moodle-avisos', soloConModulo(pluginMoodleActivo), moodleAvisos);
 
 // El aviso de GitHub (CRM#737): las issues del repositorio, al tablero. Firmado
 // (X-Hub-Signature-256), con su parser en bruto. Solo con el tablero montado y
 // GITHUB_TABLERO_ACTIVO encendido (apagado de serie): si no, 404.
-if (tareasActivas() && githubTableroActivo()) app.use('/api/github/webhook', githubWebhook);
-else logger.info('Rutas SKIP (GITHUB_TABLERO_ACTIVO apagado): /api/github/webhook');
+// Siempre montado (CRM#1276): se mira en cada petición, así se enciende sin reiniciar.
+app.use('/api/github/webhook', soloConModulo(() => tareasActivas() && githubTableroActivo()), githubWebhook);
 
 // El aviso de Stripe (#680), igual: en bruto y ANTES del express.json general. La firma
 // se calcula sobre el cuerpo tal cual llega; el express.json de abajo lo convertía en
@@ -404,15 +406,16 @@ const ALL_MODULES = [
   // El alumno confirma los datos de su diploma antes de emitirlo (#768). Apagado de serie.
   { name: 'diploma-confirmacion', mod: diplomaConfirmacionModule },
   // El tablero aún no está aprobado para producción: solo en local y /testeo.
-  ...(tareasActivas() ? [{ name: 'tasks', mod: tasksModule }] : []),
+  { name: 'tasks', mod: tasksModule, encendido: tareasActivas },
   // Facturas de colaboradores (#202): la lista, el enlace del mes y «Mi factura».
   // Facturas de colaboradores (#202): solo en pruebas también en el servidor, como el tablero.
-  ...(facturasColaboradorActivas() ? [{ name: 'facturas-colaborador', mod: facturasColaboradorModule }] : []),
+  { name: 'facturas-colaborador', mod: facturasColaboradorModule, encendido: facturasColaboradorActivas },
   { name: 'soporte', mod: soporteModule },
   // Incidencias (#253), al lado de Soporte: sobre todo las de capa 8. Migración 238.
   { name: 'incidencias', mod: incidenciasModule },
   // Links de pago (#680): solo en pruebas también en el servidor, hasta que Diego lo apruebe.
-  ...(linksPagoActivos() ? [{ name: 'links-pago', mod: linksPagoModule }] : []),
+  // Mueve dinero: si el interruptor falla, apagado (CRM#1299).
+  { name: 'links-pago', mod: linksPagoModule, encendido: linksPagoActivos, siFalla: false },
   // Siempre montado: cada ruta contesta 404 con su interruptor apagado (#766).
   { name: 'cobros-externos', mod: cobrosExternosModule },
   // Monitask (#236): siempre montado; cada ruta contesta 404 con MONITASK_ACTIVO apagado.
@@ -420,13 +423,13 @@ const ALL_MODULES = [
   // Configuración › Módulos y tareas programadas (#1276): solo super admin.
   { name: 'tareas-programadas', mod: tareasProgramadasModule },
 ];
-if (!linksPagoActivos()) logger.info('Modulo SKIP (solo en pruebas): /api/links-pago');
-if (!tareasActivas()) logger.info('Modulo SKIP (solo en pruebas): /api/tasks');
-if (!facturasColaboradorActivas()) logger.info('Modulo SKIP (solo en pruebas): /api/facturas-colaborador');
+// Los que aún no están aprobados (`encendido`) se montan siempre y contestan 404
+// mientras estén apagados: se encienden en Configuración › Módulos y tareas
+// programadas sin reiniciar (CRM#1276). Antes no se montaban al arrancar.
 // Lo del #44 de los proyectos IA no es un modulo aparte: el router de `ia-monitor`
-// deja sin montar sus rutas (ia.routes.js) e Integraciones no acepta el proveedor
+// contesta 404 en sus rutas (ia.routes.js) mientras esté apagado e Integraciones no acepta el proveedor
 // `supabase`. /api/ia/metrics y /api/ia/gasto, que ya estaban en produccion, siguen.
-if (!proyectosIAActivos()) logger.info('Rutas SKIP (solo en pruebas): /api/ia/cobros, /api/ia/supabase/* y la integracion supabase');
+logger.info({ encendido: proyectosIAActivos() }, 'Proyectos IA (cobros y Supabase): con interruptor PROYECTOS_IA_EN_PRODUCCION');
 
 // Módulos siempre activos (fuera del sistema de bundles)
 app.use(installationModule.prefix, installationModule.router);
@@ -454,13 +457,15 @@ async function loadActiveBundles() {
 const activeBundles = await loadActiveBundles();
 const allowedModuleNames = activeBundles ? resolveActiveModules(activeBundles) : null;
 
-for (const { name, mod } of ALL_MODULES) {
+for (const { name, mod, encendido, siFalla = true } of ALL_MODULES) {
   if (allowedModuleNames && !allowedModuleNames.has(name)) {
     logger.info(`Modulo SKIP (bundle inactivo): ${mod.prefix}`);
     continue;
   }
-  app.use(mod.prefix, mod.router);
-  logger.info(`Modulo registrado: ${mod.prefix}`);
+  // Un módulo con interruptor: el filtro va delante de todas sus rutas (también alias y públicas).
+  const puerta = encendido ? [soloConModulo(encendido, { siFalla })] : [];
+  app.use(mod.prefix, ...puerta, mod.router);
+  logger.info(`Modulo registrado: ${mod.prefix}${encendido ? ` (con interruptor; ahora ${encendido() ? 'encendido' : 'apagado'})` : ''}`);
   // Nombres viejos que se siguen atendiendo. Al pasar las rutas al castellano
   // hubo pantallas pidiendo a direcciones que ya no existian; el alias evita
   // que vuelva a pasar mientras quede algo apuntando al nombre anterior.
@@ -471,12 +476,12 @@ for (const { name, mod } of ALL_MODULES) {
   // modulo acababa montado en la raiz y se tragaba la API entera: el webhook de
   // Make paso a contestar 401 y los formularios dejaron de entrar. 04/09.
   for (const viejo of [].concat(mod.alias || [])) {
-    app.use(viejo, mod.router);
+    app.use(viejo, ...puerta, mod.router);
     logger.info(`Modulo registrado (alias): ${viejo} -> ${mod.prefix}`);
   }
   // Algunos módulos exponen además rutas públicas (sin JWT) — registrarlas aparte
   if (mod.publicMount) {
-    app.use(mod.publicMount.prefix, mod.publicMount.router);
+    app.use(mod.publicMount.prefix, ...puerta, mod.publicMount.router);
     logger.info(`Modulo registrado (public): ${mod.publicMount.prefix}`);
   }
 }
@@ -567,6 +572,9 @@ if (process.env.NODE_ENV !== 'test') {
     // ninguna tarea (si no, una apagada en la pantalla daría una vuelta al arrancar).
     await refrescarTareas();
     iniciarAjustesTareas();
+    // Y el encendido de cada módulo (CRM#1276, segunda parte).
+    await refrescarModulos();
+    iniciarModulos();
     startEmailSequenceScheduler();
     startWooCommerceSyncScheduler();
     startReminderScheduler();
@@ -589,7 +597,8 @@ if (process.env.NODE_ENV !== 'test') {
     startTutoresCampusScheduler();
     startConsultasCampusScheduler();
     // El repaso de los campus con el plugin: solo con el plugin aprobado (PLUGIN_MOODLE_EN_PRODUCCION).
-    if (pluginMoodleActivo()) startMoodleSincronizacionScheduler();
+    // Siempre programadas: cada una mira su módulo en cada vuelta (CRM#1276).
+    startMoodleSincronizacionScheduler();
     startConsultasAlumnosScheduler();
     startConsultasResumenScheduler();
     startConsultasPlazoScheduler();
@@ -602,7 +611,7 @@ if (process.env.NODE_ENV !== 'test') {
     startSuscripcionesPlazosScheduler();
     startCursosPendientesScheduler();
     // Lee Moodle y escribe a las tutoras (#681): con el resto de la #689, apagado en producción hasta aprobarlo.
-    if (pluginMoodleActivo()) startEntregasSinCorregirScheduler();
+    startEntregasSinCorregirScheduler();
     startPasoVencidoScheduler();
     startFeedbackDia7Scheduler();
     startFacturaAutomaticaScheduler();
@@ -617,20 +626,20 @@ if (process.env.NODE_ENV !== 'test') {
     startCorreoEntranteScheduler();
     startWebhooksSalientesScheduler();
     startAsignacionScheduler();
-    if (tareasActivas()) startTasksDailySummaryScheduler();
+    startTasksDailySummaryScheduler();
     // El resumen de la tarde y los correos de cambio de estado (26/10/2026).
-    if (tareasActivas()) startTareasResumenScheduler();
-    if (facturasColaboradorActivas()) startFacturasColaboradorScheduler();
+    startTareasResumenScheduler();
+    startFacturasColaboradorScheduler();
     // Los avisos a la empresa: «Han llegado N facturas» y «Faltan por pagar» (Diego, 04/11).
-    if (facturasColaboradorActivas()) startFacturasColaboradorAvisosScheduler();
+    startFacturasColaboradorAvisosScheduler();
     // Links de pago (#680, fase 2): desactivar en Stripe los que caducan sin pagar.
-    if (linksPagoActivos()) startLinksPagoCaducidadScheduler();
+    startLinksPagoCaducidadScheduler();
     // Los links creados directamente en Stripe (CRM#1019): recogerlos y, si su aviso no llegó, su cobro.
-    if (linksPagoActivos()) startLinksPagoExternosScheduler();
+    startLinksPagoExternosScheduler();
     // Cobro automático de las cuotas (309): el reintento y el repaso del plan en Stripe.
-    if (cobroAutomaticoActivo()) startCobroAutomaticoScheduler();
+    startCobroAutomaticoScheduler();
     // Seguimiento de los links sin pagar (CRM#984): aperturas, aviso a la gestora y recordatorios.
-    if (seguimientoLinksActivo()) startLinksPagoSeguimientoScheduler();
+    startLinksPagoSeguimientoScheduler();
     // La copia diaria de la base, cifrada y por correo (11/11). Apagada de serie: COPIA_DIARIA_ACTIVA.
     startCopiaDiariaScheduler();
     // La auditoría de facturación cada 2 horas (#765). Apagada de serie: FACTURACION_AUDITORIA_ACTIVA.
