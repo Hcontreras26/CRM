@@ -9,6 +9,8 @@ import { etiquetaCampusPais } from '@/shared/lib/paises';
 import usePermission from '@/shared/hooks/usePermission';
 // El recorrido guiado de la ficha (#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import AccionNoPermitida from '@/shared/components/ui/AccionNoPermitida';
+import { usePorQueNo } from '@/shared/lib/faltaPermiso';
 
 const MergeLeadDialog = lazy(() => import('../MergeLeadDialog'));
 // Repartir la venta de este prospecto entre dos gestoras. Se carga aparte
@@ -28,6 +30,7 @@ interface LeadHeaderCardProps {
 export default function LeadHeaderCard({ lead, isAdmin, onReassign, onBack, onMerged }: LeadHeaderCardProps) {
   // Lo que dice el servidor (#423): sale si salía antes Y tiene el permiso.
   const { can } = usePermission();
+  const porQueNoFusionar = usePorQueNo()('leads.edit', 'fusionar duplicados');
   const [mergeOpen, setMergeOpen] = useState(false);
   const navigate = useNavigate();
   // Sin página anterior dentro del CRM (enlace pegado, pestaña nueva), a Prospectos.
@@ -129,14 +132,22 @@ export default function LeadHeaderCard({ lead, isAdmin, onReassign, onBack, onMe
             >
               <FileText size={14} weight="bold" /> <span className="hidden sm:inline">Proforma</span>
             </button>
-            <button
-              onClick={() => setMergeOpen(true)}
-              aria-label="Fusionar duplicado"
-              title="Fusionar con otro prospecto duplicado"
-              className="h-9 px-3 rounded-lg border border-info/30 bg-info-soft text-info text-sm font-medium hover:bg-info-soft transition-colors flex items-center gap-2"
-            >
-              <GitMerge size={14} weight="bold" /> <span className="hidden sm:inline">Fusionar</span>
-            </button>
+            {/* Sin `leads.edit` el servidor no deja fusionar: apagado y dice qué falta (CRM#1341). */}
+            {porQueNoFusionar ? (
+              <AccionNoPermitida porque={porQueNoFusionar} ariaLabel="Fusionar duplicado (no disponible)" testId="fusionar-cabecera-no-permitido"
+                className="h-9 px-3 rounded-lg border border-info/30 bg-info-soft text-info text-sm font-medium flex items-center gap-2">
+                <GitMerge size={14} weight="bold" /> <span className="hidden sm:inline">Fusionar</span>
+              </AccionNoPermitida>
+            ) : (
+              <button
+                onClick={() => setMergeOpen(true)}
+                aria-label="Fusionar duplicado"
+                title="Fusionar con otro prospecto duplicado"
+                className="h-9 px-3 rounded-lg border border-info/30 bg-info-soft text-info text-sm font-medium hover:bg-info-soft transition-colors flex items-center gap-2"
+              >
+                <GitMerge size={14} weight="bold" /> <span className="hidden sm:inline">Fusionar</span>
+              </button>
+            )}
             <button
               onClick={onBack}
               aria-label="Volver a prospectos"
