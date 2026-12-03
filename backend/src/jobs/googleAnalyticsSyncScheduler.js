@@ -14,16 +14,18 @@
 
 import { logger } from '../shared/utils/logger.js';
 import { proyectosConGA4, ponerAlDia, interruptorDe } from '../modules/google-analytics/google-analytics.service.js';
-import { vigilar } from './latido.js';
-import { reloj } from './relojDeVueltas.js';
+import { vigilar, proximaVueltaDe } from './latido.js';
 
 const TICK_MS = parseInt(process.env.GA4_SYNC_TICK_MS || String(6 * 60 * 60 * 1000), 10); // 6h
 const AL_ARRANCAR_MS = 2 * 60 * 1000;
-const cuando = reloj(TICK_MS, AL_ARRANCAR_MS);
 let enMarcha = false;
 
-/** Cuándo será la próxima vuelta (null si la tarea no está en marcha en este proceso). */
-export const proximaVuelta = (ahora) => cuando.proxima(ahora);
+/**
+ * Cuándo será la próxima vuelta (null si la tarea no está en marcha en este proceso o
+ * está apagada). La da `latido`, que sabe el ritmo de verdad, también si se cambió en
+ * «Módulos y tareas programadas» (#1276).
+ */
+export const proximaVuelta = (ahora) => proximaVueltaDe('google_analytics', ahora);
 
 export async function vuelta({ ahora = new Date() } = {}) {
   if (enMarcha) return { enMarcha: true };
@@ -45,7 +47,6 @@ export async function vuelta({ ahora = new Date() } = {}) {
 
 export function startGoogleAnalyticsSyncScheduler() {
   vigilar('google_analytics', 'Sincronización de Google Analytics', () => vuelta(), TICK_MS,
-    { alArrancarMs: AL_ARRANCAR_MS });
-  cuando.arranca();
+    { cadaCon: 'GA4_SYNC_TICK_MS', alArrancarMs: AL_ARRANCAR_MS });
   logger.info({ tickMs: TICK_MS }, 'Sincronización de Google Analytics programada (por campus)');
 }

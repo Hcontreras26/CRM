@@ -142,5 +142,6 @@ export function startTareasResumenScheduler() {
     return;
   }
   vigilar('tareas_resumen', 'Tareas: resumen de la tarde (lunes a viernes)', () => runTareasResumen(), TICK_MS,
-    { alArrancarMs: 2 * 60 * 1000 });
+    // Sale a su hora (TAREAS_RESUMEN_HORA): como mucho, cada hora (CRM#1288).
+    { cadaCon: 'TAREAS_RESUMEN_TICK_MS', alArrancarMs: 2 * 60 * 1000, conHora: true });
 }

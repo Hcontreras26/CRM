@@ -320,10 +320,16 @@ export function enCristiano(action, details, { campus = null } = {}) {
     // es como se apuntaba antes.
     // CRM#1034: una factura emitida por error, borrada con su motivo.
     'factura.eliminar_por_error': `Eliminó la factura ${d.codigo || `#${d.invoice_id}`}, emitida por error: ${d.motivo || '—'}`,
+    // #1276: Configuración › Módulos y tareas programadas.
+    'tareas.ajuste': `Cambió la tarea programada «${d.titulo || d.tarea || '—'}»: ${Object.entries(d.cambios || {}).map(([k, v]) => `${k} → ${v === null ? 'la del servidor' : JSON.stringify(v)}`).join(', ') || '—'}`,
     // #1277: Conexión → MCP → Seguridad. Solo qué ajustes, nunca los valores.
     'mcp.seguridad': `Cambió la seguridad del MCP: ${(d.claves || []).join(', ') || '—'}`,
     // CRM#1301: borrada sin enviar para rehacerla; su cobro vuelve a la cola.
     'factura.devolver_a_cola': `Devolvió a la cola de facturación la factura ${d.codigo || `#${d.invoice_id}`}${d.total != null ? ` (${d.total} €)` : ''}${d.cobro ? `, cobro del ${d.cobro.fecha}` : ''}: ${d.motivo || '—'}${d.factura_automatica_en_pausa ? ' (factura automática de la venta en pausa)' : ''}`,
+    // CRM#1263: desde la ficha de Usuarios. La de administración del sitio solo se enlaza como excepción confirmada.
+    'moodle.enlazar_cuenta': `Enlazó a ${d.nombre || `usuario ${d.usuario_id}`} con la cuenta de Moodle ${d.moodle_nombre || d.moodle_user_id} (campus ${d.project_id})`,
+    'moodle.enlazar_cuenta_admin': `Enlazó a ${d.nombre || `usuario ${d.usuario_id}`} con la cuenta de ADMINISTRACIÓN DEL SITIO de Moodle ${d.moodle_nombre || d.moodle_user_id} (campus ${d.project_id}), como excepción confirmada`,
+    'moodle.desenlazar_cuenta': `Desenlazó la cuenta de Moodle de ${d.nombre || `usuario ${d.usuario_id}`} (campus ${d.project_id})`,
     password_changed: 'Cambió su contraseña',
     change_password: 'Cambió su contraseña',
   };

@@ -446,7 +446,7 @@ export function startMetaTokensScheduler() {
   // servidor), cada vuelta vuelve sin hacer nada. Así se enciende sin reiniciar.
   // Primera vuelta a los 15 min del arranque (la app ya estable), luego una al día.
   vigilar('tokens_meta', 'Renovación de tokens de Meta e Instagram', () => vuelta(), TICK_MS,
-    { alArrancarMs: 15 * 60 * 1000 });
+    { cadaCon: 'META_TOKENS_TICK_MS', alArrancarMs: 15 * 60 * 1000 });
   logger.info({ tickMs: TICK_MS }, 'Renovación de tokens de Meta lista (se enciende en Meta Ads › Configuración › App de Meta)');
 }
 

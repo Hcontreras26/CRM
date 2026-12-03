@@ -5,7 +5,7 @@ import * as tutores from '../modules/tutores/tutor.model.js';
 import {
   correo, parrafo, seccion, boton, tarjetas, nota, enlace, esc, etiqueta, T,
 } from '../shared/services/email-plantilla.service.js';
-import { vigilar } from './latido.js';
+import { vigilar, horaDe } from './latido.js';
 import { NO_ESCRIBIR_A_TUTORES } from '../shared/config/frenoTutores.js';
 
 /**
@@ -32,7 +32,9 @@ import { NO_ESCRIBIR_A_TUTORES } from '../shared/config/frenoTutores.js';
  * comision.
  */
 
-const HORA = parseInt(process.env.AVISO_TUTOR_HORA || process.env.RESUMEN_HORA || '19', 10);
+// La hora, de la pantalla (#1276), de AVISO_TUTOR_HORA o, si no, la del resumen del día.
+const HORA_DE_SIEMPRE = () => parseInt(process.env.RESUMEN_HORA || '19', 10);
+const hora = () => horaDe('aviso_tutor', 'AVISO_TUTOR_HORA', HORA_DE_SIEMPRE());
 const TICK_MS = parseInt(process.env.AVISO_TUTOR_TICK_MS || String(30 * 60 * 1000), 10);
 
 let corriendo = false;
@@ -159,7 +161,7 @@ async function vuelta() {
   if (corriendo) return;
   corriendo = true;
   try {
-    if (new Date().getHours() !== HORA) return;
+    if (new Date().getHours() !== hora()) return;
 
     const fecha = hoy();
     const gente = await tutoresConMovimiento(fecha);
@@ -214,12 +216,9 @@ async function vuelta() {
 }
 
 export function startAvisoTutorScheduler() {
-  if (process.env.AVISO_TUTOR_DISABLED === '1') {
-    logger.info('Aviso de venta a tutores desactivado (AVISO_TUTOR_DISABLED=1)');
-    return;
-  }
-  vigilar('aviso_tutor', 'Aviso de venta al tutor', vuelta, TICK_MS);
-  logger.info({ tickMs: TICK_MS, hora: HORA }, 'Aviso de venta a tutores iniciado');
+  vigilar('aviso_tutor', 'Aviso de venta al tutor', vuelta, TICK_MS, { apagadaCon: 'AVISO_TUTOR_DISABLED', cadaCon: 'AVISO_TUTOR_TICK_MS',
+    horas: [{ con: 'AVISO_TUTOR_HORA', defecto: HORA_DE_SIEMPRE(), etiqueta: 'Hora del aviso' }] });
+  logger.info({ tickMs: TICK_MS, hora: hora() }, 'Aviso de venta a tutores iniciado');
 }
 
 export const _internos = { tutoresConMovimiento, cuerpo, vuelta, filaVenta };

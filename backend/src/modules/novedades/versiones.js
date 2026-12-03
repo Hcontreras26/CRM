@@ -136,6 +136,14 @@ const LISTA = [
             "titulo": "Lo completado, en «Qué ha pasado hoy»",
             "texto": "Los recordatorios que se completan salen en la actividad del día.",
             "roles": ["gestor", "admin", "superadmin"]
+          },
+          {
+            "titulo": "Soporte: abrir, responder y resolver un ticket",
+            "texto": "Pulsa un ticket y se abre su ficha: lo que se contó, la URL, los adjuntos y la conversación, con su caja para responder (y «Nota interna», que solo lee el equipo). El estado se cambia con un desplegable y, al pasarlo a «Resuelto», pide la solución, que queda en el ticket y le llega a quien lo reportó. La página Soporte ya tiene la lista, con filtros, buscador y los tiempos de respuesta y de cierre. Al abrir uno se ve y se elige el campus (o «General»), y quien lo apunta por otra persona dice quién lo reporta.",
+            "roles": ["gestor", "lider_equipo", "admin", "superadmin", "soporte"],
+            "ruta": "/soporte",
+            "boton": "Ir a Soporte",
+            "recorrido": "soporte"
           }
         ]
       },

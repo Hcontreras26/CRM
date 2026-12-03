@@ -34,13 +34,9 @@ async function traer() {
 }
 
 export function startCorreoEntranteScheduler() {
-  if (process.env.CORREO_ENTRANTE_DISABLED === '1') {
-    logger.info('Correo entrante desactivado (CORREO_ENTRANTE_DISABLED=1)');
-    return;
-  }
   // Un minuto después de arrancar, no en el arranque: leer el buzón tarda unos
   // segundos y no tiene por qué competir con las primeras peticiones.
   setTimeout(traer, 60 * 1000);
-  vigilar('correo_entrante', 'Correo entrante', traer, TICK_MS);
+  vigilar('correo_entrante', 'Correo entrante', traer, TICK_MS, { apagadaCon: 'CORREO_ENTRANTE_DISABLED', cadaCon: 'CORREO_ENTRANTE_TICK_MS' });
   logger.info({ tickMs: TICK_MS }, 'Correo entrante iniciado');
 }

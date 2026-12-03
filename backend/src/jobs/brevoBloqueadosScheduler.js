@@ -23,7 +23,7 @@ export function startBrevoBloqueadosScheduler() {
   }
   // La primera vuelta a los 10 minutos del arranque, no a las 6 horas: tras un
   // despliegue se quiere saber pronto. Los avisos no se repiten (van por bloqueo).
-  vigilar('brevo_bloqueados', 'Correos del equipo bloqueados en Brevo', revisar, TICK_MS, { alArrancarMs: 10 * 60 * 1000 });
+  vigilar('brevo_bloqueados', 'Correos del equipo bloqueados en Brevo', revisar, TICK_MS, { cadaCon: 'BREVO_BLOQUEADOS_TICK_MS', alArrancarMs: 10 * 60 * 1000 });
   logger.info({ tickMs: TICK_MS }, 'Vigilancia de correos bloqueados en Brevo iniciada');
   return true;
 }

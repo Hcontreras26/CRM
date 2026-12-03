@@ -18,12 +18,14 @@ const si = (v) => ['1', 'true'].includes(String(v || '').trim().toLowerCase());
 const TICK_MS = parseInt(process.env.STRIPE_DISPUTAS_TICK_MS || String(30 * 60 * 1000), 10);
 
 export function startStripeDisputasScheduler() {
-  if (!si(process.env.STRIPE_DISPUTAS_ACTIVO) || process.env.STRIPE_DISPUTAS_DISABLED === '1') {
+  // STRIPE_DISPUTAS_ACTIVO es el interruptor del MÓDULO: eso va en la segunda
+  // parte de la #1276. El de la tarea (STRIPE_DISPUTAS_DISABLED), en la pantalla.
+  if (!si(process.env.STRIPE_DISPUTAS_ACTIVO)) {
     logger.info('Disputas de Stripe: sondeo APAGADO (STRIPE_DISPUTAS_ACTIVO)');
     return;
   }
   // La primera vuelta a los 2 minutos: detras del sondeo de cobros, que arranca a los 30 s.
   vigilar('stripe_disputas', 'Disputas de Stripe: traerlas y avisar', () => vuelta(), TICK_MS,
-    { alArrancarMs: 2 * 60 * 1000 });
+    { apagadaCon: 'STRIPE_DISPUTAS_DISABLED', cadaCon: 'STRIPE_DISPUTAS_TICK_MS', alArrancarMs: 2 * 60 * 1000 });
   logger.info({ tickMs: TICK_MS }, 'Disputas de Stripe: sondeo iniciado');
 }

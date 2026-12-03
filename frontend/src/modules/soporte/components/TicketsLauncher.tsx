@@ -4,40 +4,36 @@ import Portal from '@/shared/components/ui/portal';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 const CreateTicketForm = lazy(() => import('./CreateTicketForm'));
+const TicketDetail = lazy(() => import('./TicketDetail'));
 import {
-  Ticket, Plus, X, Bug, Lightning, Question, Trash, ClockCounterClockwise, ArrowLeft, Key,
+  Ticket, Plus, X, Question, Trash, ArrowLeft, ChatCircle,
 } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
-import { resumenDeAcceso, moverPeticion } from '../lib/accesos';
+import { resumenDeAcceso } from '../lib/accesos';
+import EstadoTicket from './EstadoTicket';
+import { TONE_BG, KIND_ICON, fechaCorta } from './ticketUi';
 import {
-  listTickets, updateTicketStatus, deleteTicket, ticketsViejos,
+  listTickets, deleteTicket,
   type Ticket as TicketDato,
   TICKET_STATUS, TICKET_SEVERITY, TICKET_KIND,
 } from '../lib/tickets';
 
-const TONE_BG = {
-  amber:   'bg-warning-soft text-warning-soft-foreground',
-  blue:    'bg-info-soft text-info-soft-foreground',
-  emerald: 'bg-success-soft text-success-soft-foreground',
-  zinc:    'bg-muted text-muted-foreground',
-  red:     'bg-destructive-soft text-destructive-soft-foreground',
-  violet:  'bg-primary/10 text-primary',
-};
+type Vista = 'list' | 'create' | 'detail';
 
-const KIND_ICON = { bug: Bug, feature: Lightning, question: Question, access: Key };
+/** Abre la ficha de un ticket en el panel desde cualquier sitio del CRM. */
+export function abrirTicketEnPanel(id: string) {
+  window.dispatchEvent(new CustomEvent('crm:open-ticket', { detail: { id } }));
+}
 
 export default function TicketsLauncher() {
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState('list'); // 'list' | 'create'
+  const [view, setView] = useState<Vista>('list');
+  // El ticket abierto en la ficha (CRM#1307): antes pulsar uno no abría nada.
+  const [abierto, setAbierto] = useState<string | null>(null);
   // Arranca vacio y se carga en el efecto: los tickets ya no estan en el
   // navegador, vienen del servidor (#38). El evento `crm:tickets-changed` que
-  // ya existia sigue siendo lo que dispara la recarga, asi que nada mas de
-  // este componente cambia.
+  // ya existia sigue siendo lo que dispara la recarga.
   const [tickets, setTickets] = useState<TicketDato[]>([]);
-  // Los que quedaron en el localStorage de esta maquina. No se migran —desde
-  // el servidor no se alcanzan— y la pantalla lo dice en vez de que
-  // desaparezcan sin explicacion.
-  const [viejos] = useState(() => ticketsViejos());
 
   useEffect(() => {
     let vivo = true;
@@ -45,26 +41,45 @@ export default function TicketsLauncher() {
     onChange();
     function onOpen() { setOpen(true); setView('list'); }
     function onOpenCreate() { setOpen(true); setView('create'); }
+    function onOpenTicket(e: Event) {
+      const id = (e as CustomEvent<{ id?: string }>).detail?.id;
+      if (!id) return;
+      setAbierto(String(id));
+      setView('detail');
+      setOpen(true);
+    }
     window.addEventListener('crm:tickets-changed', onChange);
     window.addEventListener('crm:open-tickets', onOpen);
     window.addEventListener('crm:open-ticket-create', onOpenCreate);
+    window.addEventListener('crm:open-ticket', onOpenTicket);
     return () => {
       vivo = false;
       window.removeEventListener('crm:tickets-changed', onChange);
       window.removeEventListener('crm:open-tickets', onOpen);
       window.removeEventListener('crm:open-ticket-create', onOpenCreate);
+      window.removeEventListener('crm:open-ticket', onOpenTicket);
     };
   }, []);
 
   // Esc cierra
   useEffect(() => {
     if (!open) return;
-    function onKey(e) { if (e.key === 'Escape') setOpen(false); }
+    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') setOpen(false); }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
   const unread = tickets.filter((t) => t.status === 'open').length;
+
+  function abrir(id: string) {
+    setAbierto(id);
+    setView('detail');
+  }
+
+  const titulo = view === 'list' ? 'Tickets de soporte' : view === 'create' ? 'Nuevo ticket' : `Ticket #${abierto}`;
+  const subtitulo = view === 'list'
+    ? `${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}`
+    : view === 'create' ? 'Cuéntanos lo que pasa: cuanto más detalle, mejor.' : 'Todo el ticket y su conversación';
 
   return (
     <Portal>
@@ -96,7 +111,7 @@ export default function TicketsLauncher() {
           >
             <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/20 flex-shrink-0">
               <div className="flex items-center gap-2">
-                {view === 'create' && (
+                {view !== 'list' && (
                   <button
                     onClick={() => setView('list')}
                     aria-label="Volver"
@@ -106,12 +121,8 @@ export default function TicketsLauncher() {
                   </button>
                 )}
                 <div>
-                  <h2 className="text-sm font-semibold">{view === 'list' ? 'Tickets de soporte' : 'Nuevo ticket'}</h2>
-                  <p className="text-[11px] text-muted-foreground">
-                    {view === 'list'
-                      ? `${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}`
-                      : 'Cuéntanos lo que pasa: cuanto más detalle, mejor.'}
-                  </p>
+                  <h2 className="text-sm font-semibold">{titulo}</h2>
+                  <p className="text-[11px] text-muted-foreground">{subtitulo}</p>
                 </div>
               </div>
               <div className="flex items-center gap-1">
@@ -133,10 +144,9 @@ export default function TicketsLauncher() {
               </div>
             </header>
 
-            {view === 'list'
-              ? <TicketsList tickets={tickets} onCreate={() => setView('create')} />
-              : <Suspense fallback={null}><CreateTicketForm onSubmitted={() => setView('list')} /></Suspense>
-            }
+            {view === 'list' && <TicketsList tickets={tickets} onCreate={() => setView('create')} onOpen={abrir} />}
+            {view === 'create' && <Suspense fallback={null}><CreateTicketForm onSubmitted={() => setView('list')} /></Suspense>}
+            {view === 'detail' && abierto && <Suspense fallback={null}><TicketDetail key={abierto} id={abierto} enPanel /></Suspense>}
           </aside>
         </>
       )}
@@ -144,7 +154,11 @@ export default function TicketsLauncher() {
   );
 }
 
-function TicketsList({ tickets, onCreate }) {
+function TicketsList({ tickets, onCreate, onOpen }: {
+  tickets: TicketDato[];
+  onCreate: () => void;
+  onOpen: (id: string) => void;
+}) {
   if (tickets.length === 0) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-4 p-6 text-center">
@@ -152,9 +166,9 @@ function TicketsList({ tickets, onCreate }) {
           <Ticket size={28} weight="duotone" className="text-primary" />
         </div>
         <div className="max-w-[260px]">
-          <h3 className="font-semibold text-sm mb-1">Sin tickets aun</h3>
+          <h3 className="font-semibold text-sm mb-1">Sin tickets aún</h3>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Cuando algo no funcione o quieras pedir una mejora, crea un ticket. El equipo responde por aqui.
+            Cuando algo no funcione o quieras pedir una mejora, crea un ticket. El equipo responde por aquí.
           </p>
         </div>
         <button
@@ -169,12 +183,12 @@ function TicketsList({ tickets, onCreate }) {
 
   return (
     <div className="flex-1 overflow-y-auto sidebar-scroll p-3 space-y-2">
-      {tickets.map((t) => <TicketCard key={t.id} ticket={t} />)}
+      {tickets.map((t) => <TicketCard key={t.id} ticket={t} onOpen={() => onOpen(t.id)} />)}
     </div>
   );
 }
 
-function TicketCard({ ticket }) {
+function TicketCard({ ticket, onOpen }: { ticket: TicketDato; onOpen: () => void }) {
   const status = TICKET_STATUS[ticket.status] || TICKET_STATUS.open;
   const severity = TICKET_SEVERITY[ticket.severity] || TICKET_SEVERITY.low;
   const kind = TICKET_KIND[ticket.kind] || TICKET_KIND.question;
@@ -188,39 +202,35 @@ function TicketCard({ ticket }) {
   const administra = esAcceso ? can('accesos.gestionar') : can('soporte.gestionar');
   const queSePide = esAcceso ? resumenDeAcceso(ticket.acceso) : [];
 
-  function cycleStatus() {
-    const order: Array<'open' | 'in_review' | 'follow_up' | 'resolved' | 'closed'> = ['open', 'in_review', 'follow_up', 'resolved', 'closed'];
-    const idx = order.indexOf(ticket.status);
-    const next = order[(idx + 1) % order.length];
-    // Una petición de acceso se mueve por su ruta, que pide «Gestionar las peticiones de acceso».
-    if (esAcceso) moverPeticion(ticket.id, next).catch(() => {});
-    else updateTicketStatus(ticket.id, next);
-    toast({ title: `Ticket → ${TICKET_STATUS[next].label}` });
-  }
-
-  function handleDelete() {
-    setConfirmOpen(true);
-  }
-
   function doDelete() {
     setConfirmOpen(false);
     deleteTicket(ticket.id);
     toast({ title: 'Ticket eliminado' });
   }
 
+  // Toda la tarjeta abre la ficha (CRM#1307). Lo de dentro que actúa (estado,
+  // borrar) no la abre: corta el clic.
+  const noAbrir = (e: React.SyntheticEvent) => e.stopPropagation();
+
   return (
-    <article className="bg-background border border-border rounded-lg p-3 hover:border-primary/30 transition-colors">
+    <article
+      role="button"
+      tabIndex={0}
+      aria-label={`Abrir el ticket #${ticket.id}: ${ticket.title}`}
+      onClick={onOpen}
+      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen(); } }}
+      className="bg-background border border-border rounded-lg p-3 hover:border-primary/30 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
       <header className="flex items-center gap-2 mb-1.5 flex-wrap">
         <KindIcon size={14} weight="duotone" className="text-muted-foreground" />
         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{kind.label}</span>
-        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[status.tone]}`}>{status.label}</span>
+        <span className="text-[10px] font-mono text-muted-foreground">#{ticket.id}</span>
+        {!administra && <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[status.tone]}`}>{status.label}</span>}
         <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[severity.tone]}`}>{severity.label}</span>
         {administra && (
-          <div className="ml-auto flex items-center gap-0.5">
-            <button onClick={cycleStatus} title="Avanzar estado" aria-label="Cambiar estado" className="h-6 w-6 inline-flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted">
-              <ClockCounterClockwise size={12} />
-            </button>
-            <button onClick={handleDelete} title="Eliminar" aria-label="Eliminar ticket" className="h-6 w-6 inline-flex items-center justify-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive-soft">
+          <div className="ml-auto flex items-center gap-1" onClick={noAbrir} onKeyDown={noAbrir}>
+            <div className="w-36"><EstadoTicket ticket={ticket} /></div>
+            <button onClick={() => setConfirmOpen(true)} title="Eliminar" aria-label="Eliminar ticket" className="h-6 w-6 inline-flex items-center justify-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive-soft">
               <Trash size={12} />
             </button>
           </div>
@@ -230,38 +240,28 @@ function TicketCard({ ticket }) {
       {queSePide.length > 0 && (
         <ul className="mt-1 space-y-0.5 text-xs">
           {queSePide.map((l) => <li key={l} className="font-medium">{l}</li>)}
-          {ticket.autor && <li className="text-muted-foreground">Lo pide: {ticket.autor}</li>}
         </ul>
       )}
       {ticket.description && <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5 whitespace-pre-wrap">{ticket.description}</p>}
-      {ticket.attachments?.length > 0 && (
-        <div className="flex gap-1 mt-2 flex-wrap">
-          {ticket.attachments.slice(0, 4).map((a, i) => (
-            <img key={i} src={a.dataUrl} alt={a.name} width={48} height={48} loading="lazy" decoding="async" className="w-12 h-12 rounded object-cover border border-border" />
-          ))}
-          {ticket.attachments.length > 4 && (
-            <div className="w-12 h-12 rounded bg-muted flex items-center justify-center text-[10px] font-bold text-muted-foreground">
-              +{ticket.attachments.length - 4}
-            </div>
-          )}
-        </div>
-      )}
-      <div className="flex items-center gap-2 mt-2 text-[10px] text-muted-foreground/70">
-        <span>{new Date(ticket.createdAt).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-        {ticket.projectName && <><span>·</span><span>{ticket.projectName}</span></>}
-        {ticket.url && <><span>·</span><span className="truncate max-w-[120px]" title={ticket.url}>{ticket.url}</span></>}
+      <div className="flex items-center gap-2 mt-2 text-[10px] text-muted-foreground/70 flex-wrap">
+        <span>{fechaCorta(ticket.createdAt)}</span>
+        {ticket.autor && <><span>·</span><span>{ticket.autor}</span></>}
+        <span>·</span><span>{ticket.projectName || 'General'}</span>
+        <span className="ml-auto inline-flex items-center gap-0.5 text-primary"><ChatCircle size={11} /> Ver y responder</span>
       </div>
-      <Suspense fallback={null}>
-        <ConfirmDialog
-          open={confirmOpen}
-          title="Eliminar ticket"
-          message="¿Eliminar este ticket? No se puede recuperar."
-          confirmLabel="Eliminar"
-          tone="destructive"
-          onConfirm={doDelete}
-          onCancel={() => setConfirmOpen(false)}
-        />
-      </Suspense>
+      <div onClick={noAbrir}>
+        <Suspense fallback={null}>
+          <ConfirmDialog
+            open={confirmOpen}
+            title="Eliminar ticket"
+            message="¿Eliminar este ticket? No se puede recuperar."
+            confirmLabel="Eliminar"
+            tone="destructive"
+            onConfirm={doDelete}
+            onCancel={() => setConfirmOpen(false)}
+          />
+        </Suspense>
+      </div>
     </article>
   );
 }

@@ -38,9 +38,5 @@ async function vuelta() {
 }
 
 export function startMoodleSincronizacionScheduler() {
-  if (process.env.MOODLE_SINCRONIZACION_DISABLED === '1') {
-    logger.info('Repaso de los campus desactivado (MOODLE_SINCRONIZACION_DISABLED=1)');
-    return;
-  }
-  vigilar('moodle_sincronizacion', 'Repaso de los campus con el plugin del CRM', vuelta, CADA_MS, { alArrancarMs: 2 * 60 * 1000 });
+  vigilar('moodle_sincronizacion', 'Repaso de los campus con el plugin del CRM', vuelta, CADA_MS, { apagadaCon: 'MOODLE_SINCRONIZACION_DISABLED', cadaCon: 'MOODLE_SINCRONIZACION_TICK_MS', alArrancarMs: 2 * 60 * 1000 });
 }

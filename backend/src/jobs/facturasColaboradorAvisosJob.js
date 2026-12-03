@@ -49,22 +49,11 @@ export async function runRecibidas({ ahora = new Date() } = {}) {
 }
 
 export function startFacturasColaboradorAvisosScheduler() {
-  if (process.env.FACTURAS_COLABORADOR_LLEGADAS_DISABLED === '1') {
-    logger.info('Aviso de facturas de colaboradores recibidas desactivado (FACTURAS_COLABORADOR_LLEGADAS_DISABLED=1)');
-  } else {
-    vigilar('facturas_colaborador_llegadas', 'Facturas de colaboradores: aviso de llegada a la empresa',
-      () => runLlegadas(), TICK_LLEGADAS_MS);
-  }
-  if (process.env.FACTURAS_COLABORADOR_POR_PAGAR_DISABLED === '1') {
-    logger.info('Resumen de facturas de colaboradores por pagar desactivado (FACTURAS_COLABORADOR_POR_PAGAR_DISABLED=1)');
-  } else {
-    vigilar('facturas_colaborador_por_pagar', 'Facturas de colaboradores: resumen diario «Faltan por pagar»',
-      () => runPorPagar(), TICK_RESUMEN_MS);
-  }
-  if (process.env.FACTURAS_COLABORADOR_RECIBIDAS_DISABLED === '1') {
-    logger.info('Resumen de facturas de colaboradores recibidas desactivado (FACTURAS_COLABORADOR_RECIBIDAS_DISABLED=1)');
-  } else {
-    vigilar('facturas_colaborador_recibidas', 'Facturas de colaboradores: resumen diario «Has recibido N facturas»',
-      () => runRecibidas(), TICK_RESUMEN_MS);
-  }
+  // Se programan siempre; su *_DISABLED (o la pantalla, #1276) las deja paradas.
+  vigilar('facturas_colaborador_llegadas', 'Facturas de colaboradores: aviso de llegada a la empresa',
+    () => runLlegadas(), TICK_LLEGADAS_MS, { apagadaCon: 'FACTURAS_COLABORADOR_LLEGADAS_DISABLED' });
+  vigilar('facturas_colaborador_por_pagar', 'Facturas de colaboradores: resumen diario «Faltan por pagar»',
+    () => runPorPagar(), TICK_RESUMEN_MS, { apagadaCon: 'FACTURAS_COLABORADOR_POR_PAGAR_DISABLED' });
+  vigilar('facturas_colaborador_recibidas', 'Facturas de colaboradores: resumen diario «Has recibido N facturas»',
+    () => runRecibidas(), TICK_RESUMEN_MS, { apagadaCon: 'FACTURAS_COLABORADOR_RECIBIDAS_DISABLED' });
 }
