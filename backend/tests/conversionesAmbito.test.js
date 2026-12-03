@@ -112,11 +112,14 @@ describe('quien no', () => {
     ['un admin de otro campus', () => ADMIN_OTRO],
     ['una gestora de otro campus', () => GESTORA_OTRO],
     ['una gestora del mismo campus que no es la suya', () => COMPANERA],
-  ])('%s: 403 en todas las lecturas', async (_n, quien) => {
+  ])('%s: ni una lectura (la venta, como si no existiera: 404)', async (_n, quien) => {
     for (const [nombre, ruta] of LECTURAS()) {
       const r = await request.get(ruta).set(como(quien()));
-      expect(r.status, nombre).toBe(403);
-      expect(r.body.code).toBe('FORBIDDEN');
+      // CRM#1356: la venta ajena responde como si no existiera (404), no 403.
+      // «Ventas del prospecto» va por la guardia del prospecto, que sigue en 403.
+      const prospecto = nombre === 'ventas del prospecto';
+      expect(r.status, nombre).toBe(prospecto ? 403 : 404);
+      expect(r.body.code).toBe(prospecto ? 'FORBIDDEN' : 'CONVERSION_NOT_FOUND');
     }
   });
 
@@ -135,7 +138,8 @@ describe('quien no', () => {
       request.put(`/api/conversions/${VENTA}/reparto`).set(quien).send({ partes: [] }),
       request.delete(`/api/conversions/${VENTA}`).set(quien).send({ reason: 'duplicada' }),
     ];
-    for (const r of await Promise.all(intentos)) expect(r.status).toBe(403);
+    // CRM#1356: la venta ajena responde como si no existiera (404), no 403.
+    for (const r of await Promise.all(intentos)) expect(r.status).toBe(404);
     // Y no se tocó nada.
     const [v] = await q(`SELECT importe_total FROM conversions WHERE id = $1`, [VENTA]);
     expect(Number(v.importe_total)).toBe(500);
@@ -200,8 +204,8 @@ describe('un id que no es un entero limpio', () => {
     }
   });
 
-  it('control: con el id limpio, el ajeno sigue en 403 y el dueño entra', async () => {
-    expect((await request.get(`/api/conversions/${VENTA}`).set(como(ADMIN_OTRO))).status).toBe(403);
+  it('control: con el id limpio, el ajeno sigue sin entrar (404, #1356) y el dueño entra', async () => {
+    expect((await request.get(`/api/conversions/${VENTA}`).set(como(ADMIN_OTRO))).status).toBe(404);
     expect((await request.get(`/api/conversions/${VENTA}`).set(como(ADMIN))).status).toBe(200);
   });
 });

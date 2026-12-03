@@ -271,7 +271,8 @@ describe('abrir un ticket', () => {
     expect(res.codigo).toBe(201);
     expect(modelo.crear).toHaveBeenCalledWith(expect.objectContaining({ abiertoPor: 4 }));
     expect(avisado).toHaveBeenCalledWith(expect.objectContaining({
-      type: 'ticket_nuevo', link_path: '/soporte', targetUserIds: [1, 2],
+      type: 'ticket_nuevo', // Desde la #1307, directo a la ficha del ticket.
+      link_path: '/soporte/7', targetUserIds: [1, 2],
     }));
   });
 

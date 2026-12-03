@@ -67,11 +67,12 @@ afterAll(async () => {
 }, 60000);
 
 describe('comisiones: pagar y recalcular, solo en tus campus', () => {
-  it('un admin de otro campus: 403 y no se toca nada', async () => {
+  it('un admin de otro campus: 404 (como si no existiera, #1356) y no se toca nada', async () => {
     const pagar = await request.patch(`/api/commissions/${COMISION}/pay`).set(como(ADMIN_OTRO)).send({ fecha_pago: '2026-10-01' });
     const recalcular = await request.post(`/api/commissions/recalculate/${VENTA}`).set(como(ADMIN_OTRO));
-    expect(pagar.status).toBe(403);
-    expect(recalcular.status).toBe(403);
+    // CRM#1356: la venta ajena responde como si no existiera (404), no 403.
+    expect(pagar.status).toBe(404);
+    expect(recalcular.status).toBe(404);
     const [c] = await q(`SELECT estado FROM commissions WHERE id = $1`, [COMISION]);
     expect(c.estado).toBe('pendiente');
   });

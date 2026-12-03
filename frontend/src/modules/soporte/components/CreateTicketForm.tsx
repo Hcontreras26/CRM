@@ -6,7 +6,11 @@ import Select from '@/shared/components/ui/Select';
 import {
   X, Bug, Lightning, Question, Image as ImageIcon, PaperPlaneRight,
 } from '@phosphor-icons/react';
-import { createTicket, TICKET_SEVERITY } from '../lib/tickets';
+import usePermission from '@/shared/hooks/usePermission';
+import { createTicket, personasParaReportar, TICKET_SEVERITY } from '../lib/tickets';
+
+/** «General (sin campus)» en el desplegable de campus (CRM#1307). */
+const GENERAL = 'general';
 
 const MAX_FILES = 5;
 const MAX_FILE_SIZE = 1 * 1024 * 1024;
@@ -33,8 +37,28 @@ interface FormState {
 }
 
 export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => void }) {
-  const { activeProject } = useProjectContext();
+  const { activeProject, projects } = useProjectContext() as {
+    activeProject: { id: number | null; nombre?: string } | null;
+    projects: Array<{ id: number; nombre: string }>;
+  };
   const location = useLocation();
+  const { can } = usePermission();
+  // EL CAMPUS, A LA VISTA (CRM#1307). Antes el ticket cogía sin decirlo el campus
+  // elegido arriba: los del 30/11 salieron como «Fono Aprende» y no lo eran.
+  // Arranca en el de arriba (o en «General» con «Todos»), pero se ve y se cambia.
+  const [campus, setCampus] = useState<string>(activeProject?.id ? String(activeProject.id) : GENERAL);
+  // «LO REPORTA» (CRM#1307): quien apunta un ticket por otra persona dice de quién
+  // es. Solo con `soporte.reportar_por_otro`; vacío = quien lo escribe.
+  const reportaPorOtro = can('soporte.reportar_por_otro');
+  const [personas, setPersonas] = useState<Array<{ id: number; nombre: string }>>([]);
+  const [reporta, setReporta] = useState<string>('');
+  const [enviando, setEnviando] = useState(false);
+  useEffect(() => {
+    if (!reportaPorOtro) return;
+    let vivo = true;
+    personasParaReportar().then((p) => { if (vivo) setPersonas(p); });
+    return () => { vivo = false; };
+  }, [reportaPorOtro]);
   const [form, setForm] = useState<FormState>({
     kind: 'bug',
     severity: 'medium',
@@ -60,15 +84,15 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
     const valid: File[] = [];
     for (const file of files) {
       if (!file.type.startsWith('image/')) {
-        toast({ title: 'Solo imagenes', description: `${file.name} no es imagen`, variant: 'destructive' });
+        toast({ title: 'Solo imágenes', description: `${file.name} no es imagen`, variant: 'destructive' });
         continue;
       }
       if (file.size > MAX_FILE_SIZE) {
-        toast({ title: 'Imagen muy grande', description: `${file.name}: max 1 MB`, variant: 'destructive' });
+        toast({ title: 'Imagen muy grande', description: `${file.name}: máx. 1 MB`, variant: 'destructive' });
         continue;
       }
       if (attachments.length + valid.length >= MAX_FILES) {
-        toast({ title: `Maximo ${MAX_FILES} imagenes`, variant: 'destructive' });
+        toast({ title: `Máximo ${MAX_FILES} imágenes`, variant: 'destructive' });
         break;
       }
       valid.push(file);
@@ -85,20 +109,40 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
     setAttachments((a) => a.filter((_, i) => i !== idx));
   }
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (enviando) return;
     if (!form.title.trim()) {
-      toast({ title: 'Falta titulo', variant: 'destructive' });
+      toast({ title: 'Falta el título', variant: 'destructive' });
       return;
     }
-    createTicket({
+    const projectId = campus === GENERAL ? null : Number(campus);
+    setEnviando(true);
+    // Se espera a que esté guardado: antes decía «Ticket creado» aunque el
+    // servidor lo rechazara.
+    const t = await createTicket({
       ...form,
       attachments,
-      projectId: activeProject?.id,
-      projectName: activeProject?.nombre,
+      projectId,
+      projectName: projects.find((p) => p.id === projectId)?.nombre ?? null,
+      reportaId: reporta ? Number(reporta) : null,
     });
-    toast({ title: 'Ticket creado', description: 'Lo recibimos. Responderemos pronto.' });
+    setEnviando(false);
+    if (!t) {
+      toast({ title: 'No se pudo crear el ticket', description: 'Revisa los datos e inténtalo de nuevo.', variant: 'destructive' });
+      return;
+    }
+    toast({ title: `Ticket #${t.id} creado`, description: 'Lo recibimos. Responderemos pronto.' });
     onSubmitted?.();
+  }
+
+  const opcionesCampus = [
+    { value: GENERAL, label: 'General (sin campus)' },
+    ...projects.map((p) => ({ value: String(p.id), label: p.nombre })),
+  ];
+  // El campus de arriba, aunque no venga en la lista, para que el desplegable no salga en blanco.
+  if (activeProject?.id && !projects.some((p) => p.id === activeProject.id)) {
+    opcionesCampus.push({ value: String(activeProject.id), label: activeProject.nombre || `Campus ${activeProject.id}` });
   }
 
   return (
@@ -116,13 +160,39 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
         </label>
       </div>
 
+      <div className={reportaPorOtro ? 'grid grid-cols-2 gap-2' : ''}>
+        <label className="block">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Campus</span>
+          <Select<string>
+            value={campus}
+            onChange={setCampus}
+            options={opcionesCampus}
+            ariaLabel="Campus del ticket"
+          />
+        </label>
+        {reportaPorOtro && (
+          <label className="block">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Lo reporta</span>
+            <Select<string>
+              value={reporta}
+              onChange={setReporta}
+              options={[
+                { value: '', label: 'Yo' },
+                ...personas.map((p) => ({ value: String(p.id), label: p.nombre })),
+              ]}
+              ariaLabel="Quién lo reporta"
+            />
+          </label>
+        )}
+      </div>
+
       <label className="block">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Titulo *</span>
+        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Título *</span>
         <input
           autoFocus
           value={form.title}
           onChange={(e) => patch({ title: e.target.value })}
-          placeholder={form.kind === 'bug' ? 'Ej: Boton de exportar CSV no funciona' : form.kind === 'feature' ? 'Ej: Filtrar prospectos por tags' : 'Ej: Como configuro un webhook?'}
+          placeholder={form.kind === 'bug' ? 'Ej.: El botón de exportar CSV no funciona' : form.kind === 'feature' ? 'Ej.: Filtrar prospectos por etiquetas' : 'Ej.: ¿Cómo configuro un webhook?'}
           className="w-full h-9 px-3 rounded-md border border-border bg-muted/30 text-sm"
         />
       </label>
@@ -130,7 +200,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
       {form.kind === 'bug' && (
         <>
           <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Que sucedio?</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">¿Qué sucedió?</span>
             <textarea
               value={form.description}
               onChange={(e) => patch({ description: e.target.value })}
@@ -151,7 +221,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Esperabas que...</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Esperabas que…</span>
               <textarea
                 value={form.expected}
                 onChange={(e) => patch({ expected: e.target.value })}
@@ -161,7 +231,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
               />
             </label>
             <label className="block">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Pero en lugar...</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Pero en lugar de eso…</span>
               <textarea
                 value={form.actual}
                 onChange={(e) => patch({ actual: e.target.value })}
@@ -187,12 +257,12 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
             />
           </label>
           <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Por que importa?</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">¿Por qué importa?</span>
             <textarea
               value={form.whyItMatters}
               onChange={(e) => patch({ whyItMatters: e.target.value })}
               rows={2}
-              placeholder="Que problema resuelve / a quien beneficia"
+              placeholder="Qué problema resuelve / a quién beneficia"
               className="w-full px-3 py-2 rounded-md border border-border bg-muted/30 text-sm resize-y"
             />
           </label>
@@ -213,7 +283,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
       )}
 
       <label className="block">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">URL de la pagina (auto)</span>
+        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">URL de la página (auto)</span>
         <input
           value={form.url}
           onChange={(e) => patch({ url: e.target.value })}
@@ -223,7 +293,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
 
       <div>
         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">
-          Capturas <span className="font-normal normal-case">(opcional, max {MAX_FILES} · 1 MB c/u)</span>
+          Capturas <span className="font-normal normal-case">(opcional, máx. {MAX_FILES} · 1 MB c/u)</span>
         </span>
         <div
           onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
@@ -235,7 +305,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
           }`}
         >
           <ImageIcon size={20} weight="regular" className="mx-auto text-muted-foreground mb-1" />
-          <p className="text-xs text-muted-foreground">Arrastra imagenes o <span className="text-primary font-medium">selecciona archivos</span></p>
+          <p className="text-xs text-muted-foreground">Arrastra imágenes o <span className="text-primary font-medium">selecciona archivos</span></p>
           <input
             ref={fileRef}
             type="file"
@@ -265,8 +335,8 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
       </div>
 
       <div className="pt-3 border-t border-border flex justify-end">
-        <button type="submit" className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90">
-          <PaperPlaneRight size={14} weight="bold" /> Enviar ticket
+        <button type="submit" disabled={enviando} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50">
+          <PaperPlaneRight size={14} weight="bold" /> {enviando ? 'Enviando…' : 'Enviar ticket'}
         </button>
       </div>
     </form>

@@ -6,6 +6,7 @@ import * as userController from './user.controller.js';
 import * as viewsController from './user.views.controller.js';
 import * as availabilityController from './availability.controller.js';
 import * as equipoController from './equipo.controller.js';
+import * as moodleController from './user.moodle.controller.js';
 
 const router = Router();
 
@@ -60,6 +61,11 @@ router.get('/:id/availability-blocks', puede('users.view'), availabilityControll
 // usuarios; cambiarlo, quien tenga «Equipo de una administradora».
 router.get('/:id/equipo-comercial', puede('users.view'), equipoController.ver);
 router.put('/:id/equipo-comercial', puede('equipos.gestionar'), equipoController.guardar);
+// Su cuenta de Moodle en cada campus conectado, desde la ficha (CRM#1263): para quien use «Mi campus».
+router.get('/:id/moodle-campus', puede('users.edit'), moodleController.ver);
+router.get('/:id/moodle-campus/:projectId/buscar-cuenta', puede('users.edit'), moodleController.buscarCuenta);
+router.post('/:id/moodle-campus/:projectId/vincular', puede('users.edit'), moodleController.vincular);
+router.post('/:id/moodle-campus/:projectId/desvincular', puede('users.edit'), moodleController.desvincular);
 router.post('/:id/availability-blocks', puede('users.edit'), availabilityController.createBlock);
 
 export default router;
