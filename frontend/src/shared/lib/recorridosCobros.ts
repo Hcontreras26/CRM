@@ -21,6 +21,7 @@ import { RECORRIDOS_GESTORA_E, type IdRecorridoGestoraE } from '@/shared/lib/rec
 import { RECORRIDOS_GESTORA_F, type IdRecorridoGestoraF } from '@/shared/lib/recorridosGestoraF';
 // Links de pago y cuotas, los principales (CRM#1012), en su propio fichero.
 import { RECORRIDOS_LINKS, type IdRecorridoLinks } from '@/shared/lib/recorridosLinksYCuotas';
+import { RECORRIDOS_CUENTA_MOODLE, type IdRecorridoCuentaMoodle } from '@/shared/lib/recorridosCuentaMoodle';
 // Qué documento lleva cada cuota de la venta (CRM#1338), en su propio fichero.
 import { RECORRIDOS_CUOTAS_Y_FACTURAS, type IdRecorridoCuotasYFacturas } from '@/shared/lib/recorridosCuotasYFacturas';
 
@@ -80,7 +81,8 @@ export type IdRecorridoCobros =
   | IdRecorridoGestoraE
   | IdRecorridoGestoraF
   | IdRecorridoLinks
-  | IdRecorridoCuotasYFacturas;
+  | IdRecorridoCuotasYFacturas
+  | IdRecorridoCuentaMoodle;
 
 export interface RecorridoCobros {
   id: IdRecorridoCobros;
@@ -526,5 +528,7 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_LINKS,
   // ─── 13 · Cuotas y facturas de la venta (CRM#1338): `recorridosCuotasYFacturas.ts` ───
   ...RECORRIDOS_CUOTAS_Y_FACTURAS,
+  // ─── 14 · Cuenta de Moodle en la ficha de Usuarios (CRM#1263): `recorridosCuentaMoodle.ts` ───
+  ...RECORRIDOS_CUENTA_MOODLE,
 };
 
