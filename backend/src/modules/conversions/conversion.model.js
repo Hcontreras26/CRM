@@ -1,5 +1,7 @@
 import { query, getClient } from '../../shared/config/db.js';
 import { condicionDeCompartidas } from './compartidas.js';
+// La parte de cada gestora en una venta compartida: UNA sola forma (#1257).
+import { esDeLaGestora } from './parteDeGestora.js';
 import { COBRADO_DE, recalcularCobrado } from './cobrado.js';
 import { saldarCuotas, cargosStripeSueltos } from './saldar-cuotas.js';
 import { activa as matriculaMoodleActiva } from '../matricula-moodle/matricula-moodle.config.js';
@@ -383,7 +385,7 @@ export async function findAll({ projectId, projectIds = null, leadId, responsabl
   if (lista) { conditions.push(`c.project_id = ANY($${idx++}::int[])`); params.push(lista); }
   else conditions.push(SIN_PRUEBAS('c.project_id'));
   if (leadId) { conditions.push(`c.lead_id = $${idx++}`); params.push(leadId); }
-  if (responsableId) { conditions.push(`EXISTS (SELECT 1 FROM conversion_reparto r WHERE r.conversion_id = c.id AND r.vendedora_id = ANY($${idx++}::int[]))`); params.push(comoIds(responsableId)); }
+  if (responsableId) { conditions.push(esDeLaGestora('c', `$${idx++}`)); params.push(comoIds(responsableId)); }
   // Pagada o no, por lo que suman sus pagos (#692), no por el campo guardado.
   if (pendiente === 'true') { conditions.push(`${COBRADO_DE('c')} < c.importe_total`); }
   if (pendiente === 'false') { conditions.push(`${COBRADO_DE('c')} >= c.importe_total`); }
@@ -513,7 +515,7 @@ export async function findAll({ projectId, projectIds = null, leadId, responsabl
     // Los mismos recortes que la lista y que «Por proyecto»: gestora y curso.
     // Sin esto la tarjeta decia 3 cuotas y la lista enseñaba 1 al filtrar.
     let porGestora = '', porProducto = '';
-    if (responsableId) { args.push(comoIds(responsableId)); porGestora = `AND EXISTS (SELECT 1 FROM conversion_reparto r WHERE r.conversion_id = cv.id AND r.vendedora_id = ANY($${args.length}::int[]))`; }
+    if (responsableId) { args.push(comoIds(responsableId)); porGestora = `AND ${esDeLaGestora('cv', `$${args.length}`)}`; }
     if (producto) { args.push(String(producto).trim()); porProducto = `AND TRIM(cv.producto_contratado) = $${args.length}`; }
     // Y el «Reparto» (#163, revisión de Diego 05/11). Con `cv` en LEFT JOIN, una
     // factura suelta (sin venta) no es compartida: no sale con «Solo
@@ -575,7 +577,7 @@ export async function findAll({ projectId, projectIds = null, leadId, responsabl
     // Los MISMOS recortes que las tarjetas --gestora y curso--, o la columna no
     // sumaria la tarjeta en cuanto se filtre. Salio en la revision.
     let porGestora = '', porProducto = '';
-    if (responsableId) { args.push(comoIds(responsableId)); porGestora = `AND EXISTS (SELECT 1 FROM conversion_reparto r WHERE r.conversion_id = c.id AND r.vendedora_id = ANY($${args.length}::int[]))`; }
+    if (responsableId) { args.push(comoIds(responsableId)); porGestora = `AND ${esDeLaGestora('c', `$${args.length}`)}`; }
     if (producto) { args.push(String(producto).trim()); porProducto = `AND TRIM(c.producto_contratado) = $${args.length}`; }
     // Y el «Reparto» (#163): la columna tiene que sumar la tarjeta con el filtro puesto.
     const repartoC = condicionDeCompartidas(compartidas, 'c');
@@ -732,8 +734,7 @@ export async function cuotasDelPeriodo({
     // venta repartida, la gestora que puso la mitad TAMBIEN tiene que verla.
     // Si no, el equipo diria que lleva 2,5 ventas y la lista de abajo enseñaria
     // 2 — dos cifras que se contradicen en la misma pantalla.
-    porGestora = `AND EXISTS (SELECT 1 FROM conversion_reparto r
-                               WHERE r.conversion_id = c.id AND r.vendedora_id = ANY($${args.length}::int[]))`;
+    porGestora = `AND ${esDeLaGestora('c', `$${args.length}`)}`;
   }
   // El «Reparto» (#163): la lista de cuotas, igual que la tarjeta.
   const repartoC = condicionDeCompartidas(compartidas, 'c');
@@ -795,8 +796,7 @@ export async function filasDelPeriodo({
     // venta repartida, la gestora que puso la mitad TAMBIEN tiene que verla.
     // Si no, el equipo diria que lleva 2,5 ventas y la lista de abajo enseñaria
     // 2 — dos cifras que se contradicen en la misma pantalla.
-    porGestora = `AND EXISTS (SELECT 1 FROM conversion_reparto r
-                               WHERE r.conversion_id = c.id AND r.vendedora_id = ANY($${args.length}::int[]))`;
+    porGestora = `AND ${esDeLaGestora('c', `$${args.length}`)}`;
   }
   let porProducto = '';
   if (producto) {
@@ -1107,7 +1107,7 @@ export async function listProductos({ projectId, projectIds = null, responsableI
   const listaP = comoLista(projectId, projectIds);
   if (listaP) { cond.push(`c.project_id = ANY($${idx++}::int[])`); params.push(listaP); }
   else cond.push(SIN_PRUEBAS('c.project_id'));
-  if (responsableId) { cond.push(`EXISTS (SELECT 1 FROM conversion_reparto r WHERE r.conversion_id = c.id AND r.vendedora_id = ANY($${idx++}::int[]))`); params.push(comoIds(responsableId)); }
+  if (responsableId) { cond.push(esDeLaGestora('c', `$${idx++}`)); params.push(comoIds(responsableId)); }
   const { rows } = await query(
     `SELECT DISTINCT TRIM(c.producto_contratado) AS producto
        FROM conversions c
