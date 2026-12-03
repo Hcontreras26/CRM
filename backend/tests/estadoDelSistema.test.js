@@ -35,7 +35,7 @@ beforeEach(() => {
   webhooks.ultimos.clear();
 });
 afterEach(() => {
-  relojes.splice(0).forEach(clearInterval);
+  relojes.splice(0).forEach((h) => h.parar());
 });
 
 describe('una pieza caida no tumba la pantalla', () => {

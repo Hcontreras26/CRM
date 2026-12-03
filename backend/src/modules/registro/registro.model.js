@@ -320,6 +320,8 @@ export function enCristiano(action, details, { campus = null } = {}) {
     // es como se apuntaba antes.
     // CRM#1034: una factura emitida por error, borrada con su motivo.
     'factura.eliminar_por_error': `Eliminó la factura ${d.codigo || `#${d.invoice_id}`}, emitida por error: ${d.motivo || '—'}`,
+    // #1276: Configuración › Módulos y tareas programadas.
+    'tareas.ajuste': `Cambió la tarea programada «${d.titulo || d.tarea || '—'}»: ${Object.entries(d.cambios || {}).map(([k, v]) => `${k} → ${v === null ? 'la del servidor' : JSON.stringify(v)}`).join(', ') || '—'}`,
     // #1277: Conexión → MCP → Seguridad. Solo qué ajustes, nunca los valores.
     'mcp.seguridad': `Cambió la seguridad del MCP: ${(d.claves || []).join(', ') || '—'}`,
     // CRM#1301: borrada sin enviar para rehacerla; su cobro vuelve a la cola.

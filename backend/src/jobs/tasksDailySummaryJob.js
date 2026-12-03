@@ -1,5 +1,5 @@
 import { logger } from '../shared/utils/logger.js';
-import { vigilar } from './latido.js';
+import { vigilar, horaDe } from './latido.js';
 import { findDailyDigest } from '../modules/tasks/tasks.model.js';
 import {
   armarCorreoDelDia,
@@ -23,7 +23,8 @@ import { marcaDeLaPersona } from '../shared/services/marca.service.js';
  * («tareas_del_dia») o, para todo un entorno, con TAREAS_DIARIO_DISABLED=1.
  */
 
-const HORA = parseInt(process.env.TAREAS_DIARIO_HORA || '8', 10);
+// La hora, de la pantalla (#1276), de TAREAS_DIARIO_HORA o las 8.
+const hora = () => horaDe('tareas_del_dia', 'TAREAS_DIARIO_HORA', 8);
 const TICK_MS = parseInt(process.env.TAREAS_DIARIO_TICK_MS || String(30 * 60 * 1000), 10);
 
 const zona = () => process.env.APP_TIMEZONE || 'Europe/Madrid';
@@ -37,7 +38,7 @@ export function hoyLocal(d = new Date()) {
 }
 
 export async function runTasksDailySummary({ ahora = new Date(), forzar = false } = {}) {
-  if (!forzar && horaLocal(ahora) !== HORA) return { omitido: 'fuera de hora' };
+  if (!forzar && horaLocal(ahora) !== hora()) return { omitido: 'fuera de hora' };
 
   const hoy = hoyLocal(ahora);
   const gente = await findDailyDigest(AVISO_TAREAS_DEL_DIA, hoy, zona());
@@ -67,9 +68,6 @@ export async function runTasksDailySummary({ ahora = new Date(), forzar = false 
 }
 
 export function startTasksDailySummaryScheduler() {
-  if (process.env.TAREAS_DIARIO_DISABLED === '1') {
-    logger.info('Correo diario de tareas desactivado (TAREAS_DIARIO_DISABLED=1)');
-    return;
-  }
-  vigilar('tareas_del_dia', 'Tareas: correo de cada mañana', () => runTasksDailySummary(), TICK_MS);
+  vigilar('tareas_del_dia', 'Tareas: correo de cada mañana', () => runTasksDailySummary(), TICK_MS, { apagadaCon: 'TAREAS_DIARIO_DISABLED', cadaCon: 'TAREAS_DIARIO_TICK_MS',
+    horas: [{ con: 'TAREAS_DIARIO_HORA', defecto: 8, etiqueta: 'Hora del correo' }] });
 }

@@ -33,6 +33,6 @@ export function startDiplomaConfirmacionScheduler() {
     logger.info('Confirmación de datos del diploma apagada (DIPLOMA_CONFIRMACION_ACTIVA)');
     return;
   }
-  vigilar('diploma_confirmacion', 'Confirmación de datos del diploma (plazo de 7 días)', tick, TICK_MS);
+  vigilar('diploma_confirmacion', 'Confirmación de datos del diploma (plazo de 7 días)', tick, TICK_MS, { cadaCon: 'DIPLOMA_CONFIRMACION_TICK_MS' });
   logger.info({ tickMs: TICK_MS }, 'Confirmación de datos del diploma iniciada');
 }

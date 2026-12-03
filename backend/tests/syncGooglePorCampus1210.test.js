@@ -109,7 +109,6 @@ const { errorHandler } = await import('../src/shared/middleware/errorHandler.js'
 const ga4Job = await import('../src/jobs/googleAnalyticsSyncScheduler.js');
 const gscJob = await import('../src/jobs/searchConsoleSyncScheduler.js');
 const { interruptorDelCampus } = await import('../src/shared/utils/interruptorCampus.js');
-const { reloj } = await import('../src/jobs/relojDeVueltas.js');
 const { umbralesDe, caidas, umbrales } = await vi.importActual('../src/modules/search-console/search-console.aviso.js');
 
 const app = express();
@@ -140,15 +139,6 @@ describe('de dónde sale el interruptor', () => {
     expect(interruptorDelCampus(false, true)).toEqual({ activo: false, origen: 'pantalla' });
     expect(interruptorDelCampus(null, true)).toEqual({ activo: true, origen: 'servidor' });
     expect(interruptorDelCampus(null, false)).toEqual({ activo: false, origen: 'serie' });
-  });
-
-  it('la próxima vuelta: la de arrancar y después cada intervalo', () => {
-    const r = reloj(6 * 3600000, 120000);
-    expect(r.proxima(0)).toBeNull(); // la tarea no corre en este proceso
-    r.arranca(1000);
-    expect(r.proxima(1000).getTime()).toBe(1000 + 120000);
-    expect(r.proxima(1000 + 200000).getTime()).toBe(1000 + 6 * 3600000);
-    expect(r.proxima(1000 + 6 * 3600000).getTime()).toBe(1000 + 12 * 3600000);
   });
 });
 

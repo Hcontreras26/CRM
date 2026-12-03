@@ -711,6 +711,14 @@ export const SECCIONES = [
         ],
       },
       {
+        // CRM#1276: lo que antes solo se ponía en el .env de cada tarea programada
+        // (*_DISABLED, *_TICK_MS, *_HORA). De todo el CRM: solo el super admin.
+        clave: 'tareas_programadas', nombre: 'Módulos y tareas programadas', acciones: [
+          a('view', 'Ver las tareas programadas', 'Cuáles están encendidas, cada cuánto van, a qué hora, y cuándo corrieron por última vez y cómo les fue.', NADIE),
+          a('edit', 'Cambiar las tareas programadas', 'Encender o apagar cada tarea, cada cuánto va y la hora de sus avisos, sin reiniciar el servidor.', NADIE, { requiere: ['tareas_programadas.view'] }),
+        ],
+      },
+      {
         clave: 'credentials', nombre: 'Claves y variables', acciones: [
           // El admin las ve, de sus campus (CRM#632, Diego 03/11: «el admin debe
           // ver todo de todo»). Guardar y revelar siguen siendo de soporte.
