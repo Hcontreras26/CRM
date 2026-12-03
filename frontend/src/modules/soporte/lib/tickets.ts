@@ -23,9 +23,15 @@ export type TicketSeverity = 'low' | 'medium' | 'high' | 'critical';
 // permiso» (lib/accesos.ts), no con el formulario de siempre.
 export type TicketKind = 'bug' | 'feature' | 'question' | 'access';
 
+/**
+ * Un adjunto. En el formulario lleva `dataUrl` (aún no está subido); del
+ * servidor llega con su `id` y se descarga con sesión (`abrirAdjunto`).
+ */
 export interface TicketAttachment {
+  id?: number;
   name: string;
-  dataUrl: string;
+  dataUrl?: string;
+  mime?: string | null;
   size?: number;
 }
 
@@ -33,6 +39,12 @@ export interface TicketComment {
   id: number;
   body: string;
   createdAt: string;
+  autor?: string | null;
+  autorId?: number | null;
+  /** Nota interna: no la ve quien abrió el ticket (solo llega a quien administra). */
+  interna?: boolean;
+  /** La solución que se escribió al pasarlo a «Resuelto» (CRM#1307). */
+  esSolucion?: boolean;
 }
 
 export interface Ticket {
@@ -48,13 +60,20 @@ export interface Ticket {
   url: string;
   /** Solo en una petición de acceso: qué se pide, para quién y dónde. */
   acceso?: { tipo?: string; permiso?: string; persona?: { nombre?: string | null; correo?: string | null }; campus?: string } | null;
+  /** Quien lo reporta: el ticket es suyo. */
   autor?: string | null;
+  autorId?: number | null;
+  /** Quien lo apuntó por él (CRM#1307); null si fue la misma persona. */
+  apuntadoPor?: string | null;
   attachments: TicketAttachment[];
   status: TicketStatus;
   projectId: number | null;
   projectName: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Los dos instantes que miden el servicio: primera respuesta de otro y cierre. */
+  primeraRespuestaAt?: string | null;
+  cerradoAt?: string | null;
   comments: TicketComment[];
 }
 
@@ -103,10 +122,68 @@ export function ticketsViejos(): Ticket[] {
   } catch { return []; }
 }
 
-export async function listTickets(): Promise<Ticket[]> {
-  const r = await client.get<Ticket[]>('/soporte', { params: { limit: 200 } })
+/** Los filtros de la lista de /soporte (CRM#1307). Vacío = sin ese filtro. */
+export interface FiltrosTickets {
+  estado?: TicketStatus | '';
+  kind?: TicketKind | '';
+  /** Un campus, o «general» para los que no tienen. */
+  projectId?: number | 'general' | '';
+  abiertoPor?: number | '';
+  q?: string;
+}
+
+export async function listTickets(filtros: FiltrosTickets = {}): Promise<Ticket[]> {
+  const r = await client.get<Ticket[]>('/soporte', { params: { limit: 200, ...filtros } })
     .catch(() => ({ success: false, data: [] as Ticket[] }));
   return r.success && Array.isArray(r.data) ? r.data : [];
+}
+
+/** Las personas del CRM para «Lo reporta». Solo con `soporte.reportar_por_otro`. */
+export async function personasParaReportar(): Promise<Array<{ id: number; nombre: string }>> {
+  const r = await client.get('/soporte/personas').catch(() => ({ success: false, data: [] }));
+  return r.success && Array.isArray(r.data) ? r.data : [];
+}
+
+/** Cuánto se tarda en responder y en cerrar (la mediana). Solo quien administra. */
+export interface TiemposTickets {
+  total: number;
+  abiertos: number;
+  sinResponder: number;
+  medianaRespuestaSeg: number | null;
+  medianaCierreSeg: number | null;
+}
+
+export async function tiemposTickets(): Promise<TiemposTickets | null> {
+  const r = await client.get<TiemposTickets>('/soporte/tiempos').catch(() => ({ success: false, data: null }));
+  return r.success ? (r.data as TiemposTickets) : null;
+}
+
+/** Una duración en segundos, en corto: «45 min», «3 h», «2 d». */
+export function duracionCorta(seg: number | null | undefined): string {
+  if (seg == null || !Number.isFinite(seg) || seg < 0) return '—';
+  const min = Math.round(seg / 60);
+  if (min < 60) return `${Math.max(min, 1)} min`;
+  const h = seg / 3600;
+  if (h < 48) return `${Math.round(h)} h`;
+  return `${Math.round(h / 24)} d`;
+}
+
+/** Entre dos instantes, en segundos. Sin el segundo, null. */
+export function segundosEntre(desde?: string | null, hasta?: string | null): number | null {
+  if (!desde || !hasta) return null;
+  const s = (new Date(hasta).getTime() - new Date(desde).getTime()) / 1000;
+  return Number.isFinite(s) ? s : null;
+}
+
+/**
+ * Abre un adjunto en otra pestaña. Va con la sesión (la ruta la pide, y no
+ * puede dejar de pedirla): por eso no es un `<a href>` sino un blob.
+ */
+export async function abrirAdjunto(adjuntoId: number) {
+  const blob = (await client.get(`/soporte/adjuntos/${adjuntoId}`, { responseType: 'blob' })) as unknown as Blob;
+  const url = URL.createObjectURL(blob);
+  window.open(url, '_blank', 'noopener');
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 export async function getTicket(id: string): Promise<Ticket | null> {
@@ -127,10 +204,13 @@ export interface CreateTicketInput {
   attachments?: TicketAttachment[];
   projectId?: number | null;
   projectName?: string | null;
+  /** «Lo reporta» (CRM#1307): de quién es, si no es de quien lo escribe. */
+  reportaId?: number | null;
 }
 
 export async function createTicket(input: CreateTicketInput): Promise<Ticket | null> {
   const r = await client.post<Ticket>('/soporte', {
+    reportaId: input.reportaId ?? null,
     kind: input.kind || 'question',
     severity: input.severity || 'low',
     title: input.title?.trim() || '(sin titulo)',
@@ -167,18 +247,37 @@ async function comoFichero(a: TicketAttachment): Promise<File> {
   return new File([blob], a.name, { type: blob.type });
 }
 
-export async function updateTicketStatus(id: string, status: TicketStatus): Promise<Ticket | null> {
-  const r = await client.patch<Ticket>(`/soporte/${id}/estado`, { status })
-    .catch(() => ({ success: false, data: null }));
-  avisar();
-  return r.success ? (r.data as Ticket) : null;
+/**
+ * Cambiar el estado. Al pasar a «Resuelto» el servidor pide la `solucion`
+ * (CRM#1307), que queda como mensaje del ticket. LANZA el error del servidor:
+ * antes fallaba callado y la pantalla daba el cambio por hecho.
+ */
+export async function updateTicketStatus(id: string, status: TicketStatus, solucion?: string): Promise<Ticket | null> {
+  // Avisa también si falla: la lista se recarga y no se queda con un estado que no es.
+  try {
+    const r = await client.patch<Ticket>(`/soporte/${id}/estado`, { status, solucion: solucion?.trim() || undefined });
+    return r.success ? (r.data as Ticket) : null;
+  } finally {
+    avisar();
+  }
 }
 
-export async function addComment(id: string, body: string): Promise<Ticket | null> {
-  const r = await client.post<Ticket>(`/soporte/${id}/mensajes`, { body: body.trim() })
-    .catch(() => ({ success: false, data: null }));
+/** Responder (o dejar una nota interna). Lanza el error del servidor. */
+export async function addComment(id: string, body: string, interna = false): Promise<Ticket | null> {
+  try {
+    const r = await client.post<Ticket>(`/soporte/${id}/mensajes`, { body: body.trim(), interna });
+    return r.success ? (r.data as Ticket) : null;
+  } finally {
+    avisar();
+  }
+}
+
+/** Colgar un fichero de un ticket que ya existe. */
+export async function subirAdjunto(id: string, file: File): Promise<void> {
+  const fd = new FormData();
+  fd.append('file', file);
+  await client.post(`/soporte/${id}/adjuntos`, fd);
   avisar();
-  return r.success ? (r.data as Ticket) : null;
 }
 
 export async function deleteTicket(id: string): Promise<void> {

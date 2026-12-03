@@ -22,6 +22,7 @@ import { RECORRIDOS_GESTORA_F, type IdRecorridoGestoraF } from '@/shared/lib/rec
 // Links de pago y cuotas, los principales (CRM#1012), en su propio fichero.
 import { RECORRIDOS_LINKS, type IdRecorridoLinks } from '@/shared/lib/recorridosLinksYCuotas';
 import { RECORRIDOS_APOSTILLAS, type IdRecorridoApostillas } from '@/shared/lib/recorridosApostillas';
+import { RECORRIDOS_SOPORTE, type IdRecorridoSoporte } from '@/shared/lib/recorridosSoporte';
 // Supervisión de tutores y la ficha de una formación (UX del 28/11, CRM#1266), en su propio fichero.
 import { RECORRIDOS_ACADEMICO, type IdRecorridoAcademico } from '@/shared/lib/recorridosAcademico';
 // Qué documento lleva cada cuota de la venta (CRM#1338), en su propio fichero.
@@ -84,6 +85,7 @@ export type IdRecorridoCobros =
   | IdRecorridoGestoraF
   | IdRecorridoLinks
   | IdRecorridoApostillas
+  | IdRecorridoSoporte
   | IdRecorridoAcademico
   | IdRecorridoCuotasYFacturas;
 
@@ -531,9 +533,11 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_LINKS,
   // ─── 11 · Apostillas de La Haya (CRM#1298): `recorridosApostillas.ts` ───
   ...RECORRIDOS_APOSTILLAS,
-  // ─── 12 · Supervisión de tutores y ficha de la formación (CRM#1266): `recorridosAcademico.ts` ───
+  // ─── 12 · Soporte (CRM#1307): `recorridosSoporte.ts` ───
+  ...RECORRIDOS_SOPORTE,
+  // ─── 13 · Supervisión de tutores y ficha de la formación (CRM#1266): `recorridosAcademico.ts` ───
   ...RECORRIDOS_ACADEMICO,
-  // ─── 13 · Cuotas y facturas de la venta (CRM#1338): `recorridosCuotasYFacturas.ts` ───
+  // ─── 14 · Cuotas y facturas de la venta (CRM#1338): `recorridosCuotasYFacturas.ts` ───
   ...RECORRIDOS_CUOTAS_Y_FACTURAS,
 };
 

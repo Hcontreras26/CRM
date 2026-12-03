@@ -155,7 +155,8 @@ describe('estado y borrado: solo quien administra (B2)', () => {
   it('el admin de su campus si cambia el estado', async () => {
     const id = await ticketDe('gA', p.A);
     const { error } = await llamar(ctrl.cambiarEstado, {
-      user: u.adA, params: { id: String(id) }, body: { status: 'closed' } });
+      // Cerrar pide su solución desde la #1315 (norma de Diego).
+      user: u.adA, params: { id: String(id) }, body: { status: 'closed', solucion: 'Hecho desde su campus' } });
     expect(error).toBeNull();
     expect(await estadoDe(id)).toBe('closed');
   });
