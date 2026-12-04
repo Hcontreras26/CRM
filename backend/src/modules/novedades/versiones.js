@@ -532,6 +532,85 @@ const LISTA = [
             "recorrido": "seguimiento-fin-de-mes"
           }
         ]
+      },
+      {
+        "titulo": "Lo nuevo del 3 de diciembre",
+        "items": [
+          {
+            "titulo": "Cada cuota, con su factura",
+            "texto": "En la ficha de la venta, el plan de cuotas enseña la factura de cada cuota (se abre en PDF), «Emitir factura» si falta, o «Sin factura hasta que se cobre». Al cobrar una cuota o registrar un abono, antes de guardar, el CRM dice qué documento va a salir y por qué.",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/finanzas/ventas",
+            "boton": "Ir a Ventas"
+          },
+          {
+            "titulo": "Lo que no puedes hacer, en gris",
+            "texto": "Un botón para el que no tienes permiso ya no desaparece: sale apagado y, al pulsarlo, dice qué permiso falta y quién te lo puede dar.",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/prospectos",
+            "boton": "Ir a Prospectos"
+          },
+          {
+            "titulo": "Moodle avisa si un campus se desconecta",
+            "texto": "Si el Moodle de un campus deja de aceptar la conexión con el CRM, llega un aviso a la campana. Lleva a la tarjeta del campus en Integraciones, que dice qué pasó y cómo renovar la conexión ahí mismo.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/finanzas/integraciones?seccion=moodle",
+            "boton": "Ir a la conexión del campus"
+          },
+          {
+            "titulo": "Un solo aviso por tutora",
+            "texto": "Las consultas de alumnos cerca del plazo ya no llenan la campana con un aviso por consulta: llega uno solo por tutora y campus, con cuántas le quedan, y baja al responder.",
+            "roles": [
+              "tutor",
+              "tutor_redactor",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/consultas",
+            "boton": "Ir a Consultas"
+          },
+          {
+            "titulo": "La cuenta de Moodle, en la ficha de cada persona",
+            "texto": "En Usuarios, la ficha de cada persona tiene el bloque «Cuenta de Moodle por campus»: si tiene cuenta en cada campus, y si su correo del CRM no es el de Moodle, la cuenta se busca por su correo de Moodle y se enlaza desde ahí.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/configuracion",
+            "boton": "Ir a Configuración"
+          },
+          {
+            "titulo": "Copia de las facturas que se envían",
+            "texto": "Cada factura o presupuesto que sale al cliente, con «Enviar factura» o con la factura automática, manda además una copia con el mismo PDF al correo de facturación de su empresa.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/finanzas/facturas",
+            "boton": "Ir a Facturas"
+          },
+          {
+            "titulo": "«Ver recorrido» en Email, Formularios, Widget web, Meta Ads y Google Analytics",
+            "texto": "Esas cinco pantallas tienen ya su recorrido: pulsa «Ver recorrido» arriba y te explica cada parte paso a paso.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ]
+          }
+        ]
       }
     ],
     "arreglos": [
@@ -549,7 +628,14 @@ const LISTA = [
       "La líder de equipo ve «Eliminar» en los prospectos de su equipo que no tienen venta.",
       "Formaciones: el orden de los módulos se guarda 1, 2, 3… y ya no cambia al volver a guardar.",
       "Tareas, Usuarios y el Manual usan los colores del diseño, también en modo oscuro.",
-      "Links de pago: al añadir cuotas, las nuevas vuelven a su día (29, 30 o 31) después de febrero en vez de quedarse en el 28, y con ellas las fechas de cobro en Stripe."
+      "Links de pago: al añadir cuotas, las nuevas vuelven a su día (29, 30 o 31) después de febrero en vez de quedarse en el 28, y con ellas las fechas de cobro en Stripe.",
+      "En Ventas, toda la fila abre la venta, y las cifras ya no se cortan en pantallas de 1280 px.",
+      "En la ficha del prospecto, la cabecera ya no aplasta el nombre: se lee entero a cualquier tamaño.",
+      "Una venta creada con un link de pago cuenta el día de su primer cobro, no el del link: ya no sale «500 € cobrados y 0 ventas».",
+      "Ventas compartidas: los cuatro informes que aún daban la venta entera a las dos gestoras cuentan ya solo la parte de cada una.",
+      "Abrir por enlace la venta, la cuota o el pago de otra gestora responde «no encontrada», como si no existiera.",
+      "Entrar en el chat de WhatsApp sin tenerlo activado dice «No tienes acceso», sin errores; y el superadmin sin WhatsApp ya no ve su tarjeta ni provoca errores en Webhooks y Links de pago.",
+      "Los iconos de la aplicación cargan bien desde cualquier pantalla."
     ]
   },
   {
