@@ -7,6 +7,7 @@ import * as ctrl from './integrations.controller.js';
 import * as salud from './salud.controller.js';
 import * as categoriasMoodle from './moodle-categorias.controller.js';
 import * as google from './google.controller.js';
+import * as conexiones from './conexiones.js';
 
 const router = Router();
 
@@ -33,6 +34,8 @@ router.get('/',                puede('integrations.view'), projectAccess, ctrl.l
 // Antes de `/:provider`, que si no se la come. Sin `projectAccess`: no es de un
 // campus, y el controlador recorta por el ámbito de quien pide (#218).
 router.get('/estado',          puede('integrations.view'), ctrl.estado);
+// Panel de conexiones (04/12): el estado de todas las conexiones de cada campus de quien mira.
+router.get('/conexiones',      puede('integrations.view'), conexiones.panel);
 // La salud de las conexiones de cada campus (CRM#533). Antes de `/:provider`,
 // por lo mismo. Sin `projectAccess`: el controlador recorta por el ámbito de
 // quien pide, como `/estado`. Solo superadmin y admin (`integrations.salud`).
