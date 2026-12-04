@@ -836,7 +836,7 @@ export const FILTROS_RAPIDOS = {
   get 'sin-actividad'() { return SIN_ACTIVIDAD('l'); },
 };
 
-export async function findAll({ projectId, projectIds, status, seguimiento, pasoProceso, responsableId, unassigned, canal, paisEntrada = null, productId, search, page, limit, includeConverted, dateFrom, dateTo, sort, dir, duplicated, reincidente, conConversion, qf }) {
+export async function findAll({ projectId, projectIds, status, seguimiento, pasoProceso, responsableId, unassigned, canal, paisEntrada = null, productId, search, page, limit, includeConverted, dateFrom, dateTo, sort, dir, duplicated, reincidente, conConversion, installmentStatus, estadoPago, qf }) {
   const conditions = [];
   const params = [];
   let paramIdx = 1;
@@ -879,6 +879,33 @@ export async function findAll({ projectId, projectIds, status, seguimiento, paso
   // para la vista de Clientes, en vez de status='convertido'.
   if (conConversion) {
     conditions.push(`EXISTS (SELECT 1 FROM conversions c WHERE c.lead_id = l.id)`);
+  }
+  // Estado de las cuotas (#1388, el mismo filtro que CRM-ISEIE). En el servidor:
+  // antes el 360 solo filtraba la página que tenía cargada el navegador.
+  // SQL fijo elegido por un enum validado: no toca `paramIdx`.
+  if (conConversion && installmentStatus) {
+    const tieneCuotas = `EXISTS (
+      SELECT 1 FROM conversion_installments ci_f
+        JOIN conversions c_f ON c_f.id = ci_f.conversion_id
+       WHERE c_f.lead_id = l.id)`;
+    const tieneCuotasSinCobrar = `EXISTS (
+      SELECT 1 FROM conversion_installments ci_f
+        JOIN conversions c_f ON c_f.id = ci_f.conversion_id
+       WHERE c_f.lead_id = l.id AND ci_f.fecha_cobro IS NULL)`;
+    if (installmentStatus === 'pending') conditions.push(tieneCuotasSinCobrar);
+    else if (installmentStatus === 'completed') conditions.push(`${tieneCuotas} AND NOT ${tieneCuotasSinCobrar}`);
+    else if (installmentStatus === 'no_plan') conditions.push(`NOT ${tieneCuotas}`);
+  }
+  // Estado de pago (#1388): con las mismas sumas que «Facturado» y lo cobrado de la
+  // lista (importe_total e importe_pagado de sus ventas) y las mismas reglas que
+  // aplicaba el navegador. SQL fijo elegido por un enum validado: sin parámetros.
+  if (conConversion && estadoPago) {
+    const facturado = `(SELECT COALESCE(SUM(c_p.importe_total), 0) FROM conversions c_p WHERE c_p.lead_id = l.id)`;
+    const cobrado = `(SELECT COALESCE(SUM(c_p.importe_pagado), 0) FROM conversions c_p WHERE c_p.lead_id = l.id)`;
+    if (estadoPago === 'pagado') conditions.push(`(${facturado} > 0 AND ${cobrado} >= ${facturado})`);
+    else if (estadoPago === 'parcial') conditions.push(`(${cobrado} > 0 AND ${cobrado} < ${facturado})`);
+    else if (estadoPago === 'sin_pagar') conditions.push(`(${facturado} > 0 AND ${cobrado} = 0)`);
+    else if (estadoPago === 'sin_ventas') conditions.push(`${facturado} = 0`);
   }
   if (status) {
     conditions.push(`l.status = $${paramIdx++}`);

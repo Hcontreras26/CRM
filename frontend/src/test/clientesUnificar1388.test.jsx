@@ -1,0 +1,124 @@
+import '@testing-library/jest-dom/vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+
+/*
+  CRM#1388 · Unificar Clientes con CRM-ISEIE (tanda 4 de la #1380).
+
+  La lista de Clientes, pintada de verdad con el servidor simulado:
+  · columnas: fuera «Compras» y «Última compra»; dentro «Próximo vencimiento»,
+    en rojo y con «vencida» si la cuota ya pasó;
+  · «Estado de pago» y «Estado de cuotas» se piden al servidor (`estadoPago` e
+    `installmentStatus`) y la lista NO vuelve a filtrar en el navegador: antes el
+    de pago solo miraba la página cargada.
+*/
+
+const { api, permisos } = vi.hoisted(() => ({
+  api: { get: vi.fn() },
+  permisos: new Set(['clients.create', 'clients.export']),
+}));
+
+vi.mock('@/shared/api/client', () => ({
+  default: { get: (...a) => api.get(...a), post: vi.fn(async () => ({ success: true })), patch: vi.fn(async () => ({ success: true })) },
+}));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 41, role: 'admin' } }) }));
+// El mismo objeto en cada pintado, como el contexto de verdad: uno nuevo cada vez
+// la lista lo toma por un cambio de campus y vuelve a pedirse sin parar.
+const { AMBITO } = vi.hoisted(() => {
+  const campus = { id: 1, nombre: 'Campus Uno', sociedad_emisora_id: 3 };
+  return { AMBITO: { activeProject: campus, projects: [campus], isAllProjects: false, activeIssuer: null, ids: [1] } };
+});
+vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => AMBITO }));
+vi.mock('@/shared/hooks/useAmbito', () => ({ useIdsDelAmbito: () => AMBITO.ids, useProyectosDelAmbito: () => AMBITO.projects }));
+vi.mock('@/shared/hooks/usePermission', () => ({
+  default: () => ({ can: (k) => permisos.has(k), veGestoras: false, llevaEquipo: false }),
+}));
+vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
+
+const { default: ClientsPage } = await import('@/modules/clients/pages/ClientsPage');
+
+// Ana tiene la próxima cuota en 2020 (vencida); Bea, en 2099. Ana está «pagada»:
+// si la lista volviera a filtrar el pago en el navegador, con «Sin pagar» desaparecería.
+const CLIENTES = [
+  { id: 7, nombre: 'Ana Ruiz', email: 'ana@ejemplo.com', project_id: 1, conversiones: 3,
+    total_compras: 900, total_pagado: 900, pendiente: 0, ultima_compra: '2026-11-10',
+    total_cuotas: 2, cuotas_pagadas: 1, cuotas_pendientes: 1, proximo_vencimiento: '2020-01-15' },
+  { id: 8, nombre: 'Bea Gil', email: 'bea@ejemplo.com', project_id: 1, conversiones: 1,
+    total_compras: 600, total_pagado: 0, pendiente: 600, ultima_compra: '2026-11-12',
+    total_cuotas: 3, cuotas_pagadas: 0, cuotas_pendientes: 3, proximo_vencimiento: '2099-03-01' },
+];
+
+const peticionesDeLeads = () => api.get.mock.calls
+  .map(([url]) => String(url))
+  .filter((u) => u.startsWith('/leads?'))
+  .map((u) => new URLSearchParams(u.split('?')[1]));
+
+beforeEach(() => {
+  api.get.mockImplementation(async (url) => {
+    if (String(url).startsWith('/leads?')) return { success: true, data: CLIENTES, pagination: { total: 2, totalPages: 1 } };
+    return { success: true, data: [] };
+  });
+});
+afterEach(() => { cleanup(); api.get.mockReset(); });
+
+const pintar = async () => {
+  render(<MemoryRouter initialEntries={['/clientes']}><ClientsPage /></MemoryRouter>);
+  // Al arrancar la lista se pide más de una vez y, mientras carga, la tabla se
+  // cambia por el esqueleto: se espera a la tabla ya pintada con sus filas.
+  await waitFor(() => expect(within(screen.getByRole('table')).getByText('Ana Ruiz')).toBeInTheDocument());
+};
+
+describe('Clientes · columnas (#1388)', () => {
+  it('sin «Compras» ni «Última compra», con «Próximo vencimiento»', async () => {
+    await pintar();
+    const cabecera = screen.getAllByRole('columnheader').map((th) => th.textContent);
+    expect(cabecera).not.toContain('Compras');
+    expect(cabecera).not.toContain('Última compra');
+    expect(cabecera).toContain('Próximo vencimiento');
+    expect(cabecera.indexOf('Próximo vencimiento')).toBe(cabecera.indexOf('Pendiente') + 1);
+  });
+
+  it('la cuota ya pasada sale como «vencida»; la que no, solo con su fecha', async () => {
+    await pintar();
+    const tabla = screen.getByRole('table');
+    const filaAna = within(tabla).getByText('Ana Ruiz').closest('tr');
+    const filaBea = within(tabla).getByText('Bea Gil').closest('tr');
+    expect(within(filaAna).getByText(/vencida/)).toHaveClass('text-destructive');
+    expect(within(filaBea).queryByText(/vencida/)).toBeNull();
+  });
+});
+
+describe('Clientes · los filtros de estado, en el servidor (#1388)', () => {
+  const abrirFiltros = () => fireEvent.click(screen.getByRole('button', { name: /Filtros/ }));
+  const elegir = (etiqueta, valor) => {
+    const fila = screen.getByText(etiqueta).parentElement;
+    fireEvent.change(within(fila).getByRole('combobox'), { target: { value: valor } });
+  };
+
+  it('«Estado de cuotas» se manda como installmentStatus', async () => {
+    await pintar();
+    abrirFiltros();
+    elegir('Estado de cuotas', 'pending');
+    await waitFor(() => expect(peticionesDeLeads().at(-1).get('installmentStatus')).toBe('pending'));
+    expect(screen.getAllByText('Con cuotas pendientes').length).toBeGreaterThan(0);
+  });
+
+  it('«Estado de pago» se manda como estadoPago, y la lista no vuelve a filtrar', async () => {
+    await pintar();
+    abrirFiltros();
+    elegir('Estado de pago', 'sin_pagar');
+    await waitFor(() => expect(peticionesDeLeads().at(-1).get('estadoPago')).toBe('sin_pagar'));
+    // El servidor simulado devuelve también a Ana, que está pagada: se enseña lo que
+    // manda el servidor, sin un segundo filtro en el navegador.
+    expect(within(screen.getByRole('table')).getByText('Ana Ruiz')).toBeInTheDocument();
+  });
+
+  it('sin filtros no se manda ninguno de los dos', async () => {
+    await pintar();
+    const ultima = peticionesDeLeads().at(-1);
+    expect(ultima.get('conConversion')).toBe('true');
+    expect(ultima.has('estadoPago')).toBe(false);
+    expect(ultima.has('installmentStatus')).toBe(false);
+  });
+});

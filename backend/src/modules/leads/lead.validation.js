@@ -108,6 +108,12 @@ export const listLeadsSchema = z.object({
   reincidente: z.coerce.boolean().optional(),
   // "Clientes" = leads con al menos una venta (conversión).
   conConversion: z.coerce.boolean().optional(),
+  // Estado de las cuotas de un cliente (#1388, como CRM-ISEIE): con alguna sin
+  // cobrar, todas cobradas o sin plan de cuotas. Solo cuenta con conConversion.
+  installmentStatus: z.enum(['pending', 'completed', 'no_plan']).optional(),
+  // Estado de pago de un cliente (#1388): lo cobrado frente a lo facturado, sumando
+  // sus ventas. Antes lo filtraba el navegador, solo en la página cargada.
+  estadoPago: z.enum(['pagado', 'parcial', 'sin_pagar', 'sin_ventas']).optional(),
 }).refine(
   (d) => d.projectId || (d.projectIds && d.projectIds.length > 0),
   { message: 'projectId o projectIds requerido', path: ['projectId'] }

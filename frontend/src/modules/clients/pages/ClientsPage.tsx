@@ -6,12 +6,11 @@ import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useIdsDelAmbito } from '@/shared/hooks/useAmbito';
 import useUrlFilters from '@/shared/hooks/useUrlFilters';
-// Estas dos vivían aquí dentro, copiadas de las de prospectos pero sin la
-// lectura de fechas sin hora: `new Date('2026-12-01')` se interpreta en UTC y
-// en España cae en el día anterior, así que las compras de más de un mes se
-// anunciaban un día antes («01 dic» salía «30 nov»). El servidor manda las
-// columnas DATE en crudo, así que le pasaba a toda la columna «Última compra».
-import { formatRelative, formatFecha as fmtFecha } from '@/shared/lib/fechas';
+// La de fechas de siempre, con la lectura de fechas sin hora: `new Date('2026-12-01')`
+// se interpreta en UTC y en España cae en el día anterior («01 dic» salía «30 nov»).
+// La columna «Última compra» ya no está en la lista (#1388); el dato sigue en el
+// orden, en el filtro de fechas y en el CSV.
+import { formatFecha as fmtFecha, diasHasta } from '@/shared/lib/fechas';
 import PageHeader from '@/shared/components/ui/PageHeader';
 // El recorrido guiado de la pantalla (#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
@@ -103,6 +102,19 @@ function CeldaCuotas({ client: c }: { client: Client }) {
   );
 }
 
+// La primera cuota sin cobrar (#1388, como en ISEIE). El servidor manda la más
+// antigua, así que puede haber pasado ya: entonces va en rojo y lo dice, para
+// que no se lea igual una cuota de hace dos meses que una de la semana que viene.
+function ProximoVencimiento({ fecha }: { fecha?: string | null }) {
+  const texto = fmtFecha(fecha);
+  if (!texto) return <span className="text-muted-foreground/60">—</span>;
+  const dias = diasHasta(fecha);
+  if (dias !== null && dias < 0) {
+    return <span className="text-destructive font-semibold" title="Esta cuota ya ha vencido y no consta cobrada">{texto} · vencida</span>;
+  }
+  return <span>{texto}</span>;
+}
+
 interface QuickActionsProps {
   client: Client;
   onUpsell?: (c: Client) => void;
@@ -171,25 +183,27 @@ export default function ClientsPage() {
   };
   const idsDelAmbito = useIdsDelAmbito();
   // Filtros persistidos en URL para deep-linking + refresh-safe.
-  // Server-side: search, resp(id), prod(id), from, to, sort. Client-side (post-fetch):
-  // estado_pago (depende de cálculos local de conversiones).
+  // En el servidor: search, resp(id), prod(id), estado_pago, cuotas, from, to (#1388:
+  // el estado de pago se filtraba aquí, solo en la página cargada).
   const [urlFilters, setUrlFilters] = useUrlFilters({
     q: '',
     resp: '',
     prod: '',
     estado_pago: '',
+    cuotas: '',
     from: '',
     to: '',
     sort: 'recent',
     page: 1,
   });
-  const { q: search, resp: filterResp, prod: filterProducto, estado_pago: filterEstadoPago, from: dateFrom, to: dateTo, sort: sortBy, page } = urlFilters as {
-    q: string; resp: string; prod: string; estado_pago: string; from: string; to: string; sort: string; page: number;
+  const { q: search, resp: filterResp, prod: filterProducto, estado_pago: filterEstadoPago, cuotas: filterCuotas, from: dateFrom, to: dateTo, sort: sortBy, page } = urlFilters as {
+    q: string; resp: string; prod: string; estado_pago: string; cuotas: string; from: string; to: string; sort: string; page: number;
   };
   const setSearch = useCallback((v: string) => setUrlFilters({ q: v, page: 1 }), [setUrlFilters]);
   const setFilterResp = useCallback((v: string) => setUrlFilters({ resp: v, page: 1 }), [setUrlFilters]);
   const setFilterProducto = useCallback((v: string) => setUrlFilters({ prod: v, page: 1 }), [setUrlFilters]);
   const setFilterEstadoPago = useCallback((v: string) => setUrlFilters({ estado_pago: v, page: 1 }), [setUrlFilters]);
+  const setFilterCuotas = useCallback((v: string) => setUrlFilters({ cuotas: v, page: 1 }), [setUrlFilters]);
   const setDateFrom = useCallback((v: string) => setUrlFilters({ from: v, page: 1 }), [setUrlFilters]);
   const setDateTo = useCallback((v: string) => setUrlFilters({ to: v, page: 1 }), [setUrlFilters]);
   const setSortBy = useCallback((v: string) => setUrlFilters({ sort: v, page: 1 }), [setUrlFilters]);
@@ -266,6 +280,10 @@ export default function ClientsPage() {
       if (filterResp === 'unassigned') params.set('unassigned', 'true');
       else if (filterResp) params.set('responsableId', filterResp);
       if (filterProducto) params.set('productId', filterProducto);
+      // Los dos estados, en el servidor (#1388): así cuentan todos los clientes,
+      // no solo los de la página que se ha cargado.
+      if (filterEstadoPago) params.set('estadoPago', filterEstadoPago);
+      if (filterCuotas) params.set('installmentStatus', filterCuotas);
       if (dateFrom) params.set('dateFrom', dateFrom);
       if (dateTo) params.set('dateTo', dateTo);
       const res = await client.get(`/leads?${params.toString()}`, { signal: controller.signal });
@@ -281,24 +299,12 @@ export default function ClientsPage() {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [activeProject?.id, isAllProjects, projects, page, debouncedSearch, filterResp, filterProducto, dateFrom, dateTo, reloadKey]);
+  }, [activeProject?.id, isAllProjects, projects, page, debouncedSearch, filterResp, filterProducto, filterEstadoPago, filterCuotas, dateFrom, dateTo, reloadKey]);
 
   useEffect(() => { fetchClients(); }, [fetchClients]);
 
-  // Filtro estado_pago se aplica client-side (depende del enrichment de conversiones)
-  let filtered: Client[] = clients;
-  if (filterEstadoPago) {
-    filtered = filtered.filter((c) => {
-      const total = Number(c.total_compras) || 0;
-      const pagado = Number(c.total_pagado) || 0;
-      if (filterEstadoPago === 'pagado') return total > 0 && pagado >= total;
-      if (filterEstadoPago === 'parcial') return pagado > 0 && pagado < total;
-      if (filterEstadoPago === 'sin_pagar') return total > 0 && pagado === 0;
-      if (filterEstadoPago === 'sin_ventas') return total === 0;
-      return true;
-    });
-  }
-  filtered = [...filtered].sort((a, b) => {
+  // El estado de pago ya lo filtra el servidor (#1388); aquí solo se ordena.
+  const filtered: Client[] = [...clients].sort((a, b) => {
     if (sortBy === 'facturado') return (Number(b.total_compras) || 0) - (Number(a.total_compras) || 0);
     if (sortBy === 'cobrado') return (Number(b.total_pagado) || 0) - (Number(a.total_pagado) || 0);
     if (sortBy === 'pendiente') return (Number(b.pendiente) || 0) - (Number(a.pendiente) || 0);
@@ -308,7 +314,7 @@ export default function ClientsPage() {
     return ub - ua;
   });
 
-  const hasActiveFilters = !!(search.trim() || filterResp || filterProducto || filterEstadoPago || dateFrom || dateTo);
+  const hasActiveFilters = !!(search.trim() || filterResp || filterProducto || filterEstadoPago || filterCuotas || dateFrom || dateTo);
   const clearAllFilters = useCallback(() => {
     (setUrlFilters as unknown as { reset: () => void }).reset();
   }, [setUrlFilters]);
@@ -465,6 +471,7 @@ export default function ClientsPage() {
           filterResp={filterResp} setFilterResp={setFilterResp}
           filterProducto={filterProducto} setFilterProducto={setFilterProducto}
           filterEstadoPago={filterEstadoPago} setFilterEstadoPago={setFilterEstadoPago}
+          filterCuotas={filterCuotas} setFilterCuotas={setFilterCuotas}
           dateFrom={dateFrom} setDateFrom={setDateFrom}
           dateTo={dateTo} setDateTo={setDateTo}
           sortBy={sortBy} setSortBy={setSortBy}
@@ -507,10 +514,9 @@ export default function ClientsPage() {
                     <th className="text-left px-4 py-2.5 font-bold">{etiqueta.plural}</th>
                     <th className="text-left px-4 py-2.5 font-bold">Gestora</th>
                     <th className="text-left px-4 py-2.5 font-bold">Cuotas</th>
-                    <th className="text-center px-4 py-2.5 font-bold">Compras</th>
                     <th className="text-right px-4 py-2.5 font-bold">Facturado</th>
                     <th className="text-right px-4 py-2.5 font-bold">Pendiente</th>
-                    <th className="text-left px-4 py-2.5 font-bold">Última compra</th>
+                    <th className="text-left px-4 py-2.5 font-bold">Próximo vencimiento</th>
                     <th className="text-left px-4 py-2.5 font-bold">Último contacto</th>
                     <th className="text-right px-4 py-2.5 font-bold pr-3">Acciones</th>
                   </tr>
@@ -538,16 +544,15 @@ export default function ClientsPage() {
                         })()}
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{c.responsable_nombre || '—'}</td>
+                      {/* Sin la columna «Compras» (#1388): el número de ventas ya lo
+                          dicen «Facturado» y «Cuotas», y está en la ficha. */}
                       <td className="px-4 py-3"><CeldaCuotas client={c} /></td>
-                      <td className="px-4 py-3 text-center">
-                        <span className="px-2 py-0.5 rounded bg-primary/10 text-primary text-xs font-semibold">{c.conversiones}</span>
-                      </td>
                       <td className="px-4 py-3 text-right tabular-nums font-semibold">{fmt(c.total_compras)}</td>
                       <td className={`px-4 py-3 text-right tabular-nums font-semibold ${Number(c.pendiente) > 0 ? 'text-warning' : 'text-muted-foreground'}`}>
                         {fmt(c.pendiente)}
                       </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">
-                        {c.ultima_compra ? formatRelative(c.ultima_compra) : '—'}
+                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                        <ProximoVencimiento fecha={c.proximo_vencimiento} />
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">
                         {c.last_interaction_at ? fmtFecha(c.last_interaction_at) : <span className="text-muted-foreground/60">Sin contacto</span>}
@@ -569,14 +574,9 @@ export default function ClientsPage() {
                   onClick={() => navigate(`/clientes/${c.id}`)}
                   className="p-4 space-y-2 cursor-pointer active:bg-muted/40 transition-colors"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-semibold truncate">{c.nombre}</div>
-                      <div className="text-xs text-muted-foreground truncate">{c.email}</div>
-                    </div>
-                    <span className="px-2 py-0.5 rounded bg-primary/10 text-primary text-xs font-semibold flex-shrink-0">
-                      {c.conversiones} {c.conversiones === 1 ? 'compra' : 'compras'}
-                    </span>
+                  <div className="min-w-0">
+                    <div className="font-semibold truncate">{c.nombre}</div>
+                    <div className="text-xs text-muted-foreground truncate">{c.email}</div>
                   </div>
                   {c.cursos && c.cursos.length > 0 && (
                     <div className="text-xs text-foreground">
@@ -584,6 +584,9 @@ export default function ClientsPage() {
                       {c.cursos[0]}{c.cursos.length > 1 ? ` +${c.cursos.length - 1}` : ''}
                     </div>
                   )}
+                  {/* Las cuotas también en el móvil (#1388, como en ISEIE): la misma
+                      celda que en la tabla, con sus pagadas y pendientes. */}
+                  <CeldaCuotas client={c} />
                   <div className="grid grid-cols-2 gap-2 text-sm">
                     <div>
                       <div className="text-xs text-muted-foreground">Facturado</div>
@@ -596,8 +599,8 @@ export default function ClientsPage() {
                   </div>
                   <div className="flex items-center justify-between pt-1 border-t border-border/60">
                     <div className="flex flex-col gap-0.5 text-[11px]">
-                      {c.ultima_compra && <span className="text-muted-foreground">Compra: <span className="text-foreground">{formatRelative(c.ultima_compra)}</span></span>}
-                      {c.last_interaction_at && <span className="text-muted-foreground">Contacto: <span className="text-foreground">{fmtFecha(c.last_interaction_at)}</span></span>}
+                      {c.proximo_vencimiento && <span className="text-muted-foreground">Próxima cuota: <ProximoVencimiento fecha={c.proximo_vencimiento} /></span>}
+                      {c.last_interaction_at &&<span className="text-muted-foreground">Contacto: <span className="text-foreground">{fmtFecha(c.last_interaction_at)}</span></span>}
                     </div>
                     <QuickActions client={c} onUpsell={can('clients.create') ? handleUpsell : undefined} onDelete={can('clients.delete') ? handleDelete : undefined} />
                   </div>

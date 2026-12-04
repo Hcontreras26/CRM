@@ -7,7 +7,8 @@
 //   - gestor (responsable)
 //   - producto
 //   - rango de fechas (última compra)
-//   - estado de pago (pagado/parcial/sin pagar/sin ventas) — client-side
+//   - estado de pago (pagado/parcial/sin pagar/sin ventas) — en el servidor (#1388)
+//   - estado de cuotas (pendientes/completadas/sin plan) — en el servidor, como ISEIE (#1388)
 //   - orden (recent, facturado, cobrado, pendiente, nombre)
 
 import { useEffect, useRef, useState } from 'react';
@@ -23,6 +24,7 @@ interface Props {
   filterResp: string; setFilterResp: (v: string) => void;
   filterProducto: string; setFilterProducto: (v: string) => void;
   filterEstadoPago: string; setFilterEstadoPago: (v: string) => void;
+  filterCuotas: string; setFilterCuotas: (v: string) => void;
   dateFrom: string; setDateFrom: (v: string) => void;
   dateTo: string; setDateTo: (v: string) => void;
   sortBy: string; setSortBy: (v: string) => void;
@@ -39,6 +41,13 @@ export const ESTADO_PAGO_LABELS: Record<string, string> = {
   sin_ventas: 'Sin compras registradas',
 };
 
+// Los mismos textos que CRM-ISEIE (#1388).
+export const ESTADO_CUOTAS_LABELS: Record<string, string> = {
+  pending: 'Con cuotas pendientes',
+  completed: 'Cuotas completadas',
+  no_plan: 'Sin plan de cuotas',
+};
+
 export const SORT_LABELS: Record<string, string> = {
   recent: 'Más reciente',
   facturado: 'Más facturado',
@@ -51,6 +60,7 @@ export default function ClientsFiltersBar(props: Props) {
   const {
     search, setSearch, filterResp, setFilterResp,
     filterProducto, setFilterProducto, filterEstadoPago, setFilterEstadoPago,
+    filterCuotas, setFilterCuotas,
     dateFrom, setDateFrom, dateTo, setDateTo, sortBy, setSortBy,
     gestores, productos, totalBackend, filteredCount,
   } = props;
@@ -83,6 +93,7 @@ export default function ClientsFiltersBar(props: Props) {
     activePills.push({ key: 'prod', label: label.length > 20 ? label.slice(0, 20) + '…' : label, onClear: () => setFilterProducto('') });
   }
   if (filterEstadoPago) activePills.push({ key: 'pago', label: ESTADO_PAGO_LABELS[filterEstadoPago] || filterEstadoPago, onClear: () => setFilterEstadoPago('') });
+  if (filterCuotas) activePills.push({ key: 'cuotas', label: ESTADO_CUOTAS_LABELS[filterCuotas] || filterCuotas, onClear: () => setFilterCuotas('') });
   if (dateFrom || dateTo) activePills.push({ key: 'date', label: `${dateFrom || '...'} → ${dateTo || 'hoy'}`, onClear: () => { setDateFrom(''); setDateTo(''); } });
 
   function clearAll() {
@@ -90,6 +101,7 @@ export default function ClientsFiltersBar(props: Props) {
     setFilterResp('');
     setFilterProducto('');
     setFilterEstadoPago('');
+    setFilterCuotas('');
     setDateFrom('');
     setDateTo('');
   }
@@ -147,7 +159,7 @@ export default function ClientsFiltersBar(props: Props) {
                     {productos.map((p) => <option key={p.id} value={String(p.id)}>{p.nombre}</option>)}
                   </select>
                 </Row>
-                <Row label="Estado pago">
+                <Row label="Estado de pago">
                   <select
                     value={filterEstadoPago}
                     onChange={(e) => setFilterEstadoPago(e.target.value)}
@@ -155,6 +167,16 @@ export default function ClientsFiltersBar(props: Props) {
                   >
                     <option value="">Cualquier estado de pago</option>
                     {Object.entries(ESTADO_PAGO_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </Row>
+                <Row label="Estado de cuotas">
+                  <select
+                    value={filterCuotas}
+                    onChange={(e) => setFilterCuotas(e.target.value)}
+                    className="w-full h-9 px-3 rounded-md border border-border bg-muted/40 text-sm"
+                  >
+                    <option value="">Cualquier estado</option>
+                    {Object.entries(ESTADO_CUOTAS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
                 </Row>
                 <Row label="Última compra desde">
