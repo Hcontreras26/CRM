@@ -328,8 +328,10 @@ async function syncAnnotatedTree(projectId, annotated, parentLocalId = null, pat
 }
 
 // Limpia TODAS las categorías (cualquier source) sin productos directos ni descendientes con productos
-// Recursivo: tras borrar hojas vacías, padres pueden quedar también vacíos
-async function pruneEmptyCategories(projectId) {
+// Recursivo: tras borrar hojas vacías, padres pueden quedar también vacíos.
+// Una categoría que un producto lleva como SUBcategoría no está vacía: antes se
+// borraba y la clave ajena (ON DELETE SET NULL) le quitaba la subcategoría.
+export async function pruneEmptyCategories(projectId) {
   let total = 0;
   while (true) {
     const { rowCount } = await query(
@@ -337,6 +339,7 @@ async function pruneEmptyCategories(projectId) {
          SELECT c.id FROM product_categories c
          WHERE c.project_id = $1 AND c.active = true
            AND NOT EXISTS (SELECT 1 FROM products p WHERE p.categoria_id = c.id AND p.active = true)
+           AND NOT EXISTS (SELECT 1 FROM products p WHERE p.subcategoria_id = c.id AND p.active = true)
            AND NOT EXISTS (SELECT 1 FROM product_categories cc WHERE cc.parent_id = c.id)
        )`,
       [projectId]
