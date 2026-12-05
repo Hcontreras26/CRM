@@ -147,7 +147,7 @@ export default function WooCommercePage() {
     setDiscovering(true);
     try {
       // project_id va en el body, no sólo en query (el schema Zod lo exige)
-      await client.put('/woocommerce/credentials', { project_id: activeProject.id, ...form });
+      await client.put(`/woocommerce/credentials?projectId=${activeProject.id}`, { project_id: activeProject.id, ...form });
       const res = await client.post(`/woocommerce/auto-discover-cpts?projectId=${activeProject.id}`, { apply: true });
       if (res.success) {
         setDiscoverResult(res.data);
@@ -212,7 +212,7 @@ export default function WooCommercePage() {
   async function saveCreds(): Promise<void> {
     if (!activeProject?.id) return;
     try {
-      await client.put('/woocommerce/credentials', { project_id: activeProject.id, ...form });
+      await client.put(`/woocommerce/credentials?projectId=${activeProject.id}`, { project_id: activeProject.id, ...form });
       toast({ title: 'Credenciales guardadas' });
       load();
     } catch (err: any) { toast({ title: 'Error', description: err?.data?.error, variant: 'destructive' }); }
@@ -497,7 +497,7 @@ export default function WooCommercePage() {
                       setScrapingPreview(true);
                       try {
                         // Primero guarda creds para que el endpoint lea los keywords actuales
-                        await client.put('/woocommerce/credentials', { project_id: activeProject.id, ...form });
+                        await client.put(`/woocommerce/credentials?projectId=${activeProject.id}`, { project_id: activeProject.id, ...form });
                         const res = await client.post(`/woocommerce/scrape-preview?projectId=${activeProject.id}`, { url: testUrl });
                         if (res.success) setScrapePreview(res.data);
                       } catch (err: any) {
