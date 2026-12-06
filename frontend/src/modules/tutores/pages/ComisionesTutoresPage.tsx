@@ -230,23 +230,6 @@ export default function ComisionesTutoresPage() {
         actions={(
           <>
             <VerRecorrido id="comisiones-tutores" listo={!cargando} />
-            <div data-recorrido="comtutores-periodo" className="flex flex-wrap items-center gap-2">
-              {/* El campus, dentro de la empresa. Sin esto habia que cambiar el
-                  selector de arriba para mirar uno solo. */}
-              {activeIssuer && !elegido && campus.length > 1 && (
-                <select
-                  value={soloCampus ?? ''}
-                  onChange={(e) => setSoloCampus(e.target.value ? Number(e.target.value) : null)}
-                  aria-label="Filtrar por campus"
-                  className="h-9 px-2 rounded-md border border-border bg-card text-sm">
-                  <option value="">Todos los campus</option>
-                  {campus.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-                </select>
-              )}
-              <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)}
-                aria-label="Mes"
-                className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-            </div>
             <Button data-recorrido="comtutores-calcular" variant="outline" size="sm" onClick={calcular} disabled={trabajando}>
               <ArrowsClockwise size={14} weight="bold" className="mr-1.5" />
               {trabajando ? 'Calculando…' : 'Calcular'}
@@ -254,6 +237,29 @@ export default function ComisionesTutoresPage() {
           </>
         )}
       />
+
+      {/* El campus y el mes, en la pantalla y no en la cabecera (#1390): con
+          ellos arriba no cabía el título. Es lo que señala el paso «El mes». */}
+      <div data-recorrido="comtutores-periodo" role="group" aria-label="Periodo" className="flex flex-wrap items-center gap-2">
+        {/* El campus, dentro de la empresa. Sin esto habia que cambiar el
+            selector de arriba para mirar uno solo. */}
+        {activeIssuer && !elegido && campus.length > 1 && (
+          <select
+            value={soloCampus ?? ''}
+            onChange={(e) => setSoloCampus(e.target.value ? Number(e.target.value) : null)}
+            aria-label="Filtrar por campus"
+            className="h-9 px-2 rounded-md border border-border bg-card text-sm">
+            <option value="">Todos los campus</option>
+            {campus.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          </select>
+        )}
+        <label className="inline-flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Mes</span>
+          <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)}
+            aria-label="Mes"
+            className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
+        </label>
+      </div>
 
       <div data-recorrido="comtutores-tarjetas" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <KpiCard icon={Coins} iconBg="bg-warning-soft text-warning-soft-foreground"

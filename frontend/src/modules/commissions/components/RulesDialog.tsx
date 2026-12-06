@@ -2,6 +2,7 @@
 import { inputClass } from '@/shared/lib/ui';import { useEffect, useState, type FormEvent } from 'react';
 import { commissionsApi, type CommissionRule } from '../api/commissions.api';
 import Portal from '@/shared/components/ui/portal';
+import { useEscapeKey } from '@/shared/hooks/useDialogA11y';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import Select from '@/shared/components/ui/Select';
 import { toast } from '@/shared/hooks/useToast';
@@ -36,6 +37,8 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
   const [loading, setLoading] = useState(true);
   const [newRule, setNewRule] = useState<NewRuleForm>({ project_id: '', user_id: '', product_id: '', pct: '', base_calc: 'cobrado' });
   const [pendingDelete, setPendingDelete] = useState<number | null>(null);
+  // Escape lo cierra (#1390), salvo con la confirmación de borrar abierta.
+  useEscapeKey(onClose, pendingDelete === null);
 
   async function load(): Promise<void> {
     setLoading(true);
@@ -106,11 +109,11 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
     <Portal>
       <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
         <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-        <div className="relative bg-card sm:rounded-lg border border-border w-full max-w-3xl flex flex-col h-full sm:h-auto sm:max-h-[90vh]">
+        <div role="dialog" aria-modal="true" aria-labelledby="reglas-comision-titulo" className="relative bg-card sm:rounded-lg border border-border w-full max-w-3xl flex flex-col h-full sm:h-auto sm:max-h-[90vh]">
           <div className="flex items-center justify-between px-6 py-4 border-b border-border">
             <div>
-              <h2 className="text-lg font-semibold">Reglas de comision</h2>
-              <p className="text-xs text-muted-foreground">% que cobra cada gestor por cada producto/formacion</p>
+              <h2 id="reglas-comision-titulo" className="text-lg font-semibold">Reglas de comisión</h2>
+              <p className="text-xs text-muted-foreground">% que cobra cada gestor por cada producto o formación</p>
             </div>
             <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded hover:bg-muted"><X size={18} /></button>
           </div>

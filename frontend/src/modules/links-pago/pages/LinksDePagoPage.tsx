@@ -120,11 +120,11 @@ export default function LinksDePagoPage() {
         title="Links de pago"
         subtitle="Elige el curso y si paga de una vez o en cuotas, y manda el link. Al pagarlo, el CRM crea la ficha y la venta solo."
         actions={(
-          <span className="flex flex-wrap items-center gap-2">
+          <span className="flex shrink-0 items-center gap-2">
             <VerRecorrido id="links-pago" listo={!cargando} compacto />
             {puedeCrear && (
               <button type="button" onClick={() => setCreando('unico')} data-recorrido="links-pantalla-crear"
-                className="inline-flex items-center gap-1.5 h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 whitespace-nowrap">
                 <Plus size={16} weight="bold" aria-hidden="true" /> Crear link de pago
               </button>
             )}

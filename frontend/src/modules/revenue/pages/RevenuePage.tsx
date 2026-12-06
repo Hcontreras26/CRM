@@ -117,8 +117,10 @@ export default function RevenuePage() {
        arriba no tapa el principio al subir hasta ello. */
     <div className="space-y-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
-        title="Ingresos"
-        subtitle={`Conversiones, pagos y evolución${activeProject?.nombre ? ' — ' + activeProject.nombre : ''}`}
+        // «Conversiones», como su pestaña (#1390): decía «Ingresos», que es otra
+        // pantalla de Finanzas.
+        title="Conversiones"
+        subtitle={`Las ventas cerradas, sus pagos y la evolución${activeProject?.nombre ? ' — ' + activeProject.nombre : ''}`}
         actions={<VerRecorrido id="conversiones" listo={!loading} />}
       />
 
@@ -171,7 +173,7 @@ export default function RevenuePage() {
 
       <div data-recorrido="conversiones-lista" className="bg-card rounded-lg border border-border overflow-x-auto">
         <div className="p-5">
-          <h3 className="font-semibold">Conversiones Recientes</h3>
+          <h3 className="font-semibold">Conversiones recientes</h3>
           <p className="text-[11px] text-muted-foreground mt-0.5">Últimos pagos registrados</p>
         </div>
         {loading ? (

@@ -109,7 +109,7 @@ export default function ResumenVentas({ projectId, issuerId = null, from, to, re
       <Cifra icon={Clock} etiqueta="Pendiente" valor={eur(d.pendiente)}
         pie={`${num(d.con_saldo)} con saldo`} />
       <Cifra icon={ChartBar} etiqueta="Cuotas" valor={`${num(cuotas.cobradas)} / ${num(cuotas.total)}`}
-        pie={cuotas.vencidas ? `${num(cuotas.vencidas)} vencidas` : `${num(cuotas.pendientes)} por cobrar`} />
+        pie={cuotas.vencidas ? `${num(cuotas.vencidas)} ${cuotas.vencidas === 1 ? 'vencida' : 'vencidas'}` : `${num(cuotas.pendientes)} por cobrar`} />
     </div>
        {sinCobro && (
       <p className="text-xs text-muted-foreground px-1">

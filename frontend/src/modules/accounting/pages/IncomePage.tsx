@@ -1,5 +1,5 @@
 import { useEffect, useState, lazy, Suspense, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
@@ -378,7 +378,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
            SubNav de Finanzas (dos barras). Ahora van como acciones del PageHeader,
            que las sube a la barra con el título. En Ventas el SubNav ya no sale
            (ver SIN_SUBMENU en FinanzasLayout) y «Análisis de ventas» se alcanza
-           desde el botón «Análisis». */
+           desde su enlace junto a los filtros (#1390). */
         actions={(
           <>
         {/* Como leer esta pantalla. Casi todas las dudas salen de comparar
@@ -390,22 +390,6 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
         {title === 'Ingresos'
           ? <VerRecorrido id="ingresos" listo={!loading} />
           : <VerRecorrido id="ventas" listo={!loading} />}
-        <button
-          type="button"
-          onClick={() => navigate('/finanzas/ventas-analisis')}
-          className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md border border-border text-sm font-semibold hover:bg-muted"
-        >
-          Análisis
-        </button>
-        {/* «Sin formación» (#41) tampoco está en el menú lateral: sin el SubNav,
-            desde Ventas solo se llega por aquí. */}
-        <button
-          type="button"
-          onClick={() => navigate('/finanzas/ventas-sin-formacion')}
-          className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md border border-border text-sm font-semibold hover:bg-muted"
-        >
-          Sin formación
-        </button>
         </>)}
         {activeProject?.id && !esIA && ((puedeSinGestora || puedeDeOtra) ? (
           <div ref={menuVentaRef} data-recorrido="ventas-nueva" className="relative self-start sm:self-auto">
@@ -625,6 +609,18 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
             <button type="button" onClick={() => setFiltros.reset()} className="text-[11px] text-primary hover:underline">
               Quitar filtros
             </button>
+          )}
+          {/* «Análisis de ventas» y «Sin formación» (#41) bajan de la cabecera a
+              los filtros (#1390): con ellos arriba los botones caían en dos filas.
+              No están en el menú lateral; desde aquí se llega a un clic. */}
+          {!esIA && (
+            <nav aria-label="Otras vistas de las ventas" className="ml-auto inline-flex items-center gap-3 text-sm font-semibold">
+              <Link to="/finanzas/ventas-analisis" className="text-primary hover:underline">Análisis de ventas</Link>
+              {/* Solo quien ve las ventas del equipo: al resto le daría «No tienes acceso». */}
+              {can('ventas.view_equipo') && (
+                <Link to="/finanzas/ventas-sin-formacion" className="text-primary hover:underline">Ventas sin formación</Link>
+              )}
+            </nav>
           )}
 
           {/* Atajos. Van en su propia fila y ocupando el ancho para que no

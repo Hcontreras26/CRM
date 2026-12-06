@@ -2,7 +2,7 @@
 // el plan de cuotas y cada pago con su factura. Todo lo que hay que mirar cuando
 // alguien pregunta "¿esta persona qué debe?".
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import client from '@/shared/api/client';
 import { formatDate } from '@/shared/lib/format';
 import PageHeader from '@/shared/components/ui/PageHeader';
@@ -30,7 +30,7 @@ import LinkDeCuotaCancelada from '@/modules/links-pago/components/LinkDeCuotaCan
 // «Enviar factura automáticamente: Sí / No» y el correo (#764, 24/11).
 import FacturaAutomaticaVentaCard from '@/modules/factura-automatica/components/FacturaAutomaticaVentaCard';
 import {
-  CurrencyEur, CheckCircle, Wallet, Receipt, ArrowLeft, User, Calendar,
+  CurrencyEur, CheckCircle, Wallet, Receipt, ArrowLeft, Calendar,
   WarningCircle, CreditCard, ClockCounterClockwise,
 } from '@phosphor-icons/react';
 
@@ -157,23 +157,24 @@ export default function SaleDetailPage() {
       </button>
 
       <PageHeader
-        title={venta.lead_nombre || `Venta #${venta.id}`}
+        // El nombre lleva a la ficha del cliente (#1390): sobra el botón «Ficha del
+        // cliente», y los demás caben en una fila.
+        // Si la barra lo corta (en el 360 comparte sitio con el campus), el nombre
+        // entero sale al pasar el ratón.
+        title={(
+          <Link to={`/prospectos/${venta.lead_id}`} title={`Abrir la ficha de ${venta.lead_nombre || 'este cliente'}`} className="underline decoration-dotted decoration-muted-foreground/60 underline-offset-4 hover:decoration-solid">
+            {venta.lead_nombre || `Venta #${venta.id}`}
+          </Link>
+        )}
         subtitle={`${venta.producto_contratado || 'Sin programa'} · ${venta.proyecto_nombre || ''}`}
         actions={
-          <span className="flex flex-wrap items-center gap-2">
+          <span className="flex shrink-0 items-center gap-2">
             {/* El recorrido de las cuotas y los cobros (#928): solo con el botón (CRM#1012). */}
             <VerRecorrido id="venta-cuotas" />
             {/* «Crear link de pago» arriba (Diego, 19/11), con esta venta ya elegida. */}
             <BotonCrearLink leadId={venta.lead_id} conversionId={venta.id} />
             {/* «Generar plan de pago» (19/11): un link por cuota pendiente. */}
             <AccionesCobroVenta leadId={venta.lead_id} conversionId={venta.id} pendiente={pendiente} soloPlan />
-            <button
-              type="button"
-              onClick={() => navigate(`/prospectos/${venta.lead_id}`)}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border text-sm font-semibold hover:bg-muted"
-            >
-              <User size={14} weight="bold" /> Ficha del cliente
-            </button>
           </span>
         }
       />

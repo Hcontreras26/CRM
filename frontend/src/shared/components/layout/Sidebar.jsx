@@ -696,6 +696,9 @@ const SIN_ENTRADA = {
   // Productos › Formaciones (CRM#1113): crear y editar formaciones con sus módulos.
   // La pestaña, a quien puede editar el catálogo; el servidor pide lo mismo.
   '/productos/formaciones': ['products.edit', 'products.create'],
+  // Ventas sin formación (#1390): es de quien ve las ventas del equipo; a la
+  // gestora su pestaña la llevaba a «No tienes acceso». El servidor pide lo mismo.
+  '/finanzas/ventas-sin-formacion': 'ventas.view_equipo',
 };
 // Lo que esas rutas piden ADEMÁS (todos), como `tambienPermiso` en una entrada
 // del menú. La pestaña Prospectos es la pantalla de Captación › Webhooks, que

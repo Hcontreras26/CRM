@@ -169,23 +169,32 @@ export default function SalesAnalysisPage() {
         {/* Los mismos atajos que en Facturacion: un solo componente para que no
             acaben comportandose distinto en cada pantalla. */}
         <RangoRapido valor={rango} alElegir={(r) => filtrar({ desde: r.from, hasta: r.to })} />
-        <label className="text-xs font-semibold text-muted-foreground">Desde</label>
-        <input type="date" value={rango.from} onChange={(e) => filtrar({ desde: e.target.value })}
-          className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-        <label className="text-xs font-semibold text-muted-foreground">Hasta</label>
-        <input type="date" value={rango.to} onChange={(e) => filtrar({ hasta: e.target.value })}
-          className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-        <label className="text-xs font-semibold text-muted-foreground" htmlFor="analisis-compartidas">Reparto</label>
-        <select
-          id="analisis-compartidas"
-          value={compartidas}
-          onChange={(e) => filtrar({ reparto: e.target.value })}
-          className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium"
-        >
-          <option value="todas">Todas</option>
-          <option value="solo">Solo compartidas</option>
-          <option value="enteras">Solo de una gestora</option>
-        </select>
+        {/* Cada etiqueta con su control (#1390, como Ingresos en el #886):
+            sueltos, al partirse la fila «Reparto» se quedaba al final de una y
+            su desplegable saltaba a la siguiente. */}
+        <span className="inline-flex items-center gap-2">
+          <label className="text-xs font-semibold text-muted-foreground" htmlFor="analisis-desde">Desde</label>
+          <input id="analisis-desde" type="date" value={rango.from} onChange={(e) => filtrar({ desde: e.target.value })}
+            className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <label className="text-xs font-semibold text-muted-foreground" htmlFor="analisis-hasta">Hasta</label>
+          <input id="analisis-hasta" type="date" value={rango.to} onChange={(e) => filtrar({ hasta: e.target.value })}
+            className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <label className="text-xs font-semibold text-muted-foreground" htmlFor="analisis-compartidas">Reparto</label>
+          <select
+            id="analisis-compartidas"
+            value={compartidas}
+            onChange={(e) => filtrar({ reparto: e.target.value })}
+            className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium"
+          >
+            <option value="todas">Todas</option>
+            <option value="solo">Solo compartidas</option>
+            <option value="enteras">Solo de una gestora</option>
+          </select>
+        </span>
         <form
           onSubmit={(e) => { e.preventDefault(); filtrar({ q: search.trim() }); }}
           className="flex items-center gap-2 flex-1 min-w-[220px]"
@@ -276,7 +285,7 @@ export default function SalesAnalysisPage() {
                     { l: 'Cuotas cobradas', v: `${resumen.cuotas.cobradas} / ${resumen.cuotas.total}`, c: 'text-success' },
                     { l: 'Cuotas pendientes', v: String(resumen.cuotas.pendientes), c: 'text-warning' },
                     { l: 'Importe por cobrar', v: fmt(resumen.cuotas.importe_pendiente), c: 'text-warning' },
-                    { l: 'Vencido', v: `${fmt(resumen.cuotas.importe_vencido)} · ${resumen.cuotas.vencidas} cuotas`, c: 'text-destructive' },
+                    { l: 'Vencido', v: `${fmt(resumen.cuotas.importe_vencido)} · ${resumen.cuotas.vencidas} ${resumen.cuotas.vencidas === 1 ? 'cuota' : 'cuotas'}`, c: 'text-destructive' },
                   ].map((x) => (
                     <div key={x.l} className="bg-muted/40 rounded-md p-3">
                       <p className="text-[11px] text-muted-foreground">{x.l}</p>
