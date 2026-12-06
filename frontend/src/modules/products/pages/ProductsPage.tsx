@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useProducts } from '../hooks/useProducts';
 import { useProject } from '@/shared/hooks/useProject';
 import { useVistaGeneral } from '@/shared/hooks/useVistaGeneral';
@@ -8,7 +8,7 @@ import ProductFormDialog from '../components/ProductFormDialog';
 import { toast } from '@/shared/hooks/useToast';
 import {
   Plus, PencilSimple, Trash, FileText, Package,
-  Tree, MagnifyingGlass, X, Funnel, ArrowsClockwise,
+  Tree, MagnifyingGlass, X, Funnel, ArrowsClockwise, SquaresFour, List as ListIcon, Tag, FolderSimple,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
@@ -27,6 +27,18 @@ import { nombreDelPais } from '@/shared/lib/paises';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 
+// El precio con la moneda del producto («1.200,00 €»). formatCurrency solo
+// sabe euros, y un producto puede ir en otra (#1389).
+function precioDe(p: { precio?: number | string | null; moneda?: string | null }): string {
+  const n = Number(p.precio);
+  if (p.precio == null || p.precio === '' || Number.isNaN(n)) return '—';
+  try {
+    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: p.moneda || 'EUR' }).format(n);
+  } catch {
+    return `${n.toLocaleString('es-ES')} ${p.moneda || ''}`.trim();
+  }
+}
+
 // Recolecta IDs recursivos de una rama del árbol (la cat + todos descendientes)
 function collectDescendantIds(node: CategoryNode): Set<number> {
   const ids = new Set<number>([node.id]);
@@ -41,7 +53,6 @@ function collectDescendantIds(node: CategoryNode): Set<number> {
 }
 
 export default function ProductsPage() {
-  const navigate = useNavigate();
   const { can } = usePermission();
   const [searchParams, setSearchParams] = useSearchParams();
   const { activeProject } = useProject();
@@ -75,6 +86,8 @@ export default function ProductsPage() {
   const [webFiltro, setWebFiltro] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('active');
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  // Cuadrícula o lista, como en ISEIE (#1389).
+  const [view, setView] = useState<'grid' | 'list'>('grid');
 
   // Sync WC status (polling)
   const [syncStatus, setSyncStatus] = useState<WcRunStatus | null>(null);
@@ -115,11 +128,16 @@ export default function ProductsPage() {
       setSyncStatus(s);
       toast({ title: 'Sincronización iniciada', description: 'Se está descargando WooCommerce…' });
     } catch (err: any) {
+      // El servidor contesta 400 con code NO_CREDS («Credenciales WC no
+      // configuradas»): el mensaje no lleva ni «NO_CREDS» ni «400», así que se
+      // mira el code que trae el error del cliente (#1389).
+      const msg = String(err?.message || '');
+      const sinCredenciales = err?.data?.code === 'NO_CREDS' || msg.includes('NO_CREDS');
       toast({
         title: 'No se pudo iniciar',
-        description: err?.message?.includes('NO_CREDS') || err?.message?.includes('400')
-          ? 'Configura primero las credenciales en /woocommerce'
-          : err.message,
+        description: sinCredenciales
+          ? 'Configura primero las credenciales en la pestaña WooCommerce'
+          : msg || 'Error desconocido',
         variant: 'destructive',
       });
     } finally {
@@ -160,7 +178,13 @@ export default function ProductsPage() {
     let list = products;
     if (webFiltro) list = list.filter((p) => pasaFiltroCatalogo(p.pais_catalogo, webFiltro));
     if (general && campusFiltro) list = list.filter((p) => p.project_id === campusFiltro);
-    if (selectedIds) list = list.filter((p) => p.categoria_id != null && selectedIds.has(p.categoria_id));
+    // El producto guarda la madre en categoria_id y la hija en subcategoria_id:
+    // al elegir una hija hay que mirar las dos, o la lista sale vacía (#1389).
+    if (selectedIds) {
+      list = list.filter((p) =>
+        (p.categoria_id != null && selectedIds.has(p.categoria_id)) ||
+        (p.subcategoria_id != null && selectedIds.has(p.subcategoria_id)));
+    }
     if (statusFilter === 'active') list = list.filter((p) => p.active);
     else if (statusFilter === 'inactive') list = list.filter((p) => !p.active);
     if (productSearch) {
@@ -229,14 +253,15 @@ export default function ProductsPage() {
         title="Productos"
         subtitle={general
           ? `Catálogo de tus campus · ${filteredProducts.length} de ${products.length}. Para crear o sincronizar, elige un campus arriba.`
-          : `Catálogo — ${activeProject.nombre} · ${filteredProducts.length} de ${products.length}${selectedCat ? ` en "${selectedCat.nombre}"` : ''}`}
+          : `${activeProject.nombre} · ${filteredProducts.length} de ${products.length}${selectedCat ? ` en «${selectedCat.nombre}»` : ''}`}
         actions={
           <div className="flex items-center gap-2">
             {can('woocommerce.sync') && !general && (
             <button
               onClick={handleSyncWc}
               disabled={syncStarting || syncStatus?.status === 'running'}
-              className="flex items-center gap-2 h-9 px-3 rounded-md border bg-card text-sm hover:bg-muted disabled:opacity-50"
+              aria-label={syncStatus?.status === 'running' ? 'Sincronizando…' : 'Sincronizar WC'}
+              className="flex items-center gap-2 h-9 px-3 rounded-md border bg-card text-sm whitespace-nowrap hover:bg-muted disabled:opacity-50"
               title="Sincronizar productos desde WooCommerce"
             >
               <ArrowsClockwise size={16} className={syncStatus?.status === 'running' ? 'animate-spin' : ''} />
@@ -245,22 +270,14 @@ export default function ProductsPage() {
               </span>
             </button>
             )}
-            <button
-              onClick={() => setSidebarOpen((o) => !o)}
-              aria-label={sidebarOpen ? 'Ocultar filtros' : 'Filtros'}
-              className="flex items-center gap-2 h-9 px-3 rounded-md border bg-card text-sm hover:bg-muted"
-            >
-              <Funnel size={16} weight={sidebarOpen ? 'fill' : 'regular'} />
-              <span className="hidden sm:inline">{sidebarOpen ? 'Ocultar filtros' : 'Filtros'}</span>
-            </button>
             {can('products.create') && !general && (
             <button
               onClick={openCreate}
               // En el móvil es solo el «+»: así el lector de pantalla dice qué hace.
               aria-label="Nuevo producto"
-              className="flex items-center gap-2 h-9 px-3 sm:px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
+              className="flex items-center gap-2 h-9 px-3 sm:px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold whitespace-nowrap hover:bg-primary/90"
             >
-              <Plus size={16} weight="bold" /> <span className="hidden sm:inline">Nuevo Producto</span>
+              <Plus size={16} weight="bold" /> <span className="hidden sm:inline">Nuevo producto</span>
             </button>
             )}
           </div>
@@ -294,7 +311,7 @@ export default function ProductsPage() {
       <div className={`grid gap-4 ${sidebarOpen ? 'grid-cols-1 lg:grid-cols-[260px_1fr]' : 'grid-cols-1'}`}>
         {/* Sidebar filtros */}
         {sidebarOpen && (
-          <aside className="border rounded-lg bg-card h-fit lg:sticky lg:top-4">
+          <aside className="border rounded-lg bg-card h-fit lg:sticky lg:top-4" aria-label="Filtros del catálogo">
             <div className="flex items-center gap-2 p-3 border-b">
               <Tree size={14} className="text-primary" />
               <span className="font-medium text-sm flex-1">{general ? 'Campus' : 'Categorías'}</span>
@@ -348,7 +365,7 @@ export default function ProductsPage() {
                 }`}
                 onClick={() => setSelectedCat(null)}
               >
-                <span className="flex-1">Todos</span>
+                <span className="flex-1">Todas</span>
                 <span className="text-[10px] text-muted-foreground font-mono">{products.length}</span>
               </div>
               <ArbolDeCategorias
@@ -409,6 +426,39 @@ export default function ProductsPage() {
                 {paisesCatalogo.map((c) => <option key={c} value={c}>{c} · {nombreDelPais(c)}</option>)}
               </select>
             )}
+            {/* Junto al buscador, como en ISEIE: en la barra de arriba no cabía
+                y partía los botones en dos líneas (#1389). */}
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((o) => !o)}
+              aria-label={sidebarOpen ? 'Ocultar filtros' : 'Filtros'}
+              className="flex items-center gap-2 h-9 px-3 rounded-md border bg-card text-sm whitespace-nowrap hover:bg-muted"
+            >
+              <Funnel size={16} weight={sidebarOpen ? 'fill' : 'regular'} />
+              <span className="hidden sm:inline">{sidebarOpen ? 'Ocultar filtros' : 'Filtros'}</span>
+            </button>
+            <div className="flex items-center gap-1 p-0.5 rounded-md border bg-card">
+              <button
+                type="button"
+                onClick={() => setView('grid')}
+                title="Vista de cuadrícula"
+                aria-label="Vista de cuadrícula"
+                aria-pressed={view === 'grid'}
+                className={`p-1.5 rounded transition-colors ${view === 'grid' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                <SquaresFour size={14} weight={view === 'grid' ? 'fill' : 'regular'} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('list')}
+                title="Vista de lista"
+                aria-label="Vista de lista"
+                aria-pressed={view === 'list'}
+                className={`p-1.5 rounded transition-colors ${view === 'list' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                <ListIcon size={14} />
+              </button>
+            </div>
           </div>
 
           {loading ? (
@@ -436,76 +486,148 @@ export default function ProductsPage() {
                 </button>
               ) : null}
             />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          ) : view === 'list' ? (
+            <div className="rounded-lg border bg-card overflow-hidden divide-y" role="list" aria-label="Productos">
               {filteredProducts.map((product: any) => (
-                <div key={product.id} className={`bg-card p-5 rounded-lg border border-border transition-all ${!product.active ? 'opacity-50' : ''}`}>
-                  <div className="flex items-start justify-between mb-3">
-                    {product.image_url_signed ? (
-                      <div className="w-10 h-10 rounded-md overflow-hidden border border-border bg-muted">
-                        <img src={product.image_url_signed} alt={product.nombre} className="w-full h-full object-cover" />
-                      </div>
-                    ) : (
-                      <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center text-primary">
-                        <Package size={20} weight="regular" />
-                      </div>
-                    )}
-                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-medium ${product.active ? 'bg-success-soft text-success' : 'bg-muted text-muted-foreground'}`}>
-                      {product.active ? 'Activo' : 'Inactivo'}
-                    </span>
-                  </div>
-
-                  <h3 className="font-semibold flex items-center gap-1.5">
-                    <span>{product.nombre}</span>
-                    {etiquetaCatalogo(product.pais_catalogo) && (
-                      <span
-                        title={`De la web de ${nombreDelPais(product.pais_catalogo)}`}
-                        className="flex-shrink-0 text-[10px] font-bold text-sky-800 bg-sky-100 dark:bg-sky-950/40 dark:text-sky-300 px-1.5 py-0.5 rounded"
-                      >
-                        {etiquetaCatalogo(product.pais_catalogo)}
-                      </span>
-                    )}
-                  </h3>
-                  {general && product.proyecto_nombre && (
-                    <p className="text-[11px] text-muted-foreground mt-0.5 truncate" aria-label={`Campus: ${product.proyecto_nombre}`}>
-                      Campus · {product.proyecto_nombre}
-                    </p>
-                  )}
-                  {product.categoria_nombre && (
-                    <p className="text-[11px] text-primary/70 mt-0.5 truncate">📁 {product.categoria_nombre}</p>
-                  )}
-                  <p className="text-[13px] text-muted-foreground mt-0.5 line-clamp-2">{product.descripcion || 'Sin descripción'}</p>
-                  {product.sku && <p className="text-[11px] text-muted-foreground font-mono mt-1">{product.sku}</p>}
-
-                  {product.precio && (
-                    <div className="flex items-center justify-between mt-3 pt-3 border-t">
-                      <span className="text-xl font-semibold">{product.precio.toLocaleString('es-ES')} &euro;</span>
+                <div key={product.id} role="listitem" className={`flex items-center gap-2 pr-3 hover:bg-muted/40 transition-colors ${!product.active ? 'opacity-60' : ''}`}>
+                  <Link to={`/productos/${product.id}`} className="flex flex-1 min-w-0 items-center gap-3 px-4 py-3">
+                    <div className="w-10 h-10 rounded-md bg-muted overflow-hidden flex items-center justify-center flex-shrink-0">
+                      {product.image_url_signed
+                        ? <img src={product.image_url_signed} alt={product.nombre} className="w-full h-full object-cover" />
+                        : <Package size={18} className="text-muted-foreground/60" />}
                     </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-sm truncate flex items-center gap-1.5">
+                        <span className="truncate">{product.nombre}</span>
+                        {etiquetaCatalogo(product.pais_catalogo) && (
+                          <span className="flex-shrink-0 text-[10px] font-bold text-sky-800 bg-sky-100 dark:bg-sky-950/40 dark:text-sky-300 px-1.5 py-0.5 rounded">
+                            {etiquetaCatalogo(product.pais_catalogo)}
+                          </span>
+                        )}
+                        {!product.active && (
+                          <span className="flex-shrink-0 text-[10px] uppercase font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Inactivo</span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground truncate">
+                        {[
+                          product.sku,
+                          general ? product.proyecto_nombre : null,
+                          product.subcategoria_nombre || product.categoria_nombre,
+                          product.modalidad,
+                          product.has_dossier ? `Dossier v${product.dossier_version}` : 'Sin dossier',
+                        ].filter(Boolean).join(' · ')}
+                      </div>
+                    </div>
+                    <div className="text-sm font-semibold tabular-nums whitespace-nowrap">{precioDe(product)}</div>
+                  </Link>
+                  {can('products.edit') && (
+                    <button
+                      type="button"
+                      onClick={() => openEdit(product)}
+                      aria-label={`Editar ${product.nombre}`}
+                      title="Editar"
+                      className="p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                    >
+                      <PencilSimple size={15} />
+                    </button>
                   )}
-
-                  <div className="flex items-center gap-2 mt-3 text-[13px]">
-                    {product.has_dossier ? (
-                      <button onClick={() => navigate(`/productos/${product.id}`)} className="flex items-center gap-1.5 text-primary font-medium hover:underline">
-                        <FileText size={14} /> Dossier v{product.dossier_version}
-                      </button>
-                    ) : (
-                      <span className="text-muted-foreground">Sin dossier</span>
-                    )}
-                  </div>
-
-                  {(can('products.edit') || can('products.delete')) && (
-                  <div className="flex gap-2 mt-3 pt-3 border-t">
-                    {can('products.edit') && (
-                    <button onClick={() => openEdit(product)} className="flex-1 flex items-center justify-center gap-1.5 h-9 rounded-md border bg-card text-[13px] font-medium hover:bg-muted">
-                      <PencilSimple size={14} /> Editar
+                  {can('products.delete') && product.active && (
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(product)}
+                      aria-label={`Desactivar ${product.nombre}`}
+                      title="Desactivar"
+                      className="p-2 rounded-md text-destructive hover:bg-destructive-soft transition-colors"
+                    >
+                      <Trash size={15} />
                     </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${sidebarOpen ? 'xl:grid-cols-3' : 'lg:grid-cols-3 xl:grid-cols-4'}`}>
+              {filteredProducts.map((product: any) => (
+                <div
+                  key={product.id}
+                  className={`bg-card p-4 rounded-lg border border-border hover:border-primary/40 transition-colors flex flex-col gap-2 ${!product.active ? 'opacity-70' : ''}`}
+                >
+                  {/* Como en ISEIE: la tarjeta lleva a la ficha (antes solo se
+                      llegaba por «Dossier vN», que además no salía nunca), y los
+                      botones de abajo quedan fuera del enlace (#1389). */}
+                  <Link to={`/productos/${product.id}`} className="flex flex-col gap-2 flex-1">
+                    <div className="aspect-video rounded-md bg-muted overflow-hidden flex items-center justify-center">
+                      {product.image_url_signed ? (
+                        <img src={product.image_url_signed} alt={product.nombre} className="w-full h-full object-cover" />
+                      ) : (
+                        <Package size={32} weight="duotone" className="text-muted-foreground/50" />
+                      )}
+                    </div>
+                    <div className="flex items-start justify-between gap-2 mt-1">
+                      <h3 className="font-semibold text-sm leading-tight truncate flex-1">{product.nombre}</h3>
+                      {etiquetaCatalogo(product.pais_catalogo) && (
+                        <span
+                          title={`De la web de ${nombreDelPais(product.pais_catalogo)}`}
+                          className="flex-shrink-0 text-[10px] font-bold text-sky-800 bg-sky-100 dark:bg-sky-950/40 dark:text-sky-300 px-1.5 py-0.5 rounded"
+                        >
+                          {etiquetaCatalogo(product.pais_catalogo)}
+                        </span>
+                      )}
+                      {!product.active && (
+                        <span className="flex-shrink-0 text-[10px] uppercase font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Inactivo</span>
+                      )}
+                    </div>
+                    {general && product.proyecto_nombre && (
+                      <p className="text-[11px] text-muted-foreground truncate" aria-label={`Campus: ${product.proyecto_nombre}`}>
+                        Campus · {product.proyecto_nombre}
+                      </p>
                     )}
-                    {can('products.delete') && (
-                    <button onClick={() => setDeleteTarget(product)} title="Desactivar" className="flex items-center justify-center gap-1.5 h-9 px-3 rounded-md border text-[13px] font-medium text-destructive hover:bg-destructive-soft">
-                      <Trash size={14} />
-                    </button>
+                    {product.sku && (
+                      <div className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
+                        <Tag size={11} weight="duotone" /> {product.sku}
+                      </div>
                     )}
-                  </div>
+                    {(product.subcategoria_nombre || product.categoria_nombre) && (
+                      <div className="text-[11px] text-muted-foreground inline-flex items-center gap-1 truncate">
+                        <FolderSimple size={11} weight="duotone" /> {product.subcategoria_nombre || product.categoria_nombre}
+                      </div>
+                    )}
+                    <div className={`text-[11px] inline-flex items-center gap-1 ${product.has_dossier ? 'text-primary font-medium' : 'text-muted-foreground'}`}>
+                      <FileText size={11} weight="duotone" />
+                      {product.has_dossier ? `Dossier v${product.dossier_version}` : 'Sin dossier'}
+                    </div>
+                    <div className="flex items-center justify-between text-xs mt-auto pt-2 border-t border-border">
+                      <span className="font-semibold text-foreground tabular-nums text-sm">{precioDe(product)}</span>
+                      {product.modalidad && (
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{product.modalidad}</span>
+                      )}
+                    </div>
+                  </Link>
+
+                  {(can('products.edit') || (can('products.delete') && product.active)) && (
+                    <div className="flex gap-2 pt-2 border-t border-border">
+                      {can('products.edit') && (
+                        <button
+                          type="button"
+                          onClick={() => openEdit(product)}
+                          aria-label={`Editar ${product.nombre}`}
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 h-8 rounded-md border bg-card text-xs font-medium hover:bg-muted"
+                        >
+                          <PencilSimple size={13} /> Editar
+                        </button>
+                      )}
+                      {can('products.delete') && product.active && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(product)}
+                          aria-label={`Desactivar ${product.nombre}`}
+                          title="Desactivar"
+                          className="inline-flex items-center justify-center h-8 px-2.5 rounded-md border text-destructive hover:bg-destructive-soft"
+                        >
+                          <Trash size={13} />
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               ))}

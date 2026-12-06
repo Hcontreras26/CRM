@@ -137,7 +137,7 @@ export default function DossierPanel({ productId, projectId }) {
         ) : (
           <>
             <p className="font-medium">Arrastra un archivo PDF o haz clic para seleccionar</p>
-            <p className="text-sm text-muted-foreground mt-1">Solo PDF, maximo 20 MB</p>
+            <p className="text-sm text-muted-foreground mt-1">Solo PDF, máximo 20 MB</p>
           </>
         )}
       </div>}

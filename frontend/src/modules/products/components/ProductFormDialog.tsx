@@ -1,8 +1,8 @@
 import { useEffect, useState, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { productSchema, PAYMENT_LINK_TYPES } from '../validation/product.schema';
-import { X, CurrencyEur, Link, Tag, Plus, Trash, Image as ImageIcon, UploadSimple } from '@phosphor-icons/react';
+import { productSchema } from '../validation/product.schema';
+import { X, CurrencyEur, Tag, Trash, Image as ImageIcon, UploadSimple } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import Select from '@/shared/components/ui/Select';
 import client from '@/shared/api/client';
@@ -57,10 +57,6 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }) 
   const [responsableSel, setResponsableSel] = useState('');
   const [plazoDias, setPlazoDias] = useState('');
   const [responsables, setResponsables] = useState<{ id: number; nombre: string }[]>([]);
-  // Enlaces de pago multiples (CRM-140). El primero queda como stripe_link
-  // legacy si el backend aún no soporta product_payment_links.
-  const [paymentLinks, setPaymentLinks] = useState([]);
-  const [linkErrors, setLinkErrors] = useState({});
   // Estado de imagen — visible solo en modo edicion (necesita product.id para subir).
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imageUploading, setImageUploading] = useState(false);
@@ -147,16 +143,6 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }) 
       setSinDesarrollar(!!product?.sin_desarrollar);
       setResponsableSel(product?.responsable_desarrollo_id ? String(product.responsable_desarrollo_id) : '');
       setPlazoDias(product?.plazo_desarrollo_dias ? String(product.plazo_desarrollo_dias) : '');
-      // Sincronizar links: usa product.payment_links si viene del backend (CRM-140),
-      // sino bootstrap con stripe_link si existe.
-      if (Array.isArray(product?.payment_links) && product.payment_links.length > 0) {
-        setPaymentLinks(product.payment_links);
-      } else if (product?.stripe_link) {
-        setPaymentLinks([{ label: 'Pago completo', url: product.stripe_link, tipo: 'completo' }]);
-      } else {
-        setPaymentLinks([]);
-      }
-      setLinkErrors({});
     }
   }, [open, product, reset]);
 
@@ -217,60 +203,17 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }) 
 
   if (!open) return null;
 
-  function addPaymentLink() {
-    setPaymentLinks((prev) => [...prev, { label: '', url: '', tipo: 'completo' }]);
-  }
-  function updatePaymentLink(idx, patch) {
-    setPaymentLinks((prev) => prev.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
-  }
-  function removePaymentLink(idx) {
-    setPaymentLinks((prev) => prev.filter((_, i) => i !== idx));
-    setLinkErrors((prev) => {
-      const next = { ...prev };
-      delete next[idx];
-      return next;
-    });
-  }
-
-  // Los enlaces de pago que fallan, con su número. Se comprueban a la vez que el
-  // resto del formulario: antes iban después, y si faltaba el nombre no se
-  // decía nada de ellos (visto en la prueba a mano, #106).
-  function erroresDeEnlaces(): Falta[] {
-    const errors = {};
-    const faltan: Falta[] = [];
-    paymentLinks.forEach((l, i) => {
-      const n = i + 1;
-      if (!l.label?.trim()) {
-        errors[i] = 'Escribe la etiqueta del enlace';
-        faltan.push({ title: 'Falta la etiqueta del enlace', description: `En el enlace ${n}, escribe su etiqueta (ej: Pago único).`, que: `la etiqueta del enlace ${n}` });
-      } else {
-        try { new URL(l.url); } catch {
-          errors[i] = 'La URL no es válida: cópiala entera, empezando por https://';
-          faltan.push({ title: 'URL no válida', description: `En el enlace ${n}: cópiala entera, empezando por https://.`, que: `una URL válida en el enlace ${n} (empieza por https://)` });
-        }
-      }
-    });
-    // El error se pinta junto al enlace, pero puede quedar fuera de la vista:
-    // el aviso dice cuál es (#106).
-    setLinkErrors(errors);
-    return faltan;
-  }
-
   async function handleFormSubmit(data, evento) {
     const plazoMal = plazoDias !== '' && !(/^\d+$/.test(plazoDias) && Number(plazoDias) >= 1 && Number(plazoDias) <= 365);
-    const falta = avisoDeLoQueFalta([...numerosMalEscritos(evento?.target), ...erroresDeEnlaces(),
+    const falta = avisoDeLoQueFalta([...numerosMalEscritos(evento?.target),
       ...(plazoMal ? [{ title: 'Revisa «Plazo para desarrollarlo»', description: 'Va de 1 a 365 días, o en blanco.', que: 'un plazo de 1 a 365 días en «Plazo para desarrollarlo»' }] : [])]);
     if (falta) { toast(falta); return; }
-    const cleanLinks = paymentLinks.filter((l) => l.label?.trim() && l.url?.trim());
     const payload = {
       ...data,
       precio: data.precio === '' || data.precio === null || Number.isNaN(data.precio) ? null : Number(data.precio),
       categoria_id: categoriaSel ? Number(categoriaSel) : null,
       subcategoria_id: subcategoriaSel ? Number(subcategoriaSel) : null,
       regimen_fiscal_id: regimenSel ? Number(regimenSel) : null,
-      // Backwards compat: si solo hay 1 link "completo", también va como stripe_link.
-      stripe_link: cleanLinks[0]?.url || data.stripe_link || null,
-      payment_links: cleanLinks,
       sin_desarrollar: sinDesarrollar,
       responsable_desarrollo_id: responsableSel ? Number(responsableSel) : null,
       plazo_desarrollo_dias: plazoDias ? Number(plazoDias) : null,
@@ -299,9 +242,7 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }) 
         <form onSubmit={handleSubmit(handleFormSubmit, (errs, evento) => {
           const faltan = numerosMalEscritos(evento?.target).concat(Object.entries(errs)
             .filter(([, e]: [string, any]) => typeof e?.message === 'string')
-            .map(([k, e]: [string, any]) => faltaDelEsquema(k, e.message))
-            // Todo lo que falla, de una vez: también los enlaces de pago (#106).
-            .concat(erroresDeEnlaces()));
+            .map(([k, e]: [string, any]) => faltaDelEsquema(k, e.message)));
           toast(avisoDeLoQueFalta(faltan) || { title: 'Revisa el formulario', description: 'Hay campos inválidos', variant: 'destructive' });
         // noValidate: el aviso lo da el esquema, diciendo el campo, y no el
         // globo del navegador (#106).
@@ -457,6 +398,12 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }) 
             <Field label="URL de información / landing" htmlFor="producto-url-info" error={errors.url_info?.message}>
               <input autoComplete="off" id="producto-url-info" {...register('url_info')} placeholder="https://..." className={inputClass} />
             </Field>
+            {/* Un enlace, como en ISEIE (#1389). Aquí había una lista de varios
+                (CRM-140) que el servidor nunca guardó: al volver a abrir el
+                producto solo quedaba el primero, y renombrado. */}
+            <Field label="Enlace de pago Stripe (opcional)" htmlFor="producto-stripe-link" error={errors.stripe_link?.message}>
+              <input autoComplete="off" id="producto-stripe-link" {...register('stripe_link')} placeholder="https://buy.stripe.com/..." className={`${inputClass} font-mono`} />
+            </Field>
           </div>
 
           {/* === Datos del programa (importados del scraper / WC) === */}
@@ -576,78 +523,6 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }) 
                 </div>
               </details>
             ))}
-          </div>
-
-          {/* Enlaces de pago (CRM-140) — soporta múltiples Stripe Payment Links */}
-          <div className="p-3 bg-muted/20 rounded-md border border-border space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-secundario font-medium text-muted-foreground">
-                <Link size={12} /> Enlaces de pago Stripe
-                {paymentLinks.length > 0 && (
-                  <span className="text-tabla px-1.5 py-0.5 rounded bg-primary/10 text-primary font-bold">{paymentLinks.length}</span>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={addPaymentLink}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-secundario font-semibold"
-              >
-                <Plus size={11} weight="bold" /> Añadir enlace
-              </button>
-            </div>
-
-            {paymentLinks.length === 0 ? (
-              <p className="text-secundario text-muted-foreground italic px-1">
-                Sin enlaces. Añade al menos uno (pago completo, fraccionado, etc.) para que los gestores puedan compartirlo en la conversión.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {paymentLinks.map((link, idx) => (
-                  <div key={idx} className="p-3 rounded-md border border-border bg-card space-y-2">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <input autoComplete="off"
-                        value={link.label}
-                        onChange={(e) => updatePaymentLink(idx, { label: e.target.value })}
-                        placeholder="Etiqueta (ej: Pago único)"
-                        aria-label={`Etiqueta del enlace ${idx + 1}`}
-                        aria-invalid={linkErrors[idx] ? true : undefined}
-                        className={inputClass}
-                      />
-                      <Select<string>
-                        value={link.tipo}
-                        onChange={(v) => updatePaymentLink(idx, { tipo: v })}
-                        options={PAYMENT_LINK_TYPES.map((t) => ({ value: t.value, label: t.label }))}
-                        ariaLabel="Tipo de enlace de pago"
-                      />
-                    </div>
-                    <div className="flex gap-2 items-start">
-                      <input autoComplete="off"
-                        value={link.url}
-                        onChange={(e) => updatePaymentLink(idx, { url: e.target.value })}
-                        placeholder="https://buy.stripe.com/..."
-                        aria-label={`URL del enlace ${idx + 1}`}
-                        aria-invalid={linkErrors[idx] ? true : undefined}
-                        className={`${inputClass} flex-1 min-w-0 font-mono`}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removePaymentLink(idx)}
-                        aria-label="Eliminar enlace"
-                        className="h-9 w-9 inline-flex items-center justify-center rounded-md hover:bg-destructive-soft text-destructive"
-                      >
-                        <Trash size={14} weight="regular" />
-                      </button>
-                    </div>
-                    {linkErrors[idx] && (
-                      <p role="alert" className="px-1 text-secundario text-destructive">{linkErrors[idx]}</p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-            <p className="text-secundario text-muted-foreground px-1">
-              El primer enlace se guarda también como <code className="font-mono">stripe_link</code> por compatibilidad.
-            </p>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">

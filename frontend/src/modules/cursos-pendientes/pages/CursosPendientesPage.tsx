@@ -248,11 +248,11 @@ export default function CursosPendientesPage() {
                       </td>
                       <td className="px-3 py-2.5 text-right tabular-nums">{c.alumnas_esperando}{c.alumnas_total !== c.alumnas_esperando ? <span className="text-muted-foreground"> / {c.alumnas_total}</span> : null}</td>
                       <td className={`px-3 py-2.5 ${c.retrasado ? 'font-semibold text-destructive' : ''}`}>{fecha(c.fecha_comprometida)}</td>
-                      <td className={`px-3 py-2.5 text-right tabular-nums ${c.retrasado ? 'font-bold text-destructive' : ''}`}>
+                      <td className={`px-3 py-2.5 text-right tabular-nums whitespace-nowrap ${c.retrasado ? 'font-bold text-destructive' : ''}`}>
                         {c.retrasado && <Warning size={12} weight="fill" className="mr-1 inline" />}{dias(c)}
                       </td>
                       <td className="px-3 py-2.5">
-                        <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${ESTADO_TONO[c.estado]}`}>{ESTADOS[c.estado]}</span>
+                        <span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold ${ESTADO_TONO[c.estado]}`}>{ESTADOS[c.estado]}</span>
                       </td>
                       <td className="px-3 py-2.5 text-xs"><Avance c={c} /></td>
                       <td className="px-3 py-2.5 text-xs">{c.tutora || <span className="text-muted-foreground">Sin asignar</span>}</td>

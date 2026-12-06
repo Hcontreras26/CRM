@@ -26,6 +26,8 @@ import {
   CheckCircle,
   WarningCircle,
 } from '@phosphor-icons/react';
+import { toast } from '@/shared/hooks/useToast';
+import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 
 type SourceFilter = 'all' | 'manual' | 'wc' | 'wp_menu';
 
@@ -249,6 +251,10 @@ export default function CategoriesTreePage() {
   // Form modal
   const [form, setForm] = useState<CategoryFormState | null>(null);
   const [saving, setSaving] = useState(false);
+  // La que se va a borrar, mientras se pide confirmación (como en ISEIE, sin el
+  // `window.confirm` del navegador).
+  const [aBorrar, setABorrar] = useState<CategoryNode | null>(null);
+  const [borrando, setBorrando] = useState(false);
 
   // Sync status (polling)
   const [sync, setSync] = useState<WcRunStatus | null>(null);
@@ -284,7 +290,7 @@ export default function CategoriesTreePage() {
       const s = await getCurrentSyncStatus(activeProject.id);
       setSync(s);
     } catch (e) {
-      alert(`No se pudo iniciar el sync: ${(e as Error).message}`);
+      toast({ title: 'No se pudo iniciar el sync', description: (e as Error).message, variant: 'destructive' });
     } finally {
       setSyncStarting(false);
     }
@@ -318,16 +324,20 @@ export default function CategoriesTreePage() {
   function openEdit(node: CategoryNode) {
     setForm({ mode: 'edit', id: node.id, parent_id: node.parent_id, nombre: node.nombre });
   }
-  async function handleDelete(node: CategoryNode) {
-    const msg = node.children.length > 0
-      ? `"${node.nombre}" tiene ${node.children.length} subcategorías. ¿Borrar de todas formas?`
-      : `¿Borrar "${node.nombre}"?`;
-    if (!window.confirm(msg)) return;
+  function handleDelete(node: CategoryNode) {
+    setABorrar(node);
+  }
+  async function borrarConfirmado() {
+    if (!aBorrar) return;
+    setBorrando(true);
     try {
-      await deleteCategory(node.id);
+      await deleteCategory(aBorrar.id);
+      setABorrar(null);
       await reload();
     } catch (e) {
-      alert(`Error: ${(e as Error).message}`);
+      toast({ title: 'Error', description: (e as Error).message, variant: 'destructive' });
+    } finally {
+      setBorrando(false);
     }
   }
   async function handleSubmit(nombre: string) {
@@ -346,7 +356,7 @@ export default function CategoriesTreePage() {
       setForm(null);
       await reload();
     } catch (e) {
-      alert(`Error: ${(e as Error).message}`);
+      toast({ title: 'Error', description: (e as Error).message, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -382,7 +392,7 @@ export default function CategoriesTreePage() {
     <div className="container mx-auto py-6 max-w-5xl">
       <PageHeader
         title="Árbol de categorías"
-        subtitle="Jerarquía N niveles · pasa el ratón sobre un nodo para ver acciones"
+        subtitle="Jerarquía de N niveles. Pasa el ratón sobre un nodo para ver sus acciones."
       />
       <div className="flex items-start justify-end gap-4 mb-6 flex-wrap">
         <div className="flex items-center gap-2">
@@ -424,7 +434,7 @@ export default function CategoriesTreePage() {
               <span>
                 Última sync OK · <strong>{sync.total_fetched}</strong> productos
                 ({sync.total_created} nuevos, {sync.total_updated} actualizados, {sync.total_skipped} omitidos)
-                · {sync.elapsed_seconds}s · finalizó {new Date(sync.finished_at!).toLocaleTimeString()}
+                · {sync.elapsed_seconds}s · finalizó {new Date(sync.finished_at!).toLocaleTimeString('es-ES')}
               </span>
             )}
             {sync.status === 'error' && (
@@ -517,6 +527,18 @@ export default function CategoriesTreePage() {
           saving={saving}
         />
       )}
+      <ConfirmDialog
+        open={!!aBorrar}
+        title="Borrar categoría"
+        message={aBorrar && (aBorrar.children.length > 0
+          ? `"${aBorrar.nombre}" tiene ${aBorrar.children.length} subcategorías. ¿Borrar de todas formas?`
+          : `¿Borrar "${aBorrar.nombre}"?`)}
+        confirmLabel="Borrar"
+        tone="destructive"
+        loading={borrando}
+        onCancel={() => setABorrar(null)}
+        onConfirm={borrarConfirmado}
+      />
     </div>
   );
 }

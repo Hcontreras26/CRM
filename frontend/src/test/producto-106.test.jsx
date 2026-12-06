@@ -5,7 +5,10 @@ import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
   «Producto» (alta y edición) con las piezas comunes (#106): fuera la copia
   local de la clase de los campos (`smallInput`, otro redondeo y otro foco) y
   las de las áreas de texto; el régimen fiscal con su Field; y los avisos
-  dicen en qué campo o en qué enlace está el problema, en español.
+  dicen en qué campo está el problema, en español.
+
+  Desde #1389 el producto tiene UN enlace de pago (Stripe), como ISEIE: la
+  lista de varios no se guardaba, y sus pruebas se fueron con ella.
 */
 
 const avisos = vi.hoisted(() => ({ toast: vi.fn() }));
@@ -36,13 +39,12 @@ describe('Producto (#106)', () => {
 
   it('todos los campos con la clase común y un nombre que dice qué son', async () => {
     const { container } = await abrir();
-    fireEvent.click(screen.getByRole('button', { name: /Añadir enlace/ }));
     // Las casillas (p. ej. «Sin desarrollar», #770) no son campos de texto: no llevan esa clase.
     const campos = [...container.querySelectorAll('input:not([type=file]):not([type=checkbox]), textarea')];
     expect(campos.length).toBeGreaterThan(15);
     for (const c of campos) {
       expect(c.className).toMatch(/bg-muted\/50/);
-      // Con su etiqueta enlazada (o, en las filas repetidas, su aria-label).
+      // Con su etiqueta enlazada (o, en las de contenido, su aria-label).
       expect(c.labels?.length > 0 || Boolean(c.getAttribute('aria-label')), c.outerHTML.slice(0, 80)).toBe(true);
     }
     // La clase de antes (`smallInput`) llevaba rounded-lg y otro foco.
@@ -72,31 +74,32 @@ describe('Producto (#106)', () => {
     })));
   });
 
-  it('un enlace de pago mal puesto: dice cuál, junto al enlace y en el aviso', async () => {
-    const onSubmit = vi.fn();
-    const { container } = await abrir(onSubmit);
-    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: 'Máster TCC' } });
-    fireEvent.click(screen.getByRole('button', { name: /Añadir enlace/ }));
-    await enviar(container);
-    await waitFor(() => expect(avisos.toast).toHaveBeenCalledWith(expect.objectContaining({
-      title: 'Falta la etiqueta del enlace', description: 'En el enlace 1, escribe su etiqueta (ej: Pago único).',
-    })));
-    expect(screen.getByRole('alert').textContent).toBe('Escribe la etiqueta del enlace');
-    expect(onSubmit).not.toHaveBeenCalled();
+  it('un solo campo «Enlace de pago Stripe», sin lista de enlaces (#1389)', async () => {
+    await abrir();
+    expect(screen.getByLabelText('Enlace de pago Stripe (opcional)')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Añadir enlace/ })).toBeNull();
   });
 
-  // Visto en la prueba a mano: sin nombre y con un enlace vacío, el aviso
-  // solo hablaba del nombre (y decía «al menos 2 caracteres» estando vacío).
-  it('sin nombre y con un enlace vacío: los dos en el mismo aviso', async () => {
+  it('el enlace se guarda como stripe_link, y sin payment_links (#1389)', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const { container } = await abrir(onSubmit);
+    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: 'Máster TCC' } });
+    fireEvent.change(screen.getByLabelText('Enlace de pago Stripe (opcional)'), { target: { value: 'https://buy.stripe.com/test_1' } });
+    await enviar(container);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0].stripe_link).toBe('https://buy.stripe.com/test_1');
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('payment_links');
+  });
+
+  it('sin nombre y con un número mal: los dos en el mismo aviso', async () => {
     const onSubmit = vi.fn();
     const { container } = await abrir(onSubmit);
-    fireEvent.click(screen.getByRole('button', { name: /Añadir enlace/ }));
     fireEvent.change(screen.getByLabelText('Nº módulos'), { target: { value: '-2' } });
     await enviar(container);
     await waitFor(() => expect(avisos.toast).toHaveBeenLastCalledWith(expect.objectContaining({
       // Como en los demás formularios: una frase, sin «Campo: mensaje · …».
       title: 'Faltan datos',
-      description: 'Falta el nombre en «Nombre», un número entero (0 o más) en «Nº módulos» y la etiqueta del enlace 1.',
+      description: 'Falta el nombre en «Nombre» y un número entero (0 o más) en «Nº módulos».',
     })));
     // Debajo del nombre, en rojo, lo mismo dicho corto.
     expect(screen.getByText('Falta el nombre')).toBeTruthy();
