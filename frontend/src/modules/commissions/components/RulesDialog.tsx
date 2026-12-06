@@ -141,7 +141,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
                   value={newRule.product_id}
                   onChange={(v) => setNewRule({ ...newRule, product_id: v })}
                   options={[
-                    { value: '', label: 'Todas las ventas (generica)' },
+                    { value: '', label: 'Todas las ventas (genérica)' },
                     ...products.map(p => ({ value: String(p.id), label: p.nombre })),
                   ]}
                   ariaLabel="Producto"
@@ -183,7 +183,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold text-sm">{r.user_nombre}</span>
                         <span className="text-muted-foreground">→</span>
-                        <span className="text-sm">{r.product_nombre}</span>
+                        <span className="text-sm">{r.product_nombre || 'Todas las ventas'}</span>
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{r.project_nombre}</span>
                       </div>
                     </div>
