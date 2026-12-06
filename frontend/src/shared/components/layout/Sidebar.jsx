@@ -691,6 +691,11 @@ const SIN_ENTRADA = {
   '/consultas/tutores': 'consultas.view',
   // Las pestañas de Finanzas › Conciliación (#905): la de facturas y cobros.
   '/finanzas/conciliacion/facturas': 'facturas.gestionar',
+  // Las dos pantallas que cuelgan de Facturas (CRM#1391): lo que pide su servidor.
+  // Cada una decidía por su cuenta («Solo admin/superadmin/soporte puede ver
+  // esta página», por el ROL) y sin botón para pedir el permiso.
+  '/finanzas/facturas/automatica': 'facturas.automatica',
+  '/finanzas/facturas/configuracion': 'facturas.configurar',
   // La de cargos de Stripe (#906): la clave de «Asociar» en Pagos Stripe.
   '/finanzas/conciliacion/cargos-stripe': 'stripe.edit',
   // Productos › Formaciones (CRM#1113): crear y editar formaciones con sus módulos.

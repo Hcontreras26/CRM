@@ -1,0 +1,67 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, act, cleanup } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+
+/*
+  Tanda 7 de unificar pantallas (#1391) · Configuración de facturación y
+  Facturación automática deciden quién entra por el PERMISO (norma #423), y
+  quien no lo tiene ve la pantalla general de «No tienes acceso», con su botón
+  de pedirlo. Antes Configuración miraba el ROL y decía «Solo
+  admin/superadmin/soporte puede ver esta página».
+*/
+
+const ctx = vi.hoisted(() => ({ permisos: {}, rol: 'gestor' }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { role: ctx.rol }, permissions: ctx.permisos }) }));
+vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: (c) => ctx.permisos[c] === true }) }));
+vi.mock('@/contexts/ProjectContext', () => ({
+  useProjectContext: () => ({ activeProject: { id: 1, nombre: 'Campus A' }, projects: [{ id: 1, nombre: 'Campus A' }], activeIssuer: null }),
+}));
+vi.mock('@/contexts/ThemeContext', () => ({ useTheme: () => ({}), useOptionalTheme: () => 'light' }));
+vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
+vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn().mockResolvedValue({ success: true, data: [] }) } }));
+vi.mock('@/modules/invoices/api/invoices.api', () => ({
+  invoicesApi: {
+    getConfig: vi.fn().mockResolvedValue({ success: true, data: {} }),
+    listSequences: vi.fn().mockResolvedValue({ success: true, data: [] }),
+    listIssuers: vi.fn().mockResolvedValue({ success: true, data: [] }),
+    listRegimenes: vi.fn().mockResolvedValue({ success: true, data: [] }),
+    listTemplates: vi.fn().mockResolvedValue({ success: true, data: [] }),
+  },
+}));
+
+const { rutaPermitida, permisoQueFalta } = await import('@/shared/components/layout/Sidebar');
+const { default: Configuracion } = await import('@/modules/invoices/pages/InvoicingConfigPage');
+
+const BASE = '/finanzas';
+const can = (claves) => (c) => claves.includes(c);
+const abrir = async () => {
+  const r = render(<MemoryRouter initialEntries={[`${BASE}/facturas/configuracion`]}><Configuracion /></MemoryRouter>);
+  await act(async () => { await new Promise((ok) => setTimeout(ok, 0)); });
+  return r;
+};
+
+describe('Configuración y Facturación automática: por permiso (#1391)', () => {
+  afterEach(cleanup);
+
+  it('cada ruta pide lo que pide su servidor, y dice qué permiso falta', () => {
+    expect(rutaPermitida(`${BASE}/facturas/configuracion`, can(['facturas.configurar']))).toBe(true);
+    expect(rutaPermitida(`${BASE}/facturas/configuracion`, can(['facturas.emitir', 'facturas.automatica']))).toBe(false);
+    expect(permisoQueFalta(`${BASE}/facturas/configuracion`, can(['facturas.emitir']))).toBe('facturas.configurar');
+    expect(rutaPermitida(`${BASE}/facturas/automatica`, can(['facturas.automatica']))).toBe(true);
+    expect(rutaPermitida(`${BASE}/facturas/automatica`, can(['facturas.emitir']))).toBe(false);
+    expect(permisoQueFalta(`${BASE}/facturas/automatica`, can([]))).toBe('facturas.automatica');
+  });
+
+  it('con el permiso, Configuración se abre aunque el rol no sea admin', async () => {
+    ctx.rol = 'gestor'; ctx.permisos = { 'facturas.configurar': true };
+    await abrir();
+    expect(screen.getByRole('heading', { level: 1 })).toBeTruthy();
+    expect(screen.queryByText(/Solo admin/)).toBeNull();
+  });
+
+  it('sin el permiso no pinta su propio aviso, aunque el rol sea admin: sale la pantalla general', async () => {
+    ctx.rol = 'admin'; ctx.permisos = {};
+    const { container } = await abrir();
+    expect(container.textContent).toBe('');
+  });
+});

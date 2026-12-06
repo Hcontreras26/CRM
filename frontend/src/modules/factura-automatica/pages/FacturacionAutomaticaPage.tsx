@@ -81,9 +81,9 @@ export default function FacturacionAutomaticaPage() {
     [panel, filtro],
   );
 
-  if (!puede) {
-    return <div className="p-8 text-muted-foreground">No tienes acceso a la facturación automática.</div>;
-  }
+  // Sin el permiso, la pantalla general de «No tienes acceso» (AppLayout, por la
+  // ruta) ya ha salido en su lugar, con el botón de pedirlo (#1391).
+  if (!puede) return null;
   const r = panel?.resumen;
 
   return (
@@ -116,9 +116,18 @@ export default function FacturacionAutomaticaPage() {
           <KpiCard icon={Clock} iconBg="bg-warning-soft text-warning-soft-foreground" label="Vencidos (sin respuesta)" numericValue={r.vencidos} />
           <KpiCard icon={Clock} iconBg="bg-muted text-muted-foreground" label="Esperando" numericValue={r.esperando} />
           <KpiCard icon={WarningCircle} iconBg="bg-destructive-soft text-destructive-soft-foreground" label="Necesitan a una persona" numericValue={r.atencion} />
-          <KpiCard icon={Receipt} iconBg="bg-primary/10 text-primary" label="Facturas solas" numericValue={r.facturas}
-            badge={`${r.pdf_enviados} PDF enviados · ${r.las_envia_la_gestora} los envía la gestora`} badgeColor="bg-muted text-muted-foreground" />
+          <KpiCard icon={Receipt} iconBg="bg-primary/10 text-primary" label="Facturas solas" numericValue={r.facturas} />
         </div>
+      )}
+      {/* #1391 · El reparto iba en la pastilla de la tarjeta, que ocupa un sexto
+          del ancho: «0 PDF enviados · 0 los envía la gestora» se partía en
+          cuatro líneas y descuadraba la fila. Va debajo, en una línea. */}
+      {r && r.facturas > 0 && (
+        <p className="-mt-2 px-1 text-secundario text-muted-foreground" data-testid="fa-reparto">
+          <b className="text-foreground tabular-nums">{r.facturas}</b> {r.facturas === 1 ? 'factura emitida sola' : 'facturas emitidas solas'}:{' '}
+          <b className="text-foreground tabular-nums">{r.pdf_enviados}</b> con el PDF enviado al alumno ·{' '}
+          <b className="text-foreground tabular-nums">{r.las_envia_la_gestora}</b> {r.las_envia_la_gestora === 1 ? 'la envía' : 'las envía'} la gestora.
+        </p>
       )}
 
       {/* «Por enviar» (25/11): con el modo de revisión, o si queda alguna de antes. */}

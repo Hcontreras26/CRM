@@ -74,7 +74,7 @@ describe('Nueva factura (#106)', () => {
     // 7 columnas en el móvil: cantidad, precio y subtotal, 2 cada uno (con 1, el
     // subtotal no cabía a 390 px).
     expect(fila.className).toMatch(/grid-cols-7 sm:grid-cols-12/);
-    expect([...fila.children].find((h) => h.textContent.includes('0.00')).className).toMatch(/col-span-2 sm:col-span-1/);
+    expect([...fila.children].find((h) => h.textContent.includes('0,00')).className).toMatch(/col-span-2 sm:col-span-1/);
     expect(screen.getByRole('spinbutton', { name: 'Cantidad del concepto 1' })).toBeTruthy();
     expect(screen.getByRole('spinbutton', { name: 'Precio unitario del concepto 1' })).toBeTruthy();
     // La cabecera de columnas solo sale cuando cabe.

@@ -1,0 +1,61 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, act, cleanup } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+
+/*
+  Tanda 7 de unificar pantallas (#1391) · Facturación automática: el reparto de
+  las «Facturas solas» iba en la pastilla de la tarjeta («0 PDF enviados · 0 los
+  envía la gestora»), que a un sexto del ancho se partía en cuatro líneas.
+*/
+
+const ctx = vi.hoisted(() => ({ resumen: null }));
+vi.mock('@/contexts/ProjectContext', () => ({
+  useProjectContext: () => ({ activeProject: { id: 1, nombre: 'Campus A' }, activeIssuer: null }),
+}));
+vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => true }) }));
+vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
+vi.mock('@/shared/components/ui/VerRecorrido', () => ({ default: () => null }));
+vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn().mockResolvedValue({ success: true, data: [] }) } }));
+vi.mock('@/modules/factura-automatica/components/PorEnviar', () => ({ default: () => null }));
+vi.mock('@/modules/factura-automatica/api/facturaAutomatica.api', () => ({
+  facturaAutomaticaApi: {
+    panel: vi.fn(() => Promise.resolve({ success: true, data: {
+      activa: true, dias: 7, enviar_pdf: true, revision: false, por_enviar: [], atencion: [], formularios: [], facturas: [], incidencias: [],
+      resumen: ctx.resumen,
+    } })),
+  },
+}));
+
+import FacturacionAutomaticaPage from '@/modules/factura-automatica/pages/FacturacionAutomaticaPage';
+
+const RESUMEN = { enviados: 9, contestados: 5, vencidos: 1, esperando: 3, atencion: 0, facturas: 4, pdf_enviados: 3, las_envia_la_gestora: 1 };
+const abrir = async (resumen) => {
+  ctx.resumen = resumen;
+  const r = render(<MemoryRouter><FacturacionAutomaticaPage /></MemoryRouter>);
+  await act(async () => { await new Promise((ok) => setTimeout(ok, 0)); });
+  return r;
+};
+
+describe('Facturación automática (#1391)', () => {
+  afterEach(cleanup);
+
+  it('el reparto de las facturas solas va en una línea bajo las tarjetas, no en la pastilla', async () => {
+    await abrir(RESUMEN);
+    const tarjeta = screen.getByText('Facturas solas').closest('div[class*="rounded"]');
+    expect(tarjeta.textContent).not.toMatch(/PDF/);
+    expect(screen.getByTestId('fa-reparto').textContent)
+      .toBe('4 facturas emitidas solas: 3 con el PDF enviado al alumno · 1 la envía la gestora.');
+  });
+
+  it('con una sola, en singular', async () => {
+    await abrir({ ...RESUMEN, facturas: 1, pdf_enviados: 1, las_envia_la_gestora: 0 });
+    expect(screen.getByTestId('fa-reparto').textContent)
+      .toBe('1 factura emitida sola: 1 con el PDF enviado al alumno · 0 las envía la gestora.');
+  });
+
+  it('sin facturas solas no hay nada que repartir: la línea no sale', async () => {
+    await abrir({ ...RESUMEN, facturas: 0, pdf_enviados: 0, las_envia_la_gestora: 0 });
+    expect(screen.queryByTestId('fa-reparto')).toBeNull();
+    expect(screen.getByText('Facturas solas')).toBeTruthy();
+  });
+});

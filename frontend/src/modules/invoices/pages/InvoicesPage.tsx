@@ -43,7 +43,7 @@ const ESTADO_BADGE: Record<string, string> = {
   cancelada: 'bg-destructive-soft text-destructive-soft-foreground',
 };
 
-type Stats = { total: number; emitidas: number; enviadas: number; pagadas: number; canceladas: number; total_facturado: number; total_cobrado: number; total_iva: number };
+type Stats = { total: number; borradores?: number; emitidas: number; enviadas: number; pagadas: number; canceladas: number; total_facturado: number; total_cobrado: number; total_iva: number };
 
 export default function InvoicesPage() {
   const { activeProject, projects, switchProject, activeIssuer } = useProjectContext() as {
@@ -367,7 +367,6 @@ export default function InvoicesPage() {
           // CRM#917: sin `flex-wrap` los botones iban en una sola línea y, a
           // 375 px, la página medía 481. Ahora saltan de línea si no caben.
           <div className="flex flex-wrap gap-2">
-            <TutorialButton />
             {/* Anular una emitida, la rectificativa y los huecos (recorrido, 18/11). */}
             <VerRecorrido id="anular-factura" listo={!loading} />
             {/* Los abonos (rectificativas) los emite un admin o una gestora con
@@ -379,35 +378,30 @@ export default function InvoicesPage() {
                 {esAbonos ? 'Nuevo abono' : esProformas ? 'Nueva proforma' : 'Nueva factura'}
               </Link>
             )}
-            {/* Formularios, facturas que salieron solas y la auditoría (#764, 24/11). */}
-            {can('facturas.automatica') && (
-              <Link to="automatica" data-recorrido="facturas-automatica"
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">
-                <PaperPlaneTilt size={14} weight="bold" /> Facturación automática
-              </Link>
-            )}
-            <Link to="configuracion"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">
-              <Gear size={14} weight="bold" /> Configuración
-            </Link>
           </div>
         )}
       />
 
       {/* Probar lo nuevo de staging (CRM#856): un recorrido por función, solo al pulsarlo.
           Apagada en este servidor, el botón lo dice. */}
-      {(can('facturas.cola') || can('facturas.auditoria') || can('facturas.emitir')) && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>Ver cómo funciona:</span>
-          {interruptores.facturaAutomatica !== null && (
-            <VerComoFunciona id="factura-automatica" texto="Factura automática" apagada={!interruptores.facturaAutomatica} compacto />
-          )}
-          {interruptores.auditoria !== null && (
-            <VerComoFunciona id="auditoria-facturacion" texto="Auditoría y pausa" apagada={!interruptores.auditoria} compacto />
-          )}
-          <VerComoFunciona id="factura-duplicada" texto="Factura duplicada" compacto />
-        </div>
-      )}
+      {/* #1391: el vídeo del tutorial va aquí, con los recorridos, y no en la
+          cabecera: con cinco botones la cabecera caía en dos filas a 1280 px.
+          El vídeo es para todos; los recorridos, para quien factura. */}
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <span>Ver cómo funciona:</span>
+        <TutorialButton compacto />
+        {(can('facturas.cola') || can('facturas.auditoria') || can('facturas.emitir')) && (
+          <>
+            {interruptores.facturaAutomatica !== null && (
+              <VerComoFunciona id="factura-automatica" texto="Factura automática" apagada={!interruptores.facturaAutomatica} compacto />
+            )}
+            {interruptores.auditoria !== null && (
+              <VerComoFunciona id="auditoria-facturacion" texto="Auditoría y pausa" apagada={!interruptores.auditoria} compacto />
+            )}
+            <VerComoFunciona id="factura-duplicada" texto="Factura duplicada" compacto />
+          </>
+        )}
+      </div>
 
       {/* Si la serie tiene agujeros, se dice aqui: es donde se factura. */}
       <AvisoHuecosFacturas projectId={activeProject?.id} />
@@ -434,14 +428,36 @@ export default function InvoicesPage() {
         </>
       ) : <FacturacionAlDiaCard projectId={activeProject?.id} resaltar={cobroBuscado} />)}
 
-      {/* Pestañas: facturas fiscales vs proformas (presupuestos) */}
-      <div className="inline-flex rounded-lg border border-border bg-muted/30 p-1 text-sm font-semibold" data-recorrido="facturas-pestanas">
-        {([['facturas', 'Facturas', Receipt], ['proformas', 'Proformas', FileText], ['abonos', 'Abonos', ArrowCounterClockwise]] as const).map(([k, label, Icon]) => (
-          <button key={k} type="button" onClick={() => setTab(k)}
-            className={`inline-flex items-center gap-1.5 px-4 h-8 rounded-md transition ${tab === k ? 'bg-primary text-primary-foreground shadow' : 'text-muted-foreground hover:text-foreground'}`}>
-            <Icon size={14} weight="bold" /> {label}
-          </button>
-        ))}
+      {/* #1391: las pestañas y, a su derecha, las otras pantallas de Facturas.
+          «Facturación automática» y «Configuración» iban en la cabecera, que en
+          el 360 comparte la barra con el selector de campus: con cuatro botones
+          caía en dos filas y cortaba el título. Como «Otras vistas» de Ingresos. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Pestañas: facturas fiscales vs proformas (presupuestos) */}
+        <div className="inline-flex max-w-full overflow-x-auto rounded-lg border border-border bg-muted/30 p-1 text-sm font-semibold" data-recorrido="facturas-pestanas">
+          {([['facturas', 'Facturas', Receipt], ['proformas', 'Proformas', FileText], ['abonos', 'Abonos', ArrowCounterClockwise]] as const).map(([k, label, Icon]) => (
+            <button key={k} type="button" onClick={() => setTab(k)}
+              className={`inline-flex items-center gap-1.5 px-4 h-8 rounded-md transition ${tab === k ? 'bg-primary text-primary-foreground shadow' : 'text-muted-foreground hover:text-foreground'}`}>
+              <Icon size={14} weight="bold" /> {label}
+            </button>
+          ))}
+        </div>
+        {(can('facturas.automatica') || can('facturas.configurar')) && (
+          <nav aria-label="Otras pantallas de Facturas" className="ml-auto inline-flex items-center gap-4 text-sm font-semibold">
+            {/* Formularios, facturas que salieron solas y la auditoría (#764, 24/11). */}
+            {can('facturas.automatica') && (
+              <Link to="automatica" data-recorrido="facturas-automatica" className="inline-flex items-center gap-1.5 text-primary hover:underline">
+                <PaperPlaneTilt size={14} weight="bold" /> Facturación automática
+              </Link>
+            )}
+            {/* Solo a quien puede entrar: a la gestora le salía y la pantalla la echaba. */}
+            {can('facturas.configurar') && (
+              <Link to="configuracion" className="inline-flex items-center gap-1.5 text-primary hover:underline">
+                <Gear size={14} weight="bold" /> Configuración
+              </Link>
+            )}
+          </nav>
+        )}
       </div>
 
       {!esProformas && stats && puedeFacturar && (
@@ -969,7 +985,7 @@ export default function InvoicesPage() {
                       {puedeDevolverACola && devolverAColaEstado(inv) === 'no_es_la_ultima' && (
                         <span data-recorrido="factura-devolver-no-ultima" title={NO_ES_LA_ULTIMA}
                           className="text-[11px] text-muted-foreground inline-flex items-center gap-1 max-w-[16rem]">
-                          <Info size={11} className="shrink-0" /> No es la última de su serie: pide a administración que la anule.
+                          <Info size={11} className="shrink-0" /> No se puede devolver a la cola: no es la última de su serie.
                         </span>
                       )}
                       {/* Eliminar: borradores y proformas con «Anular y abonar»; una emitida, solo
@@ -1006,8 +1022,12 @@ export default function InvoicesPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
           <span className="text-muted-foreground tabular-nums">
             {totalFacturas <= PER_PAGE
-              ? `${totalFacturas} ${totalFacturas === 1 ? 'factura' : 'facturas'}`
+              ? `${totalFacturas} en la lista`
               : `${(page - 1) * PER_PAGE + 1}–${Math.min(page * PER_PAGE, totalFacturas)} de ${totalFacturas}`}
+            {/* #1391: la tarjeta «Total facturas» no cuenta los borradores y la
+                lista sí (decía «6» arriba y «7 facturas» abajo). Se dice. */}
+            {(stats?.borradores ?? 0) > 0 && !esProformas && !esAbonos
+              && ` · ${stats!.borradores} ${stats!.borradores === 1 ? 'borrador sin numerar, fuera' : 'borradores sin numerar, fuera'} del total`}
           </span>
           {totalFacturas > PER_PAGE && (
             <div className="flex items-center gap-2">

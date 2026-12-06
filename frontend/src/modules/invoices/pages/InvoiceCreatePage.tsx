@@ -27,6 +27,11 @@ import { paisDelCliente } from '../lib/paisDelCliente';
 type Tipo = 'persona' | 'empresa' | 'contado';
 interface LeadHit { id: number; nombre: string; email?: string | null; telefono?: string | null }
 
+// #1391: los importes, como en el resto del CRM («360,00 €»). Con `toFixed`
+// salían con punto («360.00 €») justo en la pantalla donde se hace la factura.
+const importe = (n: number | string | null | undefined) =>
+  (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 export default function InvoiceCreatePage() {
   const { activeProject, projects } = useProjectContext() as {
     activeProject: { id?: number; nombre?: string; sociedad_emisora_id?: number | null };
@@ -88,6 +93,10 @@ export default function InvoiceCreatePage() {
   // como para CORREGIR una factura ya emitida/pagada (IVA, datos, concepto).
   const editId = new URLSearchParams(loc.search).get('editId');
   const [editEstado, setEditEstado] = useState<string | null>(null);
+  // #1391: el número que YA tiene la factura que se edita. Sin esto la casilla
+  // enseñaba el siguiente libre («se usará ese si lo dejas vacío») editando la
+  // 2026/0005, y no se usaba: la factura conserva el suyo.
+  const [editPropio, setEditPropio] = useState<{ numero: number | null; codigo: string | null } | null>(null);
   // Una EMITIDA no se cambia (CRM#793): se enseña, pero no se guarda.
   const [editEmitida, setEditEmitida] = useState(false);
   // Si lo que se esta corrigiendo es un abono: cambia el rotulo y el signo.
@@ -413,6 +422,7 @@ export default function InvoiceCreatePage() {
       if (!res.success || !res.data) return;
       const f = res.data as import('../api/invoices.api').Invoice;
       setEditEstado(f.estado || null);
+      setEditPropio({ numero: f.numero ?? null, codigo: f.codigo ?? null });
       // Diego, 19/11/2026: el admin corrige también una emitida (la ruta exige su permiso).
       setEditEmitida(false);
         const d10 = (v?: string | null) => (v ? String(v).slice(0, 10) : '');
@@ -626,10 +636,19 @@ export default function InvoiceCreatePage() {
 
           {/* EL NUMERO. Vacio = el siguiente libre, que es lo de siempre. Se
               puede escribir otro para cuadrar con el Excel o rellenar un hueco;
-              si ese numero ya existe, el servidor dice QUIEN lo tiene. */}
-          {!esProforma && !esRect && (
+              si ese numero ya existe, el servidor dice QUIEN lo tiene.
+
+              #1391 · Al EDITAR: una emitida enseña SU número (vacío = lo
+              conserva); un borrador no lo enseña, porque el número se le pone
+              al emitirlo («Validar y emitir») y aquí no hacía nada. */}
+          {!esProforma && !esRect && !(editId && (!editEstado || editEstado === 'borrador')) && (() => {
+            const propio = editId && editPropio?.numero != null ? editPropio : null;
+            const cambiado = !!numeroManual && (propio
+              ? Number(numeroManual) !== Number(propio.numero)
+              : !!sugerido && Number(numeroManual) !== sugerido.siguiente);
+            return (
             <div className="mt-3">
-              <Field label="Número de factura" htmlFor="factura-numero">
+              <Field label={propio ? 'Número de esta factura' : 'Número de factura'} htmlFor="factura-numero">
                 <div className="flex flex-wrap items-center gap-2">
                   {/* El ancho, en la envoltura: `inputClass` ya trae `w-full`. */}
                   <div className="w-32">
@@ -637,21 +656,28 @@ export default function InvoiceCreatePage() {
                       id="factura-numero"
                       value={numeroManual}
                       onChange={(e) => setNumeroManual(e.target.value.replace(/[^0-9]/g, ''))}
-                      placeholder={sugerido ? String(sugerido.siguiente) : 'automático'}
+                      placeholder={propio ? String(propio.numero) : (sugerido ? String(sugerido.siguiente) : 'automático')}
                       inputMode="numeric"
                       className={`${inputClass} tabular-nums`}
                     />
                   </div>
-                  {numeroManual && sugerido && Number(numeroManual) !== sugerido.siguiente && (
+                  {cambiado && (
                     <button type="button" onClick={() => setNumeroManual('')}
                       className="h-8 px-2 rounded-md border border-border text-secundario hover:bg-muted/60">
-                      usar el siguiente
+                      {propio ? 'dejar el suyo' : 'usar el siguiente'}
                     </button>
                   )}
                 </div>
                 {/* La ayuda, debajo de la casilla y con el estilo de la de Field
                     (#106). Va aquí porque lleva el número en negrita. */}
-                {sugerido && (
+                {propio ? (
+                  <p className="mt-1 px-1 text-secundario text-muted-foreground">
+                    Esta factura es la <b className="text-foreground tabular-nums">{propio.codigo || propio.numero}</b>.
+                    {cambiado
+                      ? ' Si lo cambias, su número de ahora queda como un hueco en la serie.'
+                      : ' Déjalo vacío para que lo siga siendo.'}
+                  </p>
+                ) : sugerido && (
                   <p className="mt-1 px-1 text-secundario text-muted-foreground">
                     El siguiente disponible es <b className="text-foreground tabular-nums">{sugerido.codigo}</b>
                     {!numeroManual && ' — se usará ese si lo dejas vacío'}
@@ -665,7 +691,8 @@ export default function InvoiceCreatePage() {
                 </p>
               )}
             </div>
-          )}
+            );
+          })()}
           {fiscalMissing && !esProforma && (
             <div className={`mt-2 flex items-start gap-2 rounded-md px-3 py-2 text-xs border ${fiscalBlock ? 'bg-destructive/10 border-destructive/30 text-destructive-soft-foreground' : 'bg-warning/10 border-warning/30 text-warning-soft-foreground'}`}>
               <span className="font-bold">{fiscalBlock ? '⛔' : '⚠'}</span>
@@ -773,7 +800,7 @@ export default function InvoiceCreatePage() {
                     const pend = Number(c.importe_total) - Number(c.importe_pagado);
                     return {
                       value: c.id,
-                      label: `${c.producto_contratado} · pendiente ${pend.toFixed(2)}€${Number(c.importe_pagado) <= 0 ? ' (sin pago)' : ''}`,
+                      label: `${c.producto_contratado} · pendiente ${importe(pend)} €${Number(c.importe_pagado) <= 0 ? ' (sin pago)' : ''}`,
                     };
                   }),
                 ]}
@@ -806,7 +833,7 @@ export default function InvoiceCreatePage() {
 
       {/* Conceptos */}
       <div className="bg-card border border-border rounded-lg p-4 space-y-2">
-        <p className="mb-1.5 px-1 text-tabla uppercase text-muted-foreground">Conceptos</p>
+        <p className="mb-1.5 px-1 text-tabla uppercase text-muted-foreground sm:hidden">Conceptos</p>
         {/* Cabecera de columnas para que se entienda qué es cada campo. En el
             móvil sobra: cada línea va en dos filas (el concepto arriba; la
             cantidad, el precio y el subtotal debajo) y los campos dicen qué son
@@ -827,14 +854,14 @@ export default function InvoiceCreatePage() {
               <input autoComplete="off" type="number" step="0.01" min="0" value={it.precio_unitario} onChange={(e) => setItems(items.map((x, i) => i === idx ? { ...x, precio_unitario: Number(e.target.value) } : x))} placeholder="0,00" aria-label={`Precio unitario del concepto ${idx + 1}`} className={`${inputClass} pr-6 text-right`} />
               <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">{simboloMoneda}</span>
             </div>
-            <span className="col-span-2 sm:col-span-1 text-sm text-right tabular-nums font-medium">{subtotal.toFixed(2)}&nbsp;{simboloMoneda}</span>
+            <span className="col-span-2 sm:col-span-1 text-sm text-right tabular-nums font-medium">{importe(subtotal)}&nbsp;{simboloMoneda}</span>
             <button onClick={() => setItems(items.length > 1 ? items.filter((_, i) => i !== idx) : items)} title="Quitar línea" className="col-span-1 text-muted-foreground hover:text-destructive text-lg leading-none">×</button>
           </div>
           );
         })}
         {/* Total de conceptos (suma de subtotales). El IVA se aplica más abajo. */}
         <div className="flex justify-end pt-1 border-t border-border mt-1">
-          <span className="text-sm font-bold tabular-nums">Total conceptos: {items.reduce((s, it) => s + (Number(it.cantidad) || 0) * (Number(it.precio_unitario) || 0), 0).toFixed(2)} {simboloMoneda}</span>
+          <span className="text-sm font-bold tabular-nums">Total conceptos: {importe(items.reduce((s, it) => s + (Number(it.cantidad) || 0) * (Number(it.precio_unitario) || 0), 0))} {simboloMoneda}</span>
         </div>
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <button onClick={() => setItems([...items, { descripcion: '', cantidad: 1, precio_unitario: 0 }])} className="text-xs text-primary hover:underline">+ añadir concepto</button>
@@ -942,7 +969,7 @@ export default function InvoiceCreatePage() {
               <p className="px-1 text-secundario text-warning-soft-foreground">
                 Los conceptos van en <strong>{moneda}</strong> (importes manuales, sin conversión automática).
                 Indica también el total en euros: es el que cuenta para la contabilidad y los reportes.
-                En la factura saldrá <strong>{totalConceptos.toFixed(2)} {moneda} ({(Number(totalEur) || 0).toFixed(2)} €)</strong>.
+                En la factura saldrá <strong>{importe(totalConceptos)} {moneda} ({importe(totalEur)} €)</strong>.
               </p>
               <Field label="Total en euros" required htmlFor="factura-total-eur">
                 <input autoComplete="off" id="factura-total-eur" type="number" step="0.01" min="0" value={totalEur} onChange={(e) => setTotalEur(e.target.value)}
@@ -1002,7 +1029,7 @@ export default function InvoiceCreatePage() {
                       className="w-full text-left p-2.5 rounded-md border border-border hover:bg-muted/50">
                       <div className="text-sm font-medium truncate">{c.producto_contratado || 'Venta'}</div>
                       <div className="text-[11px] text-muted-foreground">
-                        {Number(c.importe_total || 0).toFixed(2)} € · cobrado {Number(c.importe_pagado || 0).toFixed(2)} €
+                        {importe(c.importe_total)} € · cobrado {importe(c.importe_pagado)} €
                       </div>
                     </button>
                   ))}
