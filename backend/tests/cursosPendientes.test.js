@@ -575,6 +575,19 @@ describe('el resumen de la semana, a los super admin', () => {
       expect((await q(DEL_TIPO)).length).toBe(antes);
     });
 
+    // Las horas de verdad del job: manda el lunes a partir de las 08:00 de Madrid
+    // y da una vuelta cada hora. Con la sesión de la base al oeste de Madrid (en
+    // local, America/Caracas) el lunes «empezaba» a las 10:00 de Madrid, y la
+    // vuelta de las 09:00 repetía el resumen de las 08:00.
+    it('el mandado el lunes a las 08:05 de Madrid no se repite en las vueltas de las 09:05 y las 10:05', async () => {
+      await ponerHora('2026-12-07T07:05:00Z');
+      const antes = (await q(DEL_TIPO)).length;
+      for (const ahora of ['2026-12-07T08:05:00Z', '2026-12-07T09:05:00Z', '2026-12-13T22:30:00Z']) {
+        expect(await resumenDeLaSemana({ ahora: new Date(ahora) })).toMatchObject({ enviado: false, motivo: 'ya enviado esta semana' });
+      }
+      expect((await q(DEL_TIPO)).length).toBe(antes);
+    });
+
     // Domingo 6/12/2026, 23:30 en Madrid = 22:30 UTC: es de la semana anterior.
     it('el mandado el domingo a las 23:30 de Madrid es de la semana pasada', async () => {
       await ponerHora('2026-12-06T22:30:00Z');
