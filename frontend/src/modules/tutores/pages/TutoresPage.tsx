@@ -952,7 +952,7 @@ export default function TutoresPage() {
                       pago: habia que saber que ese boton era el sitio. */}
                   {elegido.active !== false && !elegido.iban && (
                     <button type="button" onClick={() => setPopupPago(true)}
-                      className="mt-1 text-[11px] font-semibold text-destructive hover:underline inline-flex items-center gap-1">
+                      className="mt-1 min-h-8 text-left text-[11px] font-semibold text-destructive hover:underline inline-flex items-center gap-1">
                       <Bank size={12} weight="bold" />
                       Sin IBAN · poner el suyo para poder pagarle
                     </button>
@@ -1022,19 +1022,19 @@ export default function TutoresPage() {
                               formación: quitarla borra el histórico de por qué
                               se le pagó lo que se le pagó. */}
                           <button type="button" onClick={() => setEditColab(c)}
-                            className="text-xs font-semibold inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
+                            className="min-h-8 text-xs font-semibold inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
                             <PencilSimple size={13} weight="bold" /> Editar
                           </button>
                           {/* Apagarla o volver a ponerla en vigor sin borrarla. */}
                           <button type="button" disabled={procesando} onClick={() => alternarColab(c)}
-                            className={`text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50 ${
+                            className={`min-h-8 text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50 ${
                               c.activa ? 'text-muted-foreground hover:text-foreground' : 'text-success hover:text-success-soft-foreground'
                             }`}>
                             <ArrowsClockwise size={13} weight="bold" />
                             {c.activa ? 'Desactivar' : 'Reactivar'}
                           </button>
                           <button type="button" onClick={() => quitar(c)}
-                            className={`text-xs font-semibold inline-flex items-center gap-1 ${
+                            className={`min-h-8 text-xs font-semibold inline-flex items-center gap-1 ${
                               borrando === c.id ? 'text-destructive' : 'text-muted-foreground hover:text-foreground'
                             }`}>
                             <Trash size={13} weight="bold" />
@@ -1075,12 +1075,16 @@ export default function TutoresPage() {
       {popupPago && elegido && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
           onClick={() => setPopupPago(false)}>
+          {/* Con alto máximo y el cuerpo desplazable (QA ronda 1, #1443): a
+              375 px, y en un portátil de 640 px de alto, medía más que la
+              pantalla y ni el título ni «Guardar» quedaban a la vista. */}
           <form onSubmit={guardarPago} onClick={(e) => e.stopPropagation()} noValidate
-            className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-md">
+            role="dialog" aria-modal="true" aria-labelledby="editar-tutor-titulo"
+            className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col">
 
             <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-border">
               <div className="min-w-0">
-                <h2 className="font-bold text-base">Editar tutor</h2>
+                <h2 id="editar-tutor-titulo" className="font-bold text-base">Editar tutor</h2>
                 <p className="text-xs text-muted-foreground mt-0.5 truncate">{elegido.nombre}</p>
               </div>
               <button type="button" onClick={() => setPopupPago(false)} aria-label="Cerrar"
@@ -1089,7 +1093,7 @@ export default function TutoresPage() {
               </button>
             </div>
 
-            <div className="px-5 py-4 space-y-3">
+            <div className="px-5 py-4 space-y-3 overflow-y-auto min-h-0">
               {!elegido.iban && (
                 <p className="text-xs text-destructive flex items-start gap-1.5">
                   <Warning size={14} weight="fill" className="shrink-0 mt-0.5" aria-hidden="true" />
@@ -1098,7 +1102,7 @@ export default function TutoresPage() {
               )}
 
               <Field label="Nombre y apellidos" required htmlFor="pago-nombre">
-                <input autoComplete="off" id="pago-nombre" name="nombre" defaultValue={elegido.nombre || ''} required
+                <input autoComplete="off" autoFocus id="pago-nombre" name="nombre" defaultValue={elegido.nombre || ''} required
                   className={inputClass} />
               </Field>
 
@@ -1170,10 +1174,11 @@ export default function TutoresPage() {
       {editColab && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setEditColab(null)}>
           <form onSubmit={guardarEdicionColab} onClick={(e) => e.stopPropagation()} noValidate
-            className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-md">
+            role="dialog" aria-modal="true" aria-labelledby="editar-formacion-titulo"
+            className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col">
             <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-border">
               <div className="min-w-0">
-                <h2 className="font-bold text-base">Editar formación</h2>
+                <h2 id="editar-formacion-titulo" className="font-bold text-base">Editar formación</h2>
                 <p className="text-xs text-muted-foreground mt-0.5 truncate">{editColab.formacion}</p>
               </div>
               <button type="button" onClick={() => setEditColab(null)} aria-label="Cerrar"
@@ -1182,10 +1187,10 @@ export default function TutoresPage() {
               </button>
             </div>
 
-            <div className="px-5 py-4 space-y-3">
+            <div className="px-5 py-4 space-y-3 overflow-y-auto min-h-0">
               <FilaCampos columnas={3}>
                 <Field label="Porcentaje" required htmlFor="editcolab-pct">
-                  <input autoComplete="off" id="editcolab-pct" name="pct" type="number" step="0.5" min="0" max="100" required
+                  <input autoComplete="off" autoFocus id="editcolab-pct" name="pct" type="number" step="0.5" min="0" max="100" required
                     defaultValue={Number(editColab.pct)}
                     className={`${inputClass} tabular-nums`} />
                 </Field>
@@ -1296,6 +1301,7 @@ export default function TutoresPage() {
                     <ArrowsClockwise size={14} weight="bold" className="mr-1.5" /> Generar
                   </Button>
                   <Button type="button" variant="outline" size="sm" disabled={!contrasena}
+                    aria-label={copiada ? 'Contraseña copiada' : 'Copiar la contraseña'}
                     onClick={() => { navigator.clipboard?.writeText(contrasena); setCopiada(true); }}>
                     {copiada ? <CheckCircle size={14} weight="fill" className="text-success" /> : <Copy size={14} weight="bold" />}
                   </Button>

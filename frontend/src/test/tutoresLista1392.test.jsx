@@ -98,6 +98,38 @@ describe('Tutores · lista y ventana de datos (#1392)', () => {
     expect(screen.queryByRole('heading', { name: 'Editar tutor' })).toBeNull();
   });
 
+  // QA ronda 1 (#1443): a 375 px y en un portátil de 640 px de alto la ventana
+  // medía más que la pantalla y no se desplazaba: el título quedaba por arriba
+  // y «Guardar» por abajo.
+  it('la ventana no mide más que la pantalla: se desplaza por dentro, con el título y «Guardar» fijos', async () => {
+    await abrir();
+    await elegir('Carmen Completa');
+    fireEvent.click(screen.getByRole('button', { name: /Editar tutor/ }));
+    await esperar();
+    const ventana = screen.getByRole('dialog', { name: 'Editar tutor' });
+    expect(ventana.getAttribute('aria-modal')).toBe('true');
+    expect(ventana.className).toMatch(/max-h-\[90vh\]/);
+    expect(ventana.className).toMatch(/flex-col/);
+    const cuerpo = screen.getByLabelText('Banco').closest('.overflow-y-auto');
+    expect(cuerpo).not.toBeNull();
+    expect(cuerpo.contains(within(ventana).getByRole('button', { name: 'Guardar' }))).toBe(false);
+    expect(cuerpo.contains(within(ventana).getByRole('heading', { name: 'Editar tutor' }))).toBe(false);
+  });
+
+  it('al abrirla, el cursor va al nombre', async () => {
+    await abrir();
+    await elegir('Carmen Completa');
+    fireEvent.click(screen.getByRole('button', { name: /Editar tutor/ }));
+    await esperar();
+    expect(document.activeElement).toBe(screen.getByLabelText(/^Nombre y apellidos/));
+  });
+
+  it('el aviso de «Sin IBAN» se puede tocar con el dedo', async () => {
+    await abrir();
+    await elegir('Raul Sin Banco');
+    expect(screen.getByRole('button', { name: /Sin IBAN · poner el suyo/ }).className).toMatch(/min-h-8/);
+  });
+
   it('el banco se guarda con lo demás', async () => {
     await abrir();
     await elegir('Raul Sin Banco');

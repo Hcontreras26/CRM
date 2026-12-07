@@ -74,6 +74,23 @@ describe('Tutores · las formaciones de la ficha (#1392)', () => {
     expect(within(lecto).getByRole('button', { name: 'Reactivar' })).toBeTruthy();
   });
 
+  // QA ronda 1 (#1443): medían 16 px de alto, la mitad de lo que pide un dedo.
+  it('las tres acciones tienen alto para el dedo', async () => {
+    const zona = await abrirFicha();
+    const [clinica] = within(zona).getAllByRole('listitem');
+    for (const n of ['Editar', 'Desactivar', 'Quitar']) expect(within(clinica).getByRole('button', { name: n }).className).toMatch(/min-h-8/);
+  });
+
+  it('la ventana de editar se anuncia como ventana, cabe en la pantalla y deja el cursor en el porcentaje', async () => {
+    const zona = await abrirFicha();
+    fireEvent.click(within(within(zona).getAllByRole('listitem')[0]).getByRole('button', { name: 'Editar' }));
+    await esperar();
+    const ventana = screen.getByRole('dialog', { name: 'Editar formación' });
+    expect(ventana.getAttribute('aria-modal')).toBe('true');
+    expect(ventana.className).toMatch(/max-h-\[90vh\]/);
+    expect(document.activeElement).toBe(within(ventana).getByLabelText(/^Porcentaje/));
+  });
+
   it('«Editar» abre una ventana con el nombre del curso; en la fila no aparecen casillas', async () => {
     const zona = await abrirFicha();
     fireEvent.click(within(within(zona).getAllByRole('listitem')[0]).getByRole('button', { name: 'Editar' }));
