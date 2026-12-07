@@ -89,7 +89,8 @@ export default function ProfilePage() {
       setClaveActual('');
       if (r?.data?.frenado) { setFrenado(r.data.motivo); return; }
       setCodigoEnviadoA(nuevo);
-      toast({ title: 'Te hemos mandado un código', description: `Míralo en ${nuevo}. Caduca en ${r?.data?.minutos || 15} minutos.` });
+      // Sin la dirección: ya sale en la pantalla, y una larga se salía del aviso.
+      toast({ title: 'Te hemos mandado un código', description: `Míralo en tu correo nuevo. Caduca en ${r?.data?.minutos || 15} minutos.` });
     } catch (err) {
       toast({ title: 'No se pudo mandar el código', description: err?.data?.error || err?.message, variant: 'destructive' });
     } finally { setCambiandoCorreo(false); }
@@ -105,6 +106,9 @@ export default function ProfilePage() {
       setTimeout(() => { logout?.(); }, 2500);
     } catch (err) {
       toast({ title: 'No se pudo cambiar', description: err?.data?.error || err?.message, variant: 'destructive' });
+      // Ese código ya no vale: fuera, para escribir otro sin borrarlo a mano.
+      setCodigo('');
+      document.getElementById('correo-codigo')?.focus();
     } finally { setCambiandoCorreo(false); }
   }
   const { projects: allProjects } = useProjectContext();
@@ -388,8 +392,13 @@ export default function ProfilePage() {
             {puedeCambiarCorreo && !frenado && codigoEnviadoA && (
               <form onSubmit={onConfirmarCodigo} aria-label="Confirmar mi correo nuevo" className="mt-5 pt-4 border-t border-border space-y-3">
                 <h4 className="text-sm font-semibold">Cambiar mi correo</h4>
+                {/* El correo va en su renglón y puede partirse: dentro de la
+                    etiqueta, uno largo se salía de la tarjeta en el móvil. */}
+                <p className="text-sm text-muted-foreground">
+                  Te lo hemos mandado a <strong className="font-medium text-foreground break-all">{codigoEnviadoA}</strong>
+                </p>
                 <div className="max-w-xs">
-                  <Field label={`El código que te ha llegado a ${codigoEnviadoA}`} htmlFor="correo-codigo">
+                  <Field label="El código de 6 cifras" htmlFor="correo-codigo">
                     <input id="correo-codigo" value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 6))}
                       inputMode="numeric" autoComplete="one-time-code" placeholder="000000" maxLength={6}
                       className={inputClass + ' tracking-[0.3em] font-mono'} />

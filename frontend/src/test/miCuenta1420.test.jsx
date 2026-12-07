@@ -155,6 +155,35 @@ describe('«Mi cuenta» · la disposición (#1420)', () => {
   });
 });
 
+describe('«Mi cuenta» · el código del correo (#1420, QA ronda 6)', () => {
+  const LARGO = 'maria.fernanda.de.los.angeles.gutierrez@departamento-academico.ejemplo.test';
+  async function hastaElPaso2() {
+    api.post.mockResolvedValueOnce({ success: true, data: { minutos: 15 } });
+    pintar();
+    const form = screen.getByRole('form', { name: 'Cambiar mi correo' });
+    fireEvent.change(within(form).getByLabelText('Mi correo nuevo'), { target: { value: LARGO } });
+    fireEvent.change(within(form).getByLabelText('Mi contraseña actual'), { target: { value: 'Secreta123' } });
+    fireEvent.submit(form);
+    return screen.findByRole('form', { name: 'Confirmar mi correo nuevo' });
+  }
+
+  it('un correo largo no va en la etiqueta: va en su renglón, y puede partirse', async () => {
+    const paso2 = await hastaElPaso2();
+    expect(within(paso2).getByLabelText('El código de 6 cifras')).toBeInTheDocument();
+    expect(within(paso2).getByText(LARGO)).toHaveClass('break-all');
+  });
+
+  it('tras un código que no vale, el campo se vacía para escribir otro', async () => {
+    const paso2 = await hastaElPaso2();
+    api.patch.mockRejectedValueOnce({ data: { error: 'El código no es correcto. Te quedan 4 intentos.' } });
+    const campo = within(paso2).getByLabelText('El código de 6 cifras');
+    fireEvent.change(campo, { target: { value: '123456' } });
+    fireEvent.submit(paso2);
+    await vi.waitFor(() => expect(campo).toHaveValue(''));
+    expect(avisos.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'No se pudo cambiar', description: 'El código no es correcto. Te quedan 4 intentos.' }));
+  });
+});
+
 describe('«Mi cuenta» · la foto que no vale (#1420, QA ronda 5)', () => {
   const elegir = (archivo) => {
     const campo = document.querySelector('input[type=file]');
