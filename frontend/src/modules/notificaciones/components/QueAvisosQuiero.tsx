@@ -162,18 +162,10 @@ export default function QueAvisosQuiero() {
   const saber = prefs.tipos.filter((t) => t.clase !== 'accion');
 
   return (
-    <section className="bg-card border border-border rounded-xl overflow-hidden">
-      <header className="flex items-center justify-between gap-3 px-4 h-12 border-b border-border">
+    // Sin `overflow-hidden`: con él la barra de «Guardar» no se puede quedar pegada.
+    <section className="bg-card border border-border rounded-xl">
+      <header className="flex items-center px-4 h-12 border-b border-border">
         <h3 className="text-sm font-bold">Qué avisos quiero</h3>
-        {sucio && (
-          <button
-            onClick={guardar}
-            disabled={guardando || !prefs.guardable}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50"
-          >
-            <FloppyDisk size={13} weight="bold" /> {guardando ? 'Guardando…' : 'Guardar'}
-          </button>
-        )}
       </header>
 
       {!prefs.guardable && (
@@ -191,9 +183,25 @@ export default function QueAvisosQuiero() {
         <Seccion id="avisos-para-saber" titulo="Para saber" tipos={saber} apagados={apagados} alternar={alternar} deshabilitado={!prefs.guardable} />
       </div>
 
-      <p className="px-4 py-2 border-t border-border text-[11px] text-muted-foreground">
+      <p className="px-4 py-2 border-t border-border rounded-b-xl text-[11px] text-muted-foreground">
         Apagar un aviso no lo borra: deja de enseñarse, y al encenderlo vuelve a estar con su fecha.
       </p>
+
+      {sucio && (
+        // Pegada al pie de la ventana: con una sección abierta son 47 filas, y
+        // quien apaga la última tiene que seguir viendo «Guardar». Abajo y no
+        // arriba, porque arriba la taparía la barra superior del CRM.
+        <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 px-4 py-2 border-t border-border bg-card rounded-b-xl shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.15)]">
+          <span className="text-xs text-muted-foreground">Tienes cambios sin guardar.</span>
+          <button
+            onClick={guardar}
+            disabled={guardando || !prefs.guardable}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50"
+          >
+            <FloppyDisk size={13} weight="bold" /> {guardando ? 'Guardando…' : 'Guardar'}
+          </button>
+        </div>
+      )}
     </section>
   );
 }
