@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
 
 /*
@@ -139,5 +139,56 @@ describe('Tutores · lista y ventana de datos (#1392)', () => {
     fireEvent.submit(screen.getByLabelText('Banco').closest('form'));
     await esperar();
     expect(tutoresApi.guardarPerfil).toHaveBeenCalledWith(2, expect.objectContaining({ banco: 'Santander' }));
+  });
+
+  // QA ronda 2 (#1443): tras guardar, la ficha seguía con lo de antes —el
+  // nombre viejo arriba y los datos viejos al reabrir la ventana— y un nombre
+  // que se devolvía al anterior no se mandaba, porque se comparaba con el viejo.
+  it('tras guardar, la ficha y la ventana enseñan lo guardado', async () => {
+    await abrir();
+    await elegir('Carmen Completa');
+    const { data } = await tutoresApi.listar();
+    tutoresApi.listar.mockResolvedValue({ success: true, data: data.map((t) => (t.id === 1 ? { ...t, nombre: 'Carmen Nueva', banco: 'ING' } : t)) });
+    fireEvent.click(screen.getByRole('button', { name: /Editar tutor/ }));
+    await esperar();
+    fireEvent.change(screen.getByLabelText(/^Nombre y apellidos/), { target: { value: 'Carmen Nueva' } });
+    fireEvent.submit(screen.getByRole('dialog', { name: 'Editar tutor' }));
+    await esperar(); await esperar();
+    const ficha = document.querySelector('[data-recorrido="tutor-ficha"]');
+    expect(within(ficha).getByText('Carmen Nueva')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Editar tutor/ }));
+    await esperar();
+    expect(screen.getByLabelText(/^Nombre y apellidos/).value).toBe('Carmen Nueva');
+    expect(screen.getByLabelText('Banco').value).toBe('ING');
+    // y devolverlo al de antes SÍ se manda
+    tutoresApi.guardarPerfil.mockClear();
+    fireEvent.change(screen.getByLabelText(/^Nombre y apellidos/), { target: { value: 'Carmen Completa' } });
+    fireEvent.submit(screen.getByRole('dialog', { name: 'Editar tutor' }));
+    await esperar();
+    expect(tutoresApi.guardarPerfil).toHaveBeenCalledWith(1, expect.objectContaining({ nombre: 'Carmen Completa' }));
+    tutoresApi.listar.mockResolvedValue({ success: true, data });
+  });
+
+  describe('en el móvil, donde la ficha va debajo de la lista', () => {
+    const ancho = (ancha) => { window.matchMedia = () => ({ matches: ancha, media: '', onchange: null, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn() }); };
+    const original = window.matchMedia;
+    afterEach(() => { window.matchMedia = original; delete Element.prototype.scrollIntoView; });
+
+    it('al tocar un tutor, la pantalla baja hasta su ficha', async () => {
+      ancho(false); Element.prototype.scrollIntoView = vi.fn();
+      await abrir();
+      await elegir('Carmen Completa');
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 60)); });
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+      expect(Element.prototype.scrollIntoView.mock.contexts[0].getAttribute('data-recorrido')).toBe('tutor-ficha');
+    });
+
+    it('en una pantalla ancha, con la ficha al lado, no se mueve nada', async () => {
+      ancho(true); Element.prototype.scrollIntoView = vi.fn();
+      await abrir();
+      await elegir('Carmen Completa');
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 60)); });
+      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    });
   });
 });

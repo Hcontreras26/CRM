@@ -114,4 +114,34 @@ describe('Tutores · las formaciones de la ficha (#1392)', () => {
     expect(tutoresApi.editarColaboracion).toHaveBeenCalledWith(71, { pct: 12, desde: '2026-02-01', hasta: null });
     expect(screen.queryByRole('heading', { name: 'Editar formación' })).toBeNull();
   });
+
+  // QA ronda 2 (#1443): con «Hasta» anterior a «Desde» la petición salía y el
+  // aviso enseñaba el error de la base de datos, en inglés.
+  it('«Hasta» anterior a «Desde» se avisa aquí y no se manda', async () => {
+    const { toast } = await import('@/shared/hooks/useToast');
+    const zona = await abrirFicha();
+    fireEvent.click(within(within(zona).getAllByRole('listitem')[0]).getByRole('button', { name: 'Editar' }));
+    await esperar();
+    const ventana = screen.getByRole('dialog', { name: 'Editar formación' });
+    fireEvent.change(within(ventana).getByLabelText('Hasta'), { target: { value: '2025-12-31' } });
+    fireEvent.submit(ventana);
+    await esperar();
+    expect(tutoresApi.editarColaboracion).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Revisa las fechas', description: expect.stringMatching(/«Hasta».*anterior.*«Desde»/) }));
+    expect(screen.getByRole('dialog', { name: 'Editar formación' })).toBeTruthy();
+  });
+
+  it('si el servidor contesta con un error de la base de datos, no se enseña tal cual', async () => {
+    const { toast } = await import('@/shared/hooks/useToast');
+    tutoresApi.editarColaboracion.mockRejectedValueOnce(new Error('new row for relation "tutor_collaborations" violates check constraint "tutor_collaborations_check" (ref NK1966)'));
+    const zona = await abrirFicha();
+    fireEvent.click(within(within(zona).getAllByRole('listitem')[0]).getByRole('button', { name: 'Editar' }));
+    await esperar();
+    fireEvent.submit(screen.getByRole('dialog', { name: 'Editar formación' }));
+    await esperar();
+    const aviso = toast.mock.calls.at(-1)[0];
+    expect(aviso.title).toBe('No se ha podido guardar');
+    expect(aviso.description).not.toMatch(/relation|constraint|violates/);
+    expect(aviso.description).toMatch(/Revisa las fechas/);
+  });
 });

@@ -350,7 +350,29 @@ export default function TutoresPage() {
     if (!cobraDesdeTocado) setCobraDesde(cobraActual.desde || '');
   }, [popupPago, cobraActual.desde, cobraDesdeTocado]);
 
-  function elegir(t: Tutor) { setElegido(t); cargarColabs(t); }
+  function elegir(t: Tutor) {
+    setElegido(t); cargarColabs(t);
+    // Por debajo de 1024 px la ficha va DEBAJO de la lista: con una pantalla
+    // baja o muchos tutores, tocar uno no cambiaba nada a la vista (QA ronda 2,
+    // #1443). Se baja hasta ella; con la ficha al lado no se mueve nada.
+    if (typeof window !== 'undefined' && !window.matchMedia?.('(min-width: 1024px)').matches) {
+      requestAnimationFrame(() => {
+        document.querySelector('[data-recorrido="tutor-ficha"]')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }
+
+  // La ficha enseña al tutor TAL COMO ESTÁ en la lista recién cargada. Antes se
+  // quedaba con el objeto del momento del clic: tras guardar seguía el nombre
+  // viejo arriba, la ventana se reabría con los datos viejos y un nombre que
+  // se devolvía al anterior no se mandaba (QA ronda 2, #1443).
+  useEffect(() => {
+    setElegido((actual) => {
+      if (!actual) return actual;
+      const fresco = tutores.find((t) => t.id === actual.id);
+      return fresco && fresco !== actual ? fresco : actual;
+    });
+  }, [tutores]);
 
   function abrirColab() { setCursoColab(formacionDeLaUrl); setPopupColab(true); }
 
@@ -645,6 +667,12 @@ export default function TutoresPage() {
     if (!String(f.get('desde') || '')) {
       faltan.push({ title: 'Falta la fecha', description: 'Pon en «Desde» el día que empezó con esta formación.', que: 'la fecha en «Desde»' });
     }
+    // «Hasta» antes que «Desde» lo rechaza la base de datos, y lo que volvía era
+    // su error en inglés (QA ronda 2, #1443). Se dice aquí, antes de mandar.
+    const desdeEscrito = String(f.get('desde') || '');
+    if (hasta && desdeEscrito && hasta < desdeEscrito) {
+      faltan.push({ title: 'Revisa las fechas', description: '«Hasta» no puede ser anterior a «Desde». Déjalo en blanco si sigue en adelante.', que: 'una fecha en «Hasta» que no sea anterior a «Desde»' });
+    }
     const falta = avisoDeLoQueFalta(faltan);
     if (falta) { toast(falta); return; }
     setProcesando(true);
@@ -663,7 +691,9 @@ export default function TutoresPage() {
       toast({
         title: 'No se ha podido guardar',
         // Lo que más falla aquí es que el tramo pise otro del mismo curso.
-        description: (err instanceof Error && err.message) || 'Revisa las fechas: no pueden solaparse con otra del mismo curso.',
+        // Un error de la base («violates check constraint…») no se enseña.
+        description: (err instanceof Error && err.message && !/relation|constraint|violates|syntax|column/i.test(err.message) && err.message)
+          || 'Revisa las fechas: no pueden solaparse con otra del mismo curso.',
         variant: 'destructive',
       });
     } finally { setProcesando(false); }
