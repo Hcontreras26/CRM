@@ -120,14 +120,32 @@ export default function QueAvisosQuiero() {
   const [prefs, setPrefs] = useState<Preferencias | null>(null);
   const [apagados, setApagados] = useState<string[]>([]);
   const [guardando, setGuardando] = useState(false);
+  // Si no se pueden leer, se dice: antes se quedaba en «Cargando…» para siempre.
+  const [fallo, setFallo] = useState(false);
 
-  useEffect(() => {
+  function cargar() {
+    setFallo(false);
     leerPreferencias().then((p) => {
-      if (!p) return;
+      if (!p) { setFallo(true); return; }
       setPrefs(p);
       setApagados(p.apagados);
     });
-  }, []);
+  }
+  useEffect(() => { cargar(); }, []);
+
+  if (!prefs && fallo) {
+    return (
+      <section role="alert" className="bg-card border border-border rounded-xl p-6 flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+        <span>No se han podido cargar tus preferencias de avisos.</span>
+        <button
+          type="button" onClick={cargar}
+          className="inline-flex items-center h-9 px-3 rounded-md border border-border bg-card text-xs font-medium text-foreground hover:bg-muted"
+        >
+          Reintentar
+        </button>
+      </section>
+    );
+  }
 
   if (!prefs) {
     return (

@@ -104,9 +104,16 @@ function Seccion({
 export default function NotificationsList() {
   const [items, setItems] = useState<Aviso[] | null>(null);
   const [marcando, setMarcando] = useState(false);
+  // No se han podido pedir. Se dice, y se deja reintentar: «No tienes
+  // notificaciones» con el servidor caído es mentira.
+  const [fallo, setFallo] = useState(false);
   const navigate = useNavigate();
 
-  async function cargar() { setItems(await listarAvisos(100)); }
+  async function cargar() {
+    const r = await listarAvisos(100);
+    if (r === null) { setFallo(true); return; }
+    setFallo(false); setItems(r);
+  }
   useEffect(() => { cargar(); }, []);
 
   async function abrir(n: Aviso) {
@@ -149,7 +156,17 @@ export default function NotificationsList() {
         )}
       </div>
 
-      {items === null ? (
+      {fallo ? (
+        <div role="alert" className="p-6 flex flex-col items-center gap-3 text-center text-sm text-muted-foreground">
+          <span>No se han podido cargar las notificaciones.</span>
+          <button
+            type="button" onClick={cargar}
+            className="inline-flex items-center h-9 px-3 rounded-md border border-border bg-card text-xs font-medium text-foreground hover:bg-muted"
+          >
+            Reintentar
+          </button>
+        </div>
+      ) : items === null ? (
         <div className="p-6 text-center text-sm text-muted-foreground">Cargando…</div>
       ) : lista.length === 0 ? (
         <div className="p-8 text-center text-sm text-muted-foreground">No tienes notificaciones.</div>
@@ -166,7 +183,7 @@ export default function NotificationsList() {
         </div>
       )}
 
-      {items !== null && lista.some((n) => n.veces > 1) && (
+      {!fallo && items !== null && lista.some((n) => n.veces > 1) && (
         <p className="flex items-center gap-1.5 px-4 py-2 border-t border-border text-[11px] text-muted-foreground">
           <Info size={12} weight="fill" />
           Los avisos que se repiten van juntos. El «×N» es el total, y al abrirlo se marcan todos.
