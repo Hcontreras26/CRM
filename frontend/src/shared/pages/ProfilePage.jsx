@@ -214,7 +214,7 @@ export default function ProfilePage() {
     <div className="space-y-5 max-w-5xl mx-auto">
       <PageHeader
         title="Mi cuenta"
-        subtitle="Tu información personal, tu contraseña y el aspecto del CRM."
+        subtitle="Tus datos, tu contraseña y el aspecto."
       />
 
       <div role="tablist" aria-label="Mi cuenta" className="flex items-center gap-1 border-b border-border">
