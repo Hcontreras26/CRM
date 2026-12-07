@@ -66,6 +66,7 @@ export default function ProfilePage() {
   const puedeCambiarCorreo = can('cuenta.cambiar_correo');
   const [correoNuevo, setCorreoNuevo] = useState('');
   const [claveActual, setClaveActual] = useState('');
+  const [errCorreoNuevo, setErrCorreoNuevo] = useState('');
   const [codigo, setCodigo] = useState('');
   // null hasta que se manda el código; luego, a qué dirección fue.
   const [codigoEnviadoA, setCodigoEnviadoA] = useState(null);
@@ -80,6 +81,8 @@ export default function ProfilePage() {
     e.preventDefault();
     const nuevo = correoNuevo.trim().toLowerCase();
     if (!nuevo || mismoCorreo || !claveActual) return;
+    // Lo decimos nosotros: el aviso del navegador sale en el idioma del navegador.
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nuevo)) { setErrCorreoNuevo('Escribe un correo válido, con su @.'); return; }
     setCambiandoCorreo(true);
     try {
       const r = await client.post('/auth/me/email/codigo', { email: nuevo, password: claveActual });
@@ -237,9 +240,11 @@ export default function ProfilePage() {
 
       {pestana === 'perfil' && (
         <div role="tabpanel" id="cuenta-panel-perfil" aria-labelledby="cuenta-pestana-perfil" className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-          <div className="space-y-4">
+          {/* En el móvil la columna se deshace (`contents`) para que el orden sea
+              foto, datos y aspecto: el tema no va antes que el nombre. */}
+          <div className="contents lg:block lg:space-y-4">
             {/* La foto, y quién eres */}
-            <section aria-label="Tu foto y tu rol" className="bg-card p-5 rounded-lg border border-border flex flex-col items-center text-center">
+            <section aria-label="Tu foto y tu rol" className="order-1 bg-card p-5 rounded-lg border border-border flex flex-col items-center text-center">
               <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center text-primary text-3xl font-semibold overflow-hidden">
                 {avatarSrc ? (
                   <img src={avatarSrc} alt="" width={96} height={96} loading="lazy" decoding="async" className="w-full h-full object-cover" />
@@ -281,7 +286,7 @@ export default function ProfilePage() {
                     aria-expanded={verCampus}
                     aria-controls="cuenta-campus"
                     onClick={() => setVerCampus((v) => !v)}
-                    className="w-full flex items-center justify-between gap-2 text-sm font-medium rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    className="w-full min-h-9 flex items-center justify-between gap-2 text-sm font-medium rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                   >
                     <span>{userProjects.length} campus</span>
                     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-normal">
@@ -301,7 +306,7 @@ export default function ProfilePage() {
             </section>
 
             {/* El aspecto */}
-            <section aria-label="Aspecto" className="bg-card p-5 rounded-lg border border-border">
+            <section aria-label="Aspecto" className="order-3 bg-card p-5 rounded-lg border border-border">
               <div className="flex items-center gap-2 mb-3">
                 {theme === 'dark' ? <Moon size={18} weight="regular" className="text-primary" /> : <Sun size={18} weight="regular" className="text-primary" />}
                 <h3 className="text-base font-semibold">Aspecto</h3>
@@ -320,7 +325,7 @@ export default function ProfilePage() {
           </div>
 
           {/* Los datos y el correo */}
-          <section className="lg:col-span-2 bg-card p-5 rounded-lg border border-border">
+          <section className="order-2 lg:order-none lg:col-span-2 bg-card p-5 rounded-lg border border-border">
             <div className="flex items-center gap-2 mb-4">
               <User size={18} weight="regular" className="text-primary" />
               <h3 className="text-base font-semibold">Información básica</h3>
@@ -348,11 +353,11 @@ export default function ProfilePage() {
               </p>
             )}
             {puedeCambiarCorreo && !frenado && !codigoEnviadoA && (
-              <form onSubmit={onPedirCodigo} aria-label="Cambiar mi correo" className="mt-5 pt-4 border-t border-border space-y-3">
+              <form onSubmit={onPedirCodigo} noValidate aria-label="Cambiar mi correo" className="mt-5 pt-4 border-t border-border space-y-3">
                 <h4 className="text-sm font-semibold">Cambiar mi correo</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field label="Mi correo nuevo" htmlFor="correo-nuevo">
-                    <input id="correo-nuevo" value={correoNuevo} onChange={(e) => setCorreoNuevo(e.target.value)} type="email" maxLength={255}
+                  <Field label="Mi correo nuevo" htmlFor="correo-nuevo" error={errCorreoNuevo}>
+                    <input id="correo-nuevo" value={correoNuevo} onChange={(e) => { setCorreoNuevo(e.target.value); setErrCorreoNuevo(''); }} type="email" maxLength={255}
                       placeholder="tu.correo.nuevo@ejemplo.com" autoComplete="email" className={inputClass} />
                   </Field>
                   <Field label="Mi contraseña actual" htmlFor="correo-clave">

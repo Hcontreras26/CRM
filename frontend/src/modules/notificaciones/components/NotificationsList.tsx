@@ -43,8 +43,8 @@ function Fila({ n, alAbrir }: { n: Aviso; alAbrir: (n: Aviso) => void }) {
       >
         <span className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${sinLeer ? 'bg-primary' : 'border border-border'}`} />
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <span className={`text-sm truncate ${sinLeer ? 'font-bold' : 'font-medium'} text-foreground`}>
+          <div className="flex items-start sm:items-center justify-between gap-2">
+            <span className={`text-sm sm:truncate ${sinLeer ? 'font-bold' : 'font-medium'} text-foreground`}>
               {n.title}
             </span>
             <span className="text-[11px] text-muted-foreground flex-shrink-0 tabular-nums">{haceCuanto(n.created_at)}</span>
@@ -129,10 +129,10 @@ export default function NotificationsList() {
 
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
-      <div className="flex items-center justify-between gap-3 px-4 h-12 border-b border-border">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 min-h-12 border-b border-border">
         <div className="flex items-center gap-2 min-w-0">
           <Bell size={16} weight="duotone" className="text-primary flex-shrink-0" />
-          <h3 className="text-sm font-bold truncate">Todas las notificaciones</h3>
+          <h3 className="text-sm font-bold whitespace-nowrap">Todas las notificaciones</h3>
           {sinLeer > 0 && (
             <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary flex-shrink-0 tabular-nums">
               {sinLeer} sin leer

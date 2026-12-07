@@ -107,6 +107,21 @@ describe('«Mi cuenta» · la disposición (#1420)', () => {
     expect(screen.getByRole('form', { name: 'Cambiar mi correo' })).toBeInTheDocument();
   });
 
+  it('un correo mal escrito se dice debajo, en castellano, y no se llama al servidor', () => {
+    pintar();
+    const form = screen.getByRole('form', { name: 'Cambiar mi correo' });
+    // Sin la validación del navegador, que sale en el idioma del navegador.
+    expect(form).toHaveAttribute('novalidate');
+    fireEvent.change(within(form).getByLabelText('Mi correo nuevo'), { target: { value: 'esto-no-es-un-correo' } });
+    fireEvent.change(within(form).getByLabelText('Mi contraseña actual'), { target: { value: 'Secreta123' } });
+    fireEvent.submit(form);
+    expect(within(form).getByText('Escribe un correo válido, con su @.')).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
+    // Al corregirlo, el aviso se va.
+    fireEvent.change(within(form).getByLabelText('Mi correo nuevo'), { target: { value: 'ana@nuevo.test' } });
+    expect(within(form).queryByText('Escribe un correo válido, con su @.')).toBeNull();
+  });
+
   it('el correo dice debajo cómo se cambia, sin tener que pasar el ratón', () => {
     pintar();
     expect(screen.getByText('Es con lo que entras. Puedes cambiarlo abajo.')).toBeInTheDocument();
