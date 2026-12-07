@@ -128,8 +128,17 @@ export default function ProfilePage() {
   async function handleAvatarUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
+    // Se rechaza aquí lo que el servidor va a rechazar, diciendo por qué. Y se
+    // vacía el campo: si no, elegir otra vez el mismo archivo no hace nada.
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      e.target.value = '';
+      toast({ title: 'Ese archivo no es una foto', description: 'Sube un PNG, un JPG o un WebP.', variant: 'destructive' });
+      return;
+    }
     if (file.size > 2 * 1024 * 1024) {
-      toast({ title: 'Imagen muy grande', description: 'Máximo 2 MB', variant: 'destructive' });
+      e.target.value = '';
+      const mb = (file.size / (1024 * 1024)).toFixed(1).replace('.', ',');
+      toast({ title: 'La foto pesa demasiado', description: `Pesa ${mb} MB y el máximo son 2 MB.`, variant: 'destructive' });
       return;
     }
     setUploadingAvatar(true);
@@ -143,7 +152,7 @@ export default function ProfilePage() {
         refreshUser?.();
       }
     } catch (err) {
-      toast({ title: 'Error', description: err?.data?.error || err.message, variant: 'destructive' });
+      toast({ title: 'No se pudo subir la foto', description: err?.data?.error || err?.message, variant: 'destructive' });
     } finally {
       setUploadingAvatar(false);
       e.target.value = '';
@@ -159,7 +168,7 @@ export default function ProfilePage() {
       await refreshUser?.();
       setAvatarVersion(Date.now());
     } catch (err) {
-      toast({ title: 'Error', description: err?.data?.error, variant: 'destructive' });
+      toast({ title: 'No se pudo quitar la foto', description: err?.data?.error || err?.message, variant: 'destructive' });
     } finally { setConfirmDeleteAvatar(false); }
   }
 

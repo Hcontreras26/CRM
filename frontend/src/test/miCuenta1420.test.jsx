@@ -155,6 +155,40 @@ describe('«Mi cuenta» · la disposición (#1420)', () => {
   });
 });
 
+describe('«Mi cuenta» · la foto que no vale (#1420, QA ronda 5)', () => {
+  const elegir = (archivo) => {
+    const campo = document.querySelector('input[type=file]');
+    fireEvent.change(campo, { target: { files: [archivo] } });
+  };
+
+  it('un archivo que no es imagen se rechaza aquí, sin ir al servidor, y dice cuáles valen', () => {
+    pintar();
+    elegir(new File(['hola'], 'nota.txt', { type: 'text/plain' }));
+    expect(api.post).not.toHaveBeenCalled();
+    expect(avisos.toast).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'Ese archivo no es una foto', description: 'Sube un PNG, un JPG o un WebP.', variant: 'destructive',
+    }));
+  });
+
+  it('una foto de más de 2 MB se rechaza diciendo cuánto pesa', () => {
+    pintar();
+    elegir(new File([new Uint8Array(3 * 1024 * 1024)], 'grande.png', { type: 'image/png' }));
+    expect(api.post).not.toHaveBeenCalled();
+    expect(avisos.toast).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'La foto pesa demasiado', description: 'Pesa 3,0 MB y el máximo son 2 MB.', variant: 'destructive',
+    }));
+  });
+
+  it('si el servidor la rechaza, el aviso dice qué ha fallado, no «Error»', async () => {
+    api.post.mockRejectedValueOnce({ data: { error: 'No hay sitio en el disco' } });
+    pintar();
+    elegir(new File(['x'], 'foto.png', { type: 'image/png' }));
+    await vi.waitFor(() => expect(avisos.toast).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'No se pudo subir la foto', description: 'No hay sitio en el disco',
+    })));
+  });
+});
+
 describe('«Mi cuenta» · la contraseña (#1420)', () => {
   const abrir = () => { pintar(); fireEvent.click(screen.getByRole('tab', { name: 'Contraseña' })); };
   const escribir = (etiqueta, valor) => fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } });
