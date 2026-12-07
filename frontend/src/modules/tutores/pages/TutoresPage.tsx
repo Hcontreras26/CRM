@@ -1147,8 +1147,9 @@ export default function TutoresPage() {
                       </div>
                       <p className="text-xs text-muted-foreground tabular-nums">
                         {c.proyecto} · <strong className="text-foreground">{Number(c.pct).toLocaleString('es-ES')} %</strong>
-                        {' · '}desde {soloFecha(c.vigente_desde)}
-                        {' · '}{soloFecha(c.vigente_hasta) ? `hasta ${soloFecha(c.vigente_hasta)}` : 'en adelante'}
+                        {/* Cada fecha, entera en su renglón: se partía por el guion. */}
+                        {' · '}<span className="whitespace-nowrap">desde {soloFecha(c.vigente_desde)}</span>
+                        {' · '}<span className="whitespace-nowrap">{soloFecha(c.vigente_hasta) ? `hasta ${soloFecha(c.vigente_hasta)}` : 'en adelante'}</span>
                       </p>
                       {/* Marcas, no archivos: aquí se apunta que llegó la foto,
                           el vídeo o los módulos. Se lee igual en la fila del

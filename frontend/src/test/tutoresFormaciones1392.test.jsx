@@ -67,6 +67,15 @@ describe('Tutores · las formaciones de la ficha (#1392)', () => {
     expect(within(clinica).getByTestId('entregables')).toBeTruthy();
   });
 
+  // QA ronda 6 (#1443): con un campus de nombre largo la fecha se partía por
+  // el guion, «2027-12-» en un renglón y «31» en el siguiente.
+  it('las fechas no se parten en dos renglones', async () => {
+    const zona = await abrirFicha();
+    const [, lecto] = within(zona).getAllByRole('listitem');
+    expect(within(lecto).getByText('desde 2026-03-01').className).toMatch(/whitespace-nowrap/);
+    expect(within(lecto).getByText('hasta 2026-06-30').className).toMatch(/whitespace-nowrap/);
+  });
+
   it('las tres acciones van en la propia formación, a la vista', async () => {
     const zona = await abrirFicha();
     const [clinica, lecto] = within(zona).getAllByRole('listitem');
