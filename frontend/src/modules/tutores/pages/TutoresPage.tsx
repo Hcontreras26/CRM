@@ -100,6 +100,18 @@ function loQueFalta(t: Tutor): string[] {
   return falta;
 }
 
+// Lo que se le dice a quien ha pulsado cuando el servidor no da un motivo
+// (QA ronda 4, #1443): «Error interno del servidor» o «Network Error» no le
+// sirven; un motivo de verdad («Ese IBAN no es correcto») sí, y se enseña.
+const SIN_MOTIVO = /^(no|error|error interno( del servidor)?|internal server error|network error)\.?$|status code \d+|timeout|relation|constraint|violates|syntax error/i;
+function motivoDe(err: unknown): string {
+  const e = err as { message?: string; status?: number } | null;
+  const motivo = String(e?.message || '').trim();
+  return (!motivo || SIN_MOTIVO.test(motivo) || Number(e?.status) >= 500)
+    ? 'Ha fallado el servidor. Prueba otra vez en un momento.'
+    : motivo;
+}
+
 export default function TutoresPage() {
   const { user } = useAuth() as { user: { role?: string; gestor_colaboraciones?: boolean } | null };
   const { activeProject, projects, activeIssuer, activeIssuerId } = useProjectContext() as {
@@ -145,6 +157,12 @@ export default function TutoresPage() {
   const [colabs, setColabs] = useState<Colaboracion[]>([]);
   const [formaciones, setFormaciones] = useState<Formacion[]>([]);
   const [cargando, setCargando] = useState(true);
+  // Que la lista o las formaciones NO hayan cargado no es lo mismo que estar
+  // vacías (QA ronda 4, #1443): con el servidor caído se leía «Sin tutores
+  // todavía» y, en la ficha, las formaciones del tutor mirado antes.
+  const [falloLista, setFalloLista] = useState(false);
+  const [estadoColabs, setEstadoColabs] = useState<'ok' | 'cargando' | 'fallo'>('ok');
+  const turnoColabs = useRef(0);
   const [popupAlta, setPopupAlta] = useState(false);
   const [popupColab, setPopupColab] = useState(false);
   // La formación que se está editando, en su ventana (#1392; antes, en la fila).
@@ -210,7 +228,12 @@ export default function TutoresPage() {
     setCargando(true);
     try {
       const r = await tutoresApi.listar(projectId, verRetirados, issuerId);
-      setTutores(r.success ? (r.data || []) : []);
+      if (!r.success) throw new Error('no');
+      setTutores(r.data || []);
+      setFalloLista(false);
+    } catch {
+      // Se queda lo que hubiera en pantalla y se dice que no ha cargado.
+      setFalloLista(true);
     } finally { setCargando(false); }
   }, [projectId, issuerId, verRetirados]);
 
@@ -343,9 +366,23 @@ export default function TutoresPage() {
     setCampusAlta(id);
   }
 
-  const cargarColabs = useCallback(async (t: Tutor) => {
-    const r = await tutoresApi.colaboraciones(t.id);
-    setColabs(r.success ? (r.data || []) : []);
+  // `deCero`: al cambiar de tutor, lo del anterior se quita ANTES de pedir lo
+  // del nuevo. Al refrescar tras guardar (mismo tutor) la lista se queda a la
+  // vista hasta que llega la nueva, sin parpadeo. El turno descarta la
+  // respuesta de un tutor que llega cuando ya se ha elegido otro.
+  const cargarColabs = useCallback(async (t: Tutor, deCero = false) => {
+    const turno = ++turnoColabs.current;
+    if (deCero) { setColabs([]); setEstadoColabs('cargando'); }
+    try {
+      const r = await tutoresApi.colaboraciones(t.id);
+      if (turno !== turnoColabs.current) return;
+      if (!r.success) throw new Error('no');
+      setColabs(r.data || []);
+      setEstadoColabs('ok');
+    } catch {
+      if (turno !== turnoColabs.current) return;
+      if (deCero) setEstadoColabs('fallo');
+    }
   }, []);
 
   // Lo que hay hoy: el valor inicial del campo es la fecha mas temprana de sus
@@ -358,7 +395,7 @@ export default function TutoresPage() {
   }, [popupPago, cobraActual.desde, cobraDesdeTocado]);
 
   function elegir(t: Tutor) {
-    setElegido(t); cargarColabs(t);
+    setElegido(t); cargarColabs(t, true);
     // Por debajo de 1024 px la ficha va DEBAJO de la lista: con una pantalla
     // baja o muchos tutores, tocar uno no cambiaba nada a la vista (QA ronda 2,
     // #1443). Se baja hasta ella; con la ficha al lado no se mueve nada.
@@ -567,7 +604,7 @@ export default function TutoresPage() {
     } catch (err) {
       toast({
         title: 'No se pudieron guardar',
-        description: (err as { message?: string })?.message || 'Vuelve a intentarlo.',
+        description: motivoDe(err),
         variant: 'destructive',
       });
     } finally {
@@ -699,9 +736,11 @@ export default function TutoresPage() {
       toast({
         title: 'No se ha podido guardar',
         // Lo que más falla aquí es que el tramo pise otro del mismo curso.
-        // Un error de la base («violates check constraint…») no se enseña.
-        description: (err instanceof Error && err.message && !/relation|constraint|violates|syntax|column/i.test(err.message) && err.message)
-          || 'Revisa las fechas: no pueden solaparse con otra del mismo curso.',
+        // Un error de la base («violates check constraint…») no se enseña:
+        // aquí lo que lo provoca es un tramo que pisa otro del mismo curso.
+        description: (err instanceof Error && /relation|constraint|violates/i.test(err.message))
+          ? 'Revisa las fechas: no pueden solaparse con otra del mismo curso.'
+          : motivoDe(err),
         variant: 'destructive',
       });
     } finally { setProcesando(false); }
@@ -844,7 +883,7 @@ export default function TutoresPage() {
     } catch (err) {
       toast({
         title: 'No se ha podido cambiar',
-        description: (err as { message?: string })?.message || 'Vuelve a intentarlo.',
+        description: motivoDe(err),
         variant: 'destructive',
       });
     } finally { setProcesando(false); }
@@ -936,7 +975,16 @@ export default function TutoresPage() {
             Ver también los retirados
           </label>
           <div data-recorrido="tutores-lista" className="max-h-[calc(100vh-268px)] overflow-y-auto divide-y divide-border">
-            {!cargando && tutores.length === 0 && (
+            {falloLista && (
+              <div role="alert" className="px-3 py-3 text-sm space-y-2">
+                <p className="text-destructive font-medium">No se ha podido cargar la lista de tutores.</p>
+                <Button type="button" variant="outline" size="sm" onClick={() => cargar()}>Reintentar</Button>
+              </div>
+            )}
+            {cargando && !falloLista && tutores.length === 0 && (
+              <p className="px-3 py-6 text-sm text-muted-foreground text-center">Cargando tutores…</p>
+            )}
+            {!cargando && !falloLista && tutores.length === 0 && (
               <EmptyState icon={GraduationCap} title="Sin tutores todavía"
                 description="Da de alta el primero para asignarle formaciones." />
             )}
@@ -953,6 +1001,13 @@ export default function TutoresPage() {
               const hermanos = visibles.filter((t) => !t.es_de_este_proyecto);
               return (
                 <>
+                  {/* Buscar algo que no está dejaba la lista en blanco. */}
+                  {q && tutores.length > 0 && visibles.length === 0 && (
+                    <div className="px-3 py-4 text-sm text-muted-foreground space-y-2">
+                      <p>Ningún tutor coincide con «{busca.trim()}».</p>
+                      <Button type="button" variant="outline" size="sm" onClick={() => setBusca('')}>Quitar la búsqueda</Button>
+                    </div>
+                  )}
                   {hermanos.length > 0 && deAqui.length > 0 && (
                     <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground bg-muted/40">
                       De este proyecto
@@ -1032,7 +1087,14 @@ export default function TutoresPage() {
 
               {/* Lo que señala «Sus formaciones» del recorrido: la tabla o, sin ninguna, el aviso. */}
               <div data-recorrido="tutor-formaciones">
-              {colabs.length === 0 ? (
+              {estadoColabs === 'cargando' ? (
+                <p className="py-6 text-sm text-muted-foreground text-center border-t border-border">Cargando sus formaciones…</p>
+              ) : estadoColabs === 'fallo' ? (
+                <div role="alert" className="py-4 text-sm space-y-2 border-t border-border">
+                  <p className="text-destructive font-medium">No se han podido cargar sus formaciones.</p>
+                  <Button type="button" variant="outline" size="sm" onClick={() => cargarColabs(elegido, true)}>Reintentar</Button>
+                </div>
+              ) : colabs.length === 0 ? (
                 <EmptyState icon={Warning} title="Sin formaciones asignadas"
                   description="Mientras no tenga ninguna, no genera comisión."
                   action={<Button variant="outline" onClick={abrirColab}>Añadir la primera</Button>} />
