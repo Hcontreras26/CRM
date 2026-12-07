@@ -83,6 +83,23 @@ function generarContrasena() {
   return `${de(mayus, 1)}${de(letras, 5)}${de(numeros, 3)}`;
 }
 
+// Qué le falta a un tutor para poder cobrar (#1392, como en ISEIE).
+//
+// Sin IBAN no se le puede pagar, y sin DNI no se puede justificar el pago. El
+// correo cuenta como «falta» cuando es uno construido con el dominio de la
+// marca: esos no existen, y por eso ninguno de sus dueños ha entrado nunca.
+const CORREO_DE_LA_CASA = /@(iseie|psikoaprende|iseih|fonoaprende|ictess)\.(com|es)$/i;
+
+function loQueFalta(t: Tutor): string[] {
+  const falta: string[] = [];
+  if (!t.iban) falta.push('IBAN');
+  if (!t.banco) falta.push('banco');
+  if (!t.dni_nif) falta.push('DNI');
+  if (!t.telefono) falta.push('teléfono');
+  if (!t.email || CORREO_DE_LA_CASA.test(t.email)) falta.push('correo');
+  return falta;
+}
+
 export default function TutoresPage() {
   const { user } = useAuth() as { user: { role?: string; gestor_colaboraciones?: boolean } | null };
   const { activeProject, projects, activeIssuer, activeIssuerId } = useProjectContext() as {
@@ -130,17 +147,11 @@ export default function TutoresPage() {
   const [cargando, setCargando] = useState(true);
   const [popupAlta, setPopupAlta] = useState(false);
   const [popupColab, setPopupColab] = useState(false);
-  // Que fila se esta editando, y con que valores mientras se teclea.
-  const [editando, setEditando] = useState<number | null>(null);
-  const [edicion, setEdicion] = useState({ pct: '', desde: '', hasta: '' });
+  // La formación que se está editando, en su ventana (#1392; antes, en la fila).
+  const [editColab, setEditColab] = useState<Colaboracion | null>(null);
   const [cursoColab, setCursoColab] = useState<number | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [borrando, setBorrando] = useState<number | null>(null);
-  // La formacion que se esta editando. Hasta hoy la unica accion de la fila era
-  // «Quitar»: un 10 % mal puesto solo se arreglaba borrando la asignacion, y
-  // eso se lleva por delante el historico de por que se le pago lo que se le
-  // pago. El servidor ya sabia editarla —PATCH /colaboraciones/:id—; no habia
-  // boton.
   // Cursos que se le asignan EN EL ALTA. Crear al tutor y luego entrar a
   // añadirle cursos son dos pasos para una sola decision: cuando das de alta a
   // alguien ya sabes que imparte.
@@ -284,9 +295,9 @@ export default function TutoresPage() {
   // Con la pregunta del campus abierta (#384), Escape la cierra solo a ella.
   const cerrarVentanas = useCallback(() => {
     setPopupAlta(false); setPopupColab(false); setPopupPago(false);
-    setPopupClave(false); setPopupRetiro(false);
+    setPopupClave(false); setPopupRetiro(false); setEditColab(null);
   }, []);
-  useEscapeKey(cerrarVentanas, (popupAlta || popupColab || popupPago || popupClave || popupRetiro) && !otroCampus);
+  useEscapeKey(cerrarVentanas, (popupAlta || popupColab || popupPago || popupClave || popupRetiro || Boolean(editColab)) && !otroCampus);
 
   function anadirCursoAlAlta() {
     const id = Number(nuevoCurso);
@@ -421,6 +432,24 @@ export default function TutoresPage() {
         </span>
       </div>
       <div className="text-xs text-muted-foreground truncate">{t.email}</div>
+      {/* Lo que le falta para poder cobrar (#92, #1392). Va en la lista y no
+          solo en la ficha: así se ve de un vistazo a quién hay que perseguir,
+          sin abrir uno por uno los cuarenta y cinco. El IBAN en rojo, que es
+          lo único sin lo que no se le puede pagar. Solo en los activos: a un
+          retirado no se le paga. */}
+      {t.active !== false && loQueFalta(t).length > 0 && (
+        <div className="flex flex-wrap gap-1 mt-1">
+          {loQueFalta(t).map((q) => (
+            <span key={q}
+              className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                q === 'IBAN'
+                  ? 'bg-destructive-soft text-destructive-soft-foreground'
+                  : 'bg-warning-soft text-warning-soft-foreground'}`}>
+              falta {q}
+            </span>
+          ))}
+        </div>
+      )}
       {t.marcas && (
         <div className="text-[11px] text-muted-foreground/80 truncate mt-0.5">{t.marcas}</div>
       )}
@@ -430,16 +459,6 @@ export default function TutoresPage() {
       {t.pendiente_de_entrar && (
         <div className="text-[11px] text-warning-soft-foreground font-semibold mt-0.5">
           aún no ha entrado
-        </div>
-      )}
-      {/* Sin IBAN no se le puede pagar, y hoy son 45 de 45 (#92).
-          Se dice en la lista y no solo en la ficha porque el trabajo es
-          encontrarlos: con 45 tutores, abrirlos uno a uno para ver cual falta
-          es justo lo que hace que no se haga. Solo en los activos — a un
-          retirado no se le paga. */}
-      {t.active !== false && !t.iban && (
-        <div className="text-[11px] text-destructive font-semibold mt-0.5">
-          sin IBAN · no se le puede pagar
         </div>
       )}
     </button>
@@ -452,7 +471,7 @@ export default function TutoresPage() {
    * sin IBAN se quedaba sin el para siempre. Hoy son 45 de 45 en los dos CRMs,
    * con comisiones ya generandose: sin esta pantalla no se puede pagar a nadie.
    *
-   * Se mandan SOLO los tres campos de este formulario. `notas` no viaja, y por
+   * Se mandan SOLO los campos de este formulario. `notas` no viaja, y por
    * eso no se toca: el servidor deja fuera del UPDATE lo que no llega. Antes
    * escribia los cuatro siempre y esto habria borrado las notas.
    */
@@ -488,6 +507,7 @@ export default function TutoresPage() {
         telefono: String(f.get('telefono') || ''),
         // Sin espacios: se copian del banco con ellos y luego no casan.
         iban: String(f.get('iban') || '').replace(/\s+/g, '').toUpperCase(),
+        banco: String(f.get('banco') || '').trim(),
       });
       if (!r?.success) throw new Error('no');
 
@@ -609,27 +629,44 @@ export default function TutoresPage() {
    * que se le pago. El endpoint para editarla existia desde el principio
    * (`editarColaboracionSchema` acepta pct, desde y hasta); faltaba la pantalla.
    */
-  async function guardarColaboracion(c: Colaboracion) {
-    setGuardando(true);
+  async function guardarEdicionColab(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!editColab) return;
+    const f = new FormData(e.currentTarget);
+    const hasta = String(f.get('hasta') || '').trim();
+    // Como en «Añadir formación» (#106): el aviso lo da el CRM, no el navegador.
+    const pctEscrito = String(f.get('pct') ?? '');
+    const faltan: Falta[] = [];
+    if (!pctEscrito.trim()) {
+      faltan.push({ title: 'Falta el porcentaje', description: 'Escríbelo en «Porcentaje»: de 0 a 100 (se admiten medios, como 7,5).', que: 'el porcentaje en «Porcentaje»' });
+    } else if (porcentajeMalo(pctEscrito, 'Porcentaje')) {
+      faltan.push({ ...porcentajeMalo(pctEscrito, 'Porcentaje')!, que: 'un porcentaje de 0 a 100 en «Porcentaje»' });
+    }
+    if (!String(f.get('desde') || '')) {
+      faltan.push({ title: 'Falta la fecha', description: 'Pon en «Desde» el día que empezó con esta formación.', que: 'la fecha en «Desde»' });
+    }
+    const falta = avisoDeLoQueFalta(faltan);
+    if (falta) { toast(falta); return; }
+    setProcesando(true);
     try {
-      const r = await tutoresApi.editarColaboracion(c.id, {
-        pct: Number(edicion.pct),
-        desde: edicion.desde,
+      const r = await tutoresApi.editarColaboracion(editColab.id, {
+        pct: Number(f.get('pct')),
+        desde: String(f.get('desde') || ''),
         // Vaciar «hasta» significa «en adelante», no «no lo cambies».
-        hasta: edicion.hasta || null,
+        hasta: hasta || null,
       });
       if (!r.success) throw new Error(r.error || 'no se pudo');
       toast({ title: 'Formación actualizada' });
-      setEditando(null);
+      setEditColab(null);
       if (elegido) cargarColabs(elegido);
     } catch (err) {
       toast({
         title: 'No se ha podido guardar',
-        // Lo que mas falla aqui es que el tramo pise otro del mismo curso.
+        // Lo que más falla aquí es que el tramo pise otro del mismo curso.
         description: (err instanceof Error && err.message) || 'Revisa las fechas: no pueden solaparse con otra del mismo curso.',
         variant: 'destructive',
       });
-    } finally { setGuardando(false); }
+    } finally { setProcesando(false); }
   }
 
 
@@ -962,144 +999,65 @@ export default function TutoresPage() {
                   description="Mientras no tenga ninguna, no genera comisión."
                   action={<Button variant="outline" onClick={abrirColab}>Añadir la primera</Button>} />
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border">
-                        <th className="py-2 pr-3 font-semibold">Formación</th>
-                        <th className="py-2 px-3 font-semibold">Proyecto</th>
-                        <th className="py-2 px-3 font-semibold text-right">%</th>
-                        <th className="py-2 px-3 font-semibold">Desde</th>
-                        <th className="py-2 px-3 font-semibold">Hasta</th>
-                        <th className="py-2 px-3 font-semibold">Estado</th>
-                        <th className="py-2 px-3 font-semibold">Entregado</th>
-                        <th className="py-2 pl-3" />
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {colabs.map((c) => (
-                        <tr key={c.id}>
-                          <td className="py-2 pr-3">{c.formacion}</td>
-                          <td className="py-2 px-3 text-muted-foreground">{c.proyecto}</td>
-                          {editando === c.id ? (
-                            <>
-                              <td className="py-2 px-3 text-right">
-                                <input autoComplete="off" type="number" step="0.5" min="0" max="100" value={edicion.pct}
-                                  onChange={(e) => setEdicion((v) => ({ ...v, pct: e.target.value }))}
-                                  aria-label="Porcentaje"
-                                  className="w-16 h-8 px-2 rounded border border-border bg-background text-sm text-right tabular-nums" />
-                              </td>
-                              <td className="py-2 px-3">
-                                <input type="date" value={edicion.desde}
-                                  onChange={(e) => setEdicion((v) => ({ ...v, desde: e.target.value }))}
-                                  aria-label="Desde"
-                                  className="h-8 px-1.5 rounded border border-border bg-background text-sm" />
-                              </td>
-                              <td className="py-2 px-3">
-                                <input type="date" value={edicion.hasta}
-                                  onChange={(e) => setEdicion((v) => ({ ...v, hasta: e.target.value }))}
-                                  aria-label="Hasta (vacío = en adelante)"
-                                  className="h-8 px-1.5 rounded border border-border bg-background text-sm" />
-                              </td>
-                            </>
-                          ) : (
-                            <>
-                              <td className="py-2 px-3 text-right tabular-nums font-semibold">{Number(c.pct)} %</td>
-                              <td className="py-2 px-3 tabular-nums">{soloFecha(c.vigente_desde)}</td>
-                              <td className="py-2 px-3 tabular-nums text-muted-foreground">
-                                {soloFecha(c.vigente_hasta) || 'en adelante'}
-                              </td>
-                            </>
-                          )}
-                          <td className="py-2 px-3">
-                            {c.rige_hoy ? (
-                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
-                                <CheckCircle size={13} weight="fill" /> vigente
-                              </span>
-                            ) : (
-                              <span className="text-xs text-muted-foreground">
-                                {c.activa ? 'fuera de fecha' : 'desactivada'}
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-2 px-3">
-                            {/* Marcas, no archivos: aqui se apunta que llego la
-                                foto, el video o los modulos. Se lee igual en la
-                                fila del cobro de Comisiones. */}
-                            <Entregables
-                              valor={c}
-                              ocupado={procesando}
-                              onCambiar={(cambio) => marcarEntregado(c, cambio)}
-                            />
-                          </td>
-                          <td className="py-2 pl-3 text-right">
-                            {/* Una desactivada por error no tenia salida: la unica
-                                accion era «Quitar», que borra el historico de por
-                                que se le pago lo que se le pago. El endpoint para
-                                reactivarla existia desde el principio —`activa` ya
-                                estaba en `editarColaboracionSchema`—; lo que
-                                faltaba era el boton. */}
-                            {editando === c.id ? (
-                              <>
-                                <button type="button" onClick={() => guardarColaboracion(c)} disabled={guardando}
-                                  className="text-xs font-semibold inline-flex items-center gap-1 mr-3 text-primary hover:underline">
-                                  Guardar
-                                </button>
-                                <button type="button" onClick={() => setEditando(null)} disabled={guardando}
-                                  className="text-xs text-muted-foreground hover:text-foreground mr-3">
-                                  Cancelar
-                                </button>
-                              </>
-                            ) : (
-                              /* Editar el porcentaje y las fechas SIN quitar la
-                                 formacion: quitarla borra el historico de por
-                                 que se le pago lo que se le pago. */
-                              <button type="button"
-                                onClick={() => {
-                                  setEditando(c.id);
-                                  setEdicion({
-                                    pct: String(Number(c.pct)),
-                                    desde: soloFecha(c.vigente_desde) || '',
-                                    hasta: soloFecha(c.vigente_hasta) || '',
-                                  });
-                                }}
-                                className="text-xs font-semibold inline-flex items-center gap-1 mr-3 text-muted-foreground hover:text-foreground">
-                                <PencilSimple size={13} weight="bold" />
-                                Editar
-                              </button>
-                            )}
-                            {!c.activa && editando !== c.id && (
-                              <button type="button" onClick={() => alternarColab(c)}
-                                disabled={procesando}
-                                className="text-xs font-semibold inline-flex items-center gap-1 mr-3 text-success hover:text-success-soft-foreground">
-                                <ArrowsClockwise size={13} weight="bold" />
-                                Reactivar
-                              </button>
-                            )}
-                            {c.activa && editando !== c.id && (
-                              /* Apagarla sin borrarla. Sin este lado, la unica
-                                 forma de parar una formacion era «Quitar», que
-                                 se lleva por delante el historico. */
-                              <button type="button" onClick={() => alternarColab(c)}
-                                disabled={procesando}
-                                className="text-xs font-semibold inline-flex items-center gap-1 mr-3 text-muted-foreground hover:text-foreground">
-                                <ArrowsClockwise size={13} weight="bold" />
-                                Desactivar
-                              </button>
-                            )}
-                            <button type="button" onClick={() => quitar(c)}
-                              className={`text-xs font-semibold inline-flex items-center gap-1 ${
-                                borrando === c.id ? 'text-destructive' : 'text-muted-foreground hover:text-foreground'
-                              }`}>
-                              <Trash size={13} weight="bold" />
-                              {borrando === c.id ? '¿Seguro?' : 'Quitar'}
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <ul role="list" aria-label={`Formaciones de ${elegido.nombre}`} className="divide-y divide-border border-t border-border">
+                  {/* Una lista y no una tabla (#1392): con ocho columnas no
+                      cabía a 1280 px y había que desplazarla para llegar a
+                      «Editar». Cada formación en tres renglones: qué es y qué
+                      se puede hacer con ella, sus condiciones, y lo entregado. */}
+                  {colabs.map((c) => (
+                    <li key={c.id} className="py-3 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="font-semibold min-w-0">{c.formacion}</span>
+                        {c.rige_hoy ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
+                            <CheckCircle size={13} weight="fill" /> vigente
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            {c.activa ? 'fuera de fecha' : 'desactivada'}
+                          </span>
+                        )}
+                        <div className="ml-auto inline-flex items-center gap-3">
+                          {/* Editar el porcentaje y las fechas SIN quitar la
+                              formación: quitarla borra el histórico de por qué
+                              se le pagó lo que se le pagó. */}
+                          <button type="button" onClick={() => setEditColab(c)}
+                            className="text-xs font-semibold inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
+                            <PencilSimple size={13} weight="bold" /> Editar
+                          </button>
+                          {/* Apagarla o volver a ponerla en vigor sin borrarla. */}
+                          <button type="button" disabled={procesando} onClick={() => alternarColab(c)}
+                            className={`text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50 ${
+                              c.activa ? 'text-muted-foreground hover:text-foreground' : 'text-success hover:text-success-soft-foreground'
+                            }`}>
+                            <ArrowsClockwise size={13} weight="bold" />
+                            {c.activa ? 'Desactivar' : 'Reactivar'}
+                          </button>
+                          <button type="button" onClick={() => quitar(c)}
+                            className={`text-xs font-semibold inline-flex items-center gap-1 ${
+                              borrando === c.id ? 'text-destructive' : 'text-muted-foreground hover:text-foreground'
+                            }`}>
+                            <Trash size={13} weight="bold" />
+                            {borrando === c.id ? '¿Seguro?' : 'Quitar'}
+                          </button>
+                        </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground tabular-nums">
+                        {c.proyecto} · <strong className="text-foreground">{Number(c.pct).toLocaleString('es-ES')} %</strong>
+                        {' · '}desde {soloFecha(c.vigente_desde)}
+                        {' · '}{soloFecha(c.vigente_hasta) ? `hasta ${soloFecha(c.vigente_hasta)}` : 'en adelante'}
+                      </p>
+                      {/* Marcas, no archivos: aquí se apunta que llegó la foto,
+                          el vídeo o los módulos. Se lee igual en la fila del
+                          cobro de Comisiones. */}
+                      <Entregables
+                        valor={c}
+                        ocupado={procesando}
+                        onCambiar={(cambio) => marcarEntregado(c, cambio)}
+                      />
+                    </li>
+                  ))}
+                </ul>
               )}
               </div>
               {/* Consultas de alumnos (#187): campus, empresas y matrícula. */}
@@ -1177,6 +1135,15 @@ export default function TutoresPage() {
                   className={`${inputClass} font-mono tracking-wide`} />
               </Field>
 
+              {/* El banco, suelto y no deducido del IBAN (#1392, como en
+                  ISEIE): hay tutores fuera de Europa, y ahí el número de
+                  cuenta no lleva código de entidad. */}
+              <Field label="Banco" htmlFor="pago-banco">
+                <input autoComplete="off" id="pago-banco" name="banco" defaultValue={elegido.banco || ''}
+                  placeholder="BBVA, Santander, Galicia…"
+                  className={inputClass} />
+              </Field>
+
               <CampoCobraDesde
                 colabs={colabs}
                 valor={cobraDesde}
@@ -1190,6 +1157,65 @@ export default function TutoresPage() {
               <Button type="submit" disabled={procesando}>
                 {procesando ? 'Guardando…' : 'Guardar'}
               </Button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Editar una formación ya asignada: el porcentaje y las fechas.
+          Sin esto, cambiar un 10 % obligaba a quitarla y volver a ponerla, y
+          quitarla borra el rastro de por qué se le pagó lo que se le pagó.
+          En ventana y no en la fila (#1392): así el nombre del curso no se
+          pierde de vista mientras se escribe. */}
+      {editColab && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setEditColab(null)}>
+          <form onSubmit={guardarEdicionColab} onClick={(e) => e.stopPropagation()} noValidate
+            className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-md">
+            <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-border">
+              <div className="min-w-0">
+                <h2 className="font-bold text-base">Editar formación</h2>
+                <p className="text-xs text-muted-foreground mt-0.5 truncate">{editColab.formacion}</p>
+              </div>
+              <button type="button" onClick={() => setEditColab(null)} aria-label="Cerrar"
+                className="text-muted-foreground hover:text-foreground">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="px-5 py-4 space-y-3">
+              <FilaCampos columnas={3}>
+                <Field label="Porcentaje" required htmlFor="editcolab-pct">
+                  <input autoComplete="off" id="editcolab-pct" name="pct" type="number" step="0.5" min="0" max="100" required
+                    defaultValue={Number(editColab.pct)}
+                    className={`${inputClass} tabular-nums`} />
+                </Field>
+                <Field label="Desde" required htmlFor="editcolab-desde">
+                  <input id="editcolab-desde" name="desde" type="date" required
+                    defaultValue={String(editColab.vigente_desde).slice(0, 10)}
+                    className={inputClass} />
+                </Field>
+                <Field label="Hasta" htmlFor="editcolab-hasta">
+                  <input id="editcolab-hasta" name="hasta" type="date"
+                    defaultValue={editColab.vigente_hasta ? String(editColab.vigente_hasta).slice(0, 10) : ''}
+                    className={inputClass} />
+                </Field>
+              </FilaCampos>
+
+              <p className="text-[11px] text-muted-foreground">
+                Dejar «hasta» en blanco es <strong>en adelante</strong>. Cambiar el porcentaje no rehace
+                las comisiones ya calculadas: solo manda de aquí en adelante.
+              </p>
+
+              {!editColab.activa && (
+                <p className="text-[11px] text-warning-soft-foreground">
+                  Está desactivada, así que no genera comisión aunque cambies las fechas. Reactívala desde su fila.
+                </p>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 px-5 py-4 border-t border-border">
+              <Button type="button" variant="outline" onClick={() => setEditColab(null)}>Cancelar</Button>
+              <Button type="submit" disabled={procesando}>{procesando ? 'Guardando…' : 'Guardar'}</Button>
             </div>
           </form>
         </div>
