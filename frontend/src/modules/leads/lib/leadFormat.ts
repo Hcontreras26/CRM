@@ -13,10 +13,8 @@ import { nombreDelPais } from '@/shared/lib/paises';
 // por este nombre.
 export { formatFecha, formatRelative };
 
-export function getInitials(name: string | null | undefined): string {
-  if (!name) return '??';
-  return name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2);
-}
+// Una sola forma de sacar las iniciales en todo el CRM: la de shared/lib/ui (QA, 07/12).
+export { getInitials } from '@/shared/lib/ui';
 
 export function getAvatarColor(id: number): string {
   return avatarColorFor(id);

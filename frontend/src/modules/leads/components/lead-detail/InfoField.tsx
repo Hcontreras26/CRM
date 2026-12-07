@@ -20,7 +20,4 @@ export function avatarColor(id: number | string | null | undefined): string {
   return avatarColorFor(Number(id || 0));
 }
 
-export function getInitials(name: string | null | undefined): string {
-  if (!name) return '??';
-  return name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2);
-}
+export { getInitials } from '../../lib/leadFormat';
