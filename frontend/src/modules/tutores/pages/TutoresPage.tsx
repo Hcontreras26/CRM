@@ -486,6 +486,9 @@ export default function TutoresPage() {
 
   // Una fila de la lista. Se saca aparte porque se pinta en dos grupos: los de
   // este proyecto y los de las marcas hermanas.
+  // El gris de los datos secundarios de la fila. En la elegida va sobre un
+  // fondo de color y el gris normal se quedaba en 4,4:1 (QA ronda 5, #1443).
+  const grisDeFila = (t: Tutor) => (t.id === elegido?.id ? 'text-foreground/80' : 'text-muted-foreground');
   const fila = (t: Tutor) => (
     <button key={t.id} type="button" onClick={() => elegir(t)}
       aria-current={t.id === elegido?.id ? 'true' : undefined}
@@ -494,11 +497,11 @@ export default function TutoresPage() {
       }`}>
       <div className="flex items-center justify-between gap-2">
         <span className="font-medium text-sm truncate">{t.nombre}</span>
-        <span className="text-[11px] text-muted-foreground shrink-0 tabular-nums">
+        <span className={`text-[11px] ${grisDeFila(t)} shrink-0 tabular-nums`}>
           {t.formaciones} {t.formaciones === 1 ? 'curso' : 'cursos'}
         </span>
       </div>
-      <div className="text-xs text-muted-foreground truncate">{t.email}</div>
+      <div className={`text-xs ${grisDeFila(t)} truncate`}>{t.email}</div>
       {/* Lo que le falta para poder cobrar (#92, #1392). Va en la lista y no
           solo en la ficha: así se ve de un vistazo a quién hay que perseguir,
           sin abrir uno por uno los cuarenta y cinco. El IBAN en rojo, que es
@@ -518,7 +521,7 @@ export default function TutoresPage() {
         </div>
       )}
       {t.marcas && (
-        <div className="text-[11px] text-muted-foreground/80 truncate mt-0.5">{t.marcas}</div>
+        <div className={`text-[11px] ${grisDeFila(t)} truncate mt-0.5`}>{t.marcas}</div>
       )}
       {t.active === false && (
         <div className="text-[11px] text-muted-foreground font-semibold mt-0.5">retirado</div>

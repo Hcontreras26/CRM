@@ -195,6 +195,25 @@ describe('Tutores · lista y ventana de datos (#1392)', () => {
     expect(filaDe('Raul Sin Banco').getAttribute('aria-current')).toBeNull();
   });
 
+  // QA ronda 5 (#1443), contraste: el campus de cada fila iba al 80 % del gris
+  // (3,4:1) y, en la fila elegida, el correo y los cursos se quedaban en 4,4:1
+  // sobre el fondo de color. El mínimo para texto pequeño es 4,5:1.
+  it('en la fila, el campus no va atenuado; y en la elegida los grises suben de tono', async () => {
+    const { data } = await tutoresApi.listar();
+    tutoresApi.listar.mockResolvedValue({ success: true, data: data.map((t) => ({ ...t, marcas: 'Campus Norte' })) });
+    await abrir();
+    const fila = filaDe('Carmen Completa');
+    expect(within(fila).getByText('Campus Norte').className).not.toMatch(/muted-foreground\/80/);
+    expect(within(fila).getByText('carmen@prueba.local').className).toMatch(/text-muted-foreground/);
+    await elegir('Carmen Completa');
+    const elegida = filaDe('Carmen Completa');
+    for (const t of ['carmen@prueba.local', 'Campus Norte', /cursos$/]) {
+      expect(within(elegida).getByText(t).className).toMatch(/text-foreground\/80/);
+      expect(within(elegida).getByText(t).className).not.toMatch(/text-muted-foreground/);
+    }
+    tutoresApi.listar.mockResolvedValue({ success: true, data });
+  });
+
   describe('en el móvil, donde la ficha va debajo de la lista', () => {
     const ancho = (ancha) => { window.matchMedia = () => ({ matches: ancha, media: '', onchange: null, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn() }); };
     const original = window.matchMedia;
