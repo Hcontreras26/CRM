@@ -7,6 +7,7 @@ import { notifyUsers } from '../notifications/notifications.service.js';
 import * as model from './cursos-pendientes.model.js';
 import { notificar } from './cursos-pendientes.correos.js';
 import * as subidas from './cursos-pendientes.subidas.js';
+import { textoDelResumen } from './cursos-pendientes.resumen.js';
 
 /**
  * Cursos pendientes (#336): las reglas.
@@ -616,21 +617,17 @@ export async function resumenDeLaSemana({ ahora = new Date() } = {}) {
 
   const campus = await model.resumenPorCampus({});
   const carga = await model.cargaPorTutora({});
-  const total = campus.reduce((s, c) => s + c.abiertos, 0);
-  if (!total) return { enviado: false, motivo: 'nada abierto' };
+  const texto = textoDelResumen({ campus, carga });
+  if (!texto) return { enviado: false, motivo: 'nada abierto' };
 
-  const lineas = campus.filter((c) => c.abiertos > 0)
-    .map((c) => `${c.campus}: ${c.abiertos} abiertos, ${c.retrasados} retrasados, ${c.alumnas_esperando} alumnas esperando`);
-  const alDia = campus.filter((c) => c.abiertos === 0).map((c) => c.campus);
-  const tutoras = carga.slice(0, 5).map((t) => `${t.tutora} (${t.abiertos}${t.retrasados ? `, ${t.retrasados} retrasados` : ''})`);
   const { rows: supers } = await query(`SELECT id FROM users WHERE role = 'superadmin' AND active`);
   if (!supers.length) return { enviado: false, motivo: 'sin super admin' };
   await notificar({
     clave: `cp-semana-${desde}`,
     targetUserIds: supers.map((u) => u.id), type: 'curso_pendiente_semana',
-    title: `Cursos pendientes: ${total} abiertos, ${campus.reduce((s, c) => s + c.retrasados, 0)} retrasados`,
-    message: [...lineas, alDia.length ? `Al día: ${alDia.join(', ')}.` : null, tutoras.length ? `Carga: ${tutoras.join('; ')}.` : null].filter(Boolean).join(' · '),
+    title: texto.title,
+    message: texto.message,
     link_path: '/productos/pendientes',
   });
-  return { enviado: true, campus: lineas.length };
+  return { enviado: true, campus: texto.campus };
 }

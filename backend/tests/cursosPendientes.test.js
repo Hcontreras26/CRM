@@ -533,9 +533,9 @@ describe('el resumen de la semana, a los super admin', () => {
     expect(r).toMatchObject({ enviado: true });
     const [aviso] = await q(DEL_TIPO);
     expect(aviso.target_user_ids).toContain(SUPER.id);
-    expect(aviso.title).toMatch(/^Cursos pendientes: \d+ abiertos, \d+ retrasados$/);
+    expect(aviso.title).toMatch(/^Cursos pendientes: \d+ abiertos?, \d+ retrasados?$/);
     expect(aviso.message).toContain(`${MARCA} a: `);
-    expect(aviso.message).toMatch(/\d+ alumnas esperando/);
+    expect(aviso.message).toMatch(/\d+ alumnas? esperando/);
   });
 
   it('repetir la vuelta (o reiniciar) no lo duplica', async () => {
