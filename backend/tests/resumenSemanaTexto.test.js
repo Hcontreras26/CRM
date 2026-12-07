@@ -25,6 +25,16 @@ describe('el texto del resumen de la semana', () => {
     expect(t.message).toBe('Psiko: 1 abierto, 0 retrasados, 0 alumnas esperando · Al día: Fono, ISEIH.');
   });
 
+  // En la lista de Notificaciones el mensaje se corta a dos renglones: lo que
+  // pide atención va delante y lo que está al día, al final.
+  it('primero los campus con más retrasos, luego la carga y al final los que están al día', () => {
+    const t = textoDelResumen({
+      campus: [campus('Fono', 4, 0), campus('ISEIH', 0), campus('Psiko', 2, 2), campus('Tarot', 5, 1)],
+      carga: [{ tutora: 'Carmen Vidal', abiertos: 6, retrasados: 2 }, { tutora: 'Raúl Ortega', abiertos: 5, retrasados: 1 }],
+    });
+    expect(t.message).toBe('Psiko: 2 abiertos, 2 retrasados, 0 alumnas esperando · Tarot: 5 abiertos, 1 retrasado, 0 alumnas esperando · Fono: 4 abiertos, 0 retrasados, 0 alumnas esperando · Carga: Carmen Vidal (6, 2 retrasados); Raúl Ortega (5, 1 retrasado). · Al día: ISEIH.');
+  });
+
   it('sin nada abierto no hay texto: esa semana no se manda', () => {
     expect(textoDelResumen({ campus: [campus('Psiko', 0)], carga: [] })).toBeNull();
   });
