@@ -228,6 +228,25 @@ describe('Tutores · lista y ventana de datos (#1392)', () => {
       expect(Element.prototype.scrollIntoView.mock.contexts[0].getAttribute('data-recorrido')).toBe('tutor-ficha');
     });
 
+    // QA ronda 8 (#1443): se desplazaba con animación aunque el sistema
+    // tenga puesto «reducir movimiento».
+    it('con «reducir movimiento», baja sin animación', async () => {
+      window.matchMedia = (q) => ({ matches: /prefers-reduced-motion/.test(q), media: q, onchange: null, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn() });
+      Element.prototype.scrollIntoView = vi.fn();
+      await abrir();
+      await elegir('Carmen Completa');
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 60)); });
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'auto' }));
+    });
+
+    it('sin esa preferencia, baja con suavidad', async () => {
+      ancho(false); Element.prototype.scrollIntoView = vi.fn();
+      await abrir();
+      await elegir('Carmen Completa');
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 60)); });
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
+    });
+
     it('en una pantalla ancha, con la ficha al lado, no se mueve nada', async () => {
       ancho(true); Element.prototype.scrollIntoView = vi.fn();
       await abrir();

@@ -400,8 +400,10 @@ export default function TutoresPage() {
     // baja o muchos tutores, tocar uno no cambiaba nada a la vista (QA ronda 2,
     // #1443). Se baja hasta ella; con la ficha al lado no se mueve nada.
     if (typeof window !== 'undefined' && !window.matchMedia?.('(min-width: 1024px)').matches) {
+      // Sin animación para quien tiene puesto «reducir movimiento» (ronda 8).
+      const sinAnimar = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       requestAnimationFrame(() => {
-        document.querySelector('[data-recorrido="tutor-ficha"]')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+        document.querySelector('[data-recorrido="tutor-ficha"]')?.scrollIntoView?.({ behavior: sinAnimar ? 'auto' : 'smooth', block: 'start' });
       });
     }
   }
