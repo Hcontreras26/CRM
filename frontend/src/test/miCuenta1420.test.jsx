@@ -62,6 +62,26 @@ describe('«Mi cuenta» · la disposición (#1420)', () => {
     expect(screen.queryByLabelText(/^Nombre/)).toBeNull();
   });
 
+  it('las pestañas se recorren con las flechas, y solo la elegida entra en el tabulador', () => {
+    pintar();
+    const perfil = screen.getByRole('tab', { name: 'Perfil' });
+    const clave = screen.getByRole('tab', { name: 'Contraseña' });
+    expect(perfil).toHaveAttribute('tabindex', '0');
+    expect(clave).toHaveAttribute('tabindex', '-1');
+    perfil.focus();
+    fireEvent.keyDown(perfil, { key: 'ArrowRight' });
+    expect(clave).toHaveAttribute('aria-selected', 'true');
+    expect(document.activeElement).toBe(clave);
+    expect(screen.getByLabelText(/^Contraseña actual/)).toBeInTheDocument();
+    // Da la vuelta: desde la última, a la primera.
+    fireEvent.keyDown(clave, { key: 'ArrowRight' });
+    expect(perfil).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(perfil, { key: 'End' });
+    expect(clave).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(clave, { key: 'Home' });
+    expect(perfil).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('la tarjeta de la foto dice quién es: nombre, correo y rol', () => {
     pintar();
     const tarjeta = screen.getByRole('region', { name: 'Tu foto y tu rol' });

@@ -38,16 +38,9 @@ function Interruptor({
   return (
     <li className="flex items-start gap-3 px-4 py-3">
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-foreground">{tipo.etiqueta}</span>
-          <span className={`text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded ${
-            tipo.clase === 'accion'
-              ? 'bg-primary/10 text-primary'
-              : 'bg-muted text-muted-foreground'
-          }`}>
-            {tipo.clase === 'accion' ? 'Hacer' : 'Saber'}
-          </span>
-        </div>
+        {/* Sin la etiqueta «Hacer»/«Saber»: la fila ya está dentro de su
+            sección, y en el móvil le quitaba el sitio al nombre. */}
+        <span className="block text-sm font-semibold text-foreground">{tipo.etiqueta}</span>
         {tipo.descripcion && <p className="text-xs text-muted-foreground mt-0.5">{tipo.descripcion}</p>}
       </div>
       <button

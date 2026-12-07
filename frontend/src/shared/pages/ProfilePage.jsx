@@ -239,6 +239,18 @@ export default function ProfilePage() {
             id={`cuenta-pestana-${t.id}`}
             aria-selected={pestana === t.id}
             aria-controls={`cuenta-panel-${t.id}`}
+            // Como unas pestañas: el tabulador entra en la elegida y las flechas
+            // pasan de una a otra (Inicio y Fin, a los extremos).
+            tabIndex={pestana === t.id ? 0 : -1}
+            onKeyDown={(e) => {
+              const i = PESTANAS.findIndex((x) => x.id === t.id);
+              const n = PESTANAS.length;
+              const a = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+              if (a === undefined) return;
+              e.preventDefault();
+              setPestana(PESTANAS[a].id);
+              document.getElementById(`cuenta-pestana-${PESTANAS[a].id}`)?.focus();
+            }}
             onClick={() => setPestana(t.id)}
             className={`-mb-px px-4 py-2.5 text-sm font-medium border-b-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-t ${
               pestana === t.id

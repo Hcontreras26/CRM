@@ -59,6 +59,15 @@ describe('«Qué avisos quiero» · plegado (#1420)', () => {
     expect(screen.queryAllByRole('switch')).toHaveLength(0);
   });
 
+  it('dentro de su sección la fila no repite «Hacer» ni «Saber»', async () => {
+    render(<QueAvisosQuiero />);
+    fireEvent.click(await seccion(/Para hacer/));
+    const lista = screen.getByRole('list', { name: 'Para hacer' });
+    expect(within(lista).queryByText('Hacer')).toBeNull();
+    fireEvent.click(await seccion(/Para saber/));
+    expect(within(screen.getByRole('list', { name: 'Para saber' })).queryByText('Saber')).toBeNull();
+  });
+
   it('apagar uno cambia el resumen de su sección y saca «Guardar»', async () => {
     render(<QueAvisosQuiero />);
     const hacer = await seccion(/Para hacer/);
