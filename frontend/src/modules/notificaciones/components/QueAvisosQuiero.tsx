@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BellSimple, BellSlash, Warning, FloppyDisk } from '@phosphor-icons/react';
+import { BellSimple, BellSlash, Warning, FloppyDisk, CaretDown } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import {
   leerPreferencias, guardarPreferencias, type Preferencias, type TipoDeAviso,
@@ -67,6 +67,52 @@ function Interruptor({
         {apagado ? 'Apagado' : 'Encendido'}
       </button>
     </li>
+  );
+}
+
+/**
+ * Una sección plegable (#1420).
+ *
+ * Eran 65 interruptores seguidos: la página medía 5.500 px. Plegada, cada
+ * sección dice lo que hay que saber sin abrirla —cuántos tipos y cuántos
+ * apagados—, y «Guardar» se queda en la cabecera, a la vista.
+ */
+function Seccion({
+  id, titulo, tipos, apagados, alternar, deshabilitado,
+}: {
+  id: string; titulo: string; tipos: TipoDeAviso[]; apagados: string[];
+  alternar: (tipo: string) => void; deshabilitado: boolean;
+}) {
+  const [abierta, setAbierta] = useState(false);
+  const n = tipos.filter((t) => apagados.includes(t.tipo)).length;
+  const resumen = `${tipos.length} ${tipos.length === 1 ? 'tipo' : 'tipos'} · ${
+    n === 0 ? 'todos encendidos' : `${n} ${n === 1 ? 'apagado' : 'apagados'}`}`;
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={abierta}
+        aria-controls={id}
+        onClick={() => setAbierta((v) => !v)}
+        className="w-full px-4 h-10 flex items-center justify-between gap-3 bg-muted/30 hover:bg-muted/50 transition-colors text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
+      >
+        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{titulo}</span>
+        <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+          <span className={n > 0 ? 'font-semibold text-foreground' : ''}>{resumen}</span>
+          <CaretDown size={12} weight="bold" className={`transition-transform ${abierta ? 'rotate-180' : ''}`} />
+        </span>
+      </button>
+      {abierta && (
+        <ul id={id} role="list" aria-label={titulo} className="divide-y divide-border border-t border-border">
+          {tipos.map((t) => (
+            <Interruptor
+              key={t.tipo} tipo={t} apagado={apagados.includes(t.tipo)}
+              alCambiar={() => alternar(t.tipo)} deshabilitado={deshabilitado}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -141,32 +187,8 @@ export default function QueAvisosQuiero() {
       )}
 
       <div className="divide-y divide-border">
-        <div>
-          <h4 className="px-4 h-9 flex items-center text-xs font-bold uppercase tracking-wider text-muted-foreground bg-muted/30">
-            Para hacer
-          </h4>
-          <ul className="divide-y divide-border">
-            {hacer.map((t) => (
-              <Interruptor
-                key={t.tipo} tipo={t} apagado={apagados.includes(t.tipo)}
-                alCambiar={() => alternar(t.tipo)} deshabilitado={!prefs.guardable}
-              />
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h4 className="px-4 h-9 flex items-center text-xs font-bold uppercase tracking-wider text-muted-foreground bg-muted/30">
-            Para saber
-          </h4>
-          <ul className="divide-y divide-border">
-            {saber.map((t) => (
-              <Interruptor
-                key={t.tipo} tipo={t} apagado={apagados.includes(t.tipo)}
-                alCambiar={() => alternar(t.tipo)} deshabilitado={!prefs.guardable}
-              />
-            ))}
-          </ul>
-        </div>
+        <Seccion id="avisos-para-hacer" titulo="Para hacer" tipos={hacer} apagados={apagados} alternar={alternar} deshabilitado={!prefs.guardable} />
+        <Seccion id="avisos-para-saber" titulo="Para saber" tipos={saber} apagados={apagados} alternar={alternar} deshabilitado={!prefs.guardable} />
       </div>
 
       <p className="px-4 py-2 border-t border-border text-[11px] text-muted-foreground">

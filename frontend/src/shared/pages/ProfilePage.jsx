@@ -16,9 +16,9 @@ import {
   Sun,
   Moon,
   ShieldCheck,
-  Folder,
   Camera,
   Trash,
+  CaretDown,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { inputClass } from '@/shared/lib/ui';
@@ -47,7 +47,15 @@ const passwordSchema = z.object({
 
 const primaryBtn = 'inline-flex items-center justify-center h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40';
 
-const ROLE_LABELS = { superadmin: 'Superadmin', admin: 'Admin', gestor: 'Gestor' };
+// Los mismos nombres que el pie del menú: a una tutora le salía «tutor», en minúscula.
+const ROLE_LABELS = { superadmin: 'Superadmin', admin: 'Admin', gestor: 'Gestor', lider_equipo: 'Líder de equipo', soporte: 'Soporte', tutor: 'Tutor', colaborador: 'Colaborador', tutor_redactor: 'Tutor redactor' };
+
+// Las dos pestañas (#1420): lo de quién eres, y la contraseña aparte.
+const PESTANAS = [
+  { id: 'perfil', label: 'Perfil' },
+  { id: 'clave', label: 'Contraseña' },
+];
+const secundario = 'inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40';
 
 export default function ProfilePage() {
   const { user, refreshUser } = useAuth();
@@ -99,6 +107,9 @@ export default function ProfilePage() {
   const { projects: allProjects } = useProjectContext();
   const { theme, toggleTheme } = useTheme();
   const [showPassword, setShowPassword] = useState(false);
+  const [pestana, setPestana] = useState('perfil');
+  // Los campus, plegados: a una superadmin le salían 33 etiquetas antes de su nombre.
+  const [verCampus, setVerCampus] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarVersion, setAvatarVersion] = useState(Date.now());
   const [confirmDeleteAvatar, setConfirmDeleteAvatar] = useState(false);
@@ -140,8 +151,10 @@ export default function ProfilePage() {
     try {
       await client.delete(`/users/${user.id}/avatar`);
       toast({ title: 'Foto eliminada' });
+      // Primero la sesión: cambiando antes la versión se pedía otra vez una foto
+      // que ya no existe, y el navegador recibía un 404.
+      await refreshUser?.();
       setAvatarVersion(Date.now());
-      refreshUser?.();
     } catch (err) {
       toast({ title: 'Error', description: err?.data?.error, variant: 'destructive' });
     } finally { setConfirmDeleteAvatar(false); }
@@ -195,213 +208,234 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="space-y-5 max-w-2xl mx-auto">
+    <div className="space-y-5 max-w-5xl mx-auto">
       <PageHeader
-        title="Mi Perfil"
-        subtitle="Gestiona tu información personal y seguridad"
+        title="Mi cuenta"
+        subtitle="Tu información personal, tu contraseña y el aspecto del CRM."
       />
 
-      {/* Avatar card */}
-      <section className="bg-card p-5 rounded-lg border border-border">
-        <div className="flex items-center gap-4">
-          <div className="relative group shrink-0">
-            <div className="w-20 h-20 rounded-lg bg-primary/10 flex items-center justify-center text-primary text-2xl font-semibold overflow-hidden">
-              {avatarSrc ? (
-                <img src={avatarSrc} alt="" width={80} height={80} loading="lazy" decoding="async" className="w-full h-full object-cover" />
-              ) : initials}
-            </div>
-            <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleAvatarUpload} className="hidden" />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploadingAvatar}
-              aria-label={avatarSrc ? 'Cambiar foto de perfil' : 'Subir foto de perfil'}
-              className="absolute inset-0 flex items-center justify-center bg-black/60 text-primary-foreground text-[10px] font-bold opacity-0 group-hover:opacity-100 rounded-lg transition-opacity focus:outline-none focus:ring-2 focus:ring-primary/40 focus:opacity-100"
-            >
-              {uploadingAvatar ? 'Subiendo…' : avatarSrc ? 'Cambiar' : 'Subir foto'}
-            </button>
-          </div>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold truncate">{user?.nombre}</h2>
-            <p className="text-sm text-muted-foreground truncate">{user?.email}</p>
-            <div className="flex items-center flex-wrap gap-2 mt-2">
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-medium bg-primary/10 text-primary inline-flex items-center gap-1">
+      <div role="tablist" aria-label="Mi cuenta" className="flex items-center gap-1 border-b border-border">
+        {PESTANAS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`cuenta-pestana-${t.id}`}
+            aria-selected={pestana === t.id}
+            aria-controls={`cuenta-panel-${t.id}`}
+            onClick={() => setPestana(t.id)}
+            className={`-mb-px px-4 py-2.5 text-sm font-medium border-b-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-t ${
+              pestana === t.id
+                ? 'border-primary text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {pestana === 'perfil' && (
+        <div role="tabpanel" id="cuenta-panel-perfil" aria-labelledby="cuenta-pestana-perfil" className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+          <div className="space-y-4">
+            {/* La foto, y quién eres */}
+            <section aria-label="Tu foto y tu rol" className="bg-card p-5 rounded-lg border border-border flex flex-col items-center text-center">
+              <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center text-primary text-3xl font-semibold overflow-hidden">
+                {avatarSrc ? (
+                  <img src={avatarSrc} alt="" width={96} height={96} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                ) : initials}
+              </div>
+              <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleAvatarUpload} className="hidden" />
+              <h2 className="text-base font-semibold mt-3 max-w-full truncate">{user?.nombre}</h2>
+              <p className="text-sm text-muted-foreground max-w-full truncate">{user?.email}</p>
+              <span className="mt-2 px-2.5 py-1 rounded-full text-[11px] font-medium bg-primary/10 text-primary inline-flex items-center gap-1">
                 <ShieldCheck size={12} weight="regular" /> {ROLE_LABELS[user?.role] || user?.role}
               </span>
-              <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
-                <Folder size={12} /> {userProjects.length} proyecto{userProjects.length !== 1 ? 's' : ''}
-              </span>
-            </div>
-          </div>
-          <div className="hidden sm:flex flex-col gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploadingAvatar}
-              aria-label={avatarSrc ? 'Cambiar foto de perfil' : 'Subir foto de perfil'}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
-            >
-              <Camera size={14} weight="regular" /> {avatarSrc ? 'Cambiar' : 'Subir foto'}
-            </button>
-            {avatarSrc && (
-              <button
-                type="button"
-                onClick={() => setConfirmDeleteAvatar(true)}
-                aria-label="Eliminar foto de perfil"
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-xs font-medium text-destructive hover:bg-destructive-soft transition-colors focus:outline-none focus:ring-2 focus:ring-destructive/40"
-              >
-                <Trash size={14} weight="regular" /> Eliminar
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Projects list */}
-        {userProjects.length > 0 && (
-          <div className="mt-5 pt-4 border-t border-border">
-            <p className="text-xs text-muted-foreground mb-2 font-medium">Proyectos asignados</p>
-            <div className="flex flex-wrap gap-2">
-              {userProjects.map((p) => (
-                <span key={p.id} className="px-3 py-1.5 rounded-md bg-muted text-[12px] font-medium">
-                  {p.nombre}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Edit profile */}
-      <section className="bg-card p-5 rounded-lg border border-border">
-        <div className="flex items-center gap-2 mb-4">
-          <User size={18} weight="regular" className="text-primary" />
-          <h3 className="text-base font-semibold">Información personal</h3>
-        </div>
-        <form onSubmit={handleProfile(onSaveProfile)} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label="Nombre *" error={errProfile.nombre?.message}>
-              <input {...regProfile('nombre')} className={inputClass} />
-            </Field>
-            <Field label="Email" error={errProfile.email?.message}>
-              <input {...regProfile('email')} type="email" readOnly aria-readonly="true"
-                title={puedeCambiarCorreo && !frenado ? "Es con lo que entras. Cámbialo abajo." : "Es con lo que entras. Para cambiarlo, pídeselo a un administrador."}
-                className={inputClass + ' bg-muted/40 text-muted-foreground cursor-not-allowed'} />
-            </Field>
-          </div>
-          <div className="flex justify-end">
-            <button type="submit" disabled={subProfile} className={primaryBtn}>
-              {subProfile ? 'Guardando…' : 'Guardar cambios'}
-            </button>
-          </div>
-        </form>
-        {puedeCambiarCorreo && frenado && (
-          <p role="status" className="mt-5 pt-4 border-t border-border text-sm text-muted-foreground">
-            {frenado}
-          </p>
-        )}
-        {puedeCambiarCorreo && !frenado && !codigoEnviadoA && (
-          <form onSubmit={onPedirCodigo} aria-label="Cambiar mi correo" className="mt-5 pt-4 border-t border-border space-y-2">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label="Mi correo nuevo" htmlFor="correo-nuevo">
-                <input id="correo-nuevo" value={correoNuevo} onChange={(e) => setCorreoNuevo(e.target.value)} type="email" maxLength={255}
-                  placeholder="tu.correo.nuevo@ejemplo.com" className={inputClass} />
-              </Field>
-              <Field label="Mi contraseña actual" htmlFor="correo-clave">
-                <input id="correo-clave" value={claveActual} onChange={(e) => setClaveActual(e.target.value)} type="password"
-                  autoComplete="current-password" className={inputClass} />
-              </Field>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Es con lo que entras. Te mandamos un código de 6 cifras a la dirección nueva; hasta que lo metas, sigues entrando con la de siempre.
-            </p>
-            <div className="flex justify-end">
-              <button type="submit" className={primaryBtn}
-                disabled={cambiandoCorreo || !correoNuevo.trim() || mismoCorreo || !claveActual}>
-                {cambiandoCorreo ? 'Mandando…' : 'Mandarme el código'}
-              </button>
-            </div>
-          </form>
-        )}
-        {puedeCambiarCorreo && !frenado && codigoEnviadoA && (
-          <form onSubmit={onConfirmarCodigo} aria-label="Confirmar mi correo nuevo" className="mt-5 pt-4 border-t border-border space-y-2">
-            <Field label={`El código que te ha llegado a ${codigoEnviadoA}`} htmlFor="correo-codigo">
-              <input id="correo-codigo" value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                inputMode="numeric" autoComplete="one-time-code" placeholder="000000" maxLength={6}
-                className={inputClass + ' tracking-[0.3em] font-mono'} />
-            </Field>
-            <p className="text-xs text-muted-foreground">
-              Caduca a los 15 minutos y admite 5 intentos. Al confirmarlo se cierra tu sesión y entras con el correo nuevo.
-            </p>
-            <div className="flex justify-end gap-2">
-              <button type="button" className="inline-flex items-center h-9 px-3 rounded-md border border-border text-sm hover:bg-muted"
-                onClick={() => { setCodigoEnviadoA(null); setCodigo(''); }} disabled={cambiandoCorreo}>
-                Pedir otro
-              </button>
-              <button type="submit" className={primaryBtn} disabled={cambiandoCorreo || !/^\d{6}$/.test(codigo)}>
-                {cambiandoCorreo ? 'Cambiando…' : 'Cambiar mi correo'}
-              </button>
-            </div>
-          </form>
-        )}
-      </section>
-
-      {/* Change password */}
-      <section className="bg-card p-5 rounded-lg border border-border">
-        <div className="flex items-center gap-2 mb-4">
-          <Lock size={18} weight="regular" className="text-primary" />
-          <h3 className="text-base font-semibold">Cambiar contraseña</h3>
-        </div>
-        <form onSubmit={handlePass(onChangePassword)} className="space-y-4">
-          <Field label="Contraseña actual *" error={errPass.current?.message}>
-            <input {...regPass('current')} type="password" placeholder="Tu contraseña actual" className={inputClass} />
-          </Field>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label="Nueva contraseña *" error={errPass.nueva?.message}>
-              <div className="relative">
-                <input {...regPass('nueva')} type={showPassword ? 'text' : 'password'} placeholder="8 caracteres, una mayúscula y un número" className={inputClass + ' pr-10'} />
+              <div className="flex flex-wrap justify-center gap-2 mt-4">
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-muted-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadingAvatar}
+                  aria-label={avatarSrc ? 'Cambiar foto de perfil' : 'Subir foto de perfil'}
+                  className={secundario}
                 >
-                  {showPassword ? <EyeSlash size={16} /> : <Eye size={16} />}
+                  <Camera size={14} weight="regular" /> {uploadingAvatar ? 'Subiendo…' : avatarSrc ? 'Cambiar foto' : 'Subir foto'}
+                </button>
+                {avatarSrc && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteAvatar(true)}
+                    aria-label="Eliminar foto de perfil"
+                    className={secundario + ' text-destructive hover:bg-destructive-soft focus:ring-destructive/40'}
+                  >
+                    <Trash size={14} weight="regular" /> Eliminar
+                  </button>
+                )}
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-2">PNG, JPG o WebP, hasta 2 MB.</p>
+
+              {userProjects.length > 0 && (
+                <div className="w-full mt-4 pt-4 border-t border-border text-left">
+                  <button
+                    type="button"
+                    aria-expanded={verCampus}
+                    aria-controls="cuenta-campus"
+                    onClick={() => setVerCampus((v) => !v)}
+                    className="w-full flex items-center justify-between gap-2 text-sm font-medium rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  >
+                    <span>{userProjects.length} campus</span>
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-normal">
+                      {verCampus ? 'Ocultar' : 'Ver cuáles'}
+                      <CaretDown size={12} className={verCampus ? 'rotate-180 transition-transform' : 'transition-transform'} />
+                    </span>
+                  </button>
+                  {verCampus && (
+                    <ul id="cuenta-campus" role="list" aria-label="Tus campus" className="mt-2 max-h-56 overflow-y-auto space-y-1">
+                      {userProjects.map((p) => (
+                        <li key={p.id} className="px-2.5 py-1.5 rounded-md bg-muted text-[12px] font-medium truncate">{p.nombre}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </section>
+
+            {/* El aspecto */}
+            <section aria-label="Aspecto" className="bg-card p-5 rounded-lg border border-border">
+              <div className="flex items-center gap-2 mb-3">
+                {theme === 'dark' ? <Moon size={18} weight="regular" className="text-primary" /> : <Sun size={18} weight="regular" className="text-primary" />}
+                <h3 className="text-base font-semibold">Aspecto</h3>
+              </div>
+              <p className="text-sm font-medium">Tema de la interfaz</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{theme === 'dark' ? 'Modo oscuro activado' : 'Modo claro activado'}</p>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+                className={secundario + ' mt-3 w-full text-sm'}
+              >
+                {theme === 'dark' ? 'Cambiar a claro' : 'Cambiar a oscuro'}
+              </button>
+            </section>
+          </div>
+
+          {/* Los datos y el correo */}
+          <section className="lg:col-span-2 bg-card p-5 rounded-lg border border-border">
+            <div className="flex items-center gap-2 mb-4">
+              <User size={18} weight="regular" className="text-primary" />
+              <h3 className="text-base font-semibold">Información básica</h3>
+            </div>
+            <form onSubmit={handleProfile(onSaveProfile)} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Nombre" required htmlFor="cuenta-nombre" error={errProfile.nombre?.message}>
+                  <input id="cuenta-nombre" {...regProfile('nombre')} autoComplete="name" className={inputClass} />
+                </Field>
+                <Field label="Correo" htmlFor="cuenta-correo"
+                  hint={puedeCambiarCorreo && !frenado ? 'Es con lo que entras. Puedes cambiarlo abajo.' : 'Es con lo que entras. Para cambiarlo, pídeselo a administración.'}>
+                  <input id="cuenta-correo" {...regProfile('email')} type="email" readOnly aria-readonly="true"
+                    className={inputClass + ' bg-muted/40 text-muted-foreground cursor-not-allowed'} />
+                </Field>
+              </div>
+              <div className="flex justify-end">
+                <button type="submit" disabled={subProfile} className={primaryBtn}>
+                  {subProfile ? 'Guardando…' : 'Guardar cambios'}
                 </button>
               </div>
-            </Field>
-            <Field label="Confirmar *" error={errPass.confirmar?.message}>
-              <input {...regPass('confirmar')} type="password" placeholder="Repite la contraseña" className={inputClass} />
-            </Field>
-          </div>
-          <div className="flex justify-end">
-            <button type="submit" disabled={subPass} className={primaryBtn}>
-              {subPass ? 'Cambiando…' : 'Cambiar contraseña'}
-            </button>
-          </div>
-        </form>
-      </section>
+            </form>
+            {puedeCambiarCorreo && frenado && (
+              <p role="status" className="mt-5 pt-4 border-t border-border text-sm text-muted-foreground">
+                {frenado}
+              </p>
+            )}
+            {puedeCambiarCorreo && !frenado && !codigoEnviadoA && (
+              <form onSubmit={onPedirCodigo} aria-label="Cambiar mi correo" className="mt-5 pt-4 border-t border-border space-y-3">
+                <h4 className="text-sm font-semibold">Cambiar mi correo</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field label="Mi correo nuevo" htmlFor="correo-nuevo">
+                    <input id="correo-nuevo" value={correoNuevo} onChange={(e) => setCorreoNuevo(e.target.value)} type="email" maxLength={255}
+                      placeholder="tu.correo.nuevo@ejemplo.com" autoComplete="email" className={inputClass} />
+                  </Field>
+                  <Field label="Mi contraseña actual" htmlFor="correo-clave">
+                    <input id="correo-clave" value={claveActual} onChange={(e) => setClaveActual(e.target.value)} type="password"
+                      autoComplete="current-password" className={inputClass} />
+                  </Field>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Te mandamos un código de 6 cifras a la dirección nueva. Hasta que lo metas, sigues entrando con la de siempre.
+                </p>
+                <div className="flex justify-end">
+                  <button type="submit" className={primaryBtn}
+                    disabled={cambiandoCorreo || !correoNuevo.trim() || mismoCorreo || !claveActual}>
+                    {cambiandoCorreo ? 'Mandando…' : 'Mandarme el código'}
+                  </button>
+                </div>
+              </form>
+            )}
+            {puedeCambiarCorreo && !frenado && codigoEnviadoA && (
+              <form onSubmit={onConfirmarCodigo} aria-label="Confirmar mi correo nuevo" className="mt-5 pt-4 border-t border-border space-y-3">
+                <h4 className="text-sm font-semibold">Cambiar mi correo</h4>
+                <div className="max-w-xs">
+                  <Field label={`El código que te ha llegado a ${codigoEnviadoA}`} htmlFor="correo-codigo">
+                    <input id="correo-codigo" value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      inputMode="numeric" autoComplete="one-time-code" placeholder="000000" maxLength={6}
+                      className={inputClass + ' tracking-[0.3em] font-mono'} />
+                  </Field>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Caduca a los 15 minutos y admite 5 intentos. Al confirmarlo se cierra tu sesión y entras con el correo nuevo.
+                </p>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <button type="button" className="inline-flex items-center h-9 px-3 rounded-md border border-border text-sm hover:bg-muted disabled:opacity-50"
+                    onClick={() => { setCodigoEnviadoA(null); setCodigo(''); }} disabled={cambiandoCorreo}>
+                    Pedir otro
+                  </button>
+                  <button type="submit" className={primaryBtn} disabled={cambiandoCorreo || !/^\d{6}$/.test(codigo)}>
+                    {cambiandoCorreo ? 'Cambiando…' : 'Cambiar mi correo'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </section>
+        </div>
+      )}
 
-      {/* Cuenta / Preferencias */}
-      <section className="bg-card p-5 rounded-lg border border-border">
-        <div className="flex items-center gap-2 mb-4">
-          {theme === 'dark' ? <Moon size={18} weight="regular" className="text-primary" /> : <Sun size={18} weight="regular" className="text-primary" />}
-          <h3 className="text-base font-semibold">Cuenta</h3>
-        </div>
-        <div className="flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-sm font-medium">Tema de la interfaz</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{theme === 'dark' ? 'Modo oscuro activado' : 'Modo claro activado'}</p>
+      {pestana === 'clave' && (
+        <section role="tabpanel" id="cuenta-panel-clave" aria-labelledby="cuenta-pestana-clave" className="bg-card p-5 rounded-lg border border-border max-w-2xl">
+          <div className="flex items-center gap-2 mb-1">
+            <Lock size={18} weight="regular" className="text-primary" />
+            <h3 className="text-base font-semibold">Cambiar contraseña</h3>
           </div>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
-            className="inline-flex items-center justify-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 shrink-0"
-          >
-            {theme === 'dark' ? 'Cambiar a claro' : 'Cambiar a oscuro'}
-          </button>
-        </div>
-      </section>
+          <p className="text-sm text-muted-foreground mb-4">Mínimo 8 caracteres, con al menos una mayúscula y un número.</p>
+          <form onSubmit={handlePass(onChangePassword)} className="space-y-4">
+            <Field label="Contraseña actual" required htmlFor="clave-actual" error={errPass.current?.message}>
+              <input id="clave-actual" {...regPass('current')} type="password" autoComplete="current-password" placeholder="Tu contraseña actual" className={inputClass} />
+            </Field>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Nueva contraseña" required htmlFor="clave-nueva" error={errPass.nueva?.message}>
+                <div className="relative">
+                  <input id="clave-nueva" {...regPass('nueva')} type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="La nueva" className={inputClass + ' pr-10'} />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-muted-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  >
+                    {showPassword ? <EyeSlash size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </Field>
+              <Field label="Confirmar la nueva" required htmlFor="clave-confirmar" error={errPass.confirmar?.message}>
+                <input id="clave-confirmar" {...regPass('confirmar')} type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="Repítela" className={inputClass} />
+              </Field>
+            </div>
+            <div className="flex justify-end">
+              <button type="submit" disabled={subPass} className={primaryBtn}>
+                {subPass ? 'Cambiando…' : 'Cambiar contraseña'}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
 
       <Suspense fallback={null}>
         <ConfirmDialog
