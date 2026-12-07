@@ -593,7 +593,7 @@ export function hayRutaMasConcreta(camino, ruta, rutas = RUTAS_DEL_MENU) {
 }
 
 // CRM-217: catálogo de labels personalizables del sidebar para el editor de
-// "Etiquetas sidebar" en ProjectSettingsDialog. Cada label original sirve de
+// «Etiquetas del menú» en ProjectSettingsDialog. Cada label original sirve de
 // clave de override en `projects.sidebar_labels`.
 export function getSidebarLabelCatalog() {
   return NAV_SECTIONS.map((section) => {
