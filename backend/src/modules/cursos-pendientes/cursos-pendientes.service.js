@@ -604,8 +604,12 @@ export async function resumenDeLaSemana({ ahora = new Date() } = {}) {
   const lunes = new Date(hoy);
   lunes.setUTCDate(hoy.getUTCDate() - ((hoy.getUTCDay() + 6) % 7));
   const desde = lunes.toISOString().slice(0, 10);
+  // `::timestamp` antes de `AT TIME ZONE`: con la fecha a secas, PostgreSQL la
+  // pasa primero por la zona de la SESIÓN y el lunes empezaba a deshora (dos
+  // horas tarde con la sesión en UTC): el resumen mandado el lunes de madrugada
+  // no contaba y la vuelta siguiente lo duplicaba.
   const { rows: [ya] } = await query(
-    `SELECT 1 FROM admin_notifications WHERE type = 'curso_pendiente_semana' AND created_at >= ($1::date AT TIME ZONE $2::text) LIMIT 1`,
+    `SELECT 1 FROM admin_notifications WHERE type = 'curso_pendiente_semana' AND created_at >= ($1::date::timestamp AT TIME ZONE $2::text) LIMIT 1`,
     [desde, zona]
   );
   if (ya) return { enviado: false, motivo: 'ya enviado esta semana' };
