@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GraduationCap, Plus, X, Warning, Trash, CheckCircle, Copy, ArrowsClockwise, Key, UserMinus, Bank, MagnifyingGlass, PencilSimple } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
-import { useEscapeKey } from '@/shared/hooks/useDialogA11y';
+import { useEscapeKey, useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import { avisoDeLoQueFalta, numerosMalEscritos, type Falta } from '@/shared/lib/loQueFalta';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
@@ -298,6 +298,13 @@ export default function TutoresPage() {
     setPopupClave(false); setPopupRetiro(false); setEditColab(null);
   }, []);
   useEscapeKey(cerrarVentanas, (popupAlta || popupColab || popupPago || popupClave || popupRetiro || Boolean(editColab)) && !otroCampus);
+  // Las dos ventanas de la tanda 8, con el teclado (QA ronda 3, #1443): el
+  // tabulador no sale de la ventana hacia el menú de detrás y, al cerrarla, el
+  // foco vuelve al botón que la abrió. Es la pieza común; aquí solo se usa.
+  const refVentanaPago = useRef<HTMLFormElement>(null);
+  const refVentanaFormacion = useRef<HTMLFormElement>(null);
+  useModalAccesible(refVentanaPago, { open: popupPago && Boolean(elegido), onClose: () => setPopupPago(false), bloqueado: procesando });
+  useModalAccesible(refVentanaFormacion, { open: Boolean(editColab), onClose: () => setEditColab(null), bloqueado: procesando });
 
   function anadirCursoAlAlta() {
     const id = Number(nuevoCurso);
@@ -444,6 +451,7 @@ export default function TutoresPage() {
   // este proyecto y los de las marcas hermanas.
   const fila = (t: Tutor) => (
     <button key={t.id} type="button" onClick={() => elegir(t)}
+      aria-current={t.id === elegido?.id ? 'true' : undefined}
       className={`w-full text-left px-3 py-2.5 transition-colors border-l-2 ${
         t.id === elegido?.id ? 'bg-primary/10 border-l-primary' : 'hover:bg-muted/50 border-l-transparent'
       }`}>
@@ -1108,7 +1116,7 @@ export default function TutoresPage() {
           {/* Con alto máximo y el cuerpo desplazable (QA ronda 1, #1443): a
               375 px, y en un portátil de 640 px de alto, medía más que la
               pantalla y ni el título ni «Guardar» quedaban a la vista. */}
-          <form onSubmit={guardarPago} onClick={(e) => e.stopPropagation()} noValidate
+          <form ref={refVentanaPago} onSubmit={guardarPago} onClick={(e) => e.stopPropagation()} noValidate
             role="dialog" aria-modal="true" aria-labelledby="editar-tutor-titulo"
             className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col">
 
@@ -1132,7 +1140,7 @@ export default function TutoresPage() {
               )}
 
               <Field label="Nombre y apellidos" required htmlFor="pago-nombre">
-                <input autoComplete="off" autoFocus id="pago-nombre" name="nombre" defaultValue={elegido.nombre || ''} required
+                <input autoComplete="off" data-autofocus id="pago-nombre" name="nombre" defaultValue={elegido.nombre || ''} required
                   className={inputClass} />
               </Field>
 
@@ -1203,7 +1211,7 @@ export default function TutoresPage() {
           pierde de vista mientras se escribe. */}
       {editColab && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setEditColab(null)}>
-          <form onSubmit={guardarEdicionColab} onClick={(e) => e.stopPropagation()} noValidate
+          <form ref={refVentanaFormacion} onSubmit={guardarEdicionColab} onClick={(e) => e.stopPropagation()} noValidate
             role="dialog" aria-modal="true" aria-labelledby="editar-formacion-titulo"
             className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col">
             <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-border">
@@ -1220,7 +1228,7 @@ export default function TutoresPage() {
             <div className="px-5 py-4 space-y-3 overflow-y-auto min-h-0">
               <FilaCampos columnas={3}>
                 <Field label="Porcentaje" required htmlFor="editcolab-pct">
-                  <input autoComplete="off" autoFocus id="editcolab-pct" name="pct" type="number" step="0.5" min="0" max="100" required
+                  <input autoComplete="off" data-autofocus id="editcolab-pct" name="pct" type="number" step="0.5" min="0" max="100" required
                     defaultValue={Number(editColab.pct)}
                     className={`${inputClass} tabular-nums`} />
                 </Field>

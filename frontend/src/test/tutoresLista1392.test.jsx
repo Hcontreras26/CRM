@@ -121,6 +121,7 @@ describe('Tutores · lista y ventana de datos (#1392)', () => {
     await elegir('Carmen Completa');
     fireEvent.click(screen.getByRole('button', { name: /Editar tutor/ }));
     await esperar();
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 60)); });
     expect(document.activeElement).toBe(screen.getByLabelText(/^Nombre y apellidos/));
   });
 
@@ -167,6 +168,31 @@ describe('Tutores · lista y ventana de datos (#1392)', () => {
     await esperar();
     expect(tutoresApi.guardarPerfil).toHaveBeenCalledWith(1, expect.objectContaining({ nombre: 'Carmen Completa' }));
     tutoresApi.listar.mockResolvedValue({ success: true, data });
+  });
+
+  // QA ronda 3 (#1443), con el teclado: el tabulador se salía de la ventana
+  // hacia el menú de detrás, y al cerrarla el foco no volvía a su botón.
+  it('al cerrar la ventana, el foco vuelve al botón que la abrió', async () => {
+    await abrir();
+    await elegir('Carmen Completa');
+    const boton = screen.getByRole('button', { name: /Editar tutor/ });
+    boton.focus();
+    fireEvent.click(boton);
+    await esperar();
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 60)); });
+    expect(document.activeElement).toBe(screen.getByLabelText(/^Nombre y apellidos/));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Editar tutor' })).getByRole('button', { name: 'Cancelar' }));
+    await esperar();
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 60)); });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Editar tutor/ }));
+  });
+
+  it('la fila del tutor elegido se anuncia como la actual', async () => {
+    await abrir();
+    expect(filaDe('Carmen Completa').getAttribute('aria-current')).toBeNull();
+    await elegir('Carmen Completa');
+    expect(filaDe('Carmen Completa').getAttribute('aria-current')).toBe('true');
+    expect(filaDe('Raul Sin Banco').getAttribute('aria-current')).toBeNull();
   });
 
   describe('en el móvil, donde la ficha va debajo de la lista', () => {

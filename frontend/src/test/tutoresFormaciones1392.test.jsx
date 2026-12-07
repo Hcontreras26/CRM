@@ -85,6 +85,7 @@ describe('Tutores · las formaciones de la ficha (#1392)', () => {
     const zona = await abrirFicha();
     fireEvent.click(within(within(zona).getAllByRole('listitem')[0]).getByRole('button', { name: 'Editar' }));
     await esperar();
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 60)); });
     const ventana = screen.getByRole('dialog', { name: 'Editar formación' });
     expect(ventana.getAttribute('aria-modal')).toBe('true');
     expect(ventana.className).toMatch(/max-h-\[90vh\]/);
