@@ -94,7 +94,7 @@ export default function NotificacionesPage() {
     <div className="space-y-6 pb-8">
       <PageHeader
         title="Centro de notificaciones"
-        subtitle="Configura cómo quieres recibir alertas del CRM"
+        subtitle="Tus avisos, y cuáles quieres recibir."
         actions={
           <button
             type="button"
@@ -179,8 +179,8 @@ export default function NotificacionesPage() {
             <>
               <h2 className="font-semibold text-base">Activa las notificaciones</h2>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Recibe alertas en tiempo real cuando se asigne un lead, venza un recordatorio, o llegue un pago.
-                Solo se envían los tipos que actives en las preferencias de abajo.
+                El navegador te avisa cuando te asignan un prospecto, vence un recordatorio o llega un pago,
+                aunque tengas el CRM en otra pestaña. Solo de los tipos que tengas encendidos abajo.
               </p>
               <div className="flex flex-wrap gap-2 mt-3">
                 <button

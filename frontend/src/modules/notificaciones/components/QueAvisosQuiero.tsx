@@ -163,9 +163,20 @@ export default function QueAvisosQuiero() {
       setPrefs({ ...prefs!, apagados });
       toast({ title: 'Guardado', description: 'A partir de ahora la campana respeta esto.' });
     } else {
-      // El servidor dice por qué. Lo importante es que NO se quede como si
-      // hubiera guardado.
-      toast({ title: 'No se ha guardado', description: r.error, variant: 'destructive' });
+      // Lo importante es que NO se quede como si hubiera guardado. Si el
+      // servidor da un motivo, se enseña; un «Error interno» o un fallo de red
+      // no le dicen nada a quien guarda: lo que necesita saber es que lo que
+      // ha cambiado sigue en pantalla y que puede volver a intentarlo.
+      const motivo = (r.error || '').trim();
+      const sinMotivo = !motivo || /^(error interno|internal server error|network error|no se pudo guardar\.?)$/i.test(motivo)
+        || /status code \d+|timeout/i.test(motivo);
+      toast({
+        title: 'No se ha guardado',
+        description: sinMotivo
+          ? 'Tus cambios siguen aquí. Vuelve a pulsar «Guardar» en un momento.'
+          : `${motivo} Tus cambios siguen aquí.`,
+        variant: 'destructive',
+      });
     }
   }
 

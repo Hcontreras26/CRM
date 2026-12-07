@@ -90,6 +90,30 @@ describe('«Qué avisos quiero» · plegado (#1420)', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /Guardar/ })).toBeNull());
   });
 
+  it('si el servidor falla al guardar, no enseña «Error interno»: dice que los cambios siguen ahí', async () => {
+    api.guardar.mockResolvedValue({ ok: false, error: 'Error interno' });
+    render(<QueAvisosQuiero />);
+    fireEvent.click(await seccion(/^Para hacer/));
+    fireEvent.click(screen.getAllByRole('switch')[0]);
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    await waitFor(() => expect(avisos.toast).toHaveBeenCalled());
+    const aviso = avisos.toast.mock.calls[0][0];
+    expect(aviso.title).toBe('No se ha guardado');
+    expect(aviso.description).not.toMatch(/Error interno/);
+    expect(aviso.description).toMatch(/Tus cambios siguen aquí/);
+    expect(screen.getByText('Tienes cambios sin guardar.')).toBeInTheDocument();
+  });
+
+  it('si el servidor da un motivo, se enseña tal cual', async () => {
+    api.guardar.mockResolvedValue({ ok: false, error: 'Ese tipo de aviso ya no existe.' });
+    render(<QueAvisosQuiero />);
+    fireEvent.click(await seccion(/^Para hacer/));
+    fireEvent.click(screen.getAllByRole('switch')[0]);
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    await waitFor(() => expect(avisos.toast).toHaveBeenCalled());
+    expect(avisos.toast.mock.calls[0][0].description).toMatch(/Ese tipo de aviso ya no existe\./);
+  });
+
   it('si no se puede guardar, lo dice arriba aunque esté todo plegado', async () => {
     api.leer.mockResolvedValue({ tipos: TIPOS, apagados: [], guardable: false, aviso: 'Falta aplicar la migración 132.' });
     render(<QueAvisosQuiero />);
