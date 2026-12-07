@@ -70,6 +70,17 @@ describe('Tutores · la lista cuando el servidor falla o tarda (#1392)', () => {
     expect(within(lista()).queryByRole('alert')).toBeNull();
   });
 
+  // QA ronda 9 (#1443): con la lista sin cargar, la cabecera decía «0 tutores».
+  it('si no carga, la cabecera no dice «0 tutores»', async () => {
+    tutoresApi.listar.mockImplementationOnce(caida);
+    await pintar();
+    expect(document.body.textContent).not.toMatch(/0 tutores/);
+    expect(document.body.textContent).toMatch(/Cobran un porcentaje de lo que se cobra de sus formaciones/);
+    fireEvent.click(within(lista()).getByRole('button', { name: 'Reintentar' }));
+    await esperar();
+    expect(document.body.textContent).toMatch(/2 tutores · cobran un porcentaje/);
+  });
+
   it('mientras carga dice que carga, no que no hay tutores', async () => {
     const { p, soltar } = pendiente();
     tutoresApi.listar.mockReturnValueOnce(p);

@@ -927,6 +927,9 @@ export default function TutoresPage() {
         title="Tutores"
         subtitle={cargando
           ? 'cargando…'
+          // Sin la lista cargada no se sabe cuántos hay: «0 tutores» era falso.
+          : falloLista && tutores.length === 0
+            ? 'Cobran un porcentaje de lo que se cobra de sus formaciones'
           : `${tutores.length} ${tutores.length === 1 ? 'tutor' : 'tutores'}`
             + (activeIssuer && !proyectoFijado ? ` de ${activeIssuer.nombre}` : '')
             + ' · cobran un porcentaje de lo que se cobra de sus formaciones'
