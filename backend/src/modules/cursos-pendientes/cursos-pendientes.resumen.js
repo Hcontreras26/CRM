@@ -26,9 +26,12 @@ export function textoDelResumen({ campus = [], carga = [] }) {
   const tutoras = carga.slice(0, 5).map((t) =>
     `${t.tutora} (${t.abiertos}${t.retrasados ? `, ${n(t.retrasados, 'retrasado', 'retrasados')}` : ''})`);
 
+  // Solo se nombra a las cinco con más cursos: se dice cuántas quedan fuera.
+  const resto = Math.max(0, carga.length - tutoras.length);
+
   return {
     title: `Cursos pendientes: ${n(total, 'abierto', 'abiertos')}, ${n(retrasados, 'retrasado', 'retrasados')}`,
-    message: [...lineas, tutoras.length ? `Carga: ${tutoras.join('; ')}.` : null, alDia.length ? `Al día: ${alDia.join(', ')}.` : null].filter(Boolean).join(' · '),
+    message: [...lineas, tutoras.length ? `Carga: ${tutoras.join('; ')}${resto ? ` y ${resto} más` : ''}` : null, alDia.length ? `Al día: ${alDia.join(', ')}` : null].filter(Boolean).join(' · '),
     campus: lineas.length,
   };
 }
