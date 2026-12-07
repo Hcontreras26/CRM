@@ -26,6 +26,17 @@ import Field from '@/shared/components/ui/Field';
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 // Proyectos ahora vienen del AuthContext via ProjectContext
 
+// Lo que se le dice a quien ha pulsado cuando la petición falla. Si el servidor
+// da un motivo («La contraseña actual no es correcta»), ese. Un «Error interno
+// del servidor», un «Network Error» o un «status code 502» no le dicen nada:
+// lo que le sirve es saber que no ha sido cosa suya y que puede repetirlo.
+const SIN_MOTIVO = /^(error interno( del servidor)?|internal server error|network error|error)\.?$|status code \d+|timeout/i;
+function motivoDe(err) {
+  const motivo = String(err?.data?.error || err?.message || '').trim();
+  const caido = !motivo || SIN_MOTIVO.test(motivo) || Number(err?.status) >= 500;
+  return caido ? 'Ha fallado el servidor. Prueba otra vez en un momento.' : motivo;
+}
+
 // El correo no se cambia desde aqui: es con lo que se entra, y el servidor
 // solo acepta el nombre.
 const profileSchema = z.object({
@@ -92,7 +103,7 @@ export default function ProfilePage() {
       // Sin la dirección: ya sale en la pantalla, y una larga se salía del aviso.
       toast({ title: 'Te hemos mandado un código', description: `Míralo en tu correo nuevo. Caduca en ${r?.data?.minutos || 15} minutos.` });
     } catch (err) {
-      toast({ title: 'No se pudo mandar el código', description: err?.data?.error || err?.message, variant: 'destructive' });
+      toast({ title: 'No se pudo mandar el código', description: motivoDe(err), variant: 'destructive' });
     } finally { setCambiandoCorreo(false); }
   }
   async function onConfirmarCodigo(e) {
@@ -105,7 +116,7 @@ export default function ProfilePage() {
       toast({ title: 'Correo cambiado', description: `Vuelve a entrar con ${codigoEnviadoA}.` });
       setTimeout(() => { logout?.(); }, 2500);
     } catch (err) {
-      toast({ title: 'No se pudo cambiar', description: err?.data?.error || err?.message, variant: 'destructive' });
+      toast({ title: 'No se pudo cambiar', description: motivoDe(err), variant: 'destructive' });
       // Ese código ya no vale: fuera, para escribir otro sin borrarlo a mano.
       setCodigo('');
       document.getElementById('correo-codigo')?.focus();
@@ -156,7 +167,7 @@ export default function ProfilePage() {
         refreshUser?.();
       }
     } catch (err) {
-      toast({ title: 'No se pudo subir la foto', description: err?.data?.error || err?.message, variant: 'destructive' });
+      toast({ title: 'No se pudo subir la foto', description: motivoDe(err), variant: 'destructive' });
     } finally {
       setUploadingAvatar(false);
       e.target.value = '';
@@ -172,7 +183,7 @@ export default function ProfilePage() {
       await refreshUser?.();
       setAvatarVersion(Date.now());
     } catch (err) {
-      toast({ title: 'No se pudo quitar la foto', description: err?.data?.error || err?.message, variant: 'destructive' });
+      toast({ title: 'No se pudo quitar la foto', description: motivoDe(err), variant: 'destructive' });
     } finally { setConfirmDeleteAvatar(false); }
   }
 
@@ -205,7 +216,7 @@ export default function ProfilePage() {
       toast({ title: 'Perfil actualizado', description: 'Tu nombre se ha guardado.' });
       refreshUser?.();
     } catch (err) {
-      toast({ title: 'No se pudo guardar', description: err?.data?.error || err?.message, variant: 'destructive' });
+      toast({ title: 'No se pudo guardar', description: motivoDe(err), variant: 'destructive' });
     }
   }
 
@@ -219,7 +230,7 @@ export default function ProfilePage() {
       resetPass();
       toast({ title: 'Contraseña actualizada', description: 'La próxima vez entra con la nueva.' });
     } catch (err) {
-      toast({ title: 'No se pudo cambiar', description: err?.data?.error || err?.message || 'Revisa la contraseña actual.', variant: 'destructive' });
+      toast({ title: 'No se pudo cambiar', description: motivoDe(err), variant: 'destructive' });
     }
   }
 

@@ -238,6 +238,30 @@ describe('«Mi cuenta» · la foto que no vale (#1420, QA ronda 5)', () => {
   });
 });
 
+describe('«Mi cuenta» · cuando falla el servidor (#1420)', () => {
+  it('guardar el nombre con el servidor caído no enseña «Error interno»: dice que se vuelva a intentar', async () => {
+    api.patch.mockRejectedValueOnce({ status: 500, data: { error: 'Error interno del servidor' } });
+    pintar();
+    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: 'Ana Gestora Ruiz' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await vi.waitFor(() => expect(avisos.toast).toHaveBeenCalled());
+    const aviso = avisos.toast.mock.calls[0][0];
+    expect(aviso.title).toBe('No se pudo guardar');
+    expect(aviso.description).not.toMatch(/Error interno/);
+    expect(aviso.description).toBe('Ha fallado el servidor. Prueba otra vez en un momento.');
+    expect(screen.getByLabelText(/^Nombre/)).toHaveValue('Ana Gestora Ruiz');
+  });
+
+  it('sin conexión tampoco enseña «Network Error»', async () => {
+    api.patch.mockRejectedValueOnce(new Error('Network Error'));
+    pintar();
+    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: 'Ana Gestora Ruiz' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await vi.waitFor(() => expect(avisos.toast).toHaveBeenCalled());
+    expect(avisos.toast.mock.calls[0][0].description).toBe('Ha fallado el servidor. Prueba otra vez en un momento.');
+  });
+});
+
 describe('«Mi cuenta» · la contraseña (#1420)', () => {
   const abrir = () => { pintar(); fireEvent.click(screen.getByRole('tab', { name: 'Contraseña' })); };
   const escribir = (etiqueta, valor) => fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } });
