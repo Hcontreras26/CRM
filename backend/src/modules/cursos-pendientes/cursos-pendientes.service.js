@@ -606,9 +606,11 @@ export async function resumenDeLaSemana({ ahora = new Date() } = {}) {
   lunes.setUTCDate(hoy.getUTCDate() - ((hoy.getUTCDay() + 6) % 7));
   const desde = lunes.toISOString().slice(0, 10);
   // `::timestamp` antes de `AT TIME ZONE`: con la fecha a secas, PostgreSQL la
-  // pasa primero por la zona de la SESIÓN y el lunes empezaba a deshora (dos
-  // horas tarde con la sesión en UTC): el resumen mandado el lunes de madrugada
-  // no contaba y la vuelta siguiente lo duplicaba.
+  // pasa primero por la zona de la SESIÓN y el lunes empezaba a deshora. Con la
+  // sesión en UTC, a las 02:00 de Madrid en invierno y a las 04:00 en verano
+  // (antes de las 08:00 a las que manda el job: solo fallaba la prueba). Con la
+  // sesión al oeste de Madrid, pasadas las 08:00: el resumen recién mandado no
+  // contaba y la vuelta siguiente lo duplicaba.
   const { rows: [ya] } = await query(
     `SELECT 1 FROM admin_notifications WHERE type = 'curso_pendiente_semana' AND created_at >= ($1::date::timestamp AT TIME ZONE $2::text) LIMIT 1`,
     [desde, zona]
