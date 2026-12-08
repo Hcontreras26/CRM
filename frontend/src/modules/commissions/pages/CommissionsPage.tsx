@@ -420,7 +420,7 @@ export default function CommissionsPage() {
               <>A fin de mes, quien paga <strong className="text-foreground">marca como pagadas</strong> las que ha transferido.</>,
             ].map((texto, i) => (
               <li key={i} className="flex gap-2.5">
-                <span className="flex-shrink-0 w-5 h-5 rounded-full bg-primary/15 text-primary text-[10px] font-bold flex items-center justify-center">{i + 1}</span>
+                <span className="flex-shrink-0 w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">{i + 1}</span>
                 <span>{texto}</span>
               </li>
             ))}

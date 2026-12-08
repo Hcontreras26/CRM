@@ -250,6 +250,18 @@ export default function SaleDetailPage() {
               </ul>
             </div>
           )}
+          {/* El cliente y el programa, enteros: a 1280 px la barra de arriba los corta
+              («Jorge P…»), y sin ratón no hay forma de leer el resto (QA de la #1413). */}
+          <div className="flex justify-between gap-3">
+            <span className="text-muted-foreground">Cliente</span>
+            <span className="min-w-0 font-medium break-words text-right">{venta.lead_nombre || '—'}</span>
+          </div>
+          {(venta.items?.length ?? 0) <= 1 && (
+            <div className="flex justify-between gap-3">
+              <span className="text-muted-foreground">Programa</span>
+              <span className="min-w-0 font-medium break-words text-right">{venta.producto_contratado || 'Sin programa'}</span>
+            </div>
+          )}
           <div className="flex justify-between gap-3">
             <span className="text-muted-foreground">Fecha</span>
             <span className="font-medium">{fecha(venta.fecha_conversion)}</span>
