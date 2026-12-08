@@ -93,6 +93,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
     if (pendingDelete === null) return;
     try {
       await commissionsApi.deleteRule(pendingDelete);
+      toast({ title: 'Regla eliminada' });
       await load();
     } catch (err: any) { toast({ title: 'Error', description: err?.data?.error, variant: 'destructive' }); }
     finally { setPendingDelete(null); }
@@ -101,6 +102,8 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
   async function handleEditPct(rule: CommissionRule, newPct: string): Promise<void> {
     try {
       await commissionsApi.updateRule(rule.id, { pct: Number(newPct) });
+      // Se guarda al salir del campo: sin esto no había forma de saber si se había guardado.
+      toast({ title: 'Porcentaje guardado' });
       await load();
     } catch (err: any) { toast({ title: 'Error', description: err?.data?.error, variant: 'destructive' }); }
   }
@@ -144,7 +147,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
                   value={newRule.product_id}
                   onChange={(v) => setNewRule({ ...newRule, product_id: v })}
                   options={[
-                    { value: '', label: 'Todas las ventas (generica)' },
+                    { value: '', label: 'Todas las ventas (genérica)' },
                     ...products.map(p => ({ value: String(p.id), label: p.nombre })),
                   ]}
                   ariaLabel="Producto"
@@ -164,10 +167,10 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
                     { value: 'vendido', label: 'Calcular sobre lo vendido (al firmar venta)' },
                   ]}
                   ariaLabel="Base de cálculo"
-                  className="col-span-4"
+                  className="sm:col-span-2 lg:col-span-4"
                 />
               </div>
-              <p className="text-[10px] text-muted-foreground">Si producto vacio = aplica a TODAS las ventas del gestor en ese proyecto. Producto especifico = override.</p>
+              <p className="text-[10px] text-muted-foreground">Sin producto, la regla vale para TODAS las ventas del gestor en ese proyecto. Con un producto, manda sobre la genérica.</p>
             </form>
 
             {loading ? (
@@ -176,7 +179,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
               <div className="text-center py-8 border-2 border-dashed border-border rounded-md">
                 <Gear size={32} className="text-muted-foreground/30 mx-auto mb-2" weight="regular" />
                 <p className="text-sm font-semibold">Sin reglas configuradas</p>
-                <p className="text-xs text-muted-foreground">Crea una regla para empezar a generar comisiones automaticamente</p>
+                <p className="text-xs text-muted-foreground">Crea una regla para empezar a generar comisiones automáticamente</p>
               </div>
             ) : (
               <div className="space-y-1">
@@ -193,11 +196,12 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
                     <input
                       type="number" min="0" max="100" step="0.01"
                       defaultValue={r.pct}
+                      aria-label={`Porcentaje de ${r.user_nombre} en ${r.product_nombre}`}
                       onBlur={e => { if (Number(e.target.value) !== Number(r.pct)) handleEditPct(r, e.target.value); }}
                       className="w-20 h-9 px-2 rounded-lg border border-border bg-card text-sm text-right font-bold"
                     />
                     <span className="text-sm font-bold">%</span>
-                    <button onClick={() => handleDelete(r.id)} className="p-1.5 rounded hover:bg-destructive-soft text-destructive opacity-0 group-hover:opacity-100">
+                    <button type="button" onClick={() => handleDelete(r.id)} aria-label={`Eliminar la regla de ${r.user_nombre} en ${r.product_nombre}`} title="Eliminar regla" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded hover:bg-destructive-soft text-destructive sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100">
                       <Trash size={14} />
                     </button>
                   </div>
