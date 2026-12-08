@@ -35,26 +35,37 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
+  // No haber podido cargar no es «no hay reglas» (QA de la #1412): se dice, y se deja reintentar.
+  const [fallo, setFallo] = useState(false);
+  // Sin gestoras o sin campus no se puede añadir, pero las reglas que hay se ven igual.
+  const [faltanListas, setFaltanListas] = useState(false);
+  const [faltanProductos, setFaltanProductos] = useState(false);
   const [newRule, setNewRule] = useState<NewRuleForm>({ project_id: '', user_id: '', product_id: '', pct: '', base_calc: 'cobrado' });
   const [pendingDelete, setPendingDelete] = useState<number | null>(null);
 
   async function load(): Promise<void> {
     setLoading(true);
+    setFallo(false);
+    setFaltanListas(false);
     try {
-      const [r, u, pj] = await Promise.all([
+      // Cada lista por su cuenta: si falla la de gestoras, las reglas no se tiran.
+      const [r, u, pj] = await Promise.allSettled([
         commissionsApi.listRules(),
         // Sin `limit` el servidor da 20 y faltaban personas en el desplegable (25/11/2026).
         client.get('/users?active=true&limit=100'),
         client.get('/projects'),
       ]);
-      if (r.success) setRules(r.data || []);
-      if (u.success) setUsers(((u.data?.users || u.data || []) as User[]).filter((x) => ['gestor', 'lider_equipo', 'admin'].includes(x.role)));
-      if (pj.success) setProjects((pj.data as Project[]) || []);
+      if (r.status === 'fulfilled' && r.value.success) setRules(r.value.data || []);
+      else setFallo(true);
+      if (u.status === 'fulfilled' && u.value.success) setUsers(((u.value.data?.users || u.value.data || []) as User[]).filter((x) => ['gestor', 'lider_equipo', 'admin'].includes(x.role)));
+      if (pj.status === 'fulfilled' && pj.value.success) setProjects((pj.value.data as Project[]) || []);
+      setFaltanListas(u.status === 'rejected' || pj.status === 'rejected');
     } finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
 
   useEffect(() => {
+    setFaltanProductos(false);
     if (!newRule.project_id) { setProducts([]); return; }
     (async () => {
       try {
@@ -64,7 +75,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
         // productos y sin decir por qué.
         const r = await client.get('/products', { params: { projectId: newRule.project_id } });
         if (r.success) setProducts((r.data as ProductOption[]) || []);
-      } catch {}
+      } catch { setProducts([]); setFaltanProductos(true); }
     })();
   }, [newRule.project_id]);
 
@@ -119,6 +130,14 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
           </div>
 
           <div className="overflow-y-auto p-6 space-y-5">
+            {(faltanListas || faltanProductos) && (
+              <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                {faltanListas
+                  ? 'No se han podido cargar las gestoras ni los campus: hasta que carguen no se puede añadir una regla.'
+                  : 'No se han podido cargar los productos de este campus: ahora mismo solo se puede elegir «Todas las ventas».'}
+                {faltanListas && <button type="button" onClick={() => load()} className="ml-1 underline underline-offset-2 font-semibold hover:no-underline">Reintentar</button>}
+              </p>
+            )}
             <form onSubmit={handleAdd} className="p-4 bg-muted/30 rounded-md border border-border space-y-2">
               <p className="text-[11px] font-medium text-muted-foreground">Nueva regla</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
@@ -172,6 +191,12 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
 
             {loading ? (
               <p className="text-sm text-muted-foreground">Cargando…</p>
+            ) : fallo ? (
+              <div className="text-center py-8 border-2 border-dashed border-border rounded-md">
+                <p className="text-sm font-semibold">No se han podido cargar las reglas</p>
+                <p className="text-xs text-muted-foreground">No es que no haya: el servidor no ha respondido.</p>
+                <button type="button" onClick={() => load()} className="mt-3 inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>
+              </div>
             ) : rules.length === 0 ? (
               <div className="text-center py-8 border-2 border-dashed border-border rounded-md">
                 <Gear size={32} className="text-muted-foreground/30 mx-auto mb-2" weight="regular" />
