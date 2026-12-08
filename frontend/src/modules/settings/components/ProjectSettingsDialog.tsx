@@ -3,6 +3,7 @@ import {
   X, Gear, FolderOpen, Notepad, PlugsConnected, Key, Tag, Table as TableIcon, CreditCard, Globe, TextT, GlobeHemisphereWest,
 } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
+import { useEscapeKey } from '@/shared/hooks/useDialogA11y';
 import { useAuth } from '@/contexts/AuthContext';
 import GeneralTab from './projectSettings/GeneralTab';
 import ModulosTab from './projectSettings/ModulosTab';
@@ -18,8 +19,8 @@ import PaisesTab from './projectSettings/PaisesTab';
 
 const TABS_BASE = [
   { id: 'general', label: 'General', icon: Gear },
-  { id: 'modulos', label: 'Modulos', icon: Tag },
-  { id: 'categorias', label: 'Categorias', icon: FolderOpen },
+  { id: 'modulos', label: 'Módulos', icon: Tag },
+  { id: 'categorias', label: 'Categorías', icon: FolderOpen },
   { id: 'campos', label: 'Campos', icon: Notepad },
   { id: 'columnas', label: 'Columnas', icon: TableIcon },
   // País de entrada por subdominio (#221).
@@ -28,11 +29,13 @@ const TABS_BASE = [
   { id: 'webhook', label: 'Webhook', icon: PlugsConnected },
   { id: 'apis', label: 'APIs', icon: Key },
 ];
-const TAB_SIDEBAR_LABELS = { id: 'etiquetas', label: 'Etiquetas sidebar', icon: TextT };
+const TAB_SIDEBAR_LABELS = { id: 'etiquetas', label: 'Etiquetas del menú', icon: TextT };
 const TAB_STRIPE = { id: 'stripe', label: 'Stripe', icon: CreditCard };
 
 export default function ProjectSettingsDialog({ project, onClose, onSaved, initialTab = 'general' }) {
   const [tab, setTab] = useState(initialTab);
+  // Escape cierra, como en el resto de ventanas del CRM (QA, 07/12).
+  useEscapeKey(onClose);
   const auth = useAuth() as unknown as { user: { role?: string } | null };
   const isSuperadmin = auth.user?.role === 'superadmin';
   const TABS = [
@@ -45,7 +48,8 @@ export default function ProjectSettingsDialog({ project, onClose, onSaved, initi
     <Portal>
       <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
         <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-        <div className="relative bg-card sm:rounded-lg border border-border w-full max-w-4xl flex flex-col h-full sm:h-auto sm:max-h-[92vh]">
+        {/* Se anuncia como ventana: antes el lector de pantalla no sabía que se había abierto (QA, 07/12). */}
+        <div role="dialog" aria-modal="true" aria-label={`Configurar ${project.nombre}`} className="relative bg-card sm:rounded-lg border border-border w-full max-w-4xl flex flex-col h-full sm:h-auto sm:max-h-[92vh]">
           <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-border">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center text-xl flex-shrink-0 overflow-hidden">

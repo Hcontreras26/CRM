@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { WarningCircle } from '@phosphor-icons/react';
+import { WarningCircle, ArrowClockwise } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
 /*
@@ -24,17 +24,22 @@ type Respuesta = { ano: number; serie: string; siguiente: number; codigo: string
 
 export default function AvisoHuecosFacturas({ projectId }: { projectId?: number | null }) {
   const [datos, setDatos] = useState<Respuesta | null>(null);
+  // «Refrescar» (CRM#1454): tras emitir la que falta, se vuelve a mirar sin recargar la página.
+  const [vuelta, setVuelta] = useState(0);
+  const [mirando, setMirando] = useState(false);
 
   useEffect(() => {
     // Con una empresa puesta el proyecto es el centinela -1 y no hay serie que
     // mirar: mejor no enseñar nada que enseñar un dato de otro sitio.
     if (!projectId || projectId === -1) { setDatos(null); return; }
     let vivo = true;
+    setMirando(true);
     client.get<Respuesta>(`/invoices/siguiente-numero?projectId=${projectId}`)
       .then((r) => { if (vivo && r?.success) setDatos(r.data); })
-      .catch(() => { /* sin aviso es mejor que un aviso equivocado */ });
+      .catch(() => { /* sin aviso es mejor que un aviso equivocado */ })
+      .finally(() => { if (vivo) setMirando(false); });
     return () => { vivo = false; };
-  }, [projectId]);
+  }, [projectId, vuelta]);
 
   // Las ANULADAS (CRM#793) no son un hueco: siguen en la serie con su abono.
   // Se dicen con su motivo para que el número quede explicado.
@@ -52,24 +57,35 @@ export default function AvisoHuecosFacturas({ projectId }: { projectId?: number 
       <div className="flex items-start gap-3">
         <WarningCircle size={20} weight="fill" className="text-warning flex-none mt-0.5" />
         <div className="min-w-0">
+          {/* «falta la 2026/0339» (CRM#1454): el número, a la vista en el título. */}
           <p className="font-semibold text-warning-soft-foreground text-sm">
             {n === 1
-              ? `Falta una factura por emitir en la serie ${datos.serie}`
+              ? <>Falta la <span className="tabular-nums">{lista}</span> en la serie {datos.serie}</>
               : `Faltan ${n} facturas por emitir en la serie ${datos.serie}`}
           </p>
-          <p className="text-sm text-warning-soft-foreground mt-1">
-            No existen estos números: <b className="tabular-nums break-words">{lista}</b>
-          </p>
+          {/* Con uno solo ya va en el título (CRM#1454): no se repite. */}
+          {n > 1 && (
+            <p className="text-sm text-warning-soft-foreground mt-1">
+              No existen estos números: <b className="tabular-nums break-words">{lista}</b>
+            </p>
+          )}
           <p className="text-xs text-warning-soft-foreground mt-1.5">
             Una serie fiscal no debería tener huecos. O falta cargar esas facturas,
             o alguien numeró a mano saltándose un número, o se borraron cuando aún se
             podía. Desde el 18/11 una factura emitida no se borra: se anula con su motivo.
           </p>
           {anuladas.length > 0 && <ListaDeAnuladas serie={datos.serie} anuladas={anuladas} dentro />}
-          <Link to="/finanzas/facturas/nueva"
-            className="inline-flex items-center mt-2 h-7 px-2.5 rounded border border-warning/30 text-warning-soft-foreground text-xs font-semibold hover:bg-warning-soft">
-            Emitir la que falta
-          </Link>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Link to="/finanzas/facturas/nueva"
+              className="inline-flex items-center h-7 px-2.5 rounded border border-warning/30 text-warning-soft-foreground text-xs font-semibold hover:bg-warning-soft">
+              {n === 1 ? 'Emitir la que falta' : 'Emitir las que faltan'}
+            </Link>
+            <button type="button" onClick={() => setVuelta((v) => v + 1)} disabled={mirando}
+              className="inline-flex items-center gap-1 h-7 px-2.5 rounded border border-warning/30 text-warning-soft-foreground text-xs font-semibold hover:bg-warning-soft disabled:opacity-60">
+              <ArrowClockwise size={12} weight="bold" className={mirando ? 'animate-spin' : undefined} />
+              {mirando ? 'Mirando…' : 'Refrescar'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

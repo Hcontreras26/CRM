@@ -635,7 +635,7 @@ export default function InvoiceCreatePage() {
           </Field>
 
           {/* EL NUMERO. Vacio = el siguiente libre, que es lo de siempre. Se
-              puede escribir otro para cuadrar con el Excel o rellenar un hueco;
+              puede escribir otro para rellenar un hueco (el Excel copia el del CRM, #1451);
               si ese numero ya existe, el servidor dice QUIEN lo tiene.
 
               #1391 · Al EDITAR: una emitida enseña SU número (vacío = lo

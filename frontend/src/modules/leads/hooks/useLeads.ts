@@ -503,7 +503,7 @@ export function useLeadDetail(id: number | string | null | undefined): UseLeadDe
     producto_interes_id: { label: 'Producto de interés' },
     canal: { label: 'Canal' },
     responsable_id: { label: 'Responsable' },
-    custom_fields: { label: 'Campos custom' },
+    custom_fields: { label: 'Campos personalizados' },
   };
   const fmtVal = (v: string | null | undefined) => (v == null || v === '' ? '∅' : (v.length > 60 ? v.slice(0, 60) + '…' : v));
 

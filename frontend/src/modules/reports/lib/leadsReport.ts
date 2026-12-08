@@ -7,6 +7,7 @@ import client from '@/shared/api/client';
 import type { Lead } from '@/shared/types';
 import { runExport, type ExportFormat, type ExportColumn } from '@/shared/lib/export';
 import { getLeadExportColumns } from '@/modules/leads/lib/leadFormat';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 export interface ReportLeadFilters {
   projectId?: number;
@@ -110,7 +111,7 @@ export async function downloadVentasReport(
   const columns = ventasColumns();
   await runExport({
     context: 'ventas-report',
-    filename: opts.filename || `ventas-${new Date().toISOString().slice(0, 10)}`,
+    filename: opts.filename || `ventas-${hoyEnMadrid()}`,
     format: opts.format || 'xlsx',
     columns,
     config: columns.map((c) => ({ key: c.key, label: c.label, included: true })),
@@ -128,7 +129,7 @@ export async function downloadLeadsReport(
   const columns = getLeadExportColumns();
   await runExport({
     context: 'leads-report',
-    filename: opts.filename || `prospectos-ventas-${new Date().toISOString().slice(0, 10)}`,
+    filename: opts.filename || `prospectos-ventas-${hoyEnMadrid()}`,
     format: opts.format || 'xlsx',
     columns,
     config: columns.map((c) => ({ key: c.key, label: c.label, included: true })),
