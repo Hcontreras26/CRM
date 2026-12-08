@@ -610,13 +610,13 @@ export default function InvoiceCreatePage() {
       {/* Tipo de documento: factura fiscal vs proforma (presupuesto).
           En EDICIÓN el tipo es FIJO (no se puede convertir una factura emitida en
           proforma al editarla); solo se muestra como etiqueta. */}
-      <div className="inline-flex flex-wrap rounded-lg border border-border bg-muted/30 p-1 text-sm font-semibold">
+      <div role="group" aria-label="Tipo de documento" className="inline-flex flex-wrap rounded-lg border border-border bg-muted/30 p-1 text-sm font-semibold">
         {editId ? (
           <span className="px-4 h-8 inline-flex items-center rounded-md bg-primary text-primary-foreground shadow">
             {esProforma ? 'Proforma' : esRect ? 'Abono' : 'Factura'}
           </span>
         ) : ([['factura', 'Factura'], ['proforma', 'Proforma'], ['rectificativa', 'Abono']] as const).map(([k, label]) => (
-          <button key={k} type="button" onClick={() => setDocTipo(k)}
+          <button key={k} type="button" onClick={() => setDocTipo(k)} aria-pressed={docTipo === k}
             className={`px-4 h-8 rounded-md transition ${docTipo === k ? 'bg-primary text-primary-foreground shadow' : 'text-muted-foreground hover:text-foreground'}`}>
             {label}
           </button>

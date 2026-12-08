@@ -434,9 +434,9 @@ export default function InvoicesPage() {
           caía en dos filas y cortaba el título. Como «Otras vistas» de Ingresos. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Pestañas: facturas fiscales vs proformas (presupuestos) */}
-        <div className="inline-flex max-w-full overflow-x-auto rounded-lg border border-border bg-muted/30 p-1 text-sm font-semibold" data-recorrido="facturas-pestanas">
+        <div role="group" aria-label="Tipo de documento" className="inline-flex max-w-full overflow-x-auto rounded-lg border border-border bg-muted/30 p-1 text-sm font-semibold" data-recorrido="facturas-pestanas">
           {([['facturas', 'Facturas', Receipt], ['proformas', 'Proformas', FileText], ['abonos', 'Abonos', ArrowCounterClockwise]] as const).map(([k, label, Icon]) => (
-            <button key={k} type="button" onClick={() => setTab(k)}
+            <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={tab === k}
               className={`inline-flex items-center gap-1.5 px-4 h-8 rounded-md transition ${tab === k ? 'bg-primary text-primary-foreground shadow' : 'text-muted-foreground hover:text-foreground'}`}>
               <Icon size={14} weight="bold" /> {label}
             </button>
@@ -613,7 +613,7 @@ export default function InvoicesPage() {
         <div className="relative flex-1 min-w-[200px]">
           <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input value={filters.search} onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
-            placeholder="Buscar por nº de factura, cliente o NIF…" className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-background text-sm" />
+            placeholder="Buscar por nº de factura, cliente o NIF…" aria-label="Buscar factura" className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-background text-sm" />
         </div>
         {isAdmin && sociedadesVisibles.length > 1 && (
           <select value={filterIssuer}
@@ -628,6 +628,7 @@ export default function InvoicesPage() {
               }
               setFilterIssuer(e.target.value);
             }}
+            aria-label="Empresa emisora"
             title="La facturación se consulta dentro de su sociedad. Para ver otra, entra a uno de sus proyectos."
             className={`h-9 px-2 rounded-md border text-sm ${filterIssuer ? 'border-primary/50 bg-primary/5 text-primary font-semibold' : 'border-border bg-card'}`}>
             {sociedadesVisibles.map((i) => <option key={i.id} value={String(i.id)}>{nombreSociedad(i)}</option>)}
@@ -635,13 +636,14 @@ export default function InvoicesPage() {
         )}
         {porSociedad && sociedadProjects.length > 0 && (
           <select value={filterProject} onChange={(e) => setFilterProject(e.target.value)}
+            aria-label="Proyecto"
             title="Filtrar por un proyecto de esta sociedad"
             className={`h-9 px-2 rounded-md border text-sm ${filterProject ? 'border-primary/50 bg-primary/5 text-primary font-semibold' : 'border-border bg-card'}`}>
             <option value="">Todos los proyectos</option>
             {sociedadProjects.map((p) => <option key={p.id} value={String(p.id)}>{p.nombre}</option>)}
           </select>
         )}
-        <select value={filters.estado} onChange={(e) => setFilters(f => ({ ...f, estado: e.target.value }))}
+        <select aria-label="Estado" value={filters.estado} onChange={(e) => setFilters(f => ({ ...f, estado: e.target.value }))}
           className="h-9 px-2 rounded-md border border-border bg-card text-sm">
           <option value="">Todos los estados</option>
           <option value="emitida">Emitida</option>
@@ -654,13 +656,13 @@ export default function InvoicesPage() {
             empujaba la página 34 px de lado a 375 px (18/11). */}
         <div className="flex flex-wrap items-center gap-1 text-xs max-sm:w-full">
           <span className="flex min-w-0 items-center gap-1 max-sm:flex-1">
-            <label className="text-muted-foreground">Desde</label>
-            <input type="date" value={filters.from} onChange={(e) => setFilters(f => ({ ...f, from: e.target.value }))}
+            <label htmlFor="facturas-desde" className="text-muted-foreground">Desde</label>
+            <input id="facturas-desde" type="date" value={filters.from} onChange={(e) => setFilters(f => ({ ...f, from: e.target.value }))}
               className="h-9 min-w-0 px-2 rounded-md border border-border bg-card text-sm max-sm:flex-1" />
           </span>
           <span className="flex min-w-0 items-center gap-1 max-sm:flex-1">
-            <label className="text-muted-foreground ml-1">Hasta</label>
-            <input type="date" value={filters.to} onChange={(e) => setFilters(f => ({ ...f, to: e.target.value }))}
+            <label htmlFor="facturas-hasta" className="text-muted-foreground ml-1">Hasta</label>
+            <input id="facturas-hasta" type="date" value={filters.to} onChange={(e) => setFilters(f => ({ ...f, to: e.target.value }))}
               className="h-9 min-w-0 px-2 rounded-md border border-border bg-card text-sm max-sm:flex-1" />
           </span>
         </div>

@@ -124,4 +124,17 @@ describe('#1391 · Facturas, la lista', () => {
     for (const a of within(otras).getAllByRole('link')) expect(a.className).toMatch(/min-h-8/);
     expect(screen.getAllByRole('button', { name: /sin entregar/ })[0].className).toMatch(/min-h-7/);
   });
+
+  // QA (#1443), ronda 3 · con un lector de pantalla los filtros no tenían nombre
+  // («cuadro de edición», «fecha») y las pestañas no decían cuál estaba elegida.
+  it('los filtros tienen nombre y las pestañas dicen cuál está elegida', async () => {
+    await pintar();
+    expect(screen.getByRole('textbox', { name: 'Buscar factura' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Estado' })).toBeTruthy();
+    expect(screen.getByLabelText('Desde').getAttribute('type')).toBe('date');
+    expect(screen.getByLabelText('Hasta').getAttribute('type')).toBe('date');
+    const pestanas = screen.getByRole('group', { name: 'Tipo de documento' });
+    expect(within(pestanas).getByRole('button', { name: /Facturas/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(pestanas).getByRole('button', { name: /Proformas/ }).getAttribute('aria-pressed')).toBe('false');
+  });
 });

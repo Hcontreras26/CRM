@@ -64,4 +64,14 @@ describe('Configuración y Facturación automática: por permiso (#1391)', () =>
     const { container } = await abrir();
     expect(container.textContent).toBe('');
   });
+
+  // QA (#1443), ronda 3 · los campos de Configuración tenían su texto al lado,
+  // pero sin enlazar: un lector de pantalla decía «cuadro de edición» y nada más.
+  it('los campos de Configuración tienen nombre', async () => {
+    ctx.rol = 'admin'; ctx.permisos = { 'facturas.configurar': true };
+    await abrir();
+    for (const n of ['Serie por defecto', 'Método de pago por defecto', 'Pie de pago por defecto', 'Año', 'Serie', 'Último número usado']) {
+      expect(screen.getByLabelText(n, { exact: true })).toBeTruthy();
+    }
+  });
 });

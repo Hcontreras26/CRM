@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, act, fireEvent, cleanup, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 /*
@@ -153,5 +153,13 @@ describe('Nueva factura y su ficha (#1391)', () => {
       await act(async () => { soltar({ success: true, data: ctx.factura }); await new Promise((ok) => setTimeout(ok, 0)); });
       expect(screen.getByRole('button', { name: /Guardar cambios/ })).toBeTruthy();
     });
+  });
+
+  // QA (#1443), ronda 3 · «Factura / Proforma / Abono» no decía cuál estaba elegido.
+  it('el tipo de documento dice cuál está elegido', async () => {
+    await abrir();
+    const tipo = screen.getByRole('group', { name: 'Tipo de documento' });
+    expect(within(tipo).getByRole('button', { name: 'Factura' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(tipo).getByRole('button', { name: 'Proforma' }).getAttribute('aria-pressed')).toBe('false');
   });
 });
