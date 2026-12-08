@@ -47,3 +47,18 @@ describe('#1390 · Comisiones de tutores, la cabecera', () => {
     expect(screen.getByRole('group', { name: 'Periodo' }).contains(mes)).toBe(true);
   });
 });
+
+// QA de la #1413, ronda 5: con el servidor caído decía «Ninguna comisión en…
+// Pulsa Calcular…» y «0,00 €», y el fallo se perdía sin avisar.
+describe('#1413 · Comisiones de tutores, si no cargan', () => {
+  it('lo dice y deja reintentar', async () => {
+    h.tutores = { resumenComisiones: async () => { throw { status: 500, message: 'Error interno del servidor' }; } };
+    render(<MemoryRouter><ComisionesTutoresPage /></MemoryRouter>);
+    expect(await screen.findByText('No se han podido cargar las comisiones de los tutores')).toBeTruthy();
+    expect(screen.queryByText(/Ninguna comisión/)).toBeNull();
+    // Ni ceros que parezcan cifras: «0,00 €» y «0 tutores» son datos, y no los hay.
+    expect(screen.queryByText(/0,00/)).toBeNull();
+    expect(screen.queryByText(/0 tutores/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+  });
+});

@@ -65,17 +65,21 @@ export default function RevenuePage() {
   const { activeProject, activeIssuerId } = useProjectContext();
   const [conversions, setConversions] = useState<Conversion[]>([]);
   const [loading, setLoading] = useState(true);
+  // El servidor no ha respondido: el aviso se va solo y la pantalla decía «no hay» (QA de la #1413).
+  const [fallo, setFallo] = useState(false);
+  const [intento, setIntento] = useState(0);
 
   useEffect(() => {
     if (!activeProject?.id && !activeIssuerId) return;
     setLoading(true);
+    setFallo(false);
     // Con una EMPRESA puesta van sus campus; `/conversions` ya sabia recibirlos.
     const p = ponerAmbito(new URLSearchParams({ limit: '100' }), { activeIssuerId, activeProject });
     client.get(`/conversions?${p.toString()}`)
       .then(res => { if (res.success) setConversions((res.data as Conversion[]) || []); })
-      .catch(() => toast({ title: 'Error al cargar conversiones', variant: 'destructive' }))
+      .catch(() => { setFallo(true); setConversions([]); toast({ title: 'Error al cargar conversiones', variant: 'destructive' }); })
       .finally(() => setLoading(false));
-  }, [activeProject?.id, activeIssuerId]);
+  }, [activeProject?.id, activeIssuerId, intento]);
 
   const stats = useMemo(() => {
     const now = new Date();
@@ -178,6 +182,12 @@ export default function RevenuePage() {
         </div>
         {loading ? (
           <SkeletonTable rows={4} columns={5} className="border-0 rounded-none" />
+        ) : fallo ? (
+          <div className="px-5 py-12 text-center">
+            <p className="font-semibold text-sm">No se han podido cargar las conversiones</p>
+            <p className="text-xs text-muted-foreground mt-1">No es que no haya: el servidor no ha respondido. Vuelve a intentarlo.</p>
+            <button type="button" onClick={() => setIntento((n) => n + 1)} className="mt-3 inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>
+          </div>
         ) : recent.length === 0 ? (
           <div className="px-5 py-12 text-center text-muted-foreground">No hay conversiones para este proyecto aun.</div>
         ) : (

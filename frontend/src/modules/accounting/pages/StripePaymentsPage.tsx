@@ -99,6 +99,8 @@ export default function StripePaymentsPage() {
   const [porSupabase, setPorSupabase] = useState(false);
 
   const [loading, setLoading] = useState(true);
+  // El servidor no ha respondido: no es lo mismo que «sin cobros todavía» (QA de la #1413).
+  const [fallo, setFallo] = useState(false);
   const [syncing, setSyncing] = useState(false);
   // «Importar ▾» (#1390): las importaciones largas, en un menú. Sueltas, los
   // botones de la cabecera caían en dos filas a 1280 px. Se cierra al pulsar
@@ -129,6 +131,7 @@ export default function StripePaymentsPage() {
   const load = useCallback(async () => {
     if (!pid && !activeIssuerId) return;
     setLoading(true);
+    setFallo(false);
     try {
       // Los cobros ya estan en nuestra base, asi que una EMPRESA es leer los de
       // sus campus --no hablar con varias cuentas de Stripe--.
@@ -147,6 +150,8 @@ export default function StripePaymentsPage() {
       ]);
       if (r1.success) setPayments(r1.data || []);
       if (r2.success) setStats(r2.data || null);
+    } catch {
+      setFallo(true); setPayments([]); setStats(null);
     } finally { setLoading(false); }
   }, [pid, activeIssuerId, filters]);
 
@@ -369,6 +374,13 @@ export default function StripePaymentsPage() {
       <div className="bg-card border border-border rounded-lg overflow-x-auto">
         {loading ? (
           <div className="p-8 text-center text-muted-foreground text-sm">Cargando…</div>
+        ) : fallo ? (
+          <div className="p-8 text-center space-y-1">
+            <WarningCircle size={28} className="mx-auto text-muted-foreground mb-1" weight="duotone" />
+            <p className="font-semibold text-sm">No se han podido cargar los pagos</p>
+            <p className="text-xs text-muted-foreground">No es que no haya: el servidor no ha respondido. Vuelve a intentarlo.</p>
+            <button type="button" onClick={() => load()} className="mt-3 inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>
+          </div>
         ) : payments.length === 0 ? (
           <div className="p-12 text-center space-y-2">
             <CreditCard size={32} className="text-muted-foreground mx-auto" weight="duotone" />

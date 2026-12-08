@@ -6,7 +6,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import KpiCard from '@/shared/components/ui/KpiCard';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
-import { CurrencyEur, Receipt, CheckCircle, Plus, CaretDown, User, Users, Robot } from '@phosphor-icons/react';
+import { CurrencyEur, WarningCircle, Receipt, CheckCircle, Plus, CaretDown, User, Users, Robot } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 import { formatDate } from '@/shared/lib/format';
 // Los nombres de curso guardados antes del #234 llevan «&amp;»: se enseñan con la letra.
@@ -167,6 +167,8 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
     setRegisterOpen(true);
   }
   const [reloadKey, setReloadKey] = useState(0);
+  // El servidor no ha respondido: no es lo mismo que «sin ventas» (QA de la #1413).
+  const [fallo, setFallo] = useState(false);
   // Un valor de la dirección que no se entiende se ignora (`filtrosEnUrl`).
   const [filtros, setFiltros] = useUrlFilters(FILTROS);
   useAmbitoEnUrl();
@@ -278,6 +280,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
     let cancelado = false;
     (async () => {
       setLoading(true);
+      setFallo(false);
       try {
         const params: Record<string, any> = { page, limit: PER_PAGE };
         if (projectIdParam) params.projectId = projectIdParam;
@@ -313,6 +316,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
         }
       } catch {
         if (cancelado) return;
+        setFallo(true);
         setItems([]); setTotal(0); setFilas([]); setTotalFilas(0); setTotales({ importe: 0, pagado: 0, pendiente: 0, iva: 0, facturadas: 0, sinFactura: 0, noRequiereFactura: 0, pendientesDeFacturar: 0, facturasDeAntes: { n: 0, importe: 0 }, facturadoEnPeriodo: { n: 0, importe: 0 }, cobrosDelPeriodo: { matricula: { n: 0, importe: 0 }, cuotas: { n: 0, importe: 0 } }, facturasPorClase: { venta: { n: 0, importe: 0 }, cuota: { n: 0, importe: 0 }, parte: { n: 0, importe: 0 }, suelta: { n: 0, importe: 0 } }, porProyecto: [], cobradoDeMas: { n: 0, importe: 0 } });
       } finally { if (!cancelado) setLoading(false); }
     })();
@@ -925,6 +929,12 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
 
       {loading ? (
         <SkeletonTable rows={5} columns={6} />
+      ) : fallo ? (
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <EmptyState icon={WarningCircle} title="No se han podido cargar las ventas"
+            description="No es que no haya: el servidor no ha respondido. Vuelve a intentarlo."
+            action={<button type="button" onClick={() => setReloadKey((k) => k + 1)} className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>} />
+        </div>
       ) : visibleItems.length === 0 ? (
         <div className="bg-card border border-border rounded-lg overflow-hidden">
           <EmptyState icon={CurrencyEur} title={conFechas ? 'Sin ventas ni cuotas en estas fechas' : 'Sin ventas'} description={conFechas ? 'Ni se vendió ni se facturó ninguna cuota en el periodo elegido' : 'Las conversiones aparecerán aquí cuando un lead compre'} />

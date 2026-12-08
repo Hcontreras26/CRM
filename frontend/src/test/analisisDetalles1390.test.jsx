@@ -62,3 +62,15 @@ describe('#1390 · el resumen de Ventas', () => {
     expect(await screen.findByText('1 vencida')).toBeTruthy();
   });
 });
+
+// QA de la #1413, ronda 5: con el servidor caído decía «Sin datos. No hay ventas
+// en este filtro.»
+describe('#1413 · Análisis de ventas, si no carga', () => {
+  it('lo dice y deja reintentar', async () => {
+    get.mockRejectedValue({ status: 500, message: 'Error interno del servidor' });
+    render(<MemoryRouter><SalesAnalysisPage /></MemoryRouter>);
+    expect(await screen.findByText('No se han podido cargar las ventas')).toBeTruthy();
+    expect(screen.queryByText('Sin datos')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+  });
+});

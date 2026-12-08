@@ -130,3 +130,22 @@ describe('#1390 · Comisiones (gestora)', () => {
     expect(screen.queryByRole('button', { name: /Pagar/ })).toBeNull();
   });
 });
+
+// QA de la #1413, ronda 5: con el servidor caído decía «Sin comisiones en el
+// periodo» y «0,00 €», como si no hubiera nada que pagar.
+describe('#1413 · Comisiones, si no cargan', () => {
+  it('lo dice, deja reintentar y no enseña ceros', async () => {
+    api.list.mockRejectedValue({ status: 500, message: 'Error interno del servidor' });
+    api.stats.mockRejectedValue({ status: 500, message: 'Error interno del servidor' });
+    render(<MemoryRouter><CommissionsPage /></MemoryRouter>);
+    expect(await screen.findByText('No se han podido cargar las comisiones')).toBeTruthy();
+    expect(screen.queryByText(/Sin comisiones/)).toBeNull();
+    expect(screen.queryByText(/0,00/)).toBeNull();
+    // Al reintentar, con el servidor ya bien, salen.
+    api.list.mockResolvedValue({ success: true, data: FILAS });
+    api.stats.mockResolvedValue({ success: true, data: STATS });
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect((await screen.findAllByText('Marta Ruiz Gómez')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('No se han podido cargar las comisiones')).toBeNull();
+  });
+});

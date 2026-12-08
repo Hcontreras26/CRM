@@ -6,7 +6,7 @@
 // en «Cierre no disponible».
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
-  CurrencyEur, CheckCircle, Clock, X, Gear, Users, DownloadSimple, CalendarBlank, Check, ArrowRight,
+  CurrencyEur, CheckCircle, Clock, X, Gear, Users, DownloadSimple, CalendarBlank, Check, ArrowRight, WarningCircle,
 } from '@phosphor-icons/react';
 import { commissionsApi, type CommissionStats } from '../api/commissions.api';
 import { monthLabel, rangoDelMes, getCommissionExportColumns, type CommissionRow } from '../lib/period';
@@ -82,6 +82,8 @@ export default function CommissionsPage() {
   const [filas, setFilas] = useState<Fila[]>([]);
   const [stats, setStats] = useState<CommissionStats | null>(null);
   const [loading, setLoading] = useState(true);
+  // La carga falló (QA #1413): se dice, en vez de «Sin comisiones» y ceros.
+  const [fallo, setFallo] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [pagarUna, setPagarUna] = useState<Fila | null>(null);
   const [pagarVarias, setPagarVarias] = useState(false);
@@ -103,6 +105,7 @@ export default function CommissionsPage() {
   async function load(): Promise<void> {
     if (!user) return;
     setLoading(true);
+    setFallo(false);
     try {
       const [lista, cifras] = await Promise.all([
         (isAdmin ? commissionsApi.list : commissionsApi.listMine)({ ...params, ...(estado ? { estado } : {}) }),
@@ -114,6 +117,9 @@ export default function CommissionsPage() {
         String(b.fecha_compra || '').localeCompare(String(a.fecha_compra || '')) || b.id - a.id));
       if (cifras.success && cifras.data) setStats(cifras.data);
     } catch (err: any) {
+      setFallo(true);
+      setFilas([]);
+      setStats(null);
       toast({ title: 'No se pudieron cargar las comisiones', description: err?.data?.error || err?.message, variant: 'destructive' });
     } finally { setLoading(false); }
   }
@@ -228,10 +234,11 @@ export default function CommissionsPage() {
       </div>
 
       <section data-recorrido="comisiones-tarjetas" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Tarjeta label="Total a pagar" value={fmt(stats?.pendiente || 0)} hint="Pendiente en el periodo" tono="pendiente" />
-        <Tarjeta label="Pagado en el periodo" value={fmt(stats?.pagado || 0)} hint={pagadas === 1 ? '1 comisión' : `${pagadas} comisiones`} tono="pagado" />
-        <Tarjeta label="Comisiones" value={String(cantidad)} hint="En el periodo" />
-        <Tarjeta label="Importe medio" value={fmt(cantidad > 0 ? Number(stats?.total || 0) / cantidad : 0)} hint="Por comisión" />
+        {/* Sin datos (cargando o con la carga caída) va una raya, no un cero que parezca un total. */}
+        <Tarjeta label="Total a pagar" value={stats ? fmt(stats.pendiente || 0) : '—'} hint="Pendiente en el periodo" tono="pendiente" />
+        <Tarjeta label="Pagado en el periodo" value={stats ? fmt(stats.pagado || 0) : '—'} hint={!stats ? 'En el periodo' : pagadas === 1 ? '1 comisión' : `${pagadas} comisiones`} tono="pagado" />
+        <Tarjeta label="Comisiones" value={stats ? String(cantidad) : '—'} hint="En el periodo" />
+        <Tarjeta label="Importe medio" value={stats ? fmt(cantidad > 0 ? Number(stats.total || 0) / cantidad : 0) : '—'} hint="Por comisión" />
       </section>
 
       <div className="rounded-2xl border border-border bg-card overflow-hidden">
@@ -280,6 +287,13 @@ export default function CommissionsPage() {
 
         {loading ? (
           <SkeletonTable rows={5} columns={7} className="border-0" />
+        ) : fallo ? (
+          <EmptyState
+            icon={WarningCircle}
+            title="No se han podido cargar las comisiones"
+            description="No es que no haya: el servidor no ha respondido. Vuelve a intentarlo."
+            action={<button type="button" onClick={() => load()} className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>}
+          />
         ) : filas.length === 0 ? (
           <EmptyState
             icon={CurrencyEur}

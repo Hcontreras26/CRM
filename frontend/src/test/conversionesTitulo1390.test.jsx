@@ -29,3 +29,15 @@ describe('#1390 · Conversiones', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Error al cargar conversiones' })));
   });
 });
+
+// QA de la #1413, ronda 5: además del aviso que se va solo, la pantalla decía
+// «No hay conversiones para este proyecto» y «0 €».
+describe('#1413 · Conversiones, si no cargan', () => {
+  it('lo dice en la pantalla y deja reintentar', async () => {
+    get.mockRejectedValue({ status: 500, message: 'Error interno del servidor' });
+    render(<MemoryRouter><RevenuePage /></MemoryRouter>);
+    expect(await screen.findByText('No se han podido cargar las conversiones')).toBeTruthy();
+    expect(screen.queryByText(/No hay conversiones/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+  });
+});

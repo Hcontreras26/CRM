@@ -99,3 +99,20 @@ describe('#1390 · Pagos Stripe, los estados en castellano', () => {
     expect(screen.queryByRole('option', { name: 'Succeeded' })).toBeNull();
   });
 });
+
+// QA de la #1413, ronda 5: con el servidor caído decía «Sin cobros todavía. La
+// clave está guardada…», y el fallo se perdía sin avisar.
+describe('#1413 · Pagos Stripe, si no cargan', () => {
+  it('lo dice y deja reintentar', async () => {
+    const normal = get.getMockImplementation();
+    get.mockImplementation(async (url) => {
+      if (url.startsWith('/stripe-payments')) throw { status: 500, message: 'Error interno del servidor' };
+      return normal(url);
+    });
+    render(<MemoryRouter><StripePaymentsPage /></MemoryRouter>);
+    expect(await screen.findByText('No se han podido cargar los pagos')).toBeTruthy();
+    expect(screen.queryByText('Sin cobros todavía')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    get.mockImplementation(normal);
+  });
+});

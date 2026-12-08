@@ -92,6 +92,8 @@ export default function SaleDetailPage() {
   const navigate = useNavigate();
   const [venta, setVenta] = useState<Venta | null>(null);
   const [loading, setLoading] = useState(true);
+  // La carga falló y no por un 404 (QA #1413): no es «Venta no encontrada».
+  const [fallo, setFallo] = useState(false);
   // Se sube al enlazar un cargo de Stripe: la venta se vuelve a leer.
   const [recarga, setRecarga] = useState(0);
   // El documento de cada cuota (CRM#1338): factura, la de toda la venta, proforma o qué falta.
@@ -100,10 +102,14 @@ export default function SaleDetailPage() {
   useEffect(() => {
     (async () => {
       setLoading(true);
+      setFallo(false);
       try {
         const res = await client.get<Venta>(`/conversions/${id}`);
         if (res.success) setVenta(res.data);
       } catch (err) {
+        // Un 404 es que no existe (o no es suya): eso ya lo dice la pantalla.
+        if ((err as { status?: number })?.status === 404) return;
+        setFallo(true);
         toast({
           title: 'No se pudo cargar la venta',
           description: (err as { message?: string })?.message || '',
@@ -126,6 +132,16 @@ export default function SaleDetailPage() {
         <PageHeader title="Venta" subtitle="Cargando…" />
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[1, 2, 3, 4].map((i) => <SkeletonCard key={i} />)}</div>
       </div>
+    );
+  }
+  if (!venta && fallo) {
+    return (
+      <EmptyState
+        icon={WarningCircle}
+        title="No se ha podido cargar la venta"
+        description="La venta sigue ahí: el servidor no ha respondido. Vuelve a intentarlo."
+        action={<button type="button" onClick={() => setRecarga((n) => n + 1)} className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>}
+      />
     );
   }
   if (!venta) {

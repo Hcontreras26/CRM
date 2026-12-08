@@ -92,6 +92,8 @@ export default function SalesAnalysisPage() {
   // Atrás/adelante cambia la búsqueda de la dirección: la caja la sigue.
   useEffect(() => { setSearch(buscado); }, [buscado]);
   const [loading, setLoading] = useState(true);
+  const [fallo, setFallo] = useState(false);
+  const [intento, setIntento] = useState(0);
   const [resumen, setResumen] = useState<Resumen | null>(null);
   const [asesoras, setAsesoras] = useState<Asesora[]>([]);
   const [clientes, setClientes] = useState<Cliente[]>([]);
@@ -122,6 +124,7 @@ export default function SalesAnalysisPage() {
     let vivo = true;
     (async () => {
       setLoading(true);
+      setFallo(false);
       try {
         if (tab === 'resumen') {
           const r = await client.get<Resumen>('/ventas/resumen', { params });
@@ -137,8 +140,9 @@ export default function SalesAnalysisPage() {
           }
         }
       } catch (err) {
+        if (vivo) setFallo(true);
         toast({
-          title: 'Error cargando ventas',
+          title: 'No se han podido cargar las ventas',
           description: (err as { message?: string })?.message || '',
           variant: 'destructive',
         });
@@ -146,7 +150,7 @@ export default function SalesAnalysisPage() {
     })();
     return () => { vivo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, tab, page]);
+  }, [key, tab, page, intento]);
 
   const totalPages = Math.max(1, Math.ceil(totalClientes / PER_PAGE));
 
@@ -244,6 +248,14 @@ export default function SalesAnalysisPage() {
         tab === 'resumen'
           ? <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[1, 2, 3, 4].map((i) => <SkeletonCard key={i} />)}</div>
           : <SkeletonTable rows={6} columns={6} />
+      ) : fallo ? (
+        // QA #1413: con la carga caída decía «Sin datos», como si no hubiera ventas.
+        <EmptyState
+          icon={WarningCircle}
+          title="No se han podido cargar las ventas"
+          description="No es que no haya: el servidor no ha respondido. Vuelve a intentarlo."
+          action={<button type="button" onClick={() => setIntento((n) => n + 1)} className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>}
+        />
       ) : tab === 'resumen' ? (
         !resumen ? <EmptyState icon={Receipt} title="Sin datos" description="No hay ventas en este filtro." /> : (
           <>

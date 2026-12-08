@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Coins, ArrowsClockwise, Warning, Info, CheckCircle, ArrowCounterClockwise, CaretRight, Envelope, Bank, Copy, PaperPlaneTilt } from '@phosphor-icons/react';
+import { Coins, ArrowsClockwise, Warning, WarningCircle, Info, CheckCircle, ArrowCounterClockwise, CaretRight, Envelope, Bank, Copy, PaperPlaneTilt } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
@@ -93,11 +93,14 @@ export default function ComisionesTutoresPage() {
   const [ajustes, setAjustes] = useState<AjustesTutores | null>(null);
   const [abierto, setAbierto] = useState<number | null>(null);
   const [cargando, setCargando] = useState(true);
+  // El servidor no ha respondido: no es lo mismo que «ninguna comisión» (QA de la #1413).
+  const [fallo, setFallo] = useState(false);
   const [trabajando, setTrabajando] = useState(false);
   const [cambiando, setCambiando] = useState<number | null>(null);
 
   const cargar = useCallback(async () => {
     setCargando(true);
+    setFallo(false);
     try {
       const finDeMes = new Date(Number(periodo.slice(0, 4)), Number(periodo.slice(5, 7)), 0)
         .toISOString().slice(0, 10);
@@ -120,10 +123,16 @@ export default function ComisionesTutoresPage() {
       setLineas(l.success ? (l.data || []) : []);
       setAjustes(a.success ? a.data : null);
       setSinFormacion(sf.success ? (sf.data || []) : []);
+    } catch {
+      setFallo(true);
+      setResumen([]); setLineas([]); setSinFormacion([]); setUltimoConComisiones(null);
     } finally { setCargando(false); }
   }, [periodo, projectId, issuerId, puede]);
 
   useEffect(() => { if (puede) cargar(); }, [cargar, puede]);
+
+  // Sin respuesta todavía (o sin respuesta, a secas) no hay cifra: un «0,00 €» se lee como dato.
+  const sinCifras = fallo || (cargando && resumen.length === 0);
 
   const total = useMemo(() => ({
     pendiente: resumen.reduce((s, r) => s + Number(r.pendiente), 0),
@@ -263,11 +272,11 @@ export default function ComisionesTutoresPage() {
 
       <div data-recorrido="comtutores-tarjetas" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <KpiCard icon={Coins} iconBg="bg-warning-soft text-warning-soft-foreground"
-          label="Por pagar" value={euros(total.pendiente)} />
+          label="Por pagar" value={sinCifras ? '—' : euros(total.pendiente)} />
         <KpiCard icon={CheckCircle} iconBg="bg-success-soft text-success-soft-foreground"
-          label="Ya pagado este mes" value={euros(total.pagada)} />
+          label="Ya pagado este mes" value={sinCifras ? '—' : euros(total.pagada)} />
         <KpiCard icon={Coins} iconBg="bg-info-soft text-info-soft-foreground"
-          label="Cobrado de sus formaciones" value={euros(total.base)} />
+          label="Cobrado de sus formaciones" value={sinCifras ? '—' : euros(total.base)} />
       </div>
 
       {ajustes && (
@@ -302,12 +311,16 @@ export default function ComisionesTutoresPage() {
       <div data-recorrido="comtutores-lista" className="bg-card border border-border rounded-lg overflow-hidden">
         <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
           <span className="text-sm font-semibold">
-            {cargando ? 'cargando…' : `${resumen.length} ${resumen.length === 1 ? 'tutor' : 'tutores'} en ${mesLegible(periodo)}`}
+            {cargando ? 'cargando…' : fallo ? 'Sin datos' : `${resumen.length} ${resumen.length === 1 ? 'tutor' : 'tutores'} en ${mesLegible(periodo)}`}
           </span>
-          <span className="text-lg font-bold tabular-nums">{euros(total.pendiente)}</span>
+          <span className="text-lg font-bold tabular-nums">{sinCifras ? '—' : euros(total.pendiente)}</span>
         </div>
 
-        {!cargando && resumen.length === 0 ? (
+        {!cargando && fallo ? (
+          <EmptyState icon={WarningCircle} title="No se han podido cargar las comisiones de los tutores"
+            description="No es que no haya: el servidor no ha respondido. Vuelve a intentarlo."
+            action={<button type="button" onClick={() => cargar()} className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>} />
+        ) : !cargando && resumen.length === 0 ? (
           <EmptyState icon={Coins} title={`Ninguna comisión en ${mesLegible(periodo)}`}
             description={`${ultimoConComisiones ? `La última es de ${mesLegible(ultimoConComisiones)}. ` : ''}Pulsa Calcular para crearlas a partir de los cobros. Si sigue vacío: o no hay tutores con formaciones, o sus fechas de inicio son posteriores, o los cobros no están atados al catálogo.`}
             action={ultimoConComisiones ? (

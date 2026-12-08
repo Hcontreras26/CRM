@@ -50,3 +50,26 @@ describe('#1390 · la pestaña «Sin formación» de Finanzas', () => {
     expect(rutaPermitida('/finanzas/ventas-sin-formacion', (p) => ['ventas.view', 'ventas.view_equipo'].includes(p))).toBe(true);
   });
 });
+
+// QA de la #1413, ronda 5: con el servidor caído, «Ventas sin formación» decía
+// «Todas las ventas cobradas tienen su formación» e Ingresos «Sin ventas ni
+// cuotas en estas fechas».
+describe('#1413 · si el servidor no responde', () => {
+  const caido = async () => { throw { status: 500, message: 'Error interno del servidor' }; };
+  it('Ventas sin formación no dice que todo está bien', async () => {
+    const { default: VentasSinFormacionPage } = await import('@/modules/sales/pages/VentasSinFormacionPage');
+    h.permisos.add('ventas.view_equipo');
+    get.mockImplementation(caido);
+    render(<MemoryRouter><VentasSinFormacionPage /></MemoryRouter>);
+    expect(await screen.findByText('No se han podido cargar las ventas sin formación')).toBeTruthy();
+    expect(screen.queryByText(/Todas las ventas cobradas tienen su formación/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+  });
+  it('Ingresos no dice «Sin ventas»', async () => {
+    get.mockImplementation(caido);
+    render(<MemoryRouter><IncomePage /></MemoryRouter>);
+    expect(await screen.findByText('No se han podido cargar las ventas')).toBeTruthy();
+    expect(screen.queryByText(/Sin ventas ni cuotas|^Sin ventas$/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+  });
+});
