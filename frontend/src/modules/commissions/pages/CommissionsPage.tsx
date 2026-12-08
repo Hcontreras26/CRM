@@ -54,7 +54,7 @@ function Tarjeta({ label, value, hint, tono }: { label: string; value: string; h
   return (
     <div className="rounded-2xl bg-card border border-border p-5">
       <div className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground mb-2">{label}</div>
-      <div className={`text-2xl font-semibold tabular-nums tracking-tight ${color}`}>{value}</div>
+      <div className={`text-xl sm:text-2xl font-semibold tabular-nums tracking-tight [overflow-wrap:anywhere] ${color}`}>{value}</div>
       {hint && <div className="text-xs text-muted-foreground mt-1">{hint}</div>}
     </div>
   );
@@ -173,7 +173,7 @@ export default function CommissionsPage() {
           ? 'Calcula y paga las comisiones de tus gestores por cada venta cerrada.'
           : 'Tus comisiones por las ventas que has cerrado.'}
         actions={(
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-sm:flex-wrap max-sm:justify-end">
             <VerRecorrido id="comisiones" listo={!loading} />
             <button
               type="button"
@@ -371,15 +371,15 @@ export default function CommissionsPage() {
                 <div key={r.id} className="p-4 space-y-2.5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="font-semibold truncate">{r.lead_nombre}</div>
-                      <div className="text-xs text-muted-foreground truncate">{r.product_nombre || r.producto_contratado || '—'}</div>
+                      <div className="font-semibold break-words">{r.lead_nombre}</div>
+                      <div className="text-xs text-muted-foreground line-clamp-2 break-words" title={r.product_nombre || r.producto_contratado || undefined}>{r.product_nombre || r.producto_contratado || '—'}</div>
                     </div>
                     {r.estado && <span className={`whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-semibold flex-shrink-0 ${ESTADO_TONO[r.estado]}`}>{ESTADO_LABEL[r.estado]}</span>}
                   </div>
-                  <div className="grid grid-cols-3 gap-2 text-sm">
+                  <div className="grid grid-cols-[1fr_auto_1fr] gap-3 text-sm">
                     <div><div className="text-xs text-muted-foreground">Base</div><div className="tabular-nums">{fmt(r.importe_base || 0)}</div></div>
                     <div><div className="text-xs text-muted-foreground">%</div><div className="tabular-nums">{Number(r.pct || 0)} %</div></div>
-                    <div><div className="text-xs text-muted-foreground">Comisión</div><div className="tabular-nums font-semibold">{fmt(r.importe_comision || 0)}</div></div>
+                    <div className="text-right"><div className="text-xs text-muted-foreground">Comisión</div><div className="tabular-nums font-semibold">{fmt(r.importe_comision || 0)}</div></div>
                   </div>
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <div className="text-muted-foreground">

@@ -1009,8 +1009,8 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
               <button key={r.clave} type="button" onClick={() => navigate(r.venta_id ? `/finanzas/ventas/${r.venta_id}` : `/prospectos/${r.lead_id}`)} className="w-full text-left p-4 space-y-2 hover:bg-muted/30 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2"><Tipo tipo={r.tipo} compartida={r.compartida} /><span className="font-semibold truncate">{r.cliente || 'Sin nombre'}</span></div>
-                    <div className="text-xs text-muted-foreground truncate">{decodificarEntidades(r.producto) || '—'}</div>
+                    <div className="flex items-center gap-2"><Tipo tipo={r.tipo} compartida={r.compartida} /><span className="min-w-0 font-semibold break-words">{r.cliente || 'Sin nombre'}</span></div>
+                    <div className="text-xs text-muted-foreground line-clamp-2 break-words">{decodificarEntidades(r.producto) || '—'}</div>
                   </div>
                   <span className={`px-2 py-0.5 rounded text-[10px] font-medium flex-shrink-0 ${
                     r.estado === 'pagado' ? 'bg-success-soft text-success-soft-foreground' :

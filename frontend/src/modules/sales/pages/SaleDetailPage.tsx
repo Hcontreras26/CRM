@@ -259,7 +259,7 @@ export default function SaleDetailPage() {
             onSaved={(nueva) => setVenta((v) => (v ? { ...v, fecha_inicio: nueva } : v))} />
           <div className="flex justify-between gap-3">
             <span className="text-muted-foreground">Email</span>
-            <span className="font-medium truncate">{venta.lead_email || '—'}</span>
+            <span className="min-w-0 font-medium break-all text-right">{venta.lead_email || '—'}</span>
           </div>
           <div className="flex justify-between gap-3">
             <span className="text-muted-foreground">Método</span>
