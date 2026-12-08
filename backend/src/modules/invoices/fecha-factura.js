@@ -13,6 +13,8 @@ export function fechaDeFactura(valor) {
   if (valor instanceof Date) {
     return Number.isNaN(valor.getTime()) ? '' : `${valor.getDate()}/${valor.getMonth() + 1}/${valor.getFullYear()}`;
   }
+  // Ni texto ni número: no es una fecha (y `String({})` escribiría «[object Object]»).
+  if (typeof valor !== 'string' && typeof valor !== 'number') return '';
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(valor));
   if (m) return `${Number(m[3])}/${Number(m[2])}/${m[1]}`;
   const d = new Date(valor);
