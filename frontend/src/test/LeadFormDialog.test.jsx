@@ -282,4 +282,52 @@ describe('LeadFormDialog', () => {
     await screen.findAllByText(/Nuevo prospecto/);
     expect(etiquetasSueltas(container)).toEqual([]);
   });
+  // Como en CRM-ISEIE (03/12/2026): con «No tiene nombre» marcado no se pide el
+  // nombre; se crea como «Anónimo (tel …)».
+  it('con «No tiene nombre» marcado, no pide el nombre y crea «Anónimo (tel …)»', async () => {
+    const onSubmit = vi.fn().mockResolvedValue();
+    const { container } = render(<LeadFormDialog open onClose={vi.fn()} onSubmit={onSubmit} />);
+    await act(async () => { await Promise.resolve(); });
+    fireEvent.click(screen.getByRole('checkbox', { name: /No tiene nombre/ }));
+    fireEvent.input(container.querySelector('input[name="telefono"]'), { target: { value: '600123456' } });
+    fireEvent.submit(container.querySelector('form'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].nombre).toBe('Anónimo (tel 600123456)');
+    expect(screen.queryByText('Falta el nombre')).toBeNull();
+  });
+
+  // QA de CRM#1382 (07/12): tres casos que el cambio dejaba pasar.
+  it('sin la casilla, una sola letra no vale como nombre', async () => {
+    const onSubmit = vi.fn().mockResolvedValue();
+    const { container } = render(<LeadFormDialog open onClose={vi.fn()} onSubmit={onSubmit} />);
+    await act(async () => { await Promise.resolve(); });
+    fireEvent.input(container.querySelector('input[name="nombre"]'), { target: { value: 'A' } });
+    fireEvent.input(container.querySelector('input[name="telefono"]'), { target: { value: '600123456' } });
+    fireEvent.submit(container.querySelector('form'));
+    expect(await screen.findByText('El nombre debe tener al menos 2 caracteres')).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('si se escribió algo y luego se marca la casilla, manda la casilla', async () => {
+    const onSubmit = vi.fn().mockResolvedValue();
+    const { container } = render(<LeadFormDialog open onClose={vi.fn()} onSubmit={onSubmit} />);
+    await act(async () => { await Promise.resolve(); });
+    fireEvent.input(container.querySelector('input[name="nombre"]'), { target: { value: 'A' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: /No tiene nombre/ }));
+    fireEvent.input(container.querySelector('input[name="telefono"]'), { target: { value: '600123456' } });
+    fireEvent.submit(container.querySelector('form'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].nombre).toBe('Anónimo (tel 600123456)');
+  });
+
+  it('sin teléfono, el anónimo lleva el correo', async () => {
+    const onSubmit = vi.fn().mockResolvedValue();
+    const { container } = render(<LeadFormDialog open onClose={vi.fn()} onSubmit={onSubmit} />);
+    await act(async () => { await Promise.resolve(); });
+    fireEvent.click(screen.getByRole('checkbox', { name: /No tiene nombre/ }));
+    fireEvent.input(container.querySelector('input[name="email"]'), { target: { value: 'sin.nombre@ejemplo.test' } });
+    fireEvent.submit(container.querySelector('form'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].nombre).toBe('Anónimo (sin.nombre@ejemplo.test)');
+  });
 });

@@ -26,6 +26,7 @@ import { formatCurrency as fmt, formatDate } from '@/shared/lib/format';
 import { ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
 // El recorrido guiado de la pantalla: señala, paso a paso, cada parte.
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 const RulesDialog = lazy(() => import('../components/RulesDialog'));
 const ExportDialog = lazy(() => import('@/shared/components/export/ExportDialog'));
@@ -138,7 +139,8 @@ export default function CommissionsPage() {
   }
 
   async function pagar(ids: number[]): Promise<void> {
-    const fecha_pago = new Date().toISOString().slice(0, 10);
+    // El día de hoy en España, no en UTC (#1457): a las 00:30 de Madrid aún es «ayer» en UTC.
+    const fecha_pago = hoyEnMadrid();
     let ok = 0; let mal = 0;
     for (const id of ids) {
       try { await commissionsApi.pay(id, { fecha_pago }); ok++; } catch { mal++; }
