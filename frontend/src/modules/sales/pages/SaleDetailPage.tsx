@@ -151,7 +151,7 @@ export default function SaleDetailPage() {
       <button
         type="button"
         onClick={() => navigate(-1)}
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        className="inline-flex items-center gap-1.5 min-h-8 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft size={14} weight="bold" /> Volver
       </button>

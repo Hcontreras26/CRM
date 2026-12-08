@@ -615,10 +615,10 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
               No están en el menú lateral; desde aquí se llega a un clic. */}
           {!esIA && (
             <nav aria-label="Otras vistas de las ventas" className="ml-auto inline-flex items-center gap-3 text-sm font-semibold">
-              <Link to="/finanzas/ventas-analisis" className="text-primary hover:underline">Análisis de ventas</Link>
+              <Link to="/finanzas/ventas-analisis" className="inline-flex items-center min-h-8 text-primary hover:underline">Análisis de ventas</Link>
               {/* Solo quien ve las ventas del equipo: al resto le daría «No tienes acceso». */}
               {can('ventas.view_equipo') && (
-                <Link to="/finanzas/ventas-sin-formacion" className="text-primary hover:underline">Ventas sin formación</Link>
+                <Link to="/finanzas/ventas-sin-formacion" className="inline-flex items-center min-h-8 text-primary hover:underline">Ventas sin formación</Link>
               )}
             </nav>
           )}

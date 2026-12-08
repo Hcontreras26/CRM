@@ -260,7 +260,7 @@ export default function SalesPage() {
               <select
                 value={responsableId ?? ''}
                 onChange={(e) => setFiltros({ gestora: e.target.value })}
-                className="bg-transparent focus:outline-none max-w-[160px]"
+                className="bg-transparent focus:outline-none max-w-[160px] self-stretch"
                 title="Filtrar por gestora"
               >
                 <option value="">Todas las gestoras</option>
@@ -274,7 +274,7 @@ export default function SalesPage() {
               <select
                 value={paisEntrada}
                 onChange={(e) => setFiltros({ pais: e.target.value })}
-                className="bg-transparent focus:outline-none max-w-[160px]"
+                className="bg-transparent focus:outline-none max-w-[160px] self-stretch"
                 title="País de entrada del prospecto de cada venta"
                 aria-label="País de entrada"
               >
@@ -292,7 +292,7 @@ export default function SalesPage() {
               id="ventas-reparto"
               value={repartoVentas}
               onChange={(e) => setFiltros({ reparto: e.target.value })}
-              className="bg-transparent focus:outline-none max-w-[160px]"
+              className="bg-transparent focus:outline-none max-w-[160px] self-stretch"
               title="Ventas atendidas entre dos gestoras"
             >
               <option value="todas">Todas</option>

@@ -214,10 +214,10 @@ export default function CommissionsPage() {
               className="w-36"
             />
             <input type="number" min="2020" max="2099" value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label="Año" className={cn(inputClass, 'w-20')} />
-            <button type="button" onClick={() => { const d = new Date(); d.setMonth(d.getMonth() - 1); setMonth(d.getMonth() + 1); setYear(d.getFullYear()); }} className="text-xs text-muted-foreground hover:text-foreground underline">
+            <button type="button" onClick={() => { const d = new Date(); d.setMonth(d.getMonth() - 1); setMonth(d.getMonth() + 1); setYear(d.getFullYear()); }} className="inline-flex items-center min-h-8 px-1 text-xs text-muted-foreground hover:text-foreground underline">
               Mes anterior
             </button>
-            <button type="button" onClick={() => { const d = new Date(); setMonth(d.getMonth() + 1); setYear(d.getFullYear()); }} className="text-xs text-muted-foreground hover:text-foreground underline">
+            <button type="button" onClick={() => { const d = new Date(); setMonth(d.getMonth() + 1); setYear(d.getFullYear()); }} className="inline-flex items-center min-h-8 px-1 text-xs text-muted-foreground hover:text-foreground underline">
               Mes actual
             </button>
           </>
@@ -340,7 +340,7 @@ export default function CommissionsPage() {
                       {puedePagar && (
                         <td className="px-4 py-3 text-right">
                           {sePuedePagar(r) && (
-                            <button type="button" onClick={() => setPagarUna(r)} className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline whitespace-nowrap">
+                            <button type="button" onClick={() => setPagarUna(r)} className="inline-flex items-center gap-1 min-h-8 px-2 text-[11px] font-semibold text-primary hover:underline whitespace-nowrap">
                               Pagar <ArrowRight size={10} weight="bold" />
                             </button>
                           )}
@@ -373,7 +373,7 @@ export default function CommissionsPage() {
                       {isAdmin && r.user_nombre && <span> · <span className="font-medium text-foreground">{r.user_nombre}</span></span>}
                     </div>
                     {puedePagar && sePuedePagar(r) && (
-                      <button type="button" onClick={() => setPagarUna(r)} className="text-[11px] font-semibold text-primary hover:underline flex-shrink-0">Pagar</button>
+                      <button type="button" onClick={() => setPagarUna(r)} className="inline-flex items-center min-h-8 px-2 text-[11px] font-semibold text-primary hover:underline flex-shrink-0">Pagar</button>
                     )}
                   </div>
                 </div>
