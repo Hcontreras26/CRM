@@ -24,6 +24,8 @@ describe('diálogo de Reglas de comisión (#1413)', () => {
   });
   it('el porcentaje de cada regla tiene nombre y avisa al guardarse', () => {
     expect(src).toMatch(/aria-label=\{`Porcentaje de \$\{r\.user_nombre\}/);
+    // Una regla sin producto es «para todas las ventas»: que el nombre no diga «en undefined».
+    expect(src).toMatch(/en \$\{r\.product_nombre \|\| 'todas las ventas'\}/);
     expect(src).toMatch(/Porcentaje guardado/);
     // Borrar tampoco decía nada: la fila desaparecía y ya.
     expect(src).toMatch(/Regla eliminada/);
