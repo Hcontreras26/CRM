@@ -162,4 +162,16 @@ describe('Nueva factura y su ficha (#1391)', () => {
     expect(within(tipo).getByRole('button', { name: 'Factura' }).getAttribute('aria-pressed')).toBe('true');
     expect(within(tipo).getByRole('button', { name: 'Proforma' }).getAttribute('aria-pressed')).toBe('false');
   });
+
+  // QA (#1443), ronda 6 · en el móvil el precio se cortaba («12500.5» se leía
+  // «1250») y un subtotal de seis cifras pisaba la casilla de al lado: la fila
+  // reparte 3 + 5 + 4 de 12, y la «×» sube junto al concepto. (El ancho de verdad se mide en el navegador.)
+  it('el precio y el subtotal de cada concepto tienen sitio en el móvil', async () => {
+    await abrir();
+    const fila = screen.getByTestId('fila-concepto');
+    expect(fila.className).toMatch(/grid-cols-12/);
+    expect(screen.getByLabelText('Precio unitario del concepto 1').parentElement.className).toMatch(/col-span-5 sm:col-span-2/);
+    expect(screen.getByLabelText('Cantidad del concepto 1').className).toMatch(/col-span-3 sm:col-span-2 max-sm:order-1/);
+    expect(screen.getByLabelText('Concepto 1', { exact: true }).className).toMatch(/col-span-10 sm:col-span-5/);
+  });
 });

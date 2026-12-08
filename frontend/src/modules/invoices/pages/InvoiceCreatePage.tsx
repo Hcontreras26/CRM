@@ -870,23 +870,24 @@ export default function InvoiceCreatePage() {
             cantidad, el precio y el subtotal debajo) y los campos dicen qué son
             (#106). */}
         <div className="hidden sm:grid grid-cols-12 gap-fila items-center px-0.5">
-          <span className="col-span-6 text-tabla uppercase text-muted-foreground">Concepto</span>
+          <span className="col-span-5 text-tabla uppercase text-muted-foreground">Concepto</span>
           <span className="col-span-2 text-tabla uppercase text-muted-foreground text-center">Cantidad</span>
           <span className="col-span-2 text-tabla uppercase text-muted-foreground text-right">Precio unit.</span>
           <span className="col-span-2 text-tabla uppercase text-muted-foreground text-right">Subtotal</span>
+          <span className="col-span-1" aria-hidden="true" />
         </div>
         {items.map((it, idx) => {
           const subtotal = (Number(it.cantidad) || 0) * (Number(it.precio_unitario) || 0);
           return (
-          <div key={idx} className="grid grid-cols-7 sm:grid-cols-12 gap-fila items-center">
-            <input autoComplete="off" value={it.descripcion} onChange={(e) => setItems(items.map((x, i) => i === idx ? { ...x, descripcion: e.target.value } : x))} placeholder="Ej: Producto/servicio: servicio académico, [programa]" aria-label={`Concepto ${idx + 1}`} className={`${inputClass} col-span-7 sm:col-span-6 min-w-0`} />
-            <input autoComplete="off" type="number" min="1" value={it.cantidad} onChange={(e) => setItems(items.map((x, i) => i === idx ? { ...x, cantidad: Number(e.target.value) } : x))} placeholder="1" aria-label={`Cantidad del concepto ${idx + 1}`} className={`${inputClass} col-span-2 min-w-0 text-center`} />
-            <div className="col-span-2 relative min-w-0">
+          <div key={idx} data-testid="fila-concepto" className="grid grid-cols-12 gap-fila items-center">
+            <input autoComplete="off" value={it.descripcion} onChange={(e) => setItems(items.map((x, i) => i === idx ? { ...x, descripcion: e.target.value } : x))} placeholder="Ej: Producto/servicio: servicio académico, [programa]" aria-label={`Concepto ${idx + 1}`} className={`${inputClass} col-span-10 sm:col-span-5 min-w-0`} />
+            <input autoComplete="off" type="number" min="1" value={it.cantidad} onChange={(e) => setItems(items.map((x, i) => i === idx ? { ...x, cantidad: Number(e.target.value) } : x))} placeholder="1" aria-label={`Cantidad del concepto ${idx + 1}`} className={`${inputClass} col-span-3 sm:col-span-2 max-sm:order-1 max-sm:px-1 min-w-0 text-center`} />
+            <div className="col-span-5 sm:col-span-2 max-sm:order-1 relative min-w-0">
               <input autoComplete="off" type="number" step="0.01" min="0" value={it.precio_unitario} onChange={(e) => setItems(items.map((x, i) => i === idx ? { ...x, precio_unitario: Number(e.target.value) } : x))} placeholder="0,00" aria-label={`Precio unitario del concepto ${idx + 1}`} className={`${inputClass} pr-6 text-right`} />
               <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">{simboloMoneda}</span>
             </div>
-            <span className="col-span-2 sm:col-span-1 text-sm text-right tabular-nums font-medium">{importe(subtotal)}&nbsp;{simboloMoneda}</span>
-            <button onClick={() => setItems(items.length > 1 ? items.filter((_, i) => i !== idx) : items)} title="Quitar línea" aria-label={`Quitar el concepto ${idx + 1}`} className="col-span-1 min-h-8 text-muted-foreground hover:text-destructive text-lg leading-none">×</button>
+            <span className="col-span-4 sm:col-span-2 max-sm:order-1 min-w-0 text-sm text-right tabular-nums font-medium [overflow-wrap:anywhere]">{importe(subtotal)}&nbsp;{simboloMoneda}</span>
+            <button onClick={() => setItems(items.length > 1 ? items.filter((_, i) => i !== idx) : items)} title="Quitar línea" aria-label={`Quitar el concepto ${idx + 1}`} className="col-span-2 sm:col-span-1 min-h-8 text-muted-foreground hover:text-destructive text-lg leading-none">×</button>
           </div>
           );
         })}

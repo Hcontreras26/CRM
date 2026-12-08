@@ -468,7 +468,9 @@ export default function InvoicesPage() {
       </div>
 
       {!esProformas && stats && puedeFacturar && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        // En el móvil cada tarjeta mide media pantalla: la cifra baja de tamaño y,
+        // si aun así no cabe, parte de línea en vez de salirse (QA #1443).
+        <div data-testid="facturas-totales" className="grid grid-cols-2 md:grid-cols-4 gap-3 max-sm:[&_h3]:text-lg max-sm:[&_h3]:leading-snug [&_h3]:[overflow-wrap:anywhere]">
           <KpiCard icon={Receipt} iconBg="bg-info-soft text-info-soft-foreground"
             label={hayFechas ? 'Facturas del periodo' : 'Total facturas'} numericValue={stats.total} />
           <KpiCard icon={Receipt} iconBg="bg-success-soft text-success-soft-foreground"

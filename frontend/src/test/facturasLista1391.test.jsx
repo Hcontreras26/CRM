@@ -173,4 +173,13 @@ describe('#1391 · Facturas, la lista', () => {
     await esperar(); await esperar();
     expect(screen.getByText('Jorge Pérez')).toBeTruthy();
   });
+
+  // QA (#1443), ronda 6 · a 375 px «1735,60 €» ya rozaba el borde de su tarjeta
+  // y a 320 px se salía. (El ancho de verdad se mide en el navegador.)
+  it('en el móvil las cifras de las tarjetas bajan de tamaño y pueden partir de línea', async () => {
+    await pintar();
+    const c = screen.getByTestId('facturas-totales').className;
+    expect(c).toMatch(/max-sm:\[&_h3\]:text-lg/);
+    expect(c).toMatch(/overflow-wrap:anywhere/);
+  });
 });
