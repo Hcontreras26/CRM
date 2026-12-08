@@ -289,7 +289,7 @@ export default function CommissionsPage() {
         ) : (
           /* La tabla (PC) y las tarjetas (móvil) juntas: lo que señala el recorrido. */
           <div data-recorrido="comisiones-lista">
-            <div className="hidden md:block overflow-x-auto">
+            <div className="relative hidden md:block overflow-x-auto">
               <table className="tabla-cifras w-full text-sm">
                 <thead className="bg-muted/40 text-[11px] text-muted-foreground">
                   <tr>
