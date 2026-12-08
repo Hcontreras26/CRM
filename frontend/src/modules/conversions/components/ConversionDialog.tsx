@@ -32,6 +32,7 @@ import { useEnvioFacturaAlta } from '@/modules/factura-automatica/hooks/useEnvio
 import DatosFiscalesVenta, { DATOS_FISCALES_VACIOS, aDatosFiscales, deLaFicha as fiscalesDeLaFicha, faltanDatosFiscales, type DatosFiscalesEnVenta } from '@/modules/factura-automatica/components/DatosFiscalesVenta';
 import { useModoPorEnviar } from '@/modules/factura-automatica/hooks/useFacturaAutomatica';
 import { useFacturaAutomaticaActiva } from '@/modules/factura-automatica/hooks/useFacturaAutomatica';
+import { NUMERO_LO_DA_EL_CRM } from '@/modules/invoices/lib/numeroLoDaElCrm';
 
 const FiscalDataDialog = lazy(() => import('@/modules/invoices/components/FiscalDataDialog'));
 const EmitirBorradorDialog = lazy(() => import('@/modules/invoices/components/EmitirBorradorDialog'));
@@ -958,8 +959,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                       className={`${inputClass} tabular-nums bg-muted/40`} />
                   </Field>
                   <p className="mt-1.5 px-1 text-secundario text-warning-soft-foreground">
-                    ⚠ Comprueba la numeración en el Excel de facturación primero. Si hay discrepancia,
-                    contacta con soporte; y si hace falta, genera la factura manualmente y avisa.
+                    ⚠ {NUMERO_LO_DA_EL_CRM}
                   </p>
                 </div>
               ) : null}

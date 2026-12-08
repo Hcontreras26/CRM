@@ -16,6 +16,7 @@ import usePermission from '@/shared/hooks/usePermission';
 import { posibleDuplicada, preguntarSiEmitirDuplicada, textoDuplicada, type OtraFactura } from '../lib/posibleDuplicada';
 import { textoDatosFiscales, necesitaPersona, type DatosFiscalesEnCola } from '../lib/datosFiscalesCola';
 import EnvioFacturaDialog from '@/modules/factura-automatica/components/EnvioFacturaDialog';
+import { NUMERO_LO_DA_EL_CRM } from '../lib/numeroLoDaElCrm';
 
 type ColaItem = {
   payment_id: number; conversion_id: number; fecha: string; importe: number;
@@ -306,21 +307,18 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
 
           {pidiendoNumero.sugerido
 
-            ? <>El siguiente disponible es el <b className="text-foreground tabular-nums">{pidiendoNumero.sugerido}</b>. Puedes dejarlo o poner otro.</>
+            ? <>El siguiente disponible es el <b className="text-foreground tabular-nums">{pidiendoNumero.sugerido}</b>.</>
 
             : 'Escribe el número que quieres darle.'}
 
         </p>
 
-        {/* Diego, 14/09: que antes de emitir se recuerde mirar el Excel. El CRM
-            sabe cual es el siguiente de SU serie, pero el orden bueno esta en la
-            hoja --y cuando los dos no coinciden, manda la hoja--. */}
+        {/* Diego, 14/09: que antes de emitir se recuerde el Excel. Desde el 07/12
+            (CRM#1451) al revés: el número lo da el CRM y la hoja lo copia. */}
         <p className="mt-2 flex items-start gap-1.5 rounded-md border border-warning/30 bg-warning-soft px-2.5 py-2 text-[11px] font-medium text-warning-soft-foreground">
           <span aria-hidden="true">⚠</span>
           <span>
-            Comprueba la numeración en el Excel de facturación primero.
-            {' '}Si hay discrepancia, contacta con soporte; y si hace falta, genera la
-            {' '}factura manualmente y avisa.
+            {NUMERO_LO_DA_EL_CRM}
           </span>
         </p>
         <input
