@@ -129,7 +129,7 @@ describe('#1390 · la cabecera no parte sus botones', () => {
     expect(crear.className).toMatch(/\bh-9\b/);
     expect(crear.className).toMatch(/whitespace-nowrap/);
     // Su contenedor no salta de línea ni se encoge: es el subtítulo el que cede.
-    expect(crear.parentElement.className).not.toMatch(/flex-wrap/);
+    expect(crear.parentElement.className).not.toMatch(/(^|\s)flex-wrap/) /* en el móvil sí parten (max-sm:flex-wrap, QA #1413) */;
     expect(crear.parentElement.className).toMatch(/shrink-0/);
   });
 });

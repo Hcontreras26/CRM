@@ -238,7 +238,7 @@ export default function StripePaymentsPage() {
         title="Pagos Stripe"
         subtitle={`Histórico de pagos sincronizados desde Stripe — ${activeProject?.nombre || ''}`}
         actions={(
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex items-center gap-2 max-sm:flex-wrap max-sm:justify-end sm:shrink-0">
             {/* El recorrido de la pantalla (18/11). */}
             <VerRecorrido id="pagos-stripe" listo={!loading} />
             <button onClick={() => syncNow(false)} disabled={syncing || hayClave === false} data-recorrido="stripe-sincronizar"

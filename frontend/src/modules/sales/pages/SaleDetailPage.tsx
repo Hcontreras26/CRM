@@ -168,7 +168,7 @@ export default function SaleDetailPage() {
         )}
         subtitle={`${venta.producto_contratado || 'Sin programa'} · ${venta.proyecto_nombre || ''}`}
         actions={
-          <span className="flex shrink-0 items-center gap-2">
+          <span className="flex items-center gap-2 max-sm:flex-wrap max-sm:justify-end sm:shrink-0">
             {/* El recorrido de las cuotas y los cobros (#928): solo con el botón (CRM#1012). */}
             <VerRecorrido id="venta-cuotas" />
             {/* «Crear link de pago» arriba (Diego, 19/11), con esta venta ya elegida. */}

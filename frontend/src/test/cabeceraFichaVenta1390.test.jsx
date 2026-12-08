@@ -42,6 +42,6 @@ describe('#1390 · Ficha de la venta, la cabecera', () => {
     expect(screen.queryByRole('button', { name: /Ficha del cliente/ })).toBeNull();
     // Los botones de la cabecera, en una fila: su contenedor no salta de línea.
     const recorrido = screen.getByRole('button', { name: /Ver recorrido/ });
-    expect(recorrido.parentElement.className).not.toMatch(/flex-wrap/);
+    expect(recorrido.parentElement.className).not.toMatch(/(^|\s)flex-wrap/) /* en el móvil sí parten (max-sm:flex-wrap, QA #1413) */;
   });
 });

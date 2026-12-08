@@ -58,7 +58,7 @@ describe('#1390 · Pagos Stripe, «Importar ▾»', () => {
     expect(screen.queryByRole('button', { name: /Importar desde el alta/ })).toBeNull();
     const importar = screen.getByRole('button', { name: /^Importar$/ });
     // Los botones de la cabecera, en una fila: su contenedor no salta de línea.
-    expect(importar.closest('div.relative').parentElement.className).not.toMatch(/flex-wrap/);
+    expect(importar.closest('div.relative').parentElement.className).not.toMatch(/(^|\s)flex-wrap/) /* en el móvil sí parten (max-sm:flex-wrap, QA #1413) */;
     fireEvent.click(importar);
     const menu = screen.getByRole('menu', { name: 'Importar de Stripe' });
     const opciones = within(menu).getAllByRole('menuitem').map((b) => b.textContent);
