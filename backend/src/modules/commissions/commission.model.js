@@ -24,7 +24,7 @@ export async function listRules({ projectId, projectIds = null, userId, productI
      LEFT JOIN products p ON p.id = cr.product_id
      JOIN projects pr ON pr.id = cr.project_id
      WHERE ${conds.join(' AND ')}
-     ORDER BY pr.nombre, u.nombre, p.nombre`,
+     ORDER BY pr.nombre, u.nombre, p.nombre NULLS FIRST`,
     params
   );
   return rows;

@@ -1,6 +1,7 @@
 
 import { inputClass } from '@/shared/lib/ui';import { useEffect, useState, type FormEvent } from 'react';
 import { commissionsApi, type CommissionRule } from '../api/commissions.api';
+import { reglaQueYaExiste, avisoAlGuardarRegla } from '../lib/reglas';
 import Portal from '@/shared/components/ui/portal';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import Select from '@/shared/components/ui/Select';
@@ -70,6 +71,8 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
   async function handleAdd(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     if (!newRule.project_id || !newRule.user_id || newRule.pct === '') return;
+    // Si ya había una igual, el servidor le cambia el porcentaje: se dice (QA de la #1412).
+    const previa = reglaQueYaExiste(rules, newRule);
     try {
       await commissionsApi.createRule({
         project_id: Number(newRule.project_id),
@@ -78,7 +81,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
         pct: Number(newRule.pct),
         base_calc: newRule.base_calc || 'cobrado',
       });
-      toast({ title: 'Regla guardada' });
+      toast(avisoAlGuardarRegla(previa, newRule.pct));
       setNewRule({ project_id: '', user_id: '', product_id: '', pct: '', base_calc: 'cobrado' });
       await load();
       onSaved?.();

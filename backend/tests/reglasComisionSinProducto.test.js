@@ -49,4 +49,11 @@ describe('Reglas de comisión · lista', () => {
     expect(general.user_nombre).toBe(`${MARCA} Gestora`);
     expect(reglas.find((r) => r.id === ids.delProducto).product_nombre).toBe(`${MARCA} Máster`);
   });
+
+  // QA de la #1412, ronda 2: la general salía DEBAJO de sus excepciones por curso (los
+  // nulos van al final al ordenar). Primero la regla, luego lo que la cambia.
+  it('la regla general de una gestora va antes que sus reglas por producto', async () => {
+    const reglas = await listRules({ projectId: ids.campus });
+    expect(reglas.map((r) => r.id)).toEqual([ids.general, ids.delProducto]);
+  });
 });
