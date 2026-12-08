@@ -93,6 +93,11 @@ export default function InvoiceCreatePage() {
   // como para CORREGIR una factura ya emitida/pagada (IVA, datos, concepto).
   const editId = new URLSearchParams(loc.search).get('editId');
   const [editEstado, setEditEstado] = useState<string | null>(null);
+  // QA (#1443): cómo va la carga de la factura que se edita. Sin esto, una que
+  // no existe (o el servidor caído) dejaba el formulario vacío con «Guardar
+  // cambios», sin decir nada.
+  const [cargaEdit, setCargaEdit] = useState<'ok' | 'cargando' | 'fallo' | 'no-existe'>(editId ? 'cargando' : 'ok');
+  const [intentoEdit, setIntentoEdit] = useState(0);
   // #1391: el número que YA tiene la factura que se edita. Sin esto la casilla
   // enseñaba el siguiente libre («se usará ese si lo dejas vacío») editando la
   // 2026/0005, y no se usaba: la factura conserva el suyo.
@@ -418,8 +423,10 @@ export default function InvoiceCreatePage() {
   // Modo edición: cargar el borrador y precargar todos los campos del formulario.
   useEffect(() => {
     if (!editId) return;
+    setCargaEdit('cargando');
     invoicesApi.getOne(Number(editId)).then((res) => {
-      if (!res.success || !res.data) return;
+      if (!res.success || !res.data) { setCargaEdit('fallo'); return; }
+      setCargaEdit('ok');
       const f = res.data as import('../api/invoices.api').Invoice;
       setEditEstado(f.estado || null);
       setEditPropio({ numero: f.numero ?? null, codigo: f.codigo ?? null });
@@ -467,9 +474,9 @@ export default function InvoiceCreatePage() {
       if (f.issuer_id) setIssuerId(f.issuer_id);
       if (f.project_id) setProjectId(f.project_id);
       setRegimenAuto(false); // en edición no pisar el IVA con el motor automático
-    }).catch(() => {});
+    }).catch((e: unknown) => setCargaEdit((e as { status?: number })?.status === 404 ? 'no-existe' : 'fallo'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editId]);
+  }, [editId, intentoEdit]);
 
   // Cargar facturas rectificables de la sociedad emisora (normales, ya emitidas).
   useEffect(() => {
@@ -568,6 +575,30 @@ export default function InvoiceCreatePage() {
         )}
       />
 
+      {editId && cargaEdit !== 'ok' && (
+        <div role={cargaEdit === 'cargando' ? 'status' : 'alert'} className="rounded-lg border border-border bg-card p-6 text-center text-sm">
+          {cargaEdit === 'cargando' && <p className="text-muted-foreground">Cargando la factura…</p>}
+          {cargaEdit === 'no-existe' && (
+            <>
+              <p className="font-semibold">Esta factura no existe o ya no está.</p>
+              <Link to={`${invBase}/facturas`} className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 font-semibold hover:bg-muted">
+                <ArrowLeft size={14} weight="bold" /> Volver a Facturas
+              </Link>
+            </>
+          )}
+          {cargaEdit === 'fallo' && (
+            <>
+              <p className="font-semibold">No se ha podido cargar la factura.</p>
+              <p className="mt-1 text-muted-foreground">No se ha cambiado nada. Prueba otra vez en un momento.</p>
+              <button type="button" onClick={() => setIntentoEdit((n) => n + 1)} className="mt-3 inline-flex min-h-9 items-center rounded-md border border-border bg-card px-3 font-semibold hover:bg-muted">
+                Reintentar
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {(!editId || cargaEdit === 'ok') && (<>
       {editEmitida && (
         <div role="alert" className="rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm text-warning-soft-foreground">
           <b>Esta factura ya está emitida: no se puede cambiar.</b> Ni el importe, ni el número, ni el cliente,
@@ -1051,6 +1082,7 @@ export default function InvoiceCreatePage() {
           </div>
         </div>
       )}
+      </>)}
     </div>
   );
 }

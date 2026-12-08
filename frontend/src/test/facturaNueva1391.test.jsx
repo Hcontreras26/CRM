@@ -42,6 +42,7 @@ vi.mock('@/modules/invoices/api/invoices.api', () => ({
 }));
 
 import InvoiceCreatePage from '@/modules/invoices/pages/InvoiceCreatePage';
+import { invoicesApi as invoicesApiMock } from '@/modules/invoices/api/invoices.api';
 
 const FACTURA = {
   id: 599, tipo: 'factura', estado: 'emitida', numero: 4, codigo: '2026/0004', project_id: 1, issuer_id: 3,
@@ -119,5 +120,38 @@ describe('Nueva factura y su ficha (#1391)', () => {
     const quitar = screen.getByRole('button', { name: 'Quitar el concepto 1' });
     expect(quitar.className).toMatch(/min-h-8/);
     expect(screen.getByRole('button', { name: '+ añadir concepto' }).className).toMatch(/min-h-8/);
+  });
+
+  // QA (#1443), ronda 2 · al editar una factura que no existe, o con el servidor
+  // caído, salía el formulario vacío con «Guardar cambios», sin decir nada.
+  describe('si la factura a editar no carga', () => {
+    it('una que no existe: lo dice y no enseña el formulario', async () => {
+      invoicesApiMock.getOne.mockImplementationOnce(() => Promise.reject(Object.assign(new Error('Factura no encontrada'), { status: 404 })));
+      await abrir('/facturas/nueva?editId=999');
+      expect(screen.getByText('Esta factura no existe o ya no está.')).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Volver a Facturas' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /Guardar cambios/ })).toBeNull();
+    });
+
+    it('el servidor falla: lo dice, deja reintentar y, al volver, carga', async () => {
+      invoicesApiMock.getOne.mockImplementationOnce(() => Promise.reject(Object.assign(new Error('Error interno del servidor'), { status: 500 })));
+      await abrir('/facturas/nueva?editId=5');
+      expect(screen.getByText('No se ha podido cargar la factura.')).toBeTruthy();
+      expect(screen.queryByText(/Error interno/)).toBeNull();
+      expect(screen.queryByRole('button', { name: /Guardar cambios/ })).toBeNull();
+      await act(async () => { screen.getByRole('button', { name: 'Reintentar' }).click(); await new Promise((ok) => setTimeout(ok, 0)); });
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 0)); });
+      expect(screen.getByRole('button', { name: /Guardar cambios/ })).toBeTruthy();
+    });
+
+    it('mientras carga no enseña el formulario vacío', async () => {
+      let soltar;
+      invoicesApiMock.getOne.mockImplementationOnce(() => new Promise((ok) => { soltar = ok; }));
+      await abrir('/facturas/nueva?editId=5');
+      expect(screen.getByText('Cargando la factura…')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /Guardar cambios/ })).toBeNull();
+      await act(async () => { soltar({ success: true, data: ctx.factura }); await new Promise((ok) => setTimeout(ok, 0)); });
+      expect(screen.getByRole('button', { name: /Guardar cambios/ })).toBeTruthy();
+    });
   });
 });
