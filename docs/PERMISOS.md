@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1075 rutas en 78 módulos, y 31 acciones con condición dentro de una ruta.
+1077 rutas en 78 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -902,6 +902,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
 |---|---|---|---|---|
 | estado | `GET /api/monitask/estado` | (no existía) | (ruta nueva) | `monitask.view` o `monitask.configurar` |
+| crearConexion | `POST /api/monitask/conexiones` | (no existía) | (ruta nueva) | `monitask.configurar` |
+| renombrarConexion | `PATCH /api/monitask/conexiones/:id` | (no existía) | (ruta nueva) | `monitask.configurar` |
 | guardarApp | `PUT /api/monitask/conexion` | (no existía) | (ruta nueva) | `monitask.configurar` |
 | desconectar | `DELETE /api/monitask/conexion` | (no existía) | (ruta nueva) | `monitask.configurar` |
 | autorizar | `POST /api/monitask/conexion/autorizar` | (no existía) | (ruta nueva) | `monitask.configurar` |
@@ -1763,7 +1765,7 @@ lo que pide para tener sentido (editar pide ver).
 | Cobros y cuotas | `conversions.cobros` | Apuntar cobros, generar y pagar cuotas. | Admin, Gestora, Soporte, Project manager, Líder de equipo | `conversions.view` |
 | Repartir una venta | `conversions.reparto` | Repartir una venta entre varias gestoras. | Admin, Líder de equipo | `conversions.view` |
 | Devoluciones | `conversions.devoluciones` | Apuntar y quitar devoluciones. | Admin, Soporte | `conversions.view` |
-| Dar de baja al alumno | `conversions.baja_alumno` | Apuntar en la venta la baja o el desistimiento del alumno (fecha, motivo y nota) y deshacerla. Deja de contar como activo en Formaciones › Alumnos; no anula facturas ni toca cobros ni Moodle. Una gestora, en sus ventas. | Admin, Gestora, Líder de equipo | `conversions.view` |
+| Dar de baja al alumno | `conversions.baja_alumno` | Apuntar en la venta la baja o el desistimiento del alumno (fecha, motivo y nota) y deshacerla. Deja de contar como activo en Formaciones › Alumnos; no anula facturas ni toca Moodle; con «No pagará más», apaga el cobro automático y cancela la suscripción de Stripe. Una gestora, en sus ventas. | Admin, Gestora, Líder de equipo | `conversions.view` |
 | Venta sin gestora | `conversions.sin_gestora` | Registrar una venta que no es de nadie: no cuenta en el informe de ninguna gestora. | Admin | `conversions.view` |
 
 ### Facturación

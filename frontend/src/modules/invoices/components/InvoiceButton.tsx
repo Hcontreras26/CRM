@@ -6,6 +6,7 @@ import { emitirPreguntandoSiPasa } from '../lib/masQueLoCobrado';
 import { toast } from '@/shared/hooks/useToast';
 import client from '@/shared/api/client';
 import { paisDelCliente } from '../lib/paisDelCliente';
+import { NUMERO_LO_DA_EL_CRM } from '../lib/numeroLoDaElCrm';
 
 const EmitirBorradorDialog = lazy(() => import('./EmitirBorradorDialog'));
 const FiscalDataDialog = lazy(() => import('./FiscalDataDialog'));
@@ -228,8 +229,7 @@ export default function InvoiceButton({ projectId, leadId, conversionId, items, 
                 </span>
               )}
               <span className="block text-[11px] text-warning-soft-foreground mt-1.5">
-                ⚠ Comprueba la numeración en el Excel de facturación primero. Si hay discrepancia,
-                contacta con soporte; y si hace falta, genera {sinPago ? 'la proforma' : 'la factura'} manualmente y avisa.
+                ⚠ {NUMERO_LO_DA_EL_CRM}
               </span>
             </label>
 
@@ -260,8 +260,7 @@ export default function InvoiceButton({ projectId, leadId, conversionId, items, 
                 </span>
               )}
               <span className="block text-[11px] text-warning-soft-foreground mt-1.5">
-                ⚠ Comprueba la numeración en el Excel de facturación primero. Si hay discrepancia,
-                contacta con soporte; y si hace falta, genera {sinPago ? 'la proforma' : 'la factura'} manualmente y avisa.
+                ⚠ {NUMERO_LO_DA_EL_CRM}
               </span>
             </label>
 

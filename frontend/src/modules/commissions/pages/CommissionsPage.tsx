@@ -22,6 +22,7 @@ import { ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
 import usePermission from '@/shared/hooks/usePermission';
 // El recorrido guiado de la pantalla (#941): señala, paso a paso, cada parte.
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 const RulesDialog = lazy(() => import('../components/RulesDialog'));
 const ExportDialog = lazy(() => import('@/shared/components/export/ExportDialog'));
@@ -111,7 +112,7 @@ export default function CommissionsPage() {
   async function handleBulkPay(): Promise<void> {
     if (selected.size === 0) return;
     setBulkPay(false);
-    const fechaPago = new Date().toISOString().slice(0, 10);
+    const fechaPago = hoyEnMadrid();
     let ok = 0, fail = 0;
     for (const id of selected) {
       try {
@@ -173,7 +174,7 @@ export default function CommissionsPage() {
   async function doPay(): Promise<void> {
     if (pendingPay === null) return;
     try {
-      await commissionsApi.pay(pendingPay, { fecha_pago: new Date().toISOString().slice(0, 10) });
+      await commissionsApi.pay(pendingPay, { fecha_pago: hoyEnMadrid() });
       toast({ title: 'Comision pagada' });
       load();
     } catch (err: any) { toast({ title: 'Error', description: err?.data?.error, variant: 'destructive' }); }

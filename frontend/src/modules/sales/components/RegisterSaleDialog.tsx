@@ -24,6 +24,7 @@ import EnvioFacturaCampos from '@/modules/factura-automatica/components/EnvioFac
 import { useEnvioFacturaAlta } from '@/modules/factura-automatica/hooks/useEnvioFacturaAlta';
 import DatosFiscalesVenta, { DATOS_FISCALES_VACIOS, aDatosFiscales, deLaFicha as fiscalesDeLaFicha, faltanDatosFiscales, type DatosFiscalesEnVenta } from '@/modules/factura-automatica/components/DatosFiscalesVenta';
 import { useModoPorEnviar } from '@/modules/factura-automatica/hooks/useFacturaAutomatica';
+import { NUMERO_LO_DA_EL_CRM } from '@/modules/invoices/lib/numeroLoDaElCrm';
 
 // Las notas y la dirección: la clase común, con la altura que pidan sus filas.
 const textareaClass = `${inputClass} h-auto py-2 resize-none`;
@@ -792,7 +793,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                     />
                   </Field>
                   <p className="mt-1.5 px-1 text-secundario text-warning-soft-foreground">
-                    Comprueba la numeración en el Excel de facturación antes de emitir.
+                    ⚠ {NUMERO_LO_DA_EL_CRM}
                   </p>
                 </div>
               )}
