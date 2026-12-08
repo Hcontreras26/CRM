@@ -64,14 +64,17 @@ export default function FacturacionAutomaticaPage() {
   const ambito = useAmbito();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [cargando, setCargando] = useState(true);
+  // Si el panel no llega, se dice: «Nada: todo sale solo» era mentira (QA #1443).
+  const [fallo, setFallo] = useState(false);
   const [filtro, setFiltro] = useState<(typeof FILTROS)[number][0]>('todos');
 
   const cargar = useCallback(() => {
     if (!puede) { setCargando(false); return; }
     setCargando(true);
+    setFallo(false);
     facturaAutomaticaApi.panel(ambito)
-      .then((r) => { if (r?.success && r.data) setPanel(r.data); })
-      .catch((err) => toast({ title: 'No se pudo cargar', description: (err as Error)?.message, variant: 'destructive' }))
+      .then((r) => { if (r?.success && r.data) setPanel(r.data); else setFallo(true); })
+      .catch((err) => { setFallo(true); toast({ title: 'No se pudo cargar', description: (err as Error)?.message, variant: 'destructive' }); })
       .finally(() => setCargando(false));
   }, [puede, ambito]);
   useEffect(() => { cargar(); }, [cargar]);
@@ -85,6 +88,9 @@ export default function FacturacionAutomaticaPage() {
   // ruta) ya ha salido en su lugar, con el botón de pedirlo (#1391).
   if (!puede) return null;
   const r = panel?.resumen;
+  // Lo que dice una lista sin filas: no es lo mismo «no hay» que «no ha cargado».
+  const sinDatos = fallo && !panel;
+  const vacio = (texto: string) => (cargando ? 'Cargando…' : sinDatos ? 'No se ha podido cargar.' : texto);
 
   return (
     <div className="space-y-5 pb-8">
@@ -97,7 +103,7 @@ export default function FacturacionAutomaticaPage() {
           ? (panel.activa
             ? `Encendida · el alumno tiene ${panel.dias} días para dar sus datos · PDF al alumno: ${panel.enviar_pdf ? 'sí' : 'no (apagado en este servidor)'}`
             : 'Apagada en este servidor: las facturas se emiten desde la cola, como siempre.')
-          : 'Cargando…'}
+          : (cargando ? 'Cargando…' : 'No se ha podido cargar.')}
         actions={(
           <span className="flex flex-wrap gap-2">
             <VerRecorrido id="facturacion-automatica" listo={!cargando} />
@@ -108,6 +114,16 @@ export default function FacturacionAutomaticaPage() {
           </span>
         )}
       />
+
+      {sinDatos && !cargando && (
+        <div className="bg-card border border-border rounded-lg p-6 text-center text-sm" role="alert">
+          <p className="font-semibold">No se ha podido cargar la facturación automática.</p>
+          <p className="mt-1 text-muted-foreground">Prueba otra vez en un momento.</p>
+          <button type="button" onClick={cargar} className="mt-3 inline-flex min-h-9 items-center rounded-md border border-border bg-card px-3 font-semibold hover:bg-muted">
+            Reintentar
+          </button>
+        </div>
+      )}
 
       {r && (
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" data-recorrido="fa-resumen">
@@ -142,7 +158,7 @@ export default function FacturacionAutomaticaPage() {
           <span className="text-[11px] font-normal text-muted-foreground">· en revisión, posible duplicada, sin correo…</span>
         </h2>
         {!panel?.atencion.length ? (
-          <p className="px-4 py-3 text-sm text-muted-foreground">{cargando ? 'Cargando…' : 'Nada: todo sale solo o está esperando al alumno.'}</p>
+          <p className="px-4 py-3 text-sm text-muted-foreground">{vacio('Nada: todo sale solo o está esperando al alumno.')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="tabla-cifras w-full text-[13px]">
@@ -195,7 +211,7 @@ export default function FacturacionAutomaticaPage() {
           </div>
         </div>
         {!formularios.length ? (
-          <p className="px-4 py-3 text-sm text-muted-foreground">{cargando ? 'Cargando…' : 'Ninguno.'}</p>
+          <p className="px-4 py-3 text-sm text-muted-foreground">{vacio('Ninguno.')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="tabla-cifras w-full text-[13px]">
@@ -246,7 +262,7 @@ export default function FacturacionAutomaticaPage() {
       <section className="bg-card border border-border rounded-lg overflow-hidden" data-recorrido="fa-facturas">
         <h2 className="px-4 py-2.5 border-b border-border font-semibold text-sm flex items-center gap-2"><Receipt size={15} weight="bold" /> Facturas emitidas solas</h2>
         {!panel?.facturas.length ? (
-          <p className="px-4 py-3 text-sm text-muted-foreground">{cargando ? 'Cargando…' : 'Todavía ninguna.'}</p>
+          <p className="px-4 py-3 text-sm text-muted-foreground">{vacio('Todavía ninguna.')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="tabla-cifras w-full text-[13px]">

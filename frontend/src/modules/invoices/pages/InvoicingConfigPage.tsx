@@ -38,14 +38,25 @@ export default function InvoicingConfigPage() {
   const [resetUltimo, setResetUltimo] = useState(0);
   const [resetting, setResetting] = useState(false);
 
+  // Si la carga falla no se enseñan los campos: saldrían con la serie «A» y
+  // sin empresas, y guardar escribiría eso encima de lo de verdad (QA #1443).
+  const [falloCarga, setFalloCarga] = useState(false);
+
   const load = useCallback(async () => {
     if (!pid) return;
-    const [cfg, seqs, iss, regs] = await Promise.all([
-      invoicesApi.getConfig(pid),
-      invoicesApi.listSequences(pid),
-      invoicesApi.listIssuers(pid),
-      invoicesApi.listRegimenes(pid).catch(() => ({ success: false, data: [] as import('../api/invoices.api').FiscalRegimen[] })),
-    ]);
+    setFalloCarga(false);
+    let cfg, seqs, iss, regs;
+    try {
+      [cfg, seqs, iss, regs] = await Promise.all([
+        invoicesApi.getConfig(pid),
+        invoicesApi.listSequences(pid),
+        invoicesApi.listIssuers(pid),
+        invoicesApi.listRegimenes(pid).catch(() => ({ success: false, data: [] as import('../api/invoices.api').FiscalRegimen[] })),
+      ]);
+    } catch {
+      setFalloCarga(true);
+      return;
+    }
     if (cfg.success && cfg.data) {
       setPiePagoDefault(cfg.data.factura_pie_default || '');
       setSerieDefault(cfg.data.factura_serie_default || 'A');
@@ -197,6 +208,17 @@ export default function InvoicingConfigPage() {
         />
       </div>
 
+      {falloCarga && (
+        <div className="bg-card border border-border rounded-lg p-8 text-center text-sm" role="alert">
+          <p className="font-semibold">No se ha podido cargar la configuración.</p>
+          <p className="mt-1 text-muted-foreground">No se ha cambiado nada. Prueba otra vez en un momento.</p>
+          <button type="button" onClick={() => load()} className="mt-3 inline-flex min-h-9 items-center rounded-md border border-border bg-card px-3 font-semibold hover:bg-muted">
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {!falloCarga && (<>
       <div className="bg-card border border-border rounded-lg p-5 space-y-4">
         <h3 className="font-semibold text-sm">Defaults por proyecto</h3>
 
@@ -424,6 +446,7 @@ export default function InvoicingConfigPage() {
           )}
         </div>
       </div>
+      </>)}
     </div>
   );
 }

@@ -117,6 +117,8 @@ export default function InvoicesPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
+  // Si la lista no llega, se dice: «Sin facturas todavía» era mentira (QA #1443).
+  const [falloCarga, setFalloCarga] = useState(false);
   const [filters, setFilters] = useState({ search: '', estado: '', from: '', to: '' });
   // Paginacion: con cientos de facturas ya no cabian todas de una tacada.
   const PER_PAGE = 50;
@@ -215,6 +217,7 @@ export default function InvoicesPage() {
     if (!pid) return;
     const periodo = { from: filters.from, to: filters.to, estado: filters.estado };
     setLoading(true);
+    setFalloCarga(false);
     try {
       // Modo sociedad (admin): facturas globales de esa empresa emisora. Las
       // ventas sin factura tambien van por sociedad; los emisores y los ajustes
@@ -226,9 +229,11 @@ export default function InvoicesPage() {
           : { projectId: pid, ...filters, tipo: tipoTab, page, limit: PER_PAGE };
       const [r1, r2, r3, r4] = await Promise.all([
         invoicesApi.list(listParams),
-        porSociedad
+        (porSociedad
           ? invoicesApi.stats({ issuerId: Number(filterIssuer), projectId: filterProject ? Number(filterProject) : null, ...periodo })
-          : invoicesApi.stats({ projectId: todos ? null : pid, ...periodo }),
+          : invoicesApi.stats({ projectId: todos ? null : pid, ...periodo }))
+          // Sin los totales la lista sigue sirviendo: que no se la lleven por delante.
+          .catch(() => ({ success: false as const, data: null })),
         invoicesApi.listIssuers(todos ? undefined : pid).catch(() => ({ success: false, data: [] as Issuer[] })),
         // Con una sociedad elegida se piden las de TODOS sus campus: es la
         // pantalla que dice que falta por facturar, y acotarla a un proyecto
@@ -256,6 +261,8 @@ export default function InvoicesPage() {
       client.get<typeof stripeSinAsociar>(`/stripe-payments?projectId=${pid}&linked=no&status=succeeded&facturables=1&sinEquivalente=1&limit=50`)
         .then((r) => { if (r.success) setStripeSinAsociar(r.data || []); })
         .catch(() => setStripeSinAsociar([]));
+    } catch {
+      setFalloCarga(true);
     } finally { setLoading(false); }
   }, [pid, filters, tipoTab, porSociedad, filterIssuer, filterProject, page]);
   useEffect(() => { load(); }, [load]);
@@ -679,6 +686,14 @@ export default function InvoicesPage() {
       <div className="bg-card border border-border rounded-lg overflow-x-auto">
         {loading ? (
           <div className="p-8 text-center text-sm text-muted-foreground">Cargando…</div>
+        ) : falloCarga ? (
+          <div className="p-8 text-center text-sm" role="alert">
+            <p className="font-semibold">No se han podido cargar las facturas.</p>
+            <p className="mt-1 text-muted-foreground">Prueba otra vez en un momento.</p>
+            <button type="button" onClick={() => load()} className="mt-3 inline-flex min-h-9 items-center rounded-md border border-border bg-card px-3 font-semibold hover:bg-muted">
+              Reintentar
+            </button>
+          </div>
         ) : invoices.length === 0 ? (
           <div className="p-12 text-center space-y-2">
             <Receipt size={32} className="text-muted-foreground mx-auto" weight="duotone" />

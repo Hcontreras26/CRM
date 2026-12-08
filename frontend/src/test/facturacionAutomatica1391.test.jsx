@@ -27,6 +27,7 @@ vi.mock('@/modules/factura-automatica/api/facturaAutomatica.api', () => ({
 }));
 
 import FacturacionAutomaticaPage from '@/modules/factura-automatica/pages/FacturacionAutomaticaPage';
+import { facturaAutomaticaApi } from '@/modules/factura-automatica/api/facturaAutomatica.api';
 
 const RESUMEN = { enviados: 9, contestados: 5, vencidos: 1, esperando: 3, atencion: 0, facturas: 4, pdf_enviados: 3, las_envia_la_gestora: 1 };
 const abrir = async (resumen) => {
@@ -63,5 +64,19 @@ describe('Facturación automática (#1391)', () => {
   it('el enlace de vuelta a Facturas tiene alto para el dedo', async () => {
     await abrir(RESUMEN);
     expect(screen.getByRole('link', { name: /^Facturas$/ }).className).toMatch(/min-h-8/);
+  });
+
+  // QA (#1443), ronda 4 · si el panel no cargaba, la cabecera se quedaba en
+  // «Cargando…» para siempre y las listas decían «Nada: todo sale solo».
+  it('si el panel no carga, lo dice y no dice que no hay nada pendiente', async () => {
+    facturaAutomaticaApi.panel.mockRejectedValueOnce(new Error('Fallo de prueba'));
+    await abrir(RESUMEN);
+    expect(screen.getByText('No se ha podido cargar la facturación automática.')).toBeTruthy();
+    expect(screen.queryByText('Cargando…')).toBeNull();
+    expect(screen.queryByText(/Nada: todo sale solo/)).toBeNull();
+    await act(async () => { screen.getByRole('button', { name: 'Reintentar' }).click(); });
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 0)); });
+    expect(screen.queryByText('No se ha podido cargar la facturación automática.')).toBeNull();
+    expect(screen.getByText(/Nada: todo sale solo/)).toBeTruthy();
   });
 });

@@ -137,4 +137,40 @@ describe('#1391 · Facturas, la lista', () => {
     expect(within(pestanas).getByRole('button', { name: /Facturas/ }).getAttribute('aria-pressed')).toBe('true');
     expect(within(pestanas).getByRole('button', { name: /Proformas/ }).getAttribute('aria-pressed')).toBe('false');
   });
+
+  // QA (#1443), ronda 4 · si el servidor fallaba al pedir la lista, la pantalla
+  // decía «Sin facturas todavía»: a quien factura le decía que no había nada.
+  it('si la lista no carga, lo dice y deja reintentar; no dice que no hay facturas', async () => {
+    let fallar = true;
+    get.mockImplementation((url) => {
+      if (/^\/invoices(\?|$)/.test(url)) {
+        return fallar
+          ? Promise.reject(new Error('Fallo de prueba'))
+          : Promise.resolve({ success: true, data: [EMITIDA], pagination: { total: 1, page: 1, limit: 50, totalPages: 1 } });
+      }
+      return Promise.resolve({ success: true, data: [] });
+    });
+    render(<MemoryRouter><InvoicesPage /></MemoryRouter>);
+    await esperar(); await esperar();
+    expect(screen.getByText('No se han podido cargar las facturas.')).toBeTruthy();
+    expect(screen.queryByText('Sin facturas todavía')).toBeNull();
+    fallar = false;
+    await act(async () => { screen.getByRole('button', { name: 'Reintentar' }).click(); });
+    await esperar(); await esperar();
+    expect(screen.getByText('Jorge Pérez')).toBeTruthy();
+    expect(screen.queryByText('No se han podido cargar las facturas.')).toBeNull();
+  });
+
+  it('si solo fallan los totales, la lista sale igual', async () => {
+    get.mockImplementation((url) => {
+      if (url.startsWith('/invoices/stats')) return Promise.reject(new Error('Fallo de prueba'));
+      if (/^\/invoices(\?|$)/.test(url)) {
+        return Promise.resolve({ success: true, data: [EMITIDA], pagination: { total: 1, page: 1, limit: 50, totalPages: 1 } });
+      }
+      return Promise.resolve({ success: true, data: [] });
+    });
+    render(<MemoryRouter><InvoicesPage /></MemoryRouter>);
+    await esperar(); await esperar();
+    expect(screen.getByText('Jorge Pérez')).toBeTruthy();
+  });
 });
