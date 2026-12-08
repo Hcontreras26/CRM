@@ -158,8 +158,18 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
     function fuera(e: MouseEvent) {
       if (!menuVentaRef.current?.contains(e.target as Node)) setMenuVenta(false);
     }
+    // Escape lo cierra y deja el foco en su botón (QA de la #1413): antes solo se cerraba con el ratón.
+    function tecla(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return;
+      setMenuVenta(false);
+      menuVentaRef.current?.querySelector<HTMLElement>('button[aria-haspopup]')?.focus();
+    }
     document.addEventListener('mousedown', fuera);
-    return () => document.removeEventListener('mousedown', fuera);
+    document.addEventListener('keydown', tecla);
+    return () => {
+      document.removeEventListener('mousedown', fuera);
+      document.removeEventListener('keydown', tecla);
+    };
   }, [menuVenta]);
   function abrirVenta(modo: 'existing' | 'otra_gestora' | 'sin_gestora') {
     setModoVenta(modo);
@@ -410,7 +420,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
             </button>
             {menuVenta && (
               <>
-                <div role="menu" className="absolute right-0 z-20 mt-1 w-72 overflow-hidden rounded-md border border-border bg-card shadow-lg">
+                <div role="menu" aria-label="Nueva venta" className="absolute right-0 z-20 mt-1 w-72 overflow-hidden rounded-md border border-border bg-card shadow-lg">
                   <button
                     type="button" role="menuitem" onClick={() => abrirVenta('existing')}
                     className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-muted"

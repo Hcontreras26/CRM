@@ -112,7 +112,12 @@ export default function StripePaymentsPage() {
     const fuera = (e: MouseEvent) => {
       if (!menuImportarRef.current?.contains(e.target as Node)) setMenuImportar(false);
     };
-    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuImportar(false); };
+    // Al cerrar con Escape el foco vuelve al botón «Importar» (QA de la #1413).
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMenuImportar(false);
+      menuImportarRef.current?.querySelector<HTMLElement>('button[aria-haspopup]')?.focus();
+    };
     document.addEventListener('mousedown', fuera);
     document.addEventListener('keydown', tecla);
     return () => {
