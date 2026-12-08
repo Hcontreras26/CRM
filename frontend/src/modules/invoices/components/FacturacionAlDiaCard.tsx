@@ -16,7 +16,7 @@ import usePermission from '@/shared/hooks/usePermission';
 import { posibleDuplicada, preguntarSiEmitirDuplicada, textoDuplicada, type OtraFactura } from '../lib/posibleDuplicada';
 import { textoDatosFiscales, necesitaPersona, type DatosFiscalesEnCola } from '../lib/datosFiscalesCola';
 import EnvioFacturaDialog from '@/modules/factura-automatica/components/EnvioFacturaDialog';
-import { NUMERO_LO_DA_EL_CRM } from '../lib/numeroLoDaElCrm';
+import { NUMERO_LO_DA_EL_CRM, avisoHuecoAntes, huecoQueRellenar, type SerieConHuecos } from '../lib/numeroLoDaElCrm';
 
 type ColaItem = {
   payment_id: number; conversion_id: number; fecha: string; importe: number;
@@ -204,7 +204,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
     cuando ya estaba gastado. Ahora primero se pide cual toca, se enseña, y se
     puede cambiar. Cancelar no consume numero.
   */
-  const [pidiendoNumero, setPidiendoNumero] = useState<{ paymentId: number; forzar: boolean; sugerido: string; texto: string; confirmarDuplicada: boolean } | null>(null);
+  const [pidiendoNumero, setPidiendoNumero] = useState<{ paymentId: number; forzar: boolean; sugerido: string; texto: string; confirmarDuplicada: boolean; serie?: SerieConHuecos | null } | null>(null);
 
   /*
     POSIBLE DUPLICADA YA SABIDA (CRM#764, 18/11). Si la fila ya dice que se
@@ -222,10 +222,11 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
     }
     setGenerando(paymentId);
     try {
-      const r = await client.get<{ codigo: string; siguiente: number; serie: string }>(
+      const r = await client.get<{ codigo: string; siguiente: number; serie: string; ano: number; huecos?: number[] }>(
         `/invoices/siguiente-numero?projectId=${projectId}`);
       const sug = r?.success ? String(r.data.siguiente) : '';
-      setPidiendoNumero({ paymentId, forzar, sugerido: sug, texto: sug, confirmarDuplicada });
+      setPidiendoNumero({ paymentId, forzar, sugerido: sug, texto: sug, confirmarDuplicada,
+        serie: r?.success ? { ano: r.data.ano, huecos: r.data.huecos } : null });
     } catch {
       // Si no se puede consultar, se deja escribirlo a mano igualmente.
       setPidiendoNumero({ paymentId, forzar, sugerido: '', texto: '', confirmarDuplicada });
@@ -313,6 +314,18 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
 
         </p>
 
+        {/* CRM#1454: si el número deja atrás uno que falta, lo primero que se ve. */}
+        {avisoHuecoAntes(pidiendoNumero.serie, pidiendoNumero.texto) && (
+          <div className="mt-2 rounded-md border border-warning/40 bg-warning-soft px-2.5 py-2 text-[11px] font-semibold text-warning-soft-foreground"
+            data-testid="hueco-antes">
+            <p>⚠ {avisoHuecoAntes(pidiendoNumero.serie, pidiendoNumero.texto)}</p>
+            <button type="button"
+              onClick={() => setPidiendoNumero({ ...pidiendoNumero, texto: String(huecoQueRellenar(pidiendoNumero.serie, pidiendoNumero.texto)) })}
+              className="mt-1.5 h-7 rounded border border-warning/40 px-2.5 text-[11px] font-semibold hover:bg-warning/10">
+              Poner {huecoQueRellenar(pidiendoNumero.serie, pidiendoNumero.texto)}
+            </button>
+          </div>
+        )}
         {/* Diego, 14/09: que antes de emitir se recuerde el Excel. Desde el 07/12
             (CRM#1451) al revés: el número lo da el CRM y la hoja lo copia. */}
         <p className="mt-2 flex items-start gap-1.5 rounded-md border border-warning/30 bg-warning-soft px-2.5 py-2 text-[11px] font-medium text-warning-soft-foreground">
@@ -321,6 +334,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
             {NUMERO_LO_DA_EL_CRM}
           </span>
         </p>
+
         <input
 
           autoFocus
