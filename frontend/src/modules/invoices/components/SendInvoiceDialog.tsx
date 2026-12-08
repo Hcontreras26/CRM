@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import { PaperPlaneTilt, X } from '@phosphor-icons/react';
 import { invoicesApi } from '../api/invoices.api';
 import type { Invoice } from '../api/invoices.api';
@@ -36,12 +37,17 @@ export default function SendInvoiceDialog({ invoice, onClose, onSent }: Props) {
     } finally { setSending(false); }
   }
 
+  // Teclado y lector de pantalla: el foco entra, Tab no se sale, Escape cierra
+  // y el foco vuelve al botón que la abrió (QA #1443).
+  const dlgRef = useRef<HTMLDivElement>(null);
+  useModalAccesible(dlgRef, { onClose, bloqueado: sending });
+
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-card rounded-lg shadow-xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+      <div ref={dlgRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="enviar-factura-titulo" className="bg-card rounded-lg shadow-xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         <div className="p-4 border-b border-border flex items-start justify-between">
           <div>
-            <h3 className="font-semibold text-base">¿Enviar factura por email?</h3>
+            <h3 id="enviar-factura-titulo" className="font-semibold text-base">¿Enviar factura por email?</h3>
             <p className="text-xs text-muted-foreground mt-0.5">{invoice.codigo} · {invoice.cliente_nombre}</p>
           </div>
           <button onClick={onClose} className="p-1 text-muted-foreground hover:text-foreground"><X size={16} /></button>

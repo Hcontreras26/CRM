@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import { CheckCircle } from '@phosphor-icons/react';
 import { invoicesApi } from '../api/invoices.api';
 import type { Invoice } from '../api/invoices.api';
@@ -70,11 +71,16 @@ export default function CobrarProformaDialog({ invoice, onClose, onSaved }: {
     } finally { setWorking(false); }
   }
 
+  // Teclado y lector de pantalla: el foco entra, Tab no se sale, Escape cierra
+  // y el foco vuelve al botón que la abrió (QA #1443).
+  const dlgRef = useRef<HTMLDivElement>(null);
+  useModalAccesible(dlgRef, { onClose, bloqueado: working });
+
   return (
     <div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4" onClick={() => !working && onClose()}>
-      <div className="bg-card rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <div ref={dlgRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="cobrar-proforma-titulo" className="bg-card rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="p-4 border-b border-border">
-          <h3 className="font-semibold text-base">Proforma cobrada — Nº {invoice.codigo || ''}</h3>
+          <h3 id="cobrar-proforma-titulo" className="font-semibold text-base">Proforma cobrada — Nº {invoice.codigo || ''}</h3>
           <p className="text-xs text-muted-foreground mt-0.5">{invoice.cliente_nombre}</p>
         </div>
         <div className="p-4 space-y-3 text-sm">

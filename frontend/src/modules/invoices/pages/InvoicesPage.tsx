@@ -1,4 +1,5 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import { Receipt, Eye, PaperPlaneTilt, CheckCircle, X, MagnifyingGlass, Gear, ArrowCounterClockwise, FileText, DownloadSimple, Trash, LinkSimple, ArrowUUpLeft, Info } from '@phosphor-icons/react';
 // Los atajos de fecha. El mismo componente para todas las pantallas con
 // rango: Diego los pidio tres veces en cuatro dias, y eso no son tres tareas.
@@ -212,6 +213,15 @@ export default function InvoicesPage() {
   // Las tarjetas y «Ventas sin factura» con las mismas fechas y estado que la
   // lista (#233): con septiembre puesto enseñaban el acumulado de siempre.
   const hayFechas = Boolean(filters.from || filters.to);
+
+  // Las tres ventanas que pinta esta página, con teclado: el foco entra, Tab no
+  // se sale, Escape cierra y el foco vuelve al botón que la abrió (QA #1443).
+  const descargarRef = useRef<HTMLDivElement>(null);
+  const eliminarRef = useRef<HTMLDivElement>(null);
+  const sociedadRef = useRef<HTMLDivElement>(null);
+  useModalAccesible(descargarRef, { open: !!descargarInv, onClose: () => setDescargarInv(null) });
+  useModalAccesible(eliminarRef, { open: !!deletingInv, onClose: () => setDeletingInv(null), bloqueado: deleting });
+  useModalAccesible(sociedadRef, { open: !!socPrompt, onClose: () => setSocPrompt(null) });
 
   const load = useCallback(async () => {
     if (!pid) return;
@@ -1088,8 +1098,8 @@ export default function InvoicesPage() {
       {descargarInv && (
         <div className="fixed inset-0 z-[85] flex items-center justify-center p-4" onClick={() => setDescargarInv(null)}>
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
-          <div role="dialog" className="relative bg-card rounded-xl border border-border w-full max-w-md p-5" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-semibold text-base mb-1">Descargar {descargarInv.codigo}</h3>
+          <div ref={descargarRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="descargar-factura-titulo" className="relative bg-card rounded-xl border border-border w-full max-w-md p-5" onClick={(e) => e.stopPropagation()}>
+            <h3 id="descargar-factura-titulo" className="font-semibold text-base mb-1">Descargar {descargarInv.codigo}</h3>
             <p className="text-xs text-muted-foreground mb-4">Este cobro entró por Stripe: elige qué versión necesitas.</p>
             <div className="space-y-2">
               <button onClick={() => { descargar(descargarInv); setDescargarInv(null); }}
@@ -1135,8 +1145,8 @@ export default function InvoicesPage() {
       {deletingInv && (
         <div className="fixed inset-0 z-[85] flex items-center justify-center p-4" onClick={() => !deleting && setDeletingInv(null)}>
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
-          <div role="dialog" className="relative bg-card rounded-xl border border-border w-full max-w-md p-5" onClick={e => e.stopPropagation()}>
-            <h3 className="font-semibold text-base mb-1 flex items-center gap-2 text-destructive"><Trash size={18} weight="bold" /> Eliminar factura</h3>
+          <div ref={eliminarRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="eliminar-factura-titulo" className="relative bg-card rounded-xl border border-border w-full max-w-md p-5" onClick={e => e.stopPropagation()}>
+            <h3 id="eliminar-factura-titulo" className="font-semibold text-base mb-1 flex items-center gap-2 text-destructive"><Trash size={18} weight="bold" /> Eliminar factura</h3>
             <p className="text-sm text-muted-foreground mb-4">
               Vas a eliminar <b>{deletingInv.tipo === 'proforma' ? 'la proforma' : 'la factura'} {deletingInv.codigo}</b> ({fmt(Number(deletingInv.total))}).
               Es {deletingInv.tipo === 'proforma' ? 'una proforma' : 'un borrador'}: no es una factura emitida, así que se puede borrar.
@@ -1168,8 +1178,8 @@ export default function InvoicesPage() {
           entrar a uno de sus proyectos — con atajo directo para cambiar. */}
       {socPrompt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setSocPrompt(null)}>
-          <div className="bg-card border border-border rounded-lg shadow-xl max-w-md w-full p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-semibold text-base">Entra a un proyecto de {socPrompt.nombre}</h3>
+          <div ref={sociedadRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="sociedad-proyecto-titulo" className="bg-card border border-border rounded-lg shadow-xl max-w-md w-full p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+            <h3 id="sociedad-proyecto-titulo" className="font-semibold text-base">Entra a un proyecto de {socPrompt.nombre}</h3>
             <p className="text-sm text-muted-foreground">
               La facturación se consulta <strong>dentro de cada sociedad</strong>: no se mezclan facturas
               de sociedades distintas. Para ver la de <strong>{socPrompt.nombre}</strong>, entra a uno de sus proyectos:

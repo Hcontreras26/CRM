@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import { CalendarBlank } from '@phosphor-icons/react';
 import { invoicesApi } from '../api/invoices.api';
 import type { Invoice } from '../api/invoices.api';
@@ -37,11 +38,16 @@ export default function EditarFechasDialog({ invoice, onClose, onSaved }: { invo
     } finally { setWorking(false); }
   }
 
+  // Teclado y lector de pantalla: el foco entra, Tab no se sale, Escape cierra
+  // y el foco vuelve al botón que la abrió (QA #1443).
+  const dlgRef = useRef<HTMLDivElement>(null);
+  useModalAccesible(dlgRef, { onClose, bloqueado: working });
+
   return (
     <div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-card rounded-lg shadow-xl w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+      <div ref={dlgRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="editar-fechas-titulo" className="bg-card rounded-lg shadow-xl w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
         <div className="p-4 border-b border-border">
-          <h3 className="font-semibold text-base">Editar fechas — Factura Nº {invoice.codigo || ''}</h3>
+          <h3 id="editar-fechas-titulo" className="font-semibold text-base">Editar fechas — Factura Nº {invoice.codigo || ''}</h3>
           <p className="text-xs text-muted-foreground mt-0.5">Cambia solo la fecha de emisión y/o de pago. No afecta importes ni conceptos.</p>
         </div>
         <div className="p-4 space-y-3 text-sm">
