@@ -79,4 +79,15 @@ describe('Facturación automática (#1391)', () => {
     expect(screen.queryByText('No se ha podido cargar la facturación automática.')).toBeNull();
     expect(screen.getByText(/Nada: todo sale solo/)).toBeTruthy();
   });
+
+  // QA (#1443), ronda 5 · si está encendida o apagada iba en el subtítulo de la
+  // barra de arriba, que a 1280 px se corta: «Apagada en este servidor: las
+  // facturas se emiten d…». En la barra, lo corto; la frase entera, en la página.
+  it('el estado va entero en la página y, en la barra, en dos palabras', async () => {
+    await abrir(RESUMEN);
+    expect(screen.getByTestId('fa-estado').textContent)
+      .toBe('Encendida · el alumno tiene 7 días para dar sus datos · PDF al alumno: sí');
+    expect(screen.getByTestId('fa-estado').className).not.toMatch(/truncate/);
+    expect(screen.getByText('Encendida', { exact: true })).toBeTruthy();
+  });
 });

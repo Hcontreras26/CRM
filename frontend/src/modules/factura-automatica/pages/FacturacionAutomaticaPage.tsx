@@ -100,9 +100,7 @@ export default function FacturacionAutomaticaPage() {
       <PageHeader
         title="Facturación automática"
         subtitle={panel
-          ? (panel.activa
-            ? `Encendida · el alumno tiene ${panel.dias} días para dar sus datos · PDF al alumno: ${panel.enviar_pdf ? 'sí' : 'no (apagado en este servidor)'}`
-            : 'Apagada en este servidor: las facturas se emiten desde la cola, como siempre.')
+          ? (panel.activa ? 'Encendida' : 'Apagada en este servidor')
           : (cargando ? 'Cargando…' : 'No se ha podido cargar.')}
         actions={(
           <span className="flex flex-wrap gap-2">
@@ -114,6 +112,15 @@ export default function FacturacionAutomaticaPage() {
           </span>
         )}
       />
+
+      {/* La frase entera va aquí: en la barra de arriba se cortaba a 1280 px (QA #1443). */}
+      {panel && (
+        <p className="text-sm text-muted-foreground" data-testid="fa-estado">
+          {panel.activa
+            ? `Encendida · el alumno tiene ${panel.dias} días para dar sus datos · PDF al alumno: ${panel.enviar_pdf ? 'sí' : 'no (apagado en este servidor)'}`
+            : 'Apagada en este servidor: las facturas se emiten desde la cola, como siempre.'}
+        </p>
+      )}
 
       {sinDatos && !cargando && (
         <div className="bg-card border border-border rounded-lg p-6 text-center text-sm" role="alert">
