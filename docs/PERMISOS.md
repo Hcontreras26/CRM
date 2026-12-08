@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1075 rutas en 78 módulos, y 31 acciones con condición dentro de una ruta.
+1082 rutas en 78 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -902,6 +902,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
 |---|---|---|---|---|
 | estado | `GET /api/monitask/estado` | (no existía) | (ruta nueva) | `monitask.view` o `monitask.configurar` |
+| crearConexion | `POST /api/monitask/conexiones` | (no existía) | (ruta nueva) | `monitask.configurar` |
+| renombrarConexion | `PATCH /api/monitask/conexiones/:id` | (no existía) | (ruta nueva) | `monitask.configurar` |
 | guardarApp | `PUT /api/monitask/conexion` | (no existía) | (ruta nueva) | `monitask.configurar` |
 | desconectar | `DELETE /api/monitask/conexion` | (no existía) | (ruta nueva) | `monitask.configurar` |
 | autorizar | `POST /api/monitask/conexion/autorizar` | (no existía) | (ruta nueva) | `monitask.configurar` |
@@ -1219,6 +1221,11 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | corte | `GET /api/stripe-payments/corte` | (no existía) | (ruta nueva) | `stripe.view` |
 | listar | `GET /api/stripe-payments/disputas` | (no existía) | (ruta nueva) | `stripe.edit` |
 | sincronizar | `POST /api/stripe-payments/disputas/sincronizar` | (no existía) | (ruta nueva) | `stripe.edit` |
+| verAjustes | `GET /api/stripe-payments/disputas/ajustes` | (no existía) | (ruta nueva) | `stripe.edit` |
+| guardarAjustes | `PUT /api/stripe-payments/disputas/ajustes` | (no existía) | (ruta nueva) | `stripe.avisos_disputas` |
+| detalle | `GET /api/stripe-payments/disputas/:id` | (no existía) | (ruta nueva) | `stripe.edit` |
+| gestionar | `PATCH /api/stripe-payments/disputas/:id` | (no existía) | (ruta nueva) | `stripe.edit` |
+| anotar | `POST /api/stripe-payments/disputas/:id/notas` | (no existía) | (ruta nueva) | `stripe.edit` |
 | listar | `GET /api/stripe-payments/conciliacion` | (no existía) | (ruta nueva) | `stripe.edit` |
 | opciones | `GET /api/stripe-payments/conciliacion/opciones` | (no existía) | (ruta nueva) | `stripe.edit` |
 | enlazarSeguros | `POST /api/stripe-payments/conciliacion/enlazar-seguros` | (no existía) | (ruta nueva) | `stripe.edit` |
@@ -1763,7 +1770,7 @@ lo que pide para tener sentido (editar pide ver).
 | Cobros y cuotas | `conversions.cobros` | Apuntar cobros, generar y pagar cuotas. | Admin, Gestora, Soporte, Project manager, Líder de equipo | `conversions.view` |
 | Repartir una venta | `conversions.reparto` | Repartir una venta entre varias gestoras. | Admin, Líder de equipo | `conversions.view` |
 | Devoluciones | `conversions.devoluciones` | Apuntar y quitar devoluciones. | Admin, Soporte | `conversions.view` |
-| Dar de baja al alumno | `conversions.baja_alumno` | Apuntar en la venta la baja o el desistimiento del alumno (fecha, motivo y nota) y deshacerla. Deja de contar como activo en Formaciones › Alumnos; no anula facturas ni toca cobros ni Moodle. Una gestora, en sus ventas. | Admin, Gestora, Líder de equipo | `conversions.view` |
+| Dar de baja al alumno | `conversions.baja_alumno` | Apuntar en la venta la baja o el desistimiento del alumno (fecha, motivo y nota) y deshacerla. Deja de contar como activo en Formaciones › Alumnos; no anula facturas ni toca Moodle; con «No pagará más», apaga el cobro automático y cancela la suscripción de Stripe. Una gestora, en sus ventas. | Admin, Gestora, Líder de equipo | `conversions.view` |
 | Venta sin gestora | `conversions.sin_gestora` | Registrar una venta que no es de nadie: no cuenta en el informe de ninguna gestora. | Admin | `conversions.view` |
 
 ### Facturación
@@ -1831,6 +1838,7 @@ lo que pide para tener sentido (editar pide ver).
 |---|---|---|---|---|
 | Ver pagos de Stripe | `stripe.view` | Los cobros por Stripe, y traer los nuevos. | Admin, Gestora, Soporte, Project manager, Líder de equipo |  |
 | Asociar pagos de Stripe | `stripe.edit` | Enlazar un pago con su venta y llevar las disputas. | Admin, Soporte | `stripe.view` |
+| Avisos de disputas a dirección | `stripe.avisos_disputas` | Elegir qué correos de dirección reciben el aviso de cada disputa nueva, a punto de vencer o resuelta, de todas las empresas. | solo superadmin | `stripe.edit`, `stripe.view` |
 
 ### Cobros de PayPal y del banco
 
