@@ -333,32 +333,32 @@ export default function StripePaymentsPage() {
       <div className="bg-card border border-border rounded-md p-3 flex flex-wrap gap-2 items-center" data-recorrido="stripe-filtros">
         <div className="relative flex-1 min-w-[200px]">
           <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input value={filters.search} onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
+          <input aria-label="Buscar por email, nombre o identificador de Stripe" value={filters.search} onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
             placeholder="Email, nombre o stripe id…"
             className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-background text-sm" />
         </div>
-        <select value={filters.status} onChange={(e) => setFilters(f => ({ ...f, status: e.target.value }))}
+        <select aria-label="Estado del pago" value={filters.status} onChange={(e) => setFilters(f => ({ ...f, status: e.target.value }))}
           className="h-9 px-2 rounded-md border border-border bg-card text-sm">
           <option value="">Todos los estados</option>
           <option value="succeeded">Cobrados</option>
           <option value="failed">Fallidos</option>
           <option value="pending">Pendientes</option>
         </select>
-        <select value={filters.linked} onChange={(e) => setFilters(f => ({ ...f, linked: e.target.value }))}
+        <select aria-label="Asociado a una venta o sin asociar" value={filters.linked} onChange={(e) => setFilters(f => ({ ...f, linked: e.target.value }))}
           className="h-9 px-2 rounded-md border border-border bg-card text-sm">
           <option value="">Todos</option>
           <option value="yes">Asociados</option>
           <option value="no">Sin asociar</option>
         </select>
-        <div className="flex items-center gap-1 text-xs">
-          <label className="text-muted-foreground">Desde</label>
-          <input type="date" value={filters.from} onChange={(e) => setFilters(f => ({ ...f, from: e.target.value }))}
+        <div className="flex flex-wrap items-center gap-1 text-xs">
+          <label className="text-muted-foreground" htmlFor="stripe-desde">Desde</label>
+          <input id="stripe-desde" type="date" value={filters.from} onChange={(e) => setFilters(f => ({ ...f, from: e.target.value }))}
             className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-          <label className="text-muted-foreground ml-1">Hasta</label>
-          <input type="date" value={filters.to} onChange={(e) => setFilters(f => ({ ...f, to: e.target.value }))}
+          <label className="text-muted-foreground ml-1" htmlFor="stripe-hasta">Hasta</label>
+          <input id="stripe-hasta" type="date" value={filters.to} onChange={(e) => setFilters(f => ({ ...f, to: e.target.value }))}
             className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
           {(filters.from || filters.to) && (
-            <button onClick={() => setFilters(f => ({ ...f, from: '', to: '' }))}
+            <button type="button" aria-label="Quitar las fechas" title="Quitar las fechas" onClick={() => setFilters(f => ({ ...f, from: '', to: '' }))}
               className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground">×</button>
           )}
         </div>
@@ -748,7 +748,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
 
         {!sel ? (
           <div className="p-4 space-y-3">
-            <input value={search} onChange={(e) => setSearch(e.target.value)}
+            <input aria-label="Buscar cliente o prospecto por nombre, email o teléfono" value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar cliente o prospecto por nombre, email o teléfono…"
               className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm" autoFocus />
             <div className="max-h-72 overflow-y-auto space-y-1">

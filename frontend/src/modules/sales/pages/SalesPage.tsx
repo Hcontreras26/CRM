@@ -262,6 +262,7 @@ export default function SalesPage() {
                 onChange={(e) => setFiltros({ gestora: e.target.value })}
                 className="bg-transparent focus:outline-none max-w-[160px] self-stretch"
                 title="Filtrar por gestora"
+                aria-label="Gestora"
               >
                 <option value="">Todas las gestoras</option>
                 {gestores.map((g) => <option key={g.id} value={g.id}>{g.nombre}</option>)}

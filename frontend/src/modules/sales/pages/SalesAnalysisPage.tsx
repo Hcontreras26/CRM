@@ -202,6 +202,7 @@ export default function SalesAnalysisPage() {
           <div className="relative flex-1">
             <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
+              aria-label="Buscar por cliente, email o programa"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cliente, email o programa…"

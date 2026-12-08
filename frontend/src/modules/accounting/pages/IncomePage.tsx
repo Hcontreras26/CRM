@@ -509,8 +509,9 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
               : `proj:${activeProject.id}`;
             return (
               <>
-                <label className="text-xs font-semibold text-muted-foreground">Empresa o proyecto:</label>
+                <label className="text-xs font-semibold text-muted-foreground" htmlFor="ingresos-ambito">Empresa o proyecto:</label>
                 <select
+                  id="ingresos-ambito"
                   value={valor}
                   onChange={(e) => {
                     const v = e.target.value;
@@ -551,8 +552,9 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
           })()}
           {isAdmin && gestores.length > 0 && (
             <>
-              <label className="text-xs font-semibold text-muted-foreground">Ver ventas de:</label>
+              <label className="text-xs font-semibold text-muted-foreground" htmlFor="ingresos-gestora">Ver ventas de:</label>
               <select
+                id="ingresos-gestora"
                 value={viewUserId}
                 onChange={(e) => setViewUserId(e.target.value)}
                 className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium min-w-[200px]"
@@ -568,8 +570,9 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
           )}
           {cursos.length > 1 && (
             <>
-              <label className="text-xs font-semibold text-muted-foreground">Curso:</label>
+              <label className="text-xs font-semibold text-muted-foreground" htmlFor="ingresos-curso">Curso:</label>
               <select
+                id="ingresos-curso"
                 value={filterCurso}
                 onChange={(e) => setFilterCurso(e.target.value)}
                 className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium min-w-[200px] max-w-[320px]"
@@ -598,11 +601,11 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
           {/* Aqui habia OTRO RangoRapido, ademas del de la fila «Rápido:»: salian
               dos filas de «Hoy · Ayer · …» en Ingresos y en Ventas, que es esta
               misma pantalla (#223, #234). Queda el de su fila. */}
-          <label className="text-xs font-semibold text-muted-foreground">Desde:</label>
-          <input type="date" value={rango.from} onChange={(e) => setRango({ ...rango, from: e.target.value })}
+          <label className="text-xs font-semibold text-muted-foreground" htmlFor="ingresos-desde">Desde:</label>
+          <input id="ingresos-desde" type="date" value={rango.from} onChange={(e) => setRango({ ...rango, from: e.target.value })}
             className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-          <label className="text-xs font-semibold text-muted-foreground">Hasta:</label>
-          <input type="date" value={rango.to} onChange={(e) => setRango({ ...rango, to: e.target.value })}
+          <label className="text-xs font-semibold text-muted-foreground" htmlFor="ingresos-hasta">Hasta:</label>
+          <input id="ingresos-hasta" type="date" value={rango.to} onChange={(e) => setRango({ ...rango, to: e.target.value })}
             className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
           {(viewUserId !== 'all' || filterCurso !== 'all' || filterCompartidas !== 'todas' || rango.from !== rangoPorDefecto.from || rango.to !== rangoPorDefecto.to) && (
             // Limpia también la dirección (el campus no: ese se cambia arriba).
