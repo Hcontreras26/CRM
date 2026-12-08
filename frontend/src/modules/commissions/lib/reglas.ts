@@ -29,3 +29,14 @@ export function avisoAlGuardarRegla(previa: CommissionRule | null, nuevoPct: num
   }
   return { title: 'Regla cambiada', description: `${quien} ya tenía una regla para ${paraQue}: pasa del ${pct(previa.pct)} al ${pct(nuevoPct)}.` };
 }
+
+/**
+ * El porcentaje que se ha escrito en una regla, o null si no vale: vacío, algo
+ * que no es un número o fuera de 0–100. Un campo vacío no es un 0 %.
+ */
+export function pctEscrito(valor: string): number | null {
+  const texto = String(valor ?? '').trim().replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(texto)) return null;
+  const n = Number(texto);
+  return n >= 0 && n <= 100 ? n : null;
+}

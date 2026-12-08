@@ -1,7 +1,7 @@
 
-import { inputClass } from '@/shared/lib/ui';import { useEffect, useState, type FormEvent } from 'react';
+import { inputClass } from '@/shared/lib/ui';import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { commissionsApi, type CommissionRule } from '../api/commissions.api';
-import { reglaQueYaExiste, avisoAlGuardarRegla } from '../lib/reglas';
+import { reglaQueYaExiste, avisoAlGuardarRegla, pctEscrito } from '../lib/reglas';
 import Portal from '@/shared/components/ui/portal';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import Select from '@/shared/components/ui/Select';
@@ -109,11 +109,35 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
     finally { setPendingDelete(null); }
   }
 
+  // El % de una fila se guarda al salir del campo o con Enter. Al recargar, la
+  // lista se vuelve a pintar y el campo pierde el foco: quien guardó con Enter lo
+  // recupera en el mismo campo, no al principio de la página.
+  const pctEnviado = useRef<Record<number, number>>({});
+  const focoTrasGuardar = useRef<number | null>(null);
+  useEffect(() => {
+    if (loading || focoTrasGuardar.current === null) return;
+    document.getElementById(`regla-pct-${focoTrasGuardar.current}`)?.focus();
+    focoTrasGuardar.current = null;
+  }, [loading]);
+
   async function handleEditPct(rule: CommissionRule, newPct: string): Promise<void> {
+    // Uno que no vale (vacío, 150, -3) no viaja al servidor: el campo vuelve al
+    // que había. `pctEnviado` evita el segundo PATCH del blur que sigue a un Enter.
+    const campo = document.getElementById(`regla-pct-${rule.id}`) as HTMLInputElement | null;
+    const pct = pctEscrito(newPct);
+    if (pct === null) {
+      if (campo) campo.value = String(Number(rule.pct));
+      toast({ title: 'Porcentaje no válido', description: 'Escribe un número entre 0 y 100. Se ha dejado el que había.', variant: 'destructive' });
+      return;
+    }
+    if (pct === Number(rule.pct) || pctEnviado.current[rule.id] === pct) return;
+    pctEnviado.current[rule.id] = pct;
+    if (campo && document.activeElement === campo) focoTrasGuardar.current = rule.id;
     try {
       await commissionsApi.updateRule(rule.id, { pct: Number(newPct) });
       await load();
     } catch (err: any) { toast({ title: 'Error', description: err?.data?.error, variant: 'destructive' }); }
+    finally { delete pctEnviado.current[rule.id]; }
   }
 
   return (
@@ -221,6 +245,8 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
                       aria-label={`Porcentaje de ${r.user_nombre} en ${r.product_nombre || 'todas las ventas'}`}
                       onBlur={e => { if (Number(e.target.value) !== Number(r.pct)) handleEditPct(r, e.target.value); }}
                       className="w-20 h-9 px-2 rounded-lg border border-border bg-card text-sm text-right font-bold"
+                      id={`regla-pct-${r.id}`}
+                      onKeyDown={e => { if (e.key === 'Enter') handleEditPct(r, e.currentTarget.value); }}
                     />
                     <span className="text-sm font-bold">%</span>
                     <button type="button" onClick={() => handleDelete(r.id)} aria-label={`Eliminar la regla de ${r.user_nombre} en ${r.product_nombre || 'todas las ventas'}`} title="Eliminar regla" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded hover:bg-destructive-soft text-destructive sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100">
