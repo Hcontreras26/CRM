@@ -58,4 +58,10 @@ describe('Facturación automática (#1391)', () => {
     expect(screen.queryByTestId('fa-reparto')).toBeNull();
     expect(screen.getByText('Facturas solas')).toBeTruthy();
   });
+
+  // QA (#1443), ronda 1 · el enlace de vuelta medía 20 px de alto.
+  it('el enlace de vuelta a Facturas tiene alto para el dedo', async () => {
+    await abrir(RESUMEN);
+    expect(screen.getByRole('link', { name: /^Facturas$/ }).className).toMatch(/min-h-8/);
+  });
 });

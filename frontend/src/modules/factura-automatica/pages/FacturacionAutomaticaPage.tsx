@@ -88,7 +88,7 @@ export default function FacturacionAutomaticaPage() {
 
   return (
     <div className="space-y-5 pb-8">
-      <Link to="/finanzas/facturas" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+      <Link to="/finanzas/facturas" className="inline-flex min-h-8 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft size={14} weight="bold" /> Facturas
       </Link>
       <PageHeader

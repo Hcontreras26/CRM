@@ -855,7 +855,7 @@ export default function InvoiceCreatePage() {
               <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">{simboloMoneda}</span>
             </div>
             <span className="col-span-2 sm:col-span-1 text-sm text-right tabular-nums font-medium">{importe(subtotal)}&nbsp;{simboloMoneda}</span>
-            <button onClick={() => setItems(items.length > 1 ? items.filter((_, i) => i !== idx) : items)} title="Quitar línea" className="col-span-1 text-muted-foreground hover:text-destructive text-lg leading-none">×</button>
+            <button onClick={() => setItems(items.length > 1 ? items.filter((_, i) => i !== idx) : items)} title="Quitar línea" aria-label={`Quitar el concepto ${idx + 1}`} className="col-span-1 min-h-8 text-muted-foreground hover:text-destructive text-lg leading-none">×</button>
           </div>
           );
         })}
@@ -864,7 +864,7 @@ export default function InvoiceCreatePage() {
           <span className="text-sm font-bold tabular-nums">Total conceptos: {importe(items.reduce((s, it) => s + (Number(it.cantidad) || 0) * (Number(it.precio_unitario) || 0), 0))} {simboloMoneda}</span>
         </div>
         <div className="flex flex-wrap items-center gap-3 pt-1">
-          <button onClick={() => setItems([...items, { descripcion: '', cantidad: 1, precio_unitario: 0 }])} className="text-xs text-primary hover:underline">+ añadir concepto</button>
+          <button onClick={() => setItems([...items, { descripcion: '', cantidad: 1, precio_unitario: 0 }])} className="inline-flex min-h-8 items-center text-xs text-primary hover:underline">+ añadir concepto</button>
           {products.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 text-secundario">
               <span className="text-muted-foreground">o añade un curso:</span>

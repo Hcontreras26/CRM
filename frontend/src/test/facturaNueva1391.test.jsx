@@ -111,4 +111,13 @@ describe('Nueva factura y su ficha (#1391)', () => {
     expect(screen.getByLabelText('Número de factura').placeholder).toBe('7');
     expect(screen.getByText(/El siguiente disponible es/).textContent).toMatch(/se usará ese si lo dejas vacío/);
   });
+
+  // QA (#1443), ronda 1 · «×» medía 18 px y «+ añadir concepto», 16; y la «×»
+  // solo se llamaba «×».
+  it('quitar y añadir un concepto: con alto para el dedo y con nombre', async () => {
+    await abrir();
+    const quitar = screen.getByRole('button', { name: 'Quitar el concepto 1' });
+    expect(quitar.className).toMatch(/min-h-8/);
+    expect(screen.getByRole('button', { name: '+ añadir concepto' }).className).toMatch(/min-h-8/);
+  });
 });

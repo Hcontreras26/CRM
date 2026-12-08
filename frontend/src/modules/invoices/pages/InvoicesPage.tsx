@@ -446,13 +446,13 @@ export default function InvoicesPage() {
           <nav aria-label="Otras pantallas de Facturas" className="ml-auto inline-flex items-center gap-4 text-sm font-semibold">
             {/* Formularios, facturas que salieron solas y la auditoría (#764, 24/11). */}
             {can('facturas.automatica') && (
-              <Link to="automatica" data-recorrido="facturas-automatica" className="inline-flex items-center gap-1.5 text-primary hover:underline">
+              <Link to="automatica" data-recorrido="facturas-automatica" className="inline-flex min-h-8 items-center gap-1.5 text-primary hover:underline">
                 <PaperPlaneTilt size={14} weight="bold" /> Facturación automática
               </Link>
             )}
             {/* Solo a quien puede entrar: a la gestora le salía y la pantalla la echaba. */}
             {can('facturas.configurar') && (
-              <Link to="configuracion" className="inline-flex items-center gap-1.5 text-primary hover:underline">
+              <Link to="configuracion" className="inline-flex min-h-8 items-center gap-1.5 text-primary hover:underline">
                 <Gear size={14} weight="bold" /> Configuración
               </Link>
             )}
@@ -834,7 +834,7 @@ export default function InvoicesPage() {
                         type="button"
                         onClick={() => marcarEntregada(inv)}
                         title={inv.sent_at ? `Entregada el ${fmtDate(inv.sent_at)} — pulsa para desmarcar` : 'Marcar como entregada al cliente (no manda nada)'}
-                        className={`mt-0.5 block text-[10px] font-semibold px-1.5 py-0.5 rounded transition-colors ${
+                        className={`mt-0.5 block min-h-7 text-[10px] font-semibold px-1.5 py-0.5 rounded transition-colors ${
                           inv.sent_at
                             ? 'bg-success-soft text-success-soft-foreground'
                             : 'border border-dashed border-border text-muted-foreground hover:text-foreground'
@@ -848,7 +848,11 @@ export default function InvoicesPage() {
                       <span className="mt-0.5 block text-[10px] text-warning-soft-foreground max-w-[14rem] whitespace-normal">{inv.envio_nota}</span>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-right">
+                  {/* El ancho mínimo es el que tienen a 1280 px. Sin él, en una
+                      pantalla estrecha la columna se quedaba en 100 px, los
+                      botones se apilaban de uno en uno y cada factura ocupaba
+                      270 px de alto: la tabla ya se desliza de lado. */}
+                  <td className="px-3 py-2 text-right min-w-[15rem]">
                     {/* Los botones bajan de línea cuando no caben. Con una fila que
                         llevaba «Email» y «Pagada», la tabla de Yolanda (ICTESS) se
                         salía por la derecha y la papelera quedaba fuera de la vista:

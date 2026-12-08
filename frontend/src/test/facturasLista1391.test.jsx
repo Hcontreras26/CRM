@@ -112,4 +112,16 @@ describe('#1391 · Facturas, la lista', () => {
     expect(screen.getByRole('button', { name: 'Hoy' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Mes pasado' })).toBeTruthy();
   });
+
+  // QA (#1443), ronda 1 · a 375 px los botones de una fila se apilaban en una
+  // columna de 100 px y cada factura ocupaba 270 px de alto; y los enlaces y
+  // «sin entregar» medían 20 px, poco para el dedo.
+  it('en el móvil: las acciones no se apilan y lo que se pulsa tiene alto para el dedo', async () => {
+    await pintar();
+    const acciones = screen.getByText('Jorge Pérez').closest('tr').lastElementChild;
+    expect(acciones.className).toMatch(/min-w-\[15rem\]/);
+    const otras = screen.getByRole('navigation', { name: 'Otras pantallas de Facturas' });
+    for (const a of within(otras).getAllByRole('link')) expect(a.className).toMatch(/min-h-8/);
+    expect(screen.getAllByRole('button', { name: /sin entregar/ })[0].className).toMatch(/min-h-7/);
+  });
 });
