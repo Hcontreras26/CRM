@@ -73,7 +73,7 @@ import { puedeEliminarLead, type LeadParaEliminar } from '../lib/puedeEliminar';
 import { usePorQueNo } from '@/shared/lib/faltaPermiso';
 import { getLeadPriority, getPriorityStyle } from '../lib/leadPriority';
 import { getLeadExportColumns } from '../lib/leadFormat';
-import { yaPaso } from '@/shared/lib/fechas';
+import { yaPaso, hoyEnMadrid } from '@/shared/lib/fechas';
 import { etiquetaCampusPais, nombreDelPais } from '@/shared/lib/paises';
 import {
   getInitials,
@@ -533,7 +533,7 @@ export default function LeadsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `prospectos_${activeProject?.slug || 'proyecto'}_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `prospectos_${activeProject?.slug || 'proyecto'}_${hoyEnMadrid()}.csv`;
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 100);
@@ -1463,7 +1463,7 @@ export default function LeadsPage() {
           onClose={() => setExportOpen(false)}
           context="leads"
           title="Exportar prospectos"
-          filename={`prospectos-${activeProject?.slug || activeProject?.nombre || 'crm'}-${new Date().toISOString().slice(0, 10)}`}
+          filename={`prospectos-${activeProject?.slug || activeProject?.nombre || 'crm'}-${hoyEnMadrid()}`}
           columns={getLeadExportColumns()}
           rows={exportRows}
           scope={

@@ -31,6 +31,7 @@ import ConsultasDelTutor from '../components/ConsultasDelTutor';
 import RedaccionEnMoodle from '../components/RedaccionEnMoodle';
 import { SOLO_EN_PRUEBAS } from '@/shared/lib/soloEnPruebas';
 import usePermission from '@/shared/hooks/usePermission';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 // Tutores y sus colaboraciones.
 //
@@ -44,7 +45,7 @@ interface Formacion { id: number; nombre: string; precio: string }
 // detalle: un tutor puede llevar Logopedia desde marzo y haber cogido Disfagia
 // en septiembre, y cobrar de los dos desde el mismo dia le regala meses.
 
-const hoy = () => new Date().toISOString().slice(0, 10);
+const hoy = () => hoyEnMadrid();
 
 /*
   Los avisos de los formularios de tutor los da el CRM, no el globo del
