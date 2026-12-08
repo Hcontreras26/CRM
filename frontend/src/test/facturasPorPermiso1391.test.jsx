@@ -91,4 +91,16 @@ describe('Configuración y Facturación automática: por permiso (#1391)', () =>
     expect(screen.getByLabelText('Serie por defecto')).toBeTruthy();
     expect(screen.queryByText('No se ha podido cargar la configuración.')).toBeNull();
   });
+
+  // QA (#1443), ronda 7 · la guía mandaba hacer «una proforma de prueba» porque
+  // «una factura de verdad gastaría un número de la serie». La proforma también
+  // lo gasta (mismo contador): quien seguía la guía dejaba un hueco.
+  it('la guía no manda hacer una proforma de prueba: también gasta número', async () => {
+    ctx.rol = 'admin'; ctx.permisos = { 'facturas.configurar': true };
+    const { container } = await abrir();
+    const abrirGuia = screen.queryByRole('button', { name: /paso a paso/i });
+    if (abrirGuia) await act(async () => { abrirGuia.click(); });
+    expect(container.textContent).not.toMatch(/Haz una proforma de prueba/);
+    expect(container.textContent).toMatch(/No hagas una factura ni una proforma de prueba: las dos gastan un número de la serie\./);
+  });
 });

@@ -204,7 +204,7 @@ export default function InvoicingConfigPage() {
             <>Si venís de otro programa de facturas, en <Ruta>Numeración correlativa</Ruta> pon el año, la serie y el <Ruta>último número usado</Ruta> allí, y pulsa <Ruta>Aplicar</Ruta>: la siguiente factura seguirá la numeración. Si empezáis de cero, no toques nada.</>,
           ]}
           alGuardar={<>Cada factura nueva lleva los datos de la empresa elegida (la «por defecto» sale ya puesta) y el siguiente número de su serie, sin huecos. Cambiar la empresa no toca las facturas ya emitidas.</>}
-          comprobar={<>Haz una proforma de prueba en <Ruta>Finanzas › Facturas › Nueva proforma</Ruta> (una factura de verdad gastaría un número de la serie), descarga el PDF y mira que salgan bien la empresa, el NIF, la dirección y el logo. En <Ruta>Secuencias activas</Ruta>, abajo, se ve el último número usado de cada serie.</>}
+          comprobar={<>Abre <Ruta>Finanzas › Facturas › Nueva factura</Ruta> y, sin guardar nada, mira que en <Ruta>Empresa que emite</Ruta> salga la empresa por defecto y que debajo ponga el número que toca. No hagas una factura ni una proforma de prueba: las dos gastan un número de la serie. El PDF (empresa, NIF, dirección y logo) se revisa en la primera factura de verdad. En <Ruta>Secuencias activas</Ruta>, abajo, se ve el último número usado de cada serie.</>}
         />
       </div>
 
