@@ -31,3 +31,15 @@ describe('Reglas de comisión · regla general', () => {
     expect(screen.getByText('Bea Gestora').parentElement.textContent).toMatch(/Máster en Psicología/);
   });
 });
+
+// QA de la #1412, ronda 5: con un nombre larguísimo sin espacios, a 375 px la fila
+// se salía de la pantalla y la lista entera se desplazaba a lo ancho.
+describe('Reglas de comisión · nombres largos', () => {
+  it('la gestora y el producto de cada regla parten de línea', async () => {
+    render(<RulesDialog onClose={() => {}} />);
+    const ana = await screen.findByText('Ana Gestora');
+    expect(ana.className).toMatch(/\[overflow-wrap:anywhere\]/);
+    expect(screen.getByText('Todas las ventas').className).toMatch(/\[overflow-wrap:anywhere\]/);
+    expect(screen.getByText('Máster en Psicología').className).toMatch(/\[overflow-wrap:anywhere\]/);
+  });
+});
