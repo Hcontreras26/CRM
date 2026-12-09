@@ -82,7 +82,7 @@ function NodeRow({
   return (
     <div>
       <div
-        className="group flex items-center gap-2 py-2 hover:bg-muted/50 rounded px-2"
+        className="group flex flex-wrap items-center gap-x-2 gap-y-1 py-2 hover:bg-muted/50 rounded px-2"
         style={{ paddingLeft: `${depth * 24 + 8}px` }}
       >
         {hasChildren ? (
@@ -98,7 +98,7 @@ function NodeRow({
         ) : (
           <span className="inline-block h-6 w-6 flex-shrink-0" aria-hidden="true" />
         )}
-        <span className="font-medium truncate">{node.nombre}</span>
+        <span className="min-w-[8rem] flex-1 font-medium truncate">{node.nombre}</span>
         {node.productos_count > 0 && (
           <span className="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary font-mono">
             {node.productos_count}
@@ -397,7 +397,7 @@ export default function CategoriesTreePage() {
     <div className="container mx-auto py-6 max-w-5xl">
       <PageHeader
         title="Árbol de categorías"
-        subtitle="Jerarquía de N niveles. Pasa el ratón sobre un nodo para ver sus acciones."
+        subtitle="Jerarquía de N niveles. Cada categoría tiene sus botones para crear una subcategoría, editarla o borrarla."
       />
       <div className="flex items-start justify-end gap-4 mb-6 flex-wrap">
         <div className="flex items-center gap-2">

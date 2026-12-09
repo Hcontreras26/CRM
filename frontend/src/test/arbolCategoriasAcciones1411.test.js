@@ -24,4 +24,9 @@ describe('Árbol de categorías: acciones de cada categoría', () => {
     }
     expect(pagina).toMatch(/aria-label=\{open \? `Plegar \$\{node\.nombre\}` : `Desplegar \$\{node\.nombre\}`\}/);
   });
+  it('en el móvil los botones bajan de línea antes que cortar el nombre, y el subtítulo no habla del ratón', () => {
+    expect(pagina).toMatch(/className="group flex flex-wrap items-center gap-x-2 gap-y-1 py-2/);
+    expect(pagina).toMatch(/<span className="min-w-\[8rem\] flex-1 font-medium truncate">\{node\.nombre\}<\/span>/);
+    expect(pagina).not.toMatch(/Pasa el ratón/);
+  });
 });

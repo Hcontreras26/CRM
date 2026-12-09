@@ -85,7 +85,7 @@ describe('#1389 · Borrar una categoría', () => {
 describe('#1389 · cabecera y última sincronización, como en ISEIE', () => {
   it('el subtítulo dice cómo se usa el árbol, en una frase', async () => {
     render(<MemoryRouter><CategoriesTreePage /></MemoryRouter>);
-    expect(await screen.findByText('Jerarquía de N niveles. Pasa el ratón sobre un nodo para ver sus acciones.')).toBeTruthy();
+    expect(await screen.findByText('Jerarquía de N niveles. Cada categoría tiene sus botones para crear una subcategoría, editarla o borrarla.')).toBeTruthy();
   });
 
   it('la hora de la última sincronización, en castellano (sin AM/PM)', async () => {
