@@ -155,11 +155,11 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
 
           <div className="overflow-y-auto p-6 space-y-5">
             {(faltanListas || faltanProductos) && (
-              <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-foreground">
                 {faltanListas
                   ? 'No se han podido cargar las gestoras ni los campus: hasta que carguen no se puede añadir una regla.'
                   : 'No se han podido cargar los productos de este campus: ahora mismo solo se puede elegir «Todas las ventas».'}
-                {faltanListas && <button type="button" onClick={() => load()} className="ml-1 underline underline-offset-2 font-semibold hover:no-underline">Reintentar</button>}
+                {faltanListas && <button type="button" onClick={() => load()} className="ml-1 inline-flex h-7 items-center rounded px-1.5 align-middle underline underline-offset-2 font-semibold hover:no-underline hover:bg-destructive/10">Reintentar</button>}
               </p>
             )}
             <form onSubmit={handleAdd} className="p-4 bg-muted/30 rounded-md border border-border space-y-2">
