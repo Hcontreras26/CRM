@@ -308,7 +308,7 @@ export default function ProductsPage() {
       )}
 
 
-      <div className={`grid gap-4 ${sidebarOpen ? 'grid-cols-1 lg:grid-cols-[260px_1fr]' : 'grid-cols-1'}`}>
+      <div className={`grid gap-4 ${sidebarOpen ? 'grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)]' : 'grid-cols-1'}`}>
         {/* Sidebar filtros */}
         {sidebarOpen && (
           <aside className="border rounded-lg bg-card h-fit lg:sticky lg:top-4" aria-label="Filtros del catálogo">
