@@ -9,8 +9,8 @@ import useUrlFilters from '@/shared/hooks/useUrlFilters';
 // La de fechas de siempre, con la lectura de fechas sin hora: `new Date('2026-12-01')`
 // se interpreta en UTC y en España cae en el día anterior («01 dic» salía «30 nov»).
 // La columna «Última compra» ya no está en la lista (#1388); el dato sigue en el
-// orden, en el filtro de fechas y en el CSV.
-import { formatFecha as fmtFecha, diasHasta } from '@/shared/lib/fechas';
+// orden, en el filtro de fechas y en el CSV, que lleva la fecha de hoy en España.
+import { formatFecha as fmtFecha, diasHasta, hoyEnMadrid } from '@/shared/lib/fechas';
 import PageHeader from '@/shared/components/ui/PageHeader';
 // El recorrido guiado de la pantalla (#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
@@ -482,7 +482,7 @@ export default function ClientsPage() {
         />
         {filtered.length > 0 && can('clients.export') && (
           <button
-            onClick={() => exportCSV(filtered, `clientes-${activeProject?.nombre || 'crm'}-${new Date().toISOString().slice(0,10)}.csv`, etiqueta.plural)}
+            onClick={() => exportCSV(filtered, `clientes-${activeProject?.nombre || 'crm'}-${hoyEnMadrid()}.csv`, etiqueta.plural)}
             title="Exportar CSV"
             className="h-9 px-3 rounded-md border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-xs font-medium"
           >

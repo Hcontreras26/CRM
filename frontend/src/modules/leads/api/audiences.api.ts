@@ -3,6 +3,7 @@
 
 import client, { type ApiResponse } from '@/shared/api/client';
 import type { LeadStatus, LeadOrigen } from '@/shared/types';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 const USE_MOCKS = false;
 
@@ -240,7 +241,7 @@ async function mockMetaUploadStart({ projectId, filters, audienceId }: UploadArg
     return { success: false, error: 'Audiencia minima 20 leads', code: 'MIN_AUDIENCE_SIZE' };
   }
   const uploadId = 'up_' + Math.random().toString(36).slice(2, 10);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = hoyEnMadrid();
   const audienceName = audienceId ? `Audiencia existente (${audienceId})` : `CRM auto - ${projectId} - ${today}`;
   const finalAudienceId = audienceId || 'meta_aud_' + Math.random().toString(36).slice(2, 10);
   META_UPLOADS.set(uploadId, {

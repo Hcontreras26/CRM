@@ -6,7 +6,7 @@ import { AppError } from '../../shared/utils/AppError.js';
 import { saveLocal, getLocal, deleteLocal } from '../../shared/services/localStorage.service.js';
 import crypto from 'crypto';
 import { tienePermiso } from '../../shared/middleware/permissions.js';
-import { alcanceDeLider, tieneRol } from '../../shared/utils/roles.js';
+import { alcanceDeLider, tieneRol, ROLES_DE_TUTOR } from '../../shared/utils/roles.js';
 
 /**
  * A quién ve en Usuarios quien pregunta (Diego, 04/11: «el project manager ve
@@ -244,7 +244,12 @@ export async function setPassword(req, res, next) {
     // superadmin, a cualquiera; el resto, solo a tutores de sus campus.
     if (req.user?.role !== 'superadmin') {
       const destino = await userModel.findById(id);
-      if (!destino || destino.role !== 'tutor') {
+      // Cualquier tutor: también la redactora y quien lo es por un rol extra (Diego,
+      // 09/12: «los admin no pueden cambiar la contraseña»). Nunca a quien además dirige.
+      const suyos = destino ? [destino.role, ...(destino.roles_extra || [])] : [];
+      const esTutor = suyos.some((r) => ROLES_DE_TUTOR.includes(r));
+      const dirige = suyos.some((r) => ['superadmin', 'admin', 'soporte'].includes(r));
+      if (!esTutor || dirige) {
         throw new AppError('Un admin solo puede cambiar la contraseña de un tutor', 403, 'FORBIDDEN');
       }
       const { campusDeLaPersona } = await import('../../shared/utils/ambito.js');
