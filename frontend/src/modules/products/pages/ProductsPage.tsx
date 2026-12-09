@@ -352,7 +352,7 @@ export default function ProductsPage() {
                   onChange={(e) => setCatSearch(e.target.value)}
                   placeholder="Buscar categoría…"
                   aria-label="Buscar categoría"
-                  className="flex-1 text-xs px-1 py-0.5 bg-transparent border-b focus:outline-none focus:border-primary"
+                  className="h-8 flex-1 text-xs px-1 bg-transparent border-b focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
