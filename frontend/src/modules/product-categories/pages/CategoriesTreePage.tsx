@@ -85,17 +85,19 @@ function NodeRow({
         className="group flex items-center gap-2 py-2 hover:bg-muted/50 rounded px-2"
         style={{ paddingLeft: `${depth * 24 + 8}px` }}
       >
-        <button
-          type="button"
-          onClick={() => hasChildren && setOpen((o) => !o)}
-          className="flex-shrink-0"
-        >
-          {hasChildren ? (
-            open ? <CaretDown size={16} /> : <CaretRight size={16} />
-          ) : (
-            <span style={{ width: 16, display: 'inline-block' }} />
-          )}
-        </button>
+        {hasChildren ? (
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-label={open ? `Plegar ${node.nombre}` : `Desplegar ${node.nombre}`}
+            aria-expanded={open}
+            className="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded hover:bg-muted"
+          >
+            {open ? <CaretDown size={16} /> : <CaretRight size={16} />}
+          </button>
+        ) : (
+          <span className="inline-block h-6 w-6 flex-shrink-0" aria-hidden="true" />
+        )}
         <span className="font-medium truncate">{node.nombre}</span>
         {node.productos_count > 0 && (
           <span className="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary font-mono">
@@ -107,28 +109,31 @@ function NodeRow({
         >
           {node.source}
         </span>
-        <div className="ml-auto flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="ml-auto flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
           <button
             type="button"
             title="Crear subcategoría"
+            aria-label={`Crear subcategoría en ${node.nombre}`}
             onClick={() => onCreate(node)}
-            className="p-1 hover:bg-primary/10 rounded text-primary"
+            className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-primary/10 text-primary"
           >
             <Plus size={14} />
           </button>
           <button
             type="button"
             title="Editar"
+            aria-label={`Editar ${node.nombre}`}
             onClick={() => onEdit(node)}
-            className="p-1 hover:bg-warning-soft rounded text-warning"
+            className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-warning-soft text-warning"
           >
             <Pencil size={14} />
           </button>
           <button
             type="button"
             title="Borrar"
+            aria-label={`Borrar ${node.nombre}`}
             onClick={() => onDelete(node)}
-            className="p-1 hover:bg-destructive/10 rounded text-destructive"
+            className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-destructive/10 text-destructive"
           >
             <Trash size={14} />
           </button>
