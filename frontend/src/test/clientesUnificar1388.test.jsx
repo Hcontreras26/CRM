@@ -91,6 +91,14 @@ describe('Clientes · columnas (#1388)', () => {
     expect(within(fila).getByText('Ana Ruiz')).toHaveClass('min-w-[10rem]');
   });
 
+  // Ronda 4: «Sin contacto» iba al 60 % del gris apagado: 2,37:1 en claro.
+  it('«Sin contacto» se lee: gris apagado entero, sin transparencia', async () => {
+    await pintar();
+    const fila = within(screen.getByRole('table')).getByText('Ana Ruiz').closest('tr');
+    const sin = within(fila).getByText('Sin contacto');
+    expect(sin.className).not.toMatch(/muted-foreground\/\d/);
+  });
+
   it('la cuota ya pasada sale como «vencida»; la que no, solo con su fecha', async () => {
     await pintar();
     const tabla = screen.getByRole('table');
@@ -169,6 +177,16 @@ describe('Clientes · los filtros de estado, en el servidor (#1388)', () => {
     for (const n of ['Programa', 'Estado de pago', 'Estado de cuotas', 'Orden']) {
       expect(screen.getByRole('combobox', { name: n })).toBeInTheDocument();
     }
+  });
+
+  // Ronda 4: a 320 px la columna fija de 140 px de las etiquetas cortaba los
+  // desplegables y las fechas. En el móvil la etiqueta va encima.
+  it('en el móvil la etiqueta va encima del control', async () => {
+    await pintar();
+    abrirFiltros();
+    const fila = screen.getByRole('combobox', { name: 'Estado de pago' }).closest('label');
+    expect(fila).toHaveClass('grid-cols-1');
+    expect(fila).toHaveClass('sm:grid-cols-[140px_1fr]');
   });
 
   it('al quitar una píldora el foco vuelve a «Filtros»', async () => {

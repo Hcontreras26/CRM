@@ -575,7 +575,7 @@ export default function ClientsPage() {
                         <ProximoVencimiento fecha={c.proximo_vencimiento} />
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">
-                        {c.last_interaction_at ? fmtFecha(c.last_interaction_at) : <span className="text-muted-foreground/60">Sin contacto</span>}
+                        {c.last_interaction_at ? fmtFecha(c.last_interaction_at) : <span className="text-muted-foreground">Sin contacto</span>}
                       </td>
                       <td className="px-4 py-3 text-right pr-3">
                         <QuickActions client={c} onUpsell={can('clients.create') ? handleUpsell : undefined} onDelete={can('clients.delete') ? handleDelete : undefined} />

@@ -254,7 +254,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 // nombre: QA de la #1406).
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="grid grid-cols-[140px_1fr] items-center gap-2">
+    <label className="grid grid-cols-1 gap-1 sm:grid-cols-[140px_1fr] sm:items-center sm:gap-2">
       <span className="text-[11px] font-medium text-muted-foreground">{label}</span>
       <span className="min-w-0 block">{children}</span>
     </label>
