@@ -79,6 +79,18 @@ describe('Clientes · columnas (#1388)', () => {
     expect(cabecera.indexOf('Próximo vencimiento')).toBe(cabecera.indexOf('Pendiente') + 1);
   });
 
+  // QA de la #1406, ronda 2: un correo muy largo se llevaba el ancho de la tabla
+  // y el nombre bajaba a siete líneas. El correo se corta con «…» (entero en el
+  // title) y el nombre tiene un ancho mínimo.
+  it('el correo largo se corta y el nombre no se aplasta', async () => {
+    await pintar();
+    const fila = within(screen.getByRole('table')).getByText('Ana Ruiz').closest('tr');
+    const correo = within(fila).getByText('ana@ejemplo.com');
+    expect(correo).toHaveClass('truncate');
+    expect(correo).toHaveAttribute('title', 'ana@ejemplo.com');
+    expect(within(fila).getByText('Ana Ruiz')).toHaveClass('min-w-[10rem]');
+  });
+
   it('la cuota ya pasada sale como «vencida»; la que no, solo con su fecha', async () => {
     await pintar();
     const tabla = screen.getByRole('table');

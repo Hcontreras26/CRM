@@ -541,9 +541,13 @@ export default function ClientsPage() {
                   {filtered.map((c) => (
                     <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30 cursor-pointer" onClick={() => navigate(`/clientes/${c.id}`)}>
                       <td className="px-4 py-3">
-                        <div className="font-semibold">{c.nombre}</div>
+                        {/* Ancho mínimo y correo cortado: un correo muy largo se llevaba
+                            la tabla y el nombre bajaba a siete líneas (QA de la #1406). */}
+                        <div className="font-semibold min-w-[10rem]">{c.nombre}</div>
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">{c.email}</td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {c.email && <div className="truncate max-w-[16rem]" title={c.email}>{c.email}</div>}
+                      </td>
                       <td className="px-4 py-3 text-muted-foreground text-xs tabular-nums whitespace-nowrap">{c.telefono || '—'}</td>
                       <td className="px-4 py-3">
                         {(() => {
