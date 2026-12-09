@@ -160,6 +160,25 @@ describe('Clientes · los filtros de estado, en el servidor (#1388)', () => {
     await waitFor(() => expect(within(screen.getByRole('table')).getByText('Ana Ruiz')).toBeInTheDocument());
   });
 
+  // QA de la #1406, ronda 3: los desplegables no tenían nombre (el texto de al lado
+  // era una <label> suelta) y al quitar una píldora con el teclado el foco se iba
+  // al principio de la página.
+  it('cada desplegable del panel se llama como su fila', async () => {
+    await pintar();
+    abrirFiltros();
+    for (const n of ['Programa', 'Estado de pago', 'Estado de cuotas', 'Orden']) {
+      expect(screen.getByRole('combobox', { name: n })).toBeInTheDocument();
+    }
+  });
+
+  it('al quitar una píldora el foco vuelve a «Filtros»', async () => {
+    render(<MemoryRouter initialEntries={['/clientes?estado_pago=pagado']}><ClientsPage /></MemoryRouter>);
+    const quitar = await screen.findByRole('button', { name: 'Quitar filtro Pagados' });
+    quitar.focus();
+    fireEvent.click(quitar);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /Filtros/ })));
+  });
+
   it('sin filtros no se manda ninguno de los dos', async () => {
     await pintar();
     const ultima = peticionesDeLeads().at(-1);

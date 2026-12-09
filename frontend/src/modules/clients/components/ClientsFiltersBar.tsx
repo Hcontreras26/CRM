@@ -70,6 +70,7 @@ export default function ClientsFiltersBar(props: Props) {
 
   const [open, setOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const botonFiltrosRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
     function onClick(e: MouseEvent) {
@@ -111,6 +112,8 @@ export default function ClientsFiltersBar(props: Props) {
       {/* Botón Filtros */}
       <div className="relative" ref={popoverRef}>
         <button
+          ref={botonFiltrosRef}
+          type="button"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-md border text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ${
@@ -226,8 +229,10 @@ export default function ClientsFiltersBar(props: Props) {
         <span key={pill.key}
           className="inline-flex items-center gap-1 h-9 pl-2.5 pr-1.5 rounded-md bg-primary/10 text-primary text-xs font-semibold border border-primary/20">
           {pill.label}
-          <button onClick={pill.onClear} aria-label={`Quitar filtro ${pill.label}`}
-            className="ml-0.5 w-5 h-5 inline-flex items-center justify-center rounded hover:bg-primary/20">
+          {/* Al quitarla, el foco vuelve a «Filtros»: la píldora desaparece y el foco
+              se iba al principio de la página (QA de la #1406). */}
+          <button type="button" onClick={() => { pill.onClear(); botonFiltrosRef.current?.focus(); }} aria-label={`Quitar filtro ${pill.label}`}
+            className="ml-0.5 w-7 h-7 sm:w-5 sm:h-5 inline-flex items-center justify-center rounded hover:bg-primary/20">
             <X size={10} weight="bold" />
           </button>
         </span>
@@ -244,11 +249,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     </div>
   );
 }
+// La fila entera es la <label>: así el desplegable se llama como su fila para el
+// lector de pantalla (antes la etiqueta iba suelta y los controles no tenían
+// nombre: QA de la #1406).
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[140px_1fr] items-center gap-2">
-      <label className="text-[11px] font-medium text-muted-foreground">{label}</label>
-      <div className="min-w-0">{children}</div>
-    </div>
+    <label className="grid grid-cols-[140px_1fr] items-center gap-2">
+      <span className="text-[11px] font-medium text-muted-foreground">{label}</span>
+      <span className="min-w-0 block">{children}</span>
+    </label>
   );
 }
