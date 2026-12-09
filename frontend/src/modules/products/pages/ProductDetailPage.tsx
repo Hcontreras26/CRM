@@ -64,10 +64,10 @@ const SECTION_LABELS: Array<{ key: keyof Product; label: string }> = [
 function MetaPill({ icon: Icon, label, value }: { icon: any; label: string; value: any }) {
   if (value == null || value === '') return null;
   return (
-    <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-muted/50 border border-border text-xs">
+    <div className="flex max-w-full min-w-0 items-center gap-2 px-3 py-1.5 rounded-md bg-muted/50 border border-border text-xs">
       <Icon size={13} weight="bold" className="text-muted-foreground" />
       <span className="text-muted-foreground">{label}:</span>
-      <span className="font-semibold">{String(value)}</span>
+      <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{String(value)}</span>
     </div>
   );
 }
@@ -224,9 +224,9 @@ export default function ProductDetailPage() {
             {product.categoria_nombre && <span className="px-2 py-0.5 bg-muted rounded">{product.categoria_nombre}</span>}
             {product.subcategoria_nombre && <span className="px-2 py-0.5 bg-muted rounded">{product.subcategoria_nombre}</span>}
             {product.source_type && <span className="px-2 py-0.5 bg-info-soft text-info-soft-foreground rounded">{product.source_type}</span>}    
-            {product.sku && <span className="font-mono">SKU: {product.sku}</span>}
+            {product.sku && <span className="font-mono [overflow-wrap:anywhere]">SKU: {product.sku}</span>}
           </div>
-          <h2 className="text-xl sm:text-2xl font-semibold">{product.nombre}</h2>
+          <h2 className="text-xl sm:text-2xl font-semibold [overflow-wrap:anywhere]">{product.nombre}</h2>
           {product.descripcion && (
             <p
               className="text-muted-foreground text-sm mt-2 whitespace-pre-wrap leading-relaxed"
