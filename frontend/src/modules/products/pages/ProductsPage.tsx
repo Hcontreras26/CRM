@@ -70,6 +70,8 @@ export default function ProductsPage() {
   const [tree, setTree] = useState<CategoryNode[]>([]);
   // Si el árbol no carga no es que no haya categorías (QA de la #1411).
   const [treeFallo, setTreeFallo] = useState(false);
+  // Hasta que llega el árbol no se sabe si está vacío (QA de la #1411, ronda 8).
+  const [treeCargado, setTreeCargado] = useState(false);
   const [treeIntento, setTreeIntento] = useState(0);
   const [selectedCat, setSelectedCat] = useState<CategoryNode | null>(null);
   const [catSearch, setCatSearch] = useState('');
@@ -153,9 +155,11 @@ export default function ProductsPage() {
   // Cargar árbol cuando cambia el proyecto
   useEffect(() => {
     if (!projectId) return;
+    setTreeCargado(false);
     getTree(projectId)
       .then((t) => { setTree(t); setTreeFallo(false); })
-      .catch(() => { setTree([]); setTreeFallo(true); });
+      .catch(() => { setTree([]); setTreeFallo(true); })
+      .finally(() => setTreeCargado(true));
   }, [projectId, treeIntento]);
 
   // IDs de la rama seleccionada (cat + descendientes)
@@ -372,7 +376,10 @@ export default function ProductsPage() {
                   <button type="button" onClick={() => setTreeIntento((n) => n + 1)} className="mt-2 inline-flex h-8 items-center rounded-md border border-border bg-card px-3 font-semibold hover:bg-muted">Reintentar</button>
                 </div>
               )}
-              {tree.length === 0 && !treeFallo && (
+              {!treeCargado && !treeFallo && (
+                <p className="text-xs text-muted-foreground p-4 text-center" aria-busy="true">Cargando categorías…</p>
+              )}
+              {treeCargado && tree.length === 0 && !treeFallo && (
                 <div className="text-xs text-muted-foreground p-4 text-center">
                   Sin categorías.<br />
                   Sincroniza WC desde<br />
