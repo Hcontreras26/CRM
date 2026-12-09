@@ -99,3 +99,21 @@ describe('#1389 · cabecera y última sincronización, como en ISEIE', () => {
     expect(linea.textContent).not.toMatch(/AM|PM/);
   });
 });
+
+// QA de la #1411, ronda 3: con el servidor fallando salía solo «Fallo de prueba», sin decir qué ni dejar reintentar.
+describe('#1411 · Árbol de categorías cuando el servidor falla', () => {
+  it('dice que no ha cargado el árbol y deja reintentar', async () => {
+    let falla = true;
+    get.mockImplementation(async (url) => {
+      if (falla && String(url).startsWith('/product-categories/tree')) throw new Error('Fallo de prueba');
+      return String(url).startsWith('/product-categories/tree') ? { success: true, data: ARBOL } : { success: true, data: null };
+    });
+    render(<MemoryRouter><CategoriesTreePage /></MemoryRouter>);
+    const aviso = await screen.findByRole('alert');
+    expect(aviso.textContent).toMatch(/No se ha podido cargar el árbol de categorías/);
+    falla = false;
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('Psicología')).toBeTruthy();
+    expect(screen.queryByText(/No se ha podido cargar el árbol/)).toBeNull();
+  });
+});

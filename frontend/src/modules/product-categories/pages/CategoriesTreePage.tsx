@@ -488,7 +488,10 @@ export default function CategoriesTreePage() {
       {loading && <div className="text-muted-foreground">Cargando árbol…</div>}
 
       {error && (
-        <div className="bg-destructive/10 text-destructive rounded p-3 text-sm">{error}</div>
+        <div role="alert" className="rounded border border-destructive/40 bg-destructive/10 p-3 text-sm text-foreground">
+          No se ha podido cargar el árbol de categorías ({error}).
+          <button type="button" onClick={reload} className="ml-2 inline-flex h-8 items-center rounded-md border border-border bg-card px-3 font-semibold hover:bg-muted">Reintentar</button>
+        </div>
       )}
 
       {!loading && !error && tree.length === 0 && (
