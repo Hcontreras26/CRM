@@ -104,3 +104,25 @@ describe('#1389 · WooCommerce como en ISEIE', () => {
     expect(screen.getByRole('button', { name: 'Auto-detectar CPTs' }).textContent.trim()).toBe('Auto-detectar CPTs');
   });
 });
+
+// QA de la #1411, ronda 3: si las credenciales no cargaban, el formulario salía vacío, como si la
+// tienda no estuviera configurada, y «Guardar» seguía activo: se podían escribir encima sin saberlo.
+describe('#1411 · WooCommerce cuando el servidor falla', () => {
+  it('dice que no ha cargado, no deja guardar y deja reintentar', async () => {
+    const { fireEvent, within } = await import('@testing-library/react');
+    let falla = true;
+    get.mockImplementation(async (url) => {
+      if (falla && /\/woocommerce\/(credentials|runs\?)/.test(String(url))) throw new Error('Fallo de prueba');
+      return String(url).startsWith('/woocommerce/credentials') ? { success: true, data: CREDS } : { success: true, data: [] };
+    });
+    render(<MemoryRouter><WooCommercePage /></MemoryRouter>);
+    const aviso = await screen.findByRole('alert');
+    expect(aviso.textContent).toMatch(/No se han podido cargar las credenciales/);
+    expect(screen.getByRole('button', { name: /Guardar/ }).hasAttribute('disabled')).toBe(true);
+    expect(screen.queryByText('Sin importaciones todavía')).toBeNull();
+    falla = false;
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByDisplayValue('https://tienda.test')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Guardar/ }).hasAttribute('disabled')).toBe(false);
+  });
+});

@@ -136,6 +136,9 @@ export default function WooCommercePage() {
   const [runs, setRuns] = useState<WooRun[]>([]);
   const [currentRun, setCurrentRun] = useState<ImportacionEnCurso | null>(null);
   const [loading, setLoading] = useState(true);
+  // Si las credenciales no cargan, el formulario vacío parecería una tienda sin
+  // configurar y se podría guardar encima (QA de la #1411): se dice y no se deja guardar.
+  const [cargaFallida, setCargaFallida] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [previewData, setPreviewData] = useState<WooPreview | null>(null);
   const [mapping, setMapping] = useState<Record<string, MappingSource>>({});
@@ -206,6 +209,9 @@ export default function WooCommercePage() {
         });
       }
       if (r.success) setRuns((r.data as WooRun[]) || []);
+      setCargaFallida(null);
+    } catch (e) {
+      setCargaFallida((e as Error)?.message || 'Error del servidor');
     } finally { setLoading(false); }
   }, [activeProject?.id]);
 
@@ -339,6 +345,12 @@ export default function WooCommercePage() {
 
       <div className="bg-card border border-border rounded-2xl p-5 w-full space-y-3">
         <h3 className="font-bold">Credenciales</h3>
+        {cargaFallida && (
+          <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-foreground">
+            No se han podido cargar las credenciales de este campus ({cargaFallida}). Hasta que carguen no se puede guardar, para no escribir encima de las que hay.
+            <button type="button" onClick={load} className="ml-2 inline-flex h-8 items-center rounded-md border border-border bg-card px-3 font-semibold hover:bg-muted">Reintentar</button>
+          </div>
+        )}
         <PasoAPaso
           id="woocommerce"
           abiertoAlEmpezar={!creds}
@@ -574,7 +586,7 @@ export default function WooCommercePage() {
         </div>
 
         <div className="flex gap-2 justify-end pt-3 border-t border-border">
-          <button onClick={saveCreds} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold"><FloppyDisk size={14} weight="bold" /> Guardar</button>
+          <button onClick={saveCreds} disabled={!!cargaFallida} className="disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold"><FloppyDisk size={14} weight="bold" /> Guardar</button>
         </div>
       </div>
 
@@ -791,7 +803,9 @@ export default function WooCommercePage() {
 
       <div className="bg-card border border-border rounded-2xl overflow-hidden">
         <div className="px-4 py-3 border-b border-border"><h3 className="font-bold text-sm">Historial de importaciones</h3></div>
-        {loading ? <SkeletonTable rows={4} columns={6} className="border-0" /> : runs.length === 0 ? (
+        {loading ? <SkeletonTable rows={4} columns={6} className="border-0" /> : cargaFallida ? (
+          <p className="p-6 text-center text-sm text-muted-foreground">No se ha podido cargar el historial.</p>
+        ) : runs.length === 0 ? (
           <EmptyState icon={ShoppingBag} title="Sin importaciones todavía" description="Guarda las credenciales y pulsa «Importar ahora»" />
         ) : (
           <>
