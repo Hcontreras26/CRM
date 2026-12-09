@@ -349,15 +349,17 @@ export default function ProductsPage() {
             </div>
 
             <div className="p-1 max-h-[500px] overflow-y-auto">
-              <div
-                className={`flex items-center gap-1 py-1.5 px-3 rounded text-[13px] cursor-pointer ${
+              <button
+                type="button"
+                aria-pressed={!selectedCat}
+                className={`flex w-full min-h-8 items-center gap-1 py-1.5 px-3 rounded text-left text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   !selectedCat ? 'bg-primary/15 text-primary font-medium' : 'hover:bg-muted/50'
                 }`}
                 onClick={() => setSelectedCat(null)}
               >
                 <span className="flex-1">Todas</span>
                 <span className="text-[10px] text-muted-foreground font-mono">{products.length}</span>
-              </div>
+              </button>
               <ArbolDeCategorias
                 nodos={tree}
                 selectedId={selectedCat?.id ?? null}
