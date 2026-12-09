@@ -94,7 +94,7 @@ export default function DossierPanel({ productId, projectId }) {
           <div className="flex flex-wrap items-center gap-3 p-4">
             <FileText className="h-8 w-8 text-primary shrink-0" />
             <div className="flex-1 min-w-[10rem]">
-              <p className="font-medium truncate">{activeDossier.filename_original}</p>
+              <p className="font-medium truncate" title={activeDossier.filename_original}>{activeDossier.filename_original}</p>
               <p className="text-sm text-muted-foreground">
                 v{activeDossier.version} &middot; {formatBytes(activeDossier.size_bytes)} &middot;
                 Subido por {activeDossier.subido_por_nombre} el {formatDate(activeDossier.created_at)}
@@ -145,7 +145,7 @@ export default function DossierPanel({ productId, projectId }) {
       {puedeSubir && pendingFile && !uploading && (
         <div className="flex items-center gap-3 rounded-lg border bg-muted/50 p-3">
           <FileText className="h-5 w-5 text-muted-foreground" />
-          <span className="flex-1 truncate text-sm">{pendingFile.name}</span>
+          <span className="flex-1 truncate text-sm" title={pendingFile.name}>{pendingFile.name}</span>
           <Button size="sm" onClick={handleUpload}>Subir</Button>
           <Button size="sm" variant="ghost" onClick={() => setPendingFile(null)}>Cancelar</Button>
         </div>
@@ -175,7 +175,7 @@ export default function DossierPanel({ productId, projectId }) {
                   <div key={dossier.id} className="flex items-center gap-3 rounded border p-3">
                     <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm truncate">
+                      <p className="text-sm truncate" title={dossier.filename_original}>
                         {dossier.filename_original}
                         {dossier.active && <Badge className="ml-2" variant="default">Activa</Badge>}
                         {!dossier.active && <Badge className="ml-2" variant="secondary">Inactiva</Badge>}
