@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, lazy, Suspense, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { abrirChatCrm } from '@/shared/lib/abrirChatCrm';
 import { telefonoParaWhatsapp } from '@/shared/lib/telefono';
 import client from '@/shared/api/client';
@@ -183,6 +183,10 @@ function QuickActions({ client: c, onUpsell, onDelete }: QuickActionsProps) {
 
 export default function ClientsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // La ficha recibe la lista con sus filtros para que «Clientes» vuelva a ella
+  // (antes volvía a la lista sin filtros: QA de la #1406).
+  const abrirFicha = (id: number) => navigate(`/clientes/${id}`, { state: { volverA: `/clientes${location.search}` } });
   const { user } = useAuth();
   const { can, veGestoras } = usePermission();
   const { activeProject, projects, isAllProjects, activeIssuer } = useProjectContext() as {
@@ -551,7 +555,7 @@ export default function ClientsPage() {
                 </thead>
                 <tbody>
                   {filtered.map((c) => (
-                    <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30 cursor-pointer" onClick={() => navigate(`/clientes/${c.id}`)}>
+                    <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30 cursor-pointer" onClick={() => abrirFicha(c.id)}>
                       <td className="px-4 py-3">
                         {/* Ancho mínimo y correo cortado: un correo muy largo se llevaba
                             la tabla y el nombre bajaba a siete líneas (QA de la #1406). */}
@@ -603,7 +607,7 @@ export default function ClientsPage() {
               {filtered.map((c) => (
                 <div
                   key={c.id}
-                  onClick={() => navigate(`/clientes/${c.id}`)}
+                  onClick={() => abrirFicha(c.id)}
                   className="p-4 space-y-2 cursor-pointer active:bg-muted/40 transition-colors"
                 >
                   <div className="min-w-0">

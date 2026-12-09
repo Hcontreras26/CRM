@@ -207,6 +207,24 @@ describe('Clientes · los filtros de estado, en el servidor (#1388)', () => {
     }
   });
 
+  // Ronda 6: «Clientes» en la ficha volvía a la lista sin los filtros. La lista
+  // le pasa su dirección, con los filtros, al abrir la ficha.
+  it('al abrir la ficha le pasa la lista con sus filtros, para volver', async () => {
+    const { Routes, Route, useLocation } = await import('react-router-dom');
+    const Ficha = () => { const l = useLocation(); return <p>volver a {l.state?.volverA}</p>; };
+    render(
+      <MemoryRouter initialEntries={['/clientes?estado_pago=pagado']}>
+        <Routes>
+          <Route path="/clientes" element={<ClientsPage />} />
+          <Route path="/clientes/:id" element={<Ficha />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(within(screen.getByRole('table')).getByText('Ana Ruiz')).toBeInTheDocument());
+    fireEvent.click(within(screen.getByRole('table')).getByText('Ana Ruiz'));
+    expect(await screen.findByText('volver a /clientes?estado_pago=pagado')).toBeInTheDocument();
+  });
+
   it('sin filtros no se manda ninguno de los dos', async () => {
     await pintar();
     const ultima = peticionesDeLeads().at(-1);
