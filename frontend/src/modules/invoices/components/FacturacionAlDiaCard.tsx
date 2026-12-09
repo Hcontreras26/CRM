@@ -7,6 +7,7 @@
 //
 // "Ya facturado hasta" marca hasta dónde está hecho el trabajo: lo anterior no
 // aparece en la cola ni suma en los totales.
+import { soloFecha } from '@/shared/lib/fechas';
 import { useEffect, useState, useCallback } from 'react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
@@ -15,6 +16,7 @@ import usePermission from '@/shared/hooks/usePermission';
 import { posibleDuplicada, preguntarSiEmitirDuplicada, textoDuplicada, type OtraFactura } from '../lib/posibleDuplicada';
 import { textoDatosFiscales, necesitaPersona, type DatosFiscalesEnCola } from '../lib/datosFiscalesCola';
 import EnvioFacturaDialog from '@/modules/factura-automatica/components/EnvioFacturaDialog';
+import { NUMERO_LO_DA_EL_CRM, avisoHuecoAntes, huecoQueRellenar, type SerieConHuecos } from '../lib/numeroLoDaElCrm';
 
 type ColaItem = {
   payment_id: number; conversion_id: number; fecha: string; importe: number;
@@ -27,7 +29,46 @@ type ColaItem = {
   datos_fiscales?: DatosFiscalesEnCola | null;
   /** «Enviar factura automáticamente» y su correo (24/11). Solo con la automática encendida. */
   envio_factura?: { auto: boolean; email: string | null; confirmado: boolean } | null;
+  /** Hora del cargo en Stripe (o de cuando se apuntó), en hora de España (CRM#1450). */
+  hora?: string | null;
+  /** Llegó al CRM después que otro del mismo día que en Stripe es posterior: va primero. */
+  se_adelanta?: { payment_id: number; texto: string } | null;
+  /** Cuando llegó ya había factura de un cobro posterior: no se renumera. */
+  factura_posterior?: { numero: string; texto: string } | null;
 };
+
+/**
+ * Los cobros de la cola que cambiaron de sitio por la hora de Stripe o que
+ * llegaron tarde (CRM#1450): el aviso, con su texto entero, encima de la tabla.
+ * En la fila solo cabe una etiqueta, y en el móvil no hay ratón para leerla.
+ */
+function AvisosDeOrden({ cola }: { cola: ColaItem[] }) {
+  const avisos = cola.flatMap((c) => [
+    ...(c.se_adelanta ? [{ id: `a${c.payment_id}`, c, tipo: 'adelanta' as const, texto: c.se_adelanta.texto }] : []),
+    ...(c.factura_posterior ? [{ id: `t${c.payment_id}`, c, tipo: 'tarde' as const, texto: c.factura_posterior.texto }] : []),
+  ]);
+  if (!avisos.length) return null;
+  const vistos = avisos.slice(0, 3);
+  return (
+    <div role="note" data-testid="avisos-orden-cola" data-recorrido="cola-avisos-orden"
+      className="mt-3 rounded-md border border-info/30 bg-info-soft px-2.5 py-2 text-[11px] text-info-soft-foreground">
+      <p className="font-semibold">La cola va por la hora del cargo en Stripe</p>
+      <ul className="mt-1 space-y-1">
+        {vistos.map((a) => (
+          <li key={a.id}>
+            <span className="font-semibold">
+              {a.c.cliente || `Cobro ${a.c.payment_id}`}{a.c.hora ? ` (${fecha(a.c.fecha)}, ${a.c.hora})` : ''}:
+            </span>{' '}
+            {a.texto}
+          </li>
+        ))}
+      </ul>
+      {avisos.length > vistos.length && (
+        <p className="mt-1">Y {avisos.length - vistos.length} más: mira las etiquetas de la tabla.</p>
+      )}
+    </div>
+  );
+}
 
 /**
  * A quién le llega el PDF de la factura de este cobro, y «Cambiar» (#764, 24/11):
@@ -80,8 +121,11 @@ type Estado = {
 function fmt(n: unknown) {
   return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
 }
+// Con `soloFecha` (CRM#1450): `new Date('2026-12-05')` es medianoche UTC, y en
+// Latinoamérica (UTC−4/−5) la cola enseñaba cada cobro con el día anterior.
 function fecha(d: unknown) {
-  return d ? new Date(String(d)).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+  const f = d ? soloFecha(String(d)) : null;
+  return f ? f.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 }
 
 export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia = false, resaltar = null }: {
@@ -160,7 +204,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
     cuando ya estaba gastado. Ahora primero se pide cual toca, se enseña, y se
     puede cambiar. Cancelar no consume numero.
   */
-  const [pidiendoNumero, setPidiendoNumero] = useState<{ paymentId: number; forzar: boolean; sugerido: string; texto: string; confirmarDuplicada: boolean } | null>(null);
+  const [pidiendoNumero, setPidiendoNumero] = useState<{ paymentId: number; forzar: boolean; sugerido: string; texto: string; confirmarDuplicada: boolean; serie?: SerieConHuecos | null } | null>(null);
 
   /*
     POSIBLE DUPLICADA YA SABIDA (CRM#764, 18/11). Si la fila ya dice que se
@@ -178,10 +222,11 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
     }
     setGenerando(paymentId);
     try {
-      const r = await client.get<{ codigo: string; siguiente: number; serie: string }>(
+      const r = await client.get<{ codigo: string; siguiente: number; serie: string; ano: number; huecos?: number[] }>(
         `/invoices/siguiente-numero?projectId=${projectId}`);
       const sug = r?.success ? String(r.data.siguiente) : '';
-      setPidiendoNumero({ paymentId, forzar, sugerido: sug, texto: sug, confirmarDuplicada });
+      setPidiendoNumero({ paymentId, forzar, sugerido: sug, texto: sug, confirmarDuplicada,
+        serie: r?.success ? { ano: r.data.ano, huecos: r.data.huecos } : null });
     } catch {
       // Si no se puede consultar, se deja escribirlo a mano igualmente.
       setPidiendoNumero({ paymentId, forzar, sugerido: '', texto: '', confirmarDuplicada });
@@ -263,23 +308,33 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
 
           {pidiendoNumero.sugerido
 
-            ? <>El siguiente disponible es el <b className="text-foreground tabular-nums">{pidiendoNumero.sugerido}</b>. Puedes dejarlo o poner otro.</>
+            ? <>El siguiente disponible es el <b className="text-foreground tabular-nums">{pidiendoNumero.sugerido}</b>.</>
 
             : 'Escribe el número que quieres darle.'}
 
         </p>
 
-        {/* Diego, 14/09: que antes de emitir se recuerde mirar el Excel. El CRM
-            sabe cual es el siguiente de SU serie, pero el orden bueno esta en la
-            hoja --y cuando los dos no coinciden, manda la hoja--. */}
+        {/* CRM#1454: si el número deja atrás uno que falta, lo primero que se ve. */}
+        {avisoHuecoAntes(pidiendoNumero.serie, pidiendoNumero.texto) && (
+          <div className="mt-2 rounded-md border border-warning/40 bg-warning-soft px-2.5 py-2 text-[11px] font-semibold text-warning-soft-foreground"
+            data-testid="hueco-antes">
+            <p>⚠ {avisoHuecoAntes(pidiendoNumero.serie, pidiendoNumero.texto)}</p>
+            <button type="button"
+              onClick={() => setPidiendoNumero({ ...pidiendoNumero, texto: String(huecoQueRellenar(pidiendoNumero.serie, pidiendoNumero.texto)) })}
+              className="mt-1.5 h-7 rounded border border-warning/40 px-2.5 text-[11px] font-semibold hover:bg-warning/10">
+              Poner {huecoQueRellenar(pidiendoNumero.serie, pidiendoNumero.texto)}
+            </button>
+          </div>
+        )}
+        {/* Diego, 14/09: que antes de emitir se recuerde el Excel. Desde el 07/12
+            (CRM#1451) al revés: el número lo da el CRM y la hoja lo copia. */}
         <p className="mt-2 flex items-start gap-1.5 rounded-md border border-warning/30 bg-warning-soft px-2.5 py-2 text-[11px] font-medium text-warning-soft-foreground">
           <span aria-hidden="true">⚠</span>
           <span>
-            Comprueba la numeración en el Excel de facturación primero.
-            {' '}Si hay discrepancia, contacta con soporte; y si hace falta, genera la
-            {' '}factura manualmente y avisa.
+            {NUMERO_LO_DA_EL_CRM}
           </span>
         </p>
+
         <input
 
           autoFocus
@@ -335,9 +390,9 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
             <Receipt size={16} weight="bold" /> Cola de facturación{titulo ? ` · ${titulo}` : ''}
           </h3>
           <p className="text-[11px] text-muted-foreground mt-1 max-w-[52ch]">
-            Todo cobro sin factura sale aquí por orden de fecha, venga de Stripe o
-            lo registre una gestora. Se emiten en orden para que la numeración no
-            se descoloque.
+            Todo cobro sin factura sale aquí por orden de fecha y, dentro del día,
+            por la hora del cargo en Stripe, venga de Stripe o lo registre una
+            gestora. Se emiten en orden para que la numeración no se descoloque.
           </p>
         </div>
       </div>
@@ -379,7 +434,8 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
             ))}
           </div>
           <p className="text-[10px] text-muted-foreground mt-1.5">
-            En verde el día más antiguo, que es por donde toca seguir.
+            En verde el día más antiguo, que es por donde toca seguir. Dentro de cada día,
+            por la hora del cargo en Stripe.
           </p>
         </div>
       )}
@@ -390,6 +446,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
           {' '}«al día» o del año que se factura, o está más abajo de los que se muestran.
         </p>
       )}
+      <AvisosDeOrden cola={cola} />
       {cola.length > 0 && (
         <div className="mt-3">
           <div className="max-h-72 overflow-auto border border-border rounded-md">
@@ -416,7 +473,15 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                         : c.es_el_siguiente ? 'bg-success-soft/60' : ''
                     }`}
                   >
-                    <td className="px-2 py-1.5 text-muted-foreground whitespace-nowrap">{fecha(c.fecha)}</td>
+                    <td className="px-2 py-1.5 text-muted-foreground whitespace-nowrap">
+                      {fecha(c.fecha)}
+                      {c.hora && (
+                        <span className="block text-[10px] tabular-nums"
+                          title={c.origen === 'stripe' ? 'Hora del cargo en Stripe (hora de España)' : 'Hora en que se apuntó el cobro (hora de España)'}>
+                          {c.hora}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-2 py-1.5 truncate max-w-[170px]">
                       {c.cliente || '—'}
                       {c.motivo && (
@@ -428,6 +493,18 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                             : undefined}
                         >
                           {c.motivo}
+                        </span>
+                      )}
+                      {c.se_adelanta && (
+                        <span data-recorrido="cola-se-adelanta" title={c.se_adelanta.texto}
+                          className="block w-fit max-w-full whitespace-normal mt-0.5 px-1.5 rounded bg-info-soft text-info-soft-foreground text-[10px] font-semibold">
+                          Va antes: en Stripe es anterior
+                        </span>
+                      )}
+                      {c.factura_posterior && (
+                        <span data-recorrido="cola-llego-tarde" title={c.factura_posterior.texto}
+                          className="block w-fit max-w-full whitespace-normal mt-0.5 px-1.5 rounded bg-warning-soft text-warning-soft-foreground text-[10px] font-semibold">
+                          Llegó tarde: la {c.factura_posterior.numero} ya salió
                         </span>
                       )}
                       <EstadoDatosFiscales d={c.datos_fiscales} />

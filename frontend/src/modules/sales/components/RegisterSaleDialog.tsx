@@ -22,8 +22,9 @@ import VentaYaExisteAviso, { ventaYaExistente, type VentaExistente } from '@/mod
 // «Enviar factura automáticamente: Sí / No» y «Enviar a este correo» (#764, 24/11).
 import EnvioFacturaCampos from '@/modules/factura-automatica/components/EnvioFacturaCampos';
 import { useEnvioFacturaAlta } from '@/modules/factura-automatica/hooks/useEnvioFacturaAlta';
-import DatosFiscalesVenta, { DATOS_FISCALES_VACIOS, aDatosFiscales, deLaFicha as fiscalesDeLaFicha, faltanDatosFiscales, type DatosFiscalesEnVenta } from '@/modules/factura-automatica/components/DatosFiscalesVenta';
+import DatosFiscalesVenta, { DATOS_FISCALES_VACIOS, aDatosFiscales, deLaFicha as fiscalesDeLaFicha, errorDelNif, faltanDatosFiscales, type DatosFiscalesEnVenta } from '@/modules/factura-automatica/components/DatosFiscalesVenta';
 import { useModoPorEnviar } from '@/modules/factura-automatica/hooks/useFacturaAutomatica';
+import { NUMERO_LO_DA_EL_CRM } from '@/modules/invoices/lib/numeroLoDaElCrm';
 
 // Las notas y la dirección: la clase común, con la altura que pidan sus filas.
 const textareaClass = `${inputClass} h-auto py-2 resize-none`;
@@ -344,6 +345,9 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
     if ((mode === 'new' || mode === 'sin_gestora') && !nombre.trim()) {
       faltan.push({ title: 'Falta el nombre del cliente', description: 'Escríbelo en «Nombre del cliente».', que: 'el nombre en «Nombre del cliente»' });
     }
+    // Un NIF de relleno o con la letra mal no se guarda (CRM#1396).
+    const nifMal = errorDelNif(fiscales);
+    if (nifMal) faltan.push({ title: 'Revisa el documento de la persona', description: nifMal, que: 'un documento válido en «Documento (NIF / DNI / pasaporte)»' });
     if (mode === 'new' && !email.trim() && !telefono.trim()) {
       faltan.push({ title: 'Falta una forma de contacto', description: 'Pon el email o el teléfono del cliente: al menos uno de los dos.', que: 'el email o el teléfono' });
     }
@@ -792,7 +796,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                     />
                   </Field>
                   <p className="mt-1.5 px-1 text-secundario text-warning-soft-foreground">
-                    Comprueba la numeración en el Excel de facturación antes de emitir.
+                    ⚠ {NUMERO_LO_DA_EL_CRM}
                   </p>
                 </div>
               )}
