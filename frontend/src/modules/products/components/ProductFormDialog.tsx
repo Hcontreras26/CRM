@@ -220,7 +220,9 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }) 
     };
     // Normalizar vacios a null
     ['stripe_link', 'sku', 'duracion', 'url_info'].forEach(k => { if (!payload[k]) payload[k] = null; });
-    await onSubmit(payload);
+    // Si el servidor lo rechaza, quien guarda ya lo ha dicho en un aviso: el
+    // formulario se queda abierto y el error no se escapa (QA de la #1411, ronda 8).
+    try { await onSubmit(payload); } catch { return; }
     onClose();
   }
 
