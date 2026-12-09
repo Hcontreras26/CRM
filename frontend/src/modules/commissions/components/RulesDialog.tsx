@@ -39,6 +39,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
   const [fallo, setFallo] = useState(false);
   // Sin gestoras o sin campus no se puede añadir, pero las reglas que hay se ven igual.
   const [faltanListas, setFaltanListas] = useState(false);
+  const [guardando, setGuardando] = useState(false);
   const [faltanProductos, setFaltanProductos] = useState(false);
   const [newRule, setNewRule] = useState<NewRuleForm>({ project_id: '', user_id: '', product_id: '', pct: '', base_calc: 'cobrado' });
   const [pendingDelete, setPendingDelete] = useState<number | null>(null);
@@ -84,6 +85,9 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
     if (!newRule.project_id || !newRule.user_id || newRule.pct === '') return;
     // Si ya había una igual, el servidor le cambia el porcentaje: se dice (QA de la #1412).
     const previa = reglaQueYaExiste(rules, newRule);
+    // Con la red lenta, pulsar otra vez no manda la regla otra vez (QA de la #1412).
+    if (guardando) return;
+    setGuardando(true);
     try {
       await commissionsApi.createRule({
         project_id: Number(newRule.project_id),
@@ -97,6 +101,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
       await load();
       onSaved?.();
     } catch (err: any) { toast({ title: 'Error', description: err?.data?.error, variant: 'destructive' }); }
+    finally { setGuardando(false); }
   }
 
   function handleDelete(id: number): void { setPendingDelete(id); }
@@ -195,7 +200,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
                 />
                 <div className="flex gap-1">
                   <input type="number" min="0" max="100" step="0.01" placeholder="%" value={newRule.pct} onChange={e => setNewRule({ ...newRule, pct: e.target.value })} className={inputClass + ' flex-1'} required />
-                  <button type="submit" aria-label="Añadir regla" className="px-3 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-primary/40">
+                  <button type="submit" aria-label="Añadir regla" disabled={guardando} aria-busy={guardando} className="disabled:opacity-60 disabled:cursor-wait px-3 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-primary/40">
                     <Plus size={12} weight="bold" />
                   </button>
                 </div>
