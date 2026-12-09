@@ -320,8 +320,8 @@ function PestañaCampus({ activa, onClick, nombre, abiertos, retrasados, esperan
 /** La carga de cada tutora y el tiempo medio venta → habilitada, por campus (solo supervisión). */
 function SupervisionCarga({ resumen }: { resumen: Resumen }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <div className="rounded-lg border border-border bg-card p-4">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="min-w-0 overflow-x-auto rounded-lg border border-border bg-card p-4">
         <h2 className="text-sm font-semibold">Carga por tutora</h2>
         <p className="mb-2 text-xs text-muted-foreground">Cursos abiertos; un máster pesa más que un curso.</p>
         <table className="w-full text-xs">
@@ -343,7 +343,7 @@ function SupervisionCarga({ resumen }: { resumen: Resumen }) {
           </tbody>
         </table>
       </div>
-      <div className="rounded-lg border border-border bg-card p-4">
+      <div className="min-w-0 overflow-x-auto rounded-lg border border-border bg-card p-4">
         <h2 className="text-sm font-semibold">Tiempos, por campus</h2>
         <p className="mb-2 text-xs text-muted-foreground">Desde la venta hasta que la alumna queda habilitada, y publicados con alguien sin habilitar más de 48 h.</p>
         <table className="w-full text-xs">
