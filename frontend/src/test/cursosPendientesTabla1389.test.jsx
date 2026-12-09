@@ -33,4 +33,16 @@ describe('#1389 · Cursos pendientes, la tabla', () => {
     const diasCelda = screen.getByText('-2 d', { exact: false }).closest('td');
     expect(diasCelda.className).toMatch(/whitespace-nowrap/);
   });
+  // QA de la #1411, ronda 1: con un solo curso decía «1 retrasados» y «1 abiertos».
+  it('con uno, en singular: «1 abierto», «1 retrasado», «1 alumna esperando»', async () => {
+    api.resumen.mockResolvedValue({ campus: [{ project_id: 15, campus: 'Campus Capturas', abiertos: 1, retrasados: 1, alumnas_esperando: 1 }], total: { abiertos: 1, retrasados: 1, sin_tutora: 1, alumnas_esperando: 1 }, carga_por_tutora: null, indicadores: null });
+    api.listar.mockResolvedValue([CURSO]);
+    render(<MemoryRouter><CursosPendientesPage /></MemoryRouter>);
+    await screen.findByText('En desarrollo', { selector: 'span' });
+    const texto = document.body.textContent.replace(/\s+/g, ' ');
+    expect(texto).not.toMatch(/(?<!\d)1 (retrasados|abiertos)/);
+    expect(texto).not.toMatch(/(?<!\d)1 alumnas esperando/);
+    expect(texto).toMatch(/1 retrasado(?!s)/);
+    expect(texto).toMatch(/1 abierto(?!s)/);
+  });
 });

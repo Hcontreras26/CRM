@@ -173,9 +173,9 @@ export default function CursosPendientesPage() {
       <div className="flex flex-wrap items-center gap-2">
         {contadores && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            <span><strong className="tabular-nums">{contadores.abiertos}</strong> abiertos</span>
-            <span className={contadores.retrasados ? 'text-destructive font-semibold' : ''}><strong className="tabular-nums">{contadores.retrasados}</strong> retrasados</span>
-            <span><strong className="tabular-nums">{contadores.alumnas_esperando}</strong> alumnas esperando</span>
+            <span><strong className="tabular-nums">{contadores.abiertos}</strong> {contadores.abiertos === 1 ? 'abierto' : 'abiertos'}</span>
+            <span className={contadores.retrasados ? 'text-destructive font-semibold' : ''}><strong className="tabular-nums">{contadores.retrasados}</strong> {contadores.retrasados === 1 ? 'retrasado' : 'retrasados'}</span>
+            <span><strong className="tabular-nums">{contadores.alumnas_esperando}</strong> {contadores.alumnas_esperando === 1 ? 'alumna esperando' : 'alumnas esperando'}</span>
             {supervisa && <span><strong className="tabular-nums">{contadores.sin_tutora}</strong> sin tutora</span>}
           </div>
         )}
@@ -298,8 +298,8 @@ function PestañaCampus({ activa, onClick, nombre, abiertos, retrasados, esperan
     >
       <p className="text-xs font-bold">{nombre}</p>
       <p className="mt-0.5 flex gap-2 text-[11px] text-muted-foreground tabular-nums">
-        <span>{abiertos} abiertos</span>
-        <span className={retrasados ? 'font-semibold text-destructive' : ''}>{retrasados} retrasados</span>
+        <span>{abiertos} {abiertos === 1 ? 'abierto' : 'abiertos'}</span>
+        <span className={retrasados ? 'font-semibold text-destructive' : ''}>{retrasados} {retrasados === 1 ? 'retrasado' : 'retrasados'}</span>
         <span className="inline-flex items-center gap-0.5"><Users size={10} /> {esperando}</span>
       </p>
     </button>
