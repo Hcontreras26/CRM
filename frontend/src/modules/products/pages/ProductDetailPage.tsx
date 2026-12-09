@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import DOMPurify from 'dompurify';
 import { useProject } from '@/shared/hooks/useProject';
 import { getProduct } from '../api/products.api';
+import { precioDe } from '../lib/precio';
 import DossierPanel from '../components/DossierPanel';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -243,7 +244,7 @@ export default function ProductDetailPage() {
       {hasMeta && (
         <div className="flex flex-wrap gap-2">
           {product.precio != null && (
-            <MetaPill icon={Hash} label="Precio" value={`${product.precio} ${product.moneda || ''}`} />
+            <MetaPill icon={Hash} label="Precio" value={precioDe(product)} />
           )}
           <MetaPill icon={Clock} label="Duración" value={product.duracion} />
           <MetaPill icon={Clock} label="Horas" value={product.horas} />

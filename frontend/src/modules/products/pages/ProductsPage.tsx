@@ -22,22 +22,11 @@ import {
 } from '@/modules/product-categories/api/categories.api';
 
 import ArbolDeCategorias from '@/modules/product-categories/components/ArbolDeCategorias';
+import { precioDe } from '../lib/precio';
 import { etiquetaCatalogo, pasaFiltroCatalogo, CATALOGO_GENERAL } from '@/shared/lib/catalogoPorPais';
 import { nombreDelPais } from '@/shared/lib/paises';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
-
-// El precio con la moneda del producto («1.200,00 €»). formatCurrency solo
-// sabe euros, y un producto puede ir en otra (#1389).
-function precioDe(p: { precio?: number | string | null; moneda?: string | null }): string {
-  const n = Number(p.precio);
-  if (p.precio == null || p.precio === '' || Number.isNaN(n)) return '—';
-  try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: p.moneda || 'EUR' }).format(n);
-  } catch {
-    return `${n.toLocaleString('es-ES')} ${p.moneda || ''}`.trim();
-  }
-}
 
 // Recolecta IDs recursivos de una rama del árbol (la cat + todos descendientes)
 function collectDescendantIds(node: CategoryNode): Set<number> {
