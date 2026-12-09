@@ -128,6 +128,26 @@ describe('Clientes · los filtros de estado, en el servidor (#1388)', () => {
     expect(screen.queryByText('debe')).toBeNull();
   });
 
+  // QA de la #1406, ronda 2: con un 500 la lista decía «Sin clientes», igual que
+  // un campus vacío. Ahora lo dice y deja reintentar.
+  it('si el servidor falla dice que no se ha podido cargar, con «Reintentar»', async () => {
+    let falla = true;
+    api.get.mockImplementation(async (url) => {
+      if (String(url).startsWith('/leads?')) {
+        if (falla) throw Object.assign(new Error('Error interno'), { status: 500 });
+        return { success: true, data: CLIENTES, pagination: { total: 2, totalPages: 1 } };
+      }
+      return { success: true, data: [] };
+    });
+    render(<MemoryRouter initialEntries={['/clientes']}><ClientsPage /></MemoryRouter>);
+    const boton = await screen.findByRole('button', { name: 'Reintentar' });
+    expect(screen.getByText('No se han podido cargar los clientes')).toBeInTheDocument();
+    expect(screen.queryByText('Sin clientes')).toBeNull();
+    falla = false;
+    fireEvent.click(boton);
+    await waitFor(() => expect(within(screen.getByRole('table')).getByText('Ana Ruiz')).toBeInTheDocument());
+  });
+
   it('sin filtros no se manda ninguno de los dos', async () => {
     await pintar();
     const ultima = peticionesDeLeads().at(-1);

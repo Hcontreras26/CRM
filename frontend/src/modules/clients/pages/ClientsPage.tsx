@@ -16,6 +16,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import ComoVoy from '@/modules/reports/components/ComoVoy';
 import EmptyState from '@/shared/components/ui/EmptyState';
+import { Button } from '@/shared/components/ui/button';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import ClientsFiltersBar, { ESTADO_PAGO_LABELS, ESTADO_CUOTAS_LABELS } from '../components/ClientsFiltersBar';
 import BarraFiltros from '@/shared/components/ui/BarraFiltros';
@@ -217,6 +218,8 @@ export default function ClientsPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [totalBackend, setTotalBackend] = useState(0);
   const [loading, setLoading] = useState<boolean>(true);
+  // Que la lista no haya cargado no es lo mismo que «Sin clientes» (QA de la #1406).
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [gestores, setGestores] = useState<Array<{ id: number; nombre: string }>>([]);
   const [productos, setProductos] = useState<Array<{ id: number; nombre: string }>>([]);
   const [debouncedSearch, setDebouncedSearch] = useState(search);
@@ -265,6 +268,7 @@ export default function ClientsPage() {
     const controller = new AbortController();
     abortRef.current = controller;
     setLoading(true);
+    setErrorCarga(null);
     try {
       const params = new URLSearchParams();
       if (isAllProjects) {
@@ -300,7 +304,8 @@ export default function ClientsPage() {
     } catch (err: unknown) {
       const e = err as { name?: string; message?: string };
       if (e?.name === 'AbortError') return;
-      toast({ title: 'Error', description: e?.message || 'No se pudieron cargar los clientes', variant: 'destructive' });
+      setClients([]);
+      setErrorCarga(e?.message || 'Error del servidor');
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
@@ -500,6 +505,12 @@ export default function ClientsPage() {
       <div data-recorrido="clientes-lista" className="bg-card border border-border rounded-lg overflow-hidden">
         {loading ? (
           <SkeletonTable rows={5} columns={6} className="border-0 rounded-none" />
+        ) : errorCarga ? (
+          <div role="alert" className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+            <p className="font-semibold text-foreground">No se han podido cargar los clientes</p>
+            <p className="text-sm text-muted-foreground">{errorCarga}</p>
+            <Button type="button" variant="outline" onClick={() => fetchClients()}>Reintentar</Button>
+          </div>
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={UserCheck}
