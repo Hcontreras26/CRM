@@ -18,6 +18,7 @@ import ComoVoy from '@/modules/reports/components/ComoVoy';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
+import { diaParaCsv } from '../lib/csvClientes';
 import ClientsFiltersBar, { ESTADO_PAGO_LABELS, ESTADO_CUOTAS_LABELS } from '../components/ClientsFiltersBar';
 import BarraFiltros from '@/shared/components/ui/BarraFiltros';
 import CifrasClientes from '../components/CifrasClientes';
@@ -50,13 +51,13 @@ function exportCSV(clients: Client[], filename: string, etiquetaPlural: string):
       Number(c.total_cuotas) || 0,
       Number(c.cuotas_pagadas) || 0,
       Number(c.cuotas_pendientes) || 0,
-      c.proximo_vencimiento ? String(c.proximo_vencimiento).slice(0, 10) : '',
+      diaParaCsv(c.proximo_vencimiento),
       c.conversiones,
       fmtNum(c.total_compras),
       fmtNum(c.total_pagado),
       fmtNum(c.pendiente),
-      c.ultima_compra ? new Date(c.ultima_compra).toLocaleDateString('es-ES') : '',
-      c.last_interaction_at ? new Date(c.last_interaction_at).toLocaleDateString('es-ES') : '',
+      diaParaCsv(c.ultima_compra),
+      diaParaCsv(c.last_interaction_at),
     ]),
   ];
   const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
