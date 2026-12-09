@@ -112,7 +112,7 @@ function ConvocatoriaCard({ product }: { product: Product }) {
         <div>
           <span className="font-semibold text-sm">{Math.max(libres, 0)}</span>{' '}
           {libres === 1 ? 'plaza libre' : 'plazas libres'} de {product.plazas_totales}
-          <span className="text-muted-foreground"> · {product.plazas_ocupadas} ocupadas</span>
+          <span className="text-muted-foreground"> · {product.plazas_ocupadas} {Number(product.plazas_ocupadas) === 1 ? 'ocupada' : 'ocupadas'}</span>
           {/* Sobrevendida: se dice, no se esconde. Enseñar un 0 tranquilo cuando
               hay más matrículas que plazas es como se descubre tarde. */}
           {libres < 0 && (

@@ -91,9 +91,9 @@ export default function DossierPanel({ productId, projectId }) {
 
       {activeDossier && (
         <div className="rounded-lg border overflow-hidden">
-          <div className="flex items-center gap-3 p-4">
+          <div className="flex flex-wrap items-center gap-3 p-4">
             <FileText className="h-8 w-8 text-primary shrink-0" />
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-[10rem]">
               <p className="font-medium truncate">{activeDossier.filename_original}</p>
               <p className="text-sm text-muted-foreground">
                 v{activeDossier.version} &middot; {formatBytes(activeDossier.size_bytes)} &middot;

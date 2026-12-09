@@ -447,7 +447,7 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }) 
                 las ventas. Se enseñan aquí para que se vea el efecto de lo de arriba. */}
             {product && product.plazas_totales != null && (
               <div className="px-1 text-secundario text-muted-foreground">
-                Ahora mismo: <strong className="text-foreground">{product.plazas_ocupadas}</strong> ocupadas
+                Ahora mismo: <strong className="text-foreground">{product.plazas_ocupadas}</strong> {Number(product.plazas_ocupadas) === 1 ? 'ocupada' : 'ocupadas'}
                 {' · '}
                 <strong className={Number(product.plazas_libres) <= 0 ? 'text-destructive' : 'text-foreground'}>
                   {product.plazas_libres}
