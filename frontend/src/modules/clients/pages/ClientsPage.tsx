@@ -17,7 +17,7 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import ComoVoy from '@/modules/reports/components/ComoVoy';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
-import ClientsFiltersBar from '../components/ClientsFiltersBar';
+import ClientsFiltersBar, { ESTADO_PAGO_LABELS, ESTADO_CUOTAS_LABELS } from '../components/ClientsFiltersBar';
 import BarraFiltros from '@/shared/components/ui/BarraFiltros';
 import CifrasClientes from '../components/CifrasClientes';
 import SaludDeCobro from '../components/SaludDeCobro';
@@ -196,9 +196,14 @@ export default function ClientsPage() {
     sort: 'recent',
     page: 1,
   });
-  const { q: search, resp: filterResp, prod: filterProducto, estado_pago: filterEstadoPago, cuotas: filterCuotas, from: dateFrom, to: dateTo, sort: sortBy, page } = urlFilters as {
+  const { q: search, resp: filterResp, prod: filterProducto, estado_pago: estadoPagoUrl, cuotas: cuotasUrl, from: dateFrom, to: dateTo, sort: sortBy, page } = urlFilters as {
     q: string; resp: string; prod: string; estado_pago: string; cuotas: string; from: string; to: string; sort: string; page: number;
   };
+  // Un enlace viejo o escrito a mano (`?cuotas=vencidas`) se mandaba tal cual: el
+  // servidor respondía 400 y la lista se quedaba vacía con el error en inglés. Lo
+  // que no es una de las opciones del filtro se ignora.
+  const filterEstadoPago = Object.hasOwn(ESTADO_PAGO_LABELS, estadoPagoUrl) ? estadoPagoUrl : '';
+  const filterCuotas = Object.hasOwn(ESTADO_CUOTAS_LABELS, cuotasUrl) ? cuotasUrl : '';
   const setSearch = useCallback((v: string) => setUrlFilters({ q: v, page: 1 }), [setUrlFilters]);
   const setFilterResp = useCallback((v: string) => setUrlFilters({ resp: v, page: 1 }), [setUrlFilters]);
   const setFilterProducto = useCallback((v: string) => setUrlFilters({ prod: v, page: 1 }), [setUrlFilters]);

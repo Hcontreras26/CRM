@@ -114,6 +114,20 @@ describe('Clientes · los filtros de estado, en el servidor (#1388)', () => {
     expect(within(screen.getByRole('table')).getByText('Ana Ruiz')).toBeInTheDocument();
   });
 
+  // QA de la #1406, ronda 1: un enlace viejo o escrito a mano (`?cuotas=vencidas`)
+  // mandaba el valor tal cual, el servidor respondía 400 y la lista se quedaba en
+  // «Sin clientes» con el error de Zod en inglés y una píldora «vencidas».
+  it('un valor que no existe en la URL se ignora: ni se manda ni sale como píldora', async () => {
+    render(<MemoryRouter initialEntries={['/clientes?cuotas=vencidas&estado_pago=debe']}><ClientsPage /></MemoryRouter>);
+    await waitFor(() => expect(within(screen.getByRole('table')).getByText('Ana Ruiz')).toBeInTheDocument());
+    for (const p of peticionesDeLeads()) {
+      expect(p.has('installmentStatus')).toBe(false);
+      expect(p.has('estadoPago')).toBe(false);
+    }
+    expect(screen.queryByText('vencidas')).toBeNull();
+    expect(screen.queryByText('debe')).toBeNull();
+  });
+
   it('sin filtros no se manda ninguno de los dos', async () => {
     await pintar();
     const ultima = peticionesDeLeads().at(-1);
