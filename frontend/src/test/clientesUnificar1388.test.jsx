@@ -197,6 +197,16 @@ describe('Clientes · los filtros de estado, en el servidor (#1388)', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /Filtros/ })));
   });
 
+  // Ronda 5: `?from=2026-13-45` llegaba al servidor (500, ahora 400).
+  it('una fecha que no existe en la URL se ignora', async () => {
+    render(<MemoryRouter initialEntries={['/clientes?from=2026-13-45&to=2026-02-30']}><ClientsPage /></MemoryRouter>);
+    await waitFor(() => expect(within(screen.getByRole('table')).getByText('Ana Ruiz')).toBeInTheDocument());
+    for (const p of peticionesDeLeads()) {
+      expect(p.has('dateFrom')).toBe(false);
+      expect(p.has('dateTo')).toBe(false);
+    }
+  });
+
   it('sin filtros no se manda ninguno de los dos', async () => {
     await pintar();
     const ultima = peticionesDeLeads().at(-1);

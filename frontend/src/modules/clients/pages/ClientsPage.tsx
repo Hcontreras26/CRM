@@ -70,6 +70,14 @@ import { toast } from '@/shared/hooks/useToast';
 import { idsDelAmbito } from '@/shared/lib/ambitoInforme';
 
 const ConversionDialog = lazy(() => import('@/modules/conversions/components/ConversionDialog'));
+// AAAA-MM-DD que es un día del calendario (ni 2026-02-30 ni 2026-13-45).
+function esDiaQueExiste(v: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [a, m, d] = v.split('-').map(Number);
+  const f = new Date(Date.UTC(a, m - 1, d));
+  return f.getUTCFullYear() === a && f.getUTCMonth() === m - 1 && f.getUTCDate() === d;
+}
+
 const SoftDeleteDialog = lazy(() => import('@/modules/leads/components/SoftDeleteDialog'));
 
 function fmt(n: number | string): string {
@@ -197,7 +205,7 @@ export default function ClientsPage() {
     sort: 'recent',
     page: 1,
   });
-  const { q: search, resp: filterResp, prod: filterProducto, estado_pago: estadoPagoUrl, cuotas: cuotasUrl, from: dateFrom, to: dateTo, sort: sortBy, page } = urlFilters as {
+  const { q: search, resp: filterResp, prod: filterProducto, estado_pago: estadoPagoUrl, cuotas: cuotasUrl, from: fromUrl, to: toUrl, sort: sortBy, page } = urlFilters as {
     q: string; resp: string; prod: string; estado_pago: string; cuotas: string; from: string; to: string; sort: string; page: number;
   };
   // Un enlace viejo o escrito a mano (`?cuotas=vencidas`) se mandaba tal cual: el
@@ -205,6 +213,9 @@ export default function ClientsPage() {
   // que no es una de las opciones del filtro se ignora.
   const filterEstadoPago = Object.hasOwn(ESTADO_PAGO_LABELS, estadoPagoUrl) ? estadoPagoUrl : '';
   const filterCuotas = Object.hasOwn(ESTADO_CUOTAS_LABELS, cuotasUrl) ? cuotasUrl : '';
+  // Lo mismo con una fecha que no existe (`?from=2026-13-45`).
+  const dateFrom = esDiaQueExiste(fromUrl) ? fromUrl : '';
+  const dateTo = esDiaQueExiste(toUrl) ? toUrl : '';
   const setSearch = useCallback((v: string) => setUrlFilters({ q: v, page: 1 }), [setUrlFilters]);
   const setFilterResp = useCallback((v: string) => setUrlFilters({ resp: v, page: 1 }), [setUrlFilters]);
   const setFilterProducto = useCallback((v: string) => setUrlFilters({ prod: v, page: 1 }), [setUrlFilters]);
