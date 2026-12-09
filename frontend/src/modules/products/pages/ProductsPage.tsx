@@ -72,6 +72,7 @@ export default function ProductsPage() {
   const [treeFallo, setTreeFallo] = useState(false);
   // Hasta que llega el árbol no se sabe si está vacío (QA de la #1411, ronda 8).
   const [treeCargado, setTreeCargado] = useState(false);
+  const [desactivando, setDesactivando] = useState(false);
   const [treeIntento, setTreeIntento] = useState(0);
   const [selectedCat, setSelectedCat] = useState<CategoryNode | null>(null);
   const [catSearch, setCatSearch] = useState('');
@@ -215,13 +216,16 @@ export default function ProductsPage() {
   }
 
   async function handleDeactivate() {
-    if (!deleteTarget) return;
+    if (!deleteTarget || desactivando) return;
+    setDesactivando(true);
     try {
       await deactivate(deleteTarget.id);
       toast({ title: 'Producto desactivado', description: deleteTarget.nombre, variant: 'destructive' });
       setDeleteTarget(null);
     } catch (err: any) {
       toast({ title: 'Error', description: err.message, variant: 'destructive' });
+    } finally {
+      setDesactivando(false);
     }
   }
 
@@ -243,6 +247,7 @@ export default function ProductsPage() {
           confirmLabel="Desactivar"
           tone="destructive"
           onConfirm={handleDeactivate}
+          loading={desactivando}
           onCancel={() => setDeleteTarget(null)}
         />
       </Suspense>
