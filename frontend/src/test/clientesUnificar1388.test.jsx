@@ -99,6 +99,28 @@ describe('Clientes · columnas (#1388)', () => {
     expect(sin.className).not.toMatch(/muted-foreground\/\d/);
   });
 
+  // Ronda 8: con «Todos los proyectos» la lista mezclaba campus sin decir de cuál
+  // era cada cliente. Como en Prospectos, sale la columna «Campus»; con un campus
+  // elegido, no (sería el mismo en todas las filas).
+  it('con varios campus a la vez sale la columna «Campus»', async () => {
+    await pintar();
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).not.toContain('Campus');
+    cleanup();
+    AMBITO.isAllProjects = true;
+    try {
+      api.get.mockImplementation(async (url) => {
+        if (String(url).startsWith('/leads?')) return { success: true, data: CLIENTES.map((c) => ({ ...c, proyecto_nombre: 'Campus Uno' })), pagination: { total: 2, totalPages: 1 } };
+        return { success: true, data: [] };
+      });
+      await pintar();
+      expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toContain('Campus');
+      const fila = within(screen.getByRole('table')).getByText('Ana Ruiz').closest('tr');
+      expect(within(fila).getByText('Campus Uno')).toBeInTheDocument();
+    } finally {
+      AMBITO.isAllProjects = false;
+    }
+  });
+
   it('la cuota ya pasada sale como «vencida»; la que no, solo con su fecha', async () => {
     await pintar();
     const tabla = screen.getByRole('table');

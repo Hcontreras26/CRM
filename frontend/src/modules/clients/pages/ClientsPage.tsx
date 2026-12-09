@@ -545,6 +545,8 @@ export default function ClientsPage() {
                     <th className="text-left px-4 py-2.5 font-bold">Teléfono</th>
                     <th className="text-left px-4 py-2.5 font-bold">{etiqueta.plural}</th>
                     <th className="text-left px-4 py-2.5 font-bold">Gestora</th>
+                    {/* Con varios campus a la vez, de cuál es cada cliente (QA de la #1406, como Prospectos). */}
+                    {isAllProjects && <th className="text-left px-4 py-2.5 font-bold">Campus</th>}
                     <th className="text-left px-4 py-2.5 font-bold">Cuotas</th>
                     <th className="text-right px-4 py-2.5 font-bold">Facturado</th>
                     <th className="text-right px-4 py-2.5 font-bold">Pendiente</th>
@@ -580,6 +582,7 @@ export default function ClientsPage() {
                         })()}
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{c.responsable_nombre || '—'}</td>
+                      {isAllProjects && <td className="px-4 py-3 text-xs text-muted-foreground">{c.proyecto_nombre || '—'}</td>}
                       {/* Sin la columna «Compras» (#1388): el número de ventas ya lo
                           dicen «Facturado» y «Cuotas», y está en la ficha. */}
                       <td className="px-4 py-3"><CeldaCuotas client={c} /></td>
@@ -635,6 +638,7 @@ export default function ClientsPage() {
                   </div>
                   <div className="flex items-center justify-between pt-1 border-t border-border/60">
                     <div className="flex flex-col gap-0.5 text-[11px]">
+                      {isAllProjects && c.proyecto_nombre && <span className="text-muted-foreground">Campus: <span className="text-foreground">{c.proyecto_nombre}</span></span>}
                       {c.proximo_vencimiento && <span className="text-muted-foreground">Próxima cuota: <ProximoVencimiento fecha={c.proximo_vencimiento} /></span>}
                       {c.last_interaction_at &&<span className="text-muted-foreground">Contacto: <span className="text-foreground">{fmtFecha(c.last_interaction_at)}</span></span>}
                     </div>
