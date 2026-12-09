@@ -500,7 +500,7 @@ export default function ProductsPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                        <span className="truncate">{product.nombre}</span>
+                        <span className="truncate" title={product.nombre}>{product.nombre}</span>
                         {etiquetaCatalogo(product.pais_catalogo) && (
                           <span className="flex-shrink-0 text-[10px] font-bold text-sky-800 bg-sky-100 dark:bg-sky-950/40 dark:text-sky-300 px-1.5 py-0.5 rounded">
                             {etiquetaCatalogo(product.pais_catalogo)}
@@ -566,7 +566,7 @@ export default function ProductsPage() {
                       )}
                     </div>
                     <div className="flex items-start justify-between gap-2 mt-1">
-                      <h3 className="font-semibold text-sm leading-tight truncate flex-1">{product.nombre}</h3>
+                      <h3 title={product.nombre} className="font-semibold text-sm leading-tight line-clamp-2 min-w-0 flex-1">{product.nombre}</h3>
                       {etiquetaCatalogo(product.pais_catalogo) && (
                         <span
                           title={`De la web de ${nombreDelPais(product.pais_catalogo)}`}
