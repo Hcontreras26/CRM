@@ -107,7 +107,11 @@ describe('menú por perfil (#423)', () => {
     fs.mkdirSync(path.dirname(FOTO), { recursive: true });
     fs.writeFileSync(FOTO, JSON.stringify(ahora, null, 1) + '\n');
   }
-  const foto = JSON.parse(fs.readFileSync(FOTO, 'utf8'));
+  // Entradas que solo cambian de NOMBRE, no de acceso: la foto se lee con el nombre de hoy
+  // (como en CRM-ISEIE). «Manual del CRM», el mismo nombre en los dos (03/12/2026).
+  const RENOMBRADAS = { 'Sistema › Manual de usuario': 'Sistema › Manual del CRM' };
+  const foto = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(FOTO, 'utf8')))
+    .map(([k, v]) => [k, Array.isArray(v) ? v.map((x) => RENOMBRADAS[x] || x) : v]));
 
   for (const perfil of Object.keys(PERFILES)) {
     it(`${perfil}: el mismo menú que antes, salvo lo aprobado`, () => {

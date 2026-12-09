@@ -13,18 +13,17 @@ describe('leadSchema', () => {
     expect(result.success).toBe(true);
   });
 
-  it('missing nombre fails', () => {
-    const result = leadSchema.safeParse({ ...validLead, nombre: undefined });
-    expect(result.success).toBe(false);
+  // Como en CRM-ISEIE (03/12/2026): el prospecto puede llegar sin nombre
+  // (casilla «No tiene nombre», que lo rellena como «Anónimo (tel …)»), así
+  // que el esquema lo deja pasar vacío. «Falta el nombre» lo dice el
+  // formulario cuando la casilla no está marcada (ver LeadFormDialog.test).
+  it('el nombre puede ir vacío en el esquema (lo exige el formulario, no el esquema)', () => {
+    expect(leadSchema.safeParse({ ...validLead, nombre: undefined }).success).toBe(true);
+    expect(leadSchema.safeParse({ ...validLead, nombre: '' }).success).toBe(true);
   });
 
-  // QA de Diego, 22/10, punto 11: «con el nombre vacío dice «debe tener al menos 2 caracteres»».
-  it('nombre vacío: «Falta el nombre»; con una letra, sigue «al menos 2 caracteres»', () => {
-    const vacio = leadSchema.safeParse({ ...validLead, nombre: '' });
-    expect(vacio.success).toBe(false);
-    expect(vacio.error.issues.find((i) => i.path[0] === 'nombre').message).toBe('Falta el nombre');
-    const corto = leadSchema.safeParse({ ...validLead, nombre: 'A' });
-    expect(corto.error.issues.find((i) => i.path[0] === 'nombre').message).toBe('El nombre debe tener al menos 2 caracteres');
+  it('el nombre no pasa de 200 caracteres', () => {
+    expect(leadSchema.safeParse({ ...validLead, nombre: 'a'.repeat(201) }).success).toBe(false);
   });
 
   it('invalid email fails', () => {
