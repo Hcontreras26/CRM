@@ -6,7 +6,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import client from '@/shared/api/client';
 import { CURRENCIES } from '../currencies';
 import { invoicesApi, NO_SE_CAMBIA_EMITIDA } from '../api/invoices.api';
-import AvisoFechaEnOrden, { motivoFueraDeOrden, type MargenFecha } from '../components/AvisoFechaEnOrden';
+import AvisoFechaEnOrden, { motivoFueraDeOrden, type MargenFecha, type HuecoSerie } from '../components/AvisoFechaEnOrden';
 import type { Issuer, InvoiceItem } from '../api/invoices.api';
 import { emitirPreguntandoSiPasa } from '../lib/masQueLoCobrado';
 import { conversionsApi, type Conversion } from '@/modules/conversions/api/conversions.api';
@@ -99,6 +99,20 @@ export default function InvoiceCreatePage() {
   const [fechaPago, setFechaPago] = useState('');
   const [fechasIniciales, setFechasIniciales] = useState({ emision: '', pago: '' });
   const [margenFecha, setMargenFecha] = useState<MargenFecha>(null);
+  const [huecosSerie, setHuecosSerie] = useState<HuecoSerie[]>([]);
+  const [numeroEditado, setNumeroEditado] = useState<number | null>(null);
+  // Al cambiar el número en la edición, el margen de fechas es el del número
+  // NUEVO: número y fecha se cambian en un solo guardado (Diego, 09/12/2026).
+  useEffect(() => {
+    if (!editId || numeroEditado == null) return;
+    const n = Number(numeroManual);
+    const t = setTimeout(() => {
+      invoicesApi.getOne(Number(editId), n > 0 && n !== numeroEditado ? n : undefined)
+        .then((r) => { if (r.success && r.data) setMargenFecha(r.data.margen_fecha ?? null); })
+        .catch(() => {});
+    }, 350);
+    return () => clearTimeout(t);
+  }, [editId, numeroManual, numeroEditado]);
 
   const [tipo, setTipo] = useState<Tipo>('persona');
   const [leadId, setLeadId] = useState<number | null>(null);
@@ -434,6 +448,8 @@ export default function InvoiceCreatePage() {
         setFechaPago(d10(f.fecha_pago));
         setFechasIniciales({ emision: d10(f.fecha_emision), pago: d10(f.fecha_pago) });
         setMargenFecha(f.margen_fecha ?? null);
+        setHuecosSerie(f.huecos_serie ?? []);
+        setNumeroEditado(f.numero ?? null);
       setDocTipo(f.tipo === 'proforma' ? 'proforma' : 'factura');
       const noVal = (v?: string | null) => !v || v === '—';
       setTipo(f.cliente_tipo === 'empresa' ? 'empresa' : 'persona');
@@ -978,7 +994,9 @@ export default function InvoiceCreatePage() {
             </FilaCampos>
           )}
           {editId && puedeFechas && (
-            <AvisoFechaEnOrden margen={margenFecha} fecha={fechaEmision} original={fechasIniciales.emision} />
+            <AvisoFechaEnOrden margen={margenFecha} fecha={fechaEmision} original={fechasIniciales.emision}
+              huecos={huecosSerie} numeroActual={Number(numeroManual) || numeroEditado}
+              onUsarHueco={esProforma || esRect ? undefined : (n) => setNumeroManual(String(n))} />
           )}
           <Field label="Pie de pago" htmlFor="factura-pie">
             <textarea autoComplete="off" id="factura-pie" value={piePago} onChange={(e) => setPiePago(e.target.value)} rows={2} placeholder="IBAN, vencimiento…" className={`${inputClass} h-auto py-2 resize-none`} />
