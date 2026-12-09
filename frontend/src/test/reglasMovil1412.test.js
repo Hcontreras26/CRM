@@ -25,4 +25,10 @@ describe('diálogo de Reglas en el móvil (#1412)', () => {
     expect(src).toMatch(/Eliminar la regla de \$\{r\.user_nombre\} en \$\{r\.product_nombre \|\| 'todas las ventas'\}/);
     expect(src).toMatch(/Porcentaje de \$\{r\.user_nombre\} en \$\{r\.product_nombre \|\| 'todas las ventas'\}/);
   });
+  // Ronda 9 de QA: el «%» de la regla nueva solo tenía el marcador «%», que no es un nombre.
+  it('el porcentaje de la regla nueva tiene nombre para el lector de pantalla', () => {
+    const { readFileSync } = require('node:fs');
+    const d = readFileSync('src/modules/commissions/components/RulesDialog.tsx', 'utf8');
+    expect(d).toMatch(/placeholder="%" aria-label="Porcentaje de la regla nueva"/);
+  });
 });
