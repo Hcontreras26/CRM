@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GraduationCap, Plus, X, Warning, Trash, CheckCircle, Copy, ArrowsClockwise, Key, UserMinus, Bank, MagnifyingGlass, PencilSimple } from '@phosphor-icons/react';
-import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import { useEscapeKey, useModalAccesible } from '@/shared/hooks/useDialogA11y';
@@ -114,7 +113,6 @@ function motivoDe(err: unknown): string {
 }
 
 export default function TutoresPage() {
-  const { user } = useAuth() as { user: { role?: string; gestor_colaboraciones?: boolean } | null };
   const { activeProject, projects, activeIssuer, activeIssuerId } = useProjectContext() as {
     activeProject: { id: number } | null;
     activeIssuer: { id?: number; nombre?: string } | null;
@@ -135,7 +133,8 @@ export default function TutoresPage() {
   // Basta el permiso (el superadmin lo tiene siempre): se le da a quien administración diga
   // desde su ficha de permisos. Antes pedía además ser superadmin y la excepción no servía.
   const puedeCambiarCorreo = can('tutores.cambiar_correo');
-  const puedeContrasena = (user?.role === 'superadmin' || user?.role === 'admin') && can('tutores.contrasena');
+  // Lo decide el permiso (#423), no el rol: así también un admin con roles extra.
+  const puedeContrasena = can('tutores.contrasena');
   const proyectoFijado = activeProject?.id && activeProject.id !== -1 ? activeProject.id : null;
   // Con una sociedad elegida se ven sus campus; sin nada, todos. La lista se
   // lee siempre: quien lleva las colaboraciones trabaja con la plantilla
