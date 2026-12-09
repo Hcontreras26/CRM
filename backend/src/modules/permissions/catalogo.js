@@ -431,6 +431,15 @@ export const SECCIONES = [
         ],
       },
       {
+        // CRM#1439: aviso el día que vence una cuota, suspensión en Moodle por impago y reactivación al pagar.
+        clave: 'impagos', nombre: 'Impagos y suspensiones', acciones: [
+          a('view', 'Ver impagos y suspensiones', 'Las cuotas que vencen hoy, las que se suspenden mañana, los alumnos suspendidos por impago y los reactivados. Una gestora, los suyos.', yPM(COMERCIAL)),
+          a('acuerdo', 'Acordar otra fecha de pago', 'En la ficha, apuntar un acuerdo con el alumno con una fecha nueva para una cuota: aplaza el aviso y la suspensión y queda quién lo acordó.', COMERCIAL),
+          a('gestionar', 'Volver a revisar una cuota', 'Que una cuota que se dejó sin suspender (cobro sin asociar, fecha rara…) se vuelva a mirar en la siguiente vuelta.', ADMIN_SOPORTE),
+          a('ajustes', 'Encender la suspensión por impago', 'Por campus: apagado, solo avisos o suspender en Moodle; los días de margen, el tope diario y el correo de facturación que ve el alumno.', NADIE, { requiere: ['impagos.view'] }),
+        ],
+      },
+      {
         // Registro automático de cobros (#766): PayPal y los extractos del banco.
         clave: 'cobros_externos', nombre: 'Cobros de PayPal y del banco', acciones: [
           a('view', 'Ver cobros de PayPal y del banco', 'Los cobros que entran por PayPal y los abonos de los extractos del banco.', yPM(ADMIN_SOPORTE)),

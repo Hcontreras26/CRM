@@ -286,6 +286,7 @@ CAMBIOS_POR_DATOS.push({
  * antes y las de ahora, y la foto del menú (`menuPorPerfil423.test.jsx`) solo
  * deja pasar estas diferencias. `+` aparece, `-` desaparece.
  */
+const ENTRADA_IMPAGOS = ['+ Finanzas › Impagos y suspensiones'];
 const PRODUCTOS_PARA_TODOS = ['+ Académico › Productos', '+ Académico › Productos por categoría'];
 
 export const CAMBIOS_DE_MENU = [
@@ -761,6 +762,26 @@ export const CAMBIOS_DE_MENU = [
     perfiles: { superadmin: ['+ Sistema › Módulos y tareas programadas'] },
     rutas: { 'Sistema › Módulos y tareas programadas': 'GET /api/tareas-programadas/' },
     aprobadoPor: 'Diego, 28/11',
+  },  {
+    id: 'menu-impagos-1439',
+    que: '«Finanzas › Impagos y suspensiones», nueva: las cuotas que vencen hoy sin pagar, las que se suspenden mañana, los alumnos suspendidos en Moodle por impago, los reactivados y lo que se dejó sin suspender (CRM#1439). La ve quien tiene `impagos.view`, clave nueva: admin, gestora (lo suyo), soporte y project manager de serie, cada uno en sus campus. Encender la suspensión de un campus es otra clave (`impagos.ajustes`), que ningún rol trae de serie.',
+    motivo: 'CRM#1439 (Carlos, 07/12, tablero #1394): «vista en Cobros: vencen hoy, se suspenden mañana, suspendidos por impago y reactivados». Pantalla y permiso nuevos: nadie pierde nada.',
+    perfiles: {
+      superadmin: ENTRADA_IMPAGOS,
+      admin: ENTRADA_IMPAGOS,
+      soporte: ENTRADA_IMPAGOS,
+      gestora: ENTRADA_IMPAGOS,
+      project_manager: ENTRADA_IMPAGOS,
+      'gestora+admin': ENTRADA_IMPAGOS,
+      'gestora+tutor': ENTRADA_IMPAGOS,
+      'gestora con factura_manager': ENTRADA_IMPAGOS,
+      'gestora con editar_fechas_factura': ENTRADA_IMPAGOS,
+      'gestora con usa_mcp': ENTRADA_IMPAGOS,
+      'gestora con diplomas.view': ENTRADA_IMPAGOS,
+      'gestora con tasks.close': ENTRADA_IMPAGOS,
+    },
+    rutas: { 'Finanzas › Impagos y suspensiones': 'GET /api/impagos/resumen' },
+    aprobadoPor: 'Diego, 08/12',
   },
 ];
 
