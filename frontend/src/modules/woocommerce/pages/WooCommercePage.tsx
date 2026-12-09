@@ -354,9 +354,9 @@ export default function WooCommercePage() {
           alGuardar={<>Las claves se guardan cifradas y la secreta no vuelve a enseñarse (al editar, déjala vacía para mantenerla). Con la sincronización automática, el servidor mira la tienda cada tantos minutos e importa si cambia el número de productos.</>}
           comprobar={<>En <Ruta>Importar productos</Ruta>, pulsa <Ruta>Preview primer producto</Ruta>: si sale un curso de la tienda con su nombre y su precio, la conexión va. Revisa el mapeo de campos, guárdalo y pulsa <Ruta>Importar ahora</Ruta>; los cursos aparecen en Productos.</>}
         />
-        <input value={form.store_url} onChange={e => setForm({ ...form, store_url: e.target.value })} placeholder="https://tu-tienda.com" className="w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm" />
-        <input value={form.consumer_key} onChange={e => setForm({ ...form, consumer_key: e.target.value })} placeholder="Consumer key (ck_...)" className="w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs" />
-        <input value={form.consumer_secret} onChange={e => setForm({ ...form, consumer_secret: e.target.value })} type="password" placeholder={creds ? '(sin cambios — dejar vacío para mantener)' : 'Consumer secret (cs_...)'} className="w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs" />
+        <input value={form.store_url} onChange={e => setForm({ ...form, store_url: e.target.value })} placeholder="https://tu-tienda.com" aria-label="URL de la tienda" className="w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm" />
+        <input value={form.consumer_key} onChange={e => setForm({ ...form, consumer_key: e.target.value })} placeholder="Consumer key (ck_...)" aria-label="Consumer key" className="w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs" />
+        <input value={form.consumer_secret} onChange={e => setForm({ ...form, consumer_secret: e.target.value })} type="password" aria-label="Consumer secret" placeholder={creds ? '(sin cambios — dejar vacío para mantener)' : 'Consumer secret (cs_...)'} className="w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs" />
 
         <label className="block text-xs">
           <span className="font-bold uppercase text-muted-foreground">Divisa por defecto</span>
@@ -392,6 +392,7 @@ export default function WooCommercePage() {
             value={form.wp_user}
             onChange={e => setForm({ ...form, wp_user: e.target.value })}
             placeholder="Usuario WP admin"
+            aria-label="Usuario de WordPress"
             className="w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm"
           />
           <input
@@ -399,6 +400,7 @@ export default function WooCommercePage() {
             onChange={e => setForm({ ...form, wp_app_password: e.target.value })}
             type="password"
             placeholder={creds?.wp_user ? '(sin cambios — dejar vacío para mantener)' : 'Application Password de WP'}
+            aria-label="Application Password de WordPress"
             className="w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs"
           />
 
@@ -600,6 +602,7 @@ export default function WooCommercePage() {
               value={previewUrl}
               onChange={(e) => setPreviewUrl(e.target.value)}
               placeholder="O pega la URL de un producto/máster concreto para previsualizar ese..."
+              aria-label="URL de un producto para previsualizar"
               className="flex-1 h-9 px-3 rounded-md border border-border bg-muted/30 text-xs"
             />
             <button

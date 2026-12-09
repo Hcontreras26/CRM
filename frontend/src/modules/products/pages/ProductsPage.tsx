@@ -353,6 +353,7 @@ export default function ProductsPage() {
                   value={catSearch}
                   onChange={(e) => setCatSearch(e.target.value)}
                   placeholder="Buscar categoría…"
+                  aria-label="Buscar categoría"
                   className="flex-1 text-xs px-1 py-0.5 bg-transparent border-b focus:outline-none focus:border-primary"
                 />
               </div>
@@ -411,6 +412,7 @@ export default function ProductsPage() {
                 value={productSearch}
                 onChange={(e) => setProductSearch(e.target.value)}
                 placeholder="Buscar por nombre, SKU o descripción…"
+                aria-label="Buscar producto"
                 className="w-full h-9 pl-9 pr-3 rounded-md border bg-card text-sm focus:outline-none focus:border-primary"
               />
             </div>

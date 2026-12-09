@@ -455,12 +455,14 @@ export default function CategoriesTreePage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nombre…"
+            aria-label="Buscar categoría"
             className="flex-1 px-2 py-1 text-sm bg-transparent border-b focus:outline-none focus:border-primary"
           />
         </div>
         <select
           value={sourceFilter}
           onChange={(e) => setSourceFilter(e.target.value as SourceFilter)}
+          aria-label="Origen de la categoría"
           className="px-3 py-1.5 text-sm border rounded bg-background"
         >
           <option value="all">Todos los orígenes</option>
