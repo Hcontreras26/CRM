@@ -130,7 +130,7 @@ export default function DossierPanel({ productId, projectId }) {
           isDragActive ? 'border-primary bg-primary/5' : 'border-muted-foreground/25 hover:border-primary/50'
         } ${uploading ? 'opacity-50 pointer-events-none' : ''}`}
       >
-        <input {...getInputProps()} />
+        <input {...getInputProps({ 'aria-label': 'Elegir el PDF del dossier' })} />
         <UploadSimple className="h-10 w-10 text-muted-foreground mb-3" />
         {isDragActive ? (
           <p className="text-primary font-medium">Suelta el PDF aqui</p>

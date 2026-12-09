@@ -9,5 +9,7 @@ describe('subir el dossier con el teclado', () => {
   it('la zona es un botón con nombre', () => {
     expect(panel).toMatch(/getRootProps\(\{ role: 'button', 'aria-label': 'Subir un dossier en PDF \(/);
     expect(panel).toMatch(/focus-visible:ring-2 focus-visible:ring-ring/);
+    // y el campo de archivo de debajo, que un lector de pantalla también encuentra (ronda 10)
+    expect(panel).toMatch(/<input \{\.\.\.getInputProps\(\{ 'aria-label': 'Elegir el PDF del dossier' \}\)\} \/>/);
   });
 });
