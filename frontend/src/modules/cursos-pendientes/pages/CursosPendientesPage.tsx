@@ -4,7 +4,6 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
-import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import {
   cursosApi, ESTADOS, TIPOS, type CursoPendiente, type EstadoCurso, type Resumen,
@@ -74,6 +73,8 @@ export default function CursosPendientesPage() {
   const [soloRetrasados, setSoloRetrasados] = useState(false);
   const [tutoraFiltro, setTutoraFiltro] = useState<number | ''>('');
   const [cargando, setCargando] = useState(true);
+  // Si no carga, se dice aquí (QA de la #1411): no un aviso flotante y, debajo, todo a cero.
+  const [fallo, setFallo] = useState<string | null>(null);
   const [abierto, setAbierto] = useState<number | null>(null);
   const [creando, setCreando] = useState(false);
   // Control de subidas (#771): una segunda vista, para quien lleva las subidas y administración.
@@ -95,8 +96,9 @@ export default function CursosPendientesPage() {
       const [r, l] = await Promise.all([cursosApi.resumen(issuerId ? { issuerId } : {}), cursosApi.listar(params)]);
       setResumen(r);
       setCursos(l);
+      setFallo(null);
     } catch (e) {
-      toast({ title: 'No se pudieron cargar los cursos pendientes', description: (e as Error).message, variant: 'destructive' });
+      setFallo((e as Error).message || 'Error del servidor');
     } finally { setCargando(false); }
   }, [campus, verCerrados, soloRetrasados, tutoraFiltro, issuerId]);
 
@@ -142,7 +144,15 @@ export default function CursosPendientesPage() {
         </p>
       )}
 
+      {fallo && (
+        <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-foreground">
+          No se han podido cargar los cursos pendientes ({fallo}).
+          <button type="button" onClick={cargar} className="ml-2 inline-flex h-8 items-center rounded-md border border-border bg-card px-3 font-semibold hover:bg-muted">Reintentar</button>
+        </div>
+      )}
+
       {/* El campus es lo primero: una pestaña por campus, con sus contadores, también los que están a 0. */}
+      {!(fallo && !resumen) && (
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Campus">
         <PestañaCampus
           activa={campus === 'todos'} onClick={() => setCampus('todos')}
@@ -155,6 +165,7 @@ export default function CursosPendientesPage() {
           />
         ))}
       </div>
+      )}
 
       {veSubidas && (
         <div className="inline-flex rounded-md border border-border bg-card p-0.5 text-xs font-bold" role="tablist" aria-label="Vista">
@@ -209,7 +220,7 @@ export default function CursosPendientesPage() {
 
       {cargando && !cursos.length ? (
         <p className="p-6 text-center text-sm text-muted-foreground">Cargando…</p>
-      ) : !cursos.length ? (
+      ) : fallo && !cursos.length ? null : !cursos.length ? (
         <div className="rounded-lg border border-border bg-card">
           <EmptyState
             icon={GraduationCap}

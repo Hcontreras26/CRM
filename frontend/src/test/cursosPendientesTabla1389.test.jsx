@@ -45,4 +45,21 @@ describe('#1389 · Cursos pendientes, la tabla', () => {
     expect(texto).toMatch(/1 retrasado(?!s)/);
     expect(texto).toMatch(/1 abierto(?!s)/);
   });
+  // QA de la #1411, ronda 3: con el servidor fallando salía un aviso (dos veces) y, debajo,
+  // «No hay cursos pendientes» con todos los campus a 0: como si estuviera al día.
+  it('si no carga, lo dice una vez y no enseña ceros ni «No hay cursos pendientes»', async () => {
+    api.resumen.mockRejectedValueOnce(new Error('Fallo de prueba'));
+    api.listar.mockRejectedValueOnce(new Error('Fallo de prueba'));
+    render(<MemoryRouter><CursosPendientesPage /></MemoryRouter>);
+    const aviso = await screen.findByRole('alert');
+    expect(aviso.textContent).toMatch(/No se han podido cargar los cursos pendientes/);
+    expect(screen.queryByText(/No hay cursos pendientes/)).toBeNull();
+    expect(screen.queryByText('Todos los campus')).toBeNull();
+    api.resumen.mockResolvedValue({ campus: [], total: { abiertos: 1, retrasados: 1, sin_tutora: 0, alumnas_esperando: 0 }, carga_por_tutora: null, indicadores: null });
+    api.listar.mockResolvedValue([CURSO]);
+    const { fireEvent } = await import('@testing-library/react');
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('En desarrollo', { selector: 'span' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 });
