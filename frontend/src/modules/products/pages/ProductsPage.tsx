@@ -79,6 +79,9 @@ export default function ProductsPage() {
 
   // Filtros (mi árbol + buscador + estado)
   const [tree, setTree] = useState<CategoryNode[]>([]);
+  // Si el árbol no carga no es que no haya categorías (QA de la #1411).
+  const [treeFallo, setTreeFallo] = useState(false);
+  const [treeIntento, setTreeIntento] = useState(0);
   const [selectedCat, setSelectedCat] = useState<CategoryNode | null>(null);
   const [catSearch, setCatSearch] = useState('');
   const [productSearch, setProductSearch] = useState('');
@@ -161,8 +164,10 @@ export default function ProductsPage() {
   // Cargar árbol cuando cambia el proyecto
   useEffect(() => {
     if (!projectId) return;
-    getTree(projectId).then(setTree).catch(() => setTree([]));
-  }, [projectId]);
+    getTree(projectId)
+      .then((t) => { setTree(t); setTreeFallo(false); })
+      .catch(() => { setTree([]); setTreeFallo(true); });
+  }, [projectId, treeIntento]);
 
   // IDs de la rama seleccionada (cat + descendientes)
   const selectedIds = useMemo(() => selectedCat ? collectDescendantIds(selectedCat) : null, [selectedCat]);
@@ -253,7 +258,7 @@ export default function ProductsPage() {
         title="Productos"
         subtitle={general
           ? `Catálogo de tus campus · ${filteredProducts.length} de ${products.length}. Para crear o sincronizar, elige un campus arriba.`
-          : `${activeProject.nombre} · ${filteredProducts.length} de ${products.length}${selectedCat ? ` en «${selectedCat.nombre}»` : ''}`}
+          : error ? activeProject.nombre : `${activeProject.nombre} · ${filteredProducts.length} de ${products.length}${selectedCat ? ` en «${selectedCat.nombre}»` : ''}`}
         actions={
           <div className="flex items-center gap-2">
             {can('woocommerce.sync') && !general && (
@@ -302,11 +307,6 @@ export default function ProductsPage() {
         </div>
       )}
 
-      {error && (
-       <p role="alert" className="text-sm text-destructive-soft-foreground bg-destructive-soft border border-destructive/30 rounded-md px-3 py-2 font-medium">
-          {error}
-        </p>
-      )}
 
       <div className={`grid gap-4 ${sidebarOpen ? 'grid-cols-1 lg:grid-cols-[260px_1fr]' : 'grid-cols-1'}`}>
         {/* Sidebar filtros */}
@@ -375,7 +375,13 @@ export default function ProductsPage() {
                 onSelect={setSelectedCat}
                 search={catSearch}
               />
-              {tree.length === 0 && (
+              {treeFallo && (
+                <div role="alert" className="text-xs text-foreground p-4 text-center">
+                  No se han podido cargar las categorías.
+                  <button type="button" onClick={() => setTreeIntento((n) => n + 1)} className="mt-2 inline-flex h-8 items-center rounded-md border border-border bg-card px-3 font-semibold hover:bg-muted">Reintentar</button>
+                </div>
+              )}
+              {tree.length === 0 && !treeFallo && (
                 <div className="text-xs text-muted-foreground p-4 text-center">
                   Sin categorías.<br />
                   Sincroniza WC desde<br />
@@ -466,6 +472,15 @@ export default function ProductsPage() {
           {loading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {[1, 2, 3, 4, 5, 6].map((i) => <SkeletonCard key={i} />)}
+            </div>
+          ) : error ? (
+            <div role="alert">
+              <EmptyState
+                icon={Package}
+                title="No se ha podido cargar el catálogo"
+                description={`El servidor ha respondido con un error (${error}). No es que el campus esté vacío.`}
+                action={<button type="button" onClick={() => refetchProducts?.()} className="inline-flex h-9 items-center rounded-md border border-border bg-card px-4 text-sm font-semibold hover:bg-muted">Reintentar</button>}
+              />
             </div>
           ) : filteredProducts.length === 0 ? (
             <EmptyState
