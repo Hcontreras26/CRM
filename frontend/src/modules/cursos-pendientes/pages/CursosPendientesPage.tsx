@@ -40,7 +40,7 @@ const fecha = (iso: string | null) => (iso
 const ESTADO_TONO: Record<EstadoCurso, string> = {
   pendiente_asignar: 'bg-warning-soft text-warning-soft-foreground',
   asignado: 'bg-muted text-foreground',
-  en_desarrollo: 'bg-primary/10 text-primary',
+  en_desarrollo: 'bg-info-soft text-info-soft-foreground',
   entregado: 'bg-warning-soft text-warning-soft-foreground',
   publicado: 'bg-success-soft text-success-soft-foreground',
   cerrado: 'bg-muted text-muted-foreground',
@@ -185,7 +185,7 @@ export default function CursosPendientesPage() {
         {contadores && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
             <span><strong className="tabular-nums">{contadores.abiertos}</strong> {contadores.abiertos === 1 ? 'abierto' : 'abiertos'}</span>
-            <span className={contadores.retrasados ? 'text-destructive font-semibold' : ''}><strong className="tabular-nums">{contadores.retrasados}</strong> {contadores.retrasados === 1 ? 'retrasado' : 'retrasados'}</span>
+            <span className={contadores.retrasados ? 'text-destructive-soft-foreground font-semibold' : ''}><strong className="tabular-nums">{contadores.retrasados}</strong> {contadores.retrasados === 1 ? 'retrasado' : 'retrasados'}</span>
             <span><strong className="tabular-nums">{contadores.alumnas_esperando}</strong> {contadores.alumnas_esperando === 1 ? 'alumna esperando' : 'alumnas esperando'}</span>
             {supervisa && <span><strong className="tabular-nums">{contadores.sin_tutora}</strong> sin tutora</span>}
           </div>
@@ -258,8 +258,8 @@ export default function CursosPendientesPage() {
                         <p className="text-[11px] text-muted-foreground">{TIPOS[c.tipo]}</p>
                       </td>
                       <td className="px-3 py-2.5 text-right tabular-nums">{c.alumnas_esperando}{c.alumnas_total !== c.alumnas_esperando ? <span className="text-muted-foreground"> / {c.alumnas_total}</span> : null}</td>
-                      <td className={`px-3 py-2.5 ${c.retrasado ? 'font-semibold text-destructive' : ''}`}>{fecha(c.fecha_comprometida)}</td>
-                      <td className={`px-3 py-2.5 text-right tabular-nums whitespace-nowrap ${c.retrasado ? 'font-bold text-destructive' : ''}`}>
+                      <td className={`px-3 py-2.5 ${c.retrasado ? 'font-semibold text-destructive-soft-foreground' : ''}`}>{fecha(c.fecha_comprometida)}</td>
+                      <td className={`px-3 py-2.5 text-right tabular-nums whitespace-nowrap ${c.retrasado ? 'font-bold text-destructive-soft-foreground' : ''}`}>
                         {c.retrasado && <Warning size={12} weight="fill" className="mr-1 inline" />}{dias(c)}
                       </td>
                       <td className="px-3 py-2.5">
@@ -310,7 +310,7 @@ function PestañaCampus({ activa, onClick, nombre, abiertos, retrasados, esperan
       <p className="text-xs font-bold">{nombre}</p>
       <p className="mt-0.5 flex gap-2 text-[11px] text-muted-foreground tabular-nums">
         <span>{abiertos} {abiertos === 1 ? 'abierto' : 'abiertos'}</span>
-        <span className={retrasados ? 'font-semibold text-destructive' : ''}>{retrasados} {retrasados === 1 ? 'retrasado' : 'retrasados'}</span>
+        <span className={retrasados ? 'font-semibold text-destructive-soft-foreground' : ''}>{retrasados} {retrasados === 1 ? 'retrasado' : 'retrasados'}</span>
         <span className="inline-flex items-center gap-0.5"><Users size={10} /> {esperando}</span>
       </p>
     </button>
@@ -337,7 +337,7 @@ function SupervisionCarga({ resumen }: { resumen: Resumen }) {
                 <td className="py-1.5 text-right tabular-nums">{t.cursos}</td>
                 <td className="py-1.5 text-right tabular-nums">{t.diplomados}</td>
                 <td className="py-1.5 text-right tabular-nums">{t.masters}</td>
-                <td className={`py-1.5 text-right tabular-nums ${t.retrasados ? 'font-bold text-destructive' : ''}`}>{t.retrasados}</td>
+                <td className={`py-1.5 text-right tabular-nums ${t.retrasados ? 'font-bold text-destructive-soft-foreground' : ''}`}>{t.retrasados}</td>
               </tr>
             ))}
           </tbody>
@@ -356,7 +356,7 @@ function SupervisionCarga({ resumen }: { resumen: Resumen }) {
               <tr key={i.project_id} className="border-t border-border">
                 <td className="py-1.5 font-semibold">{i.campus}</td>
                 <td className="py-1.5 text-right tabular-nums">{i.dias_medios_venta_a_habilitada ?? '—'}</td>
-                <td className={`py-1.5 text-right tabular-nums ${i.publicados_sin_habilitar ? 'font-bold text-destructive' : ''}`}>{i.publicados_sin_habilitar}</td>
+                <td className={`py-1.5 text-right tabular-nums ${i.publicados_sin_habilitar ? 'font-bold text-destructive-soft-foreground' : ''}`}>{i.publicados_sin_habilitar}</td>
               </tr>
             ))}
           </tbody>

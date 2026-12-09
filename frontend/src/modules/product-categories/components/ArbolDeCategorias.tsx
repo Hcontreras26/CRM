@@ -47,7 +47,7 @@ function Rama({
     <div>
       <div
         className={`flex items-center gap-1 py-0.5 px-2 rounded text-[13px] transition-colors ${
-          isSelected ? 'bg-primary/15 text-primary font-medium' : 'hover:bg-muted/50'
+          isSelected ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50'
         }`}
         style={{ paddingLeft: `${depth * 12 + 8}px` }}
       >

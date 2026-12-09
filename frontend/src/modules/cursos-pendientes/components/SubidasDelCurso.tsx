@@ -101,7 +101,7 @@ function PuntoDeSubida({ s, puedeMarcar, ocupado, guardar }: {
         {s.hecho ? (
           <span className="text-[11px] text-muted-foreground">Hecho el {fecha(s.hecho_at)}{s.hecho_por ? ` · ${s.hecho_por}` : ''}</span>
         ) : (
-          <span className={`text-[11px] ${s.atrasado ? 'font-bold text-destructive' : 'text-muted-foreground'}`}>
+          <span className={`text-[11px] ${s.atrasado ? 'font-bold text-destructive-soft-foreground' : 'text-muted-foreground'}`}>
             {s.atrasado && <Warning size={11} weight="fill" className="mr-0.5 inline" />}
             Falta desde el {fecha(s.desde)} · límite {fecha(s.fecha_limite)}
             {s.atrasado && s.dias_de_retraso ? ` (${s.dias_de_retraso} d tarde)` : ''}

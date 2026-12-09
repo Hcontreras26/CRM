@@ -100,7 +100,7 @@ function NodeRow({
         )}
         <span className="min-w-[8rem] flex-1 font-medium truncate">{node.nombre}</span>
         {node.productos_count > 0 && (
-          <span className="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary font-mono">
+          <span className="text-xs px-2 py-0.5 rounded bg-primary/10 text-foreground font-mono">
             {node.productos_count}
           </span>
         )}

@@ -325,7 +325,7 @@ export default function ProductsPage() {
                     role="listitem"
                     onClick={() => setCampusFiltro(c.id)}
                     className={`flex items-center gap-1 py-1.5 px-3 rounded text-[13px] cursor-pointer ${
-                      campusFiltro === c.id ? 'bg-primary/15 text-primary font-medium' : 'hover:bg-muted/50'
+                      campusFiltro === c.id ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50'
                     }`}
                   >
                     <span className="flex-1 truncate">{c.nombre}</span>
@@ -353,12 +353,12 @@ export default function ProductsPage() {
                 type="button"
                 aria-pressed={!selectedCat}
                 className={`flex w-full min-h-8 items-center gap-1 py-1.5 px-3 rounded text-left text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                  !selectedCat ? 'bg-primary/15 text-primary font-medium' : 'hover:bg-muted/50'
+                  !selectedCat ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50'
                 }`}
                 onClick={() => setSelectedCat(null)}
               >
                 <span className="flex-1">Todas</span>
-                <span className="text-[10px] text-muted-foreground font-mono">{products.length}</span>
+                <span className={`text-[10px] font-mono ${!selectedCat ? '' : 'text-muted-foreground'}`}>{products.length}</span>
               </button>
               <ArbolDeCategorias
                 nodos={tree}
@@ -389,7 +389,7 @@ export default function ProductsPage() {
                   <button
                     key={s}
                     onClick={() => setStatusFilter(s)}
-                    className={`flex-1 text-xs py-1 rounded ${statusFilter === s ? 'bg-primary/15 text-primary font-medium' : 'hover:bg-muted text-muted-foreground'}`}
+                    className={`flex-1 text-xs py-1 rounded ${statusFilter === s ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted text-muted-foreground'}`}
                   >
                     {s === 'all' ? 'Todos' : s === 'active' ? 'Activos' : 'Inactivos'}
                   </button>
