@@ -78,7 +78,12 @@ export const upsertCreds = async (req, res, next) => {
     const projectId = req.projectId;
     const r = await model.upsertCreds(projectId, { ...parsed.data, project_id: projectId });
     res.json({ success: true, data: enmascarar(r) });
-  } catch (e) { next(e); }
+  } catch (e) {
+    // Un superadmin puede pedir cualquier campus: si no existe, la base rechaza
+    // la fila (23503) y salía un 500 con el error de PostgreSQL (QA de la #1409).
+    if (e?.code === '23503') return next(new AppError('Ese campus no existe', 404, 'PROJECT_NOT_FOUND'));
+    next(e);
+  }
 };
 export const deleteCreds = async (req, res, next) => {
   try { await model.deleteCreds(pid(req)); res.json({ success: true }); } catch (e) { next(e); }

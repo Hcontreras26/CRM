@@ -176,4 +176,13 @@ describe('las fugas, cerradas', () => {
     expect(await credsDe(ICT)).toBeUndefined();
     expect((await credsDe(FONO))?.store_url).toBe('https://colada.test');
   });
+
+  // QA de la #1409: un superadmin puede pedir cualquier campus, y con uno que
+  // no existe la base rechazaba el guardado y salía un 500 con el error crudo
+  // de PostgreSQL. Ahora, 404 con un mensaje claro.
+  it('WooCommerce: guardar en un campus que no existe responde 404, no 500', async () => {
+    const r = await request.put('/api/woocommerce/credentials?projectId=987654321').set(como(SUPER)).send(CREDS);
+    expect(r.status).toBe(404);
+    expect(r.body.error).toBe('Ese campus no existe');
+  });
 });
