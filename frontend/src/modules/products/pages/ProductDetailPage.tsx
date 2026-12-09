@@ -173,6 +173,9 @@ export default function ProductDetailPage() {
   const projectId = activeProject?.id;
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
+  // Un 500 no es un producto que no existe (QA de la #1411): se dice y se reintenta.
+  const [fallo, setFallo] = useState<string | null>(null);
+  const [intento, setIntento] = useState(0);
   // Solo un entero positivo es un producto (gemela de CRM-ISEIE#653): con otra
   // palabra en la dirección se pedía `GET /api/products/NaN`.
   const idValido = /^[1-9]\d*$/.test(String(id || ''));
@@ -181,14 +184,28 @@ export default function ProductDetailPage() {
     if (!projectId || !id) return;
     if (!idValido) { setProduct(null); setLoading(false); return; }
     setLoading(true);
+    setFallo(null);
     getProduct(Number(id), projectId)
       .then((p: any) => setProduct(p))
+      .catch((e: any) => { setProduct(null); if (e?.status !== 404) setFallo(e?.message || 'Error del servidor'); })
       .finally(() => setLoading(false));
-  }, [id, idValido, projectId]);
+  }, [id, idValido, projectId, intento]);
 
   if (!projectId) return <div className="p-8 text-center text-muted-foreground">Selecciona un proyecto.</div>;
   if (loading) return <div className="p-8 text-muted-foreground">Cargando producto...</div>;
-  if (!product) return <div className="p-8 text-destructive">Producto no encontrado.</div>;
+  if (fallo) return (
+    <div role="alert" className="p-8">
+      <p className="font-semibold">No se ha podido cargar el producto</p>
+      <p className="mt-1 text-sm text-muted-foreground">El servidor ha respondido con un error ({fallo}).</p>
+      <button type="button" onClick={() => setIntento((n) => n + 1)} className="mt-3 inline-flex h-9 items-center rounded-md border border-border bg-card px-4 text-sm font-semibold hover:bg-muted">Reintentar</button>
+    </div>
+  );
+  if (!product) return (
+    <div className="p-8">
+      <p className="text-destructive">Producto no encontrado.</p>
+      <Link to="/productos" className="mt-2 inline-block text-sm text-primary hover:underline">Volver al Catálogo</Link>
+    </div>
+  );
 
   const hasMeta = !!(product.duracion || product.horas || product.num_modulos || product.modalidad || product.fecha_inicio_texto);
   const sectionsWithContent = SECTION_LABELS.filter((s) => product[s.key]);
