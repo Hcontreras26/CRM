@@ -46,7 +46,7 @@ const hoy = new Date().toISOString().slice(0, 10);
 let proyecto; let emisor; let numero = 9100;
 
 const FICHA = {
-  nombre: 'Carla Gómez Ruiz', email: 'carla.1451@example.com', identificacion_fiscal: '12345678Z',
+  nombre: 'Carla Gómez Ruiz', email: 'carla.1451@example.com', identificacion_fiscal: '48392017V',
   direccion_fiscal: 'Calle Mayor 1, 2.º B', ciudad_fiscal: 'Madrid', codigo_postal_fiscal: '28013', pais_fiscal: 'España',
 };
 
@@ -120,7 +120,7 @@ afterAll(async () => {
 describe('#1451 · una venta que ya tenía facturas', () => {
   it('el cobro nuevo sale solo, con la ficha, sin pedir nada al alumno', async () => {
     const v = await venta(FICHA);
-    await facturaAnterior(v, { nombre: FICHA.nombre, nif: '12345678Z', direccion: 'Calle Mayor 1, 2.º B', ciudad: 'Madrid', cp: '28013', pais: 'España', email: FICHA.email });
+    await facturaAnterior(v, { nombre: FICHA.nombre, nif: '48392017V', direccion: 'Calle Mayor 1, 2.º B', ciudad: 'Madrid', cp: '28013', pais: 'España', email: FICHA.email });
     // Lo que dice la venta ANTES de cobrar: que sale sola, no «a mano».
     const antes = await documentoAlCobrar(v.id, { importe: 101, fecha: hoy });
     expect(antes.titulo).not.toContain('a mano');
@@ -128,7 +128,7 @@ describe('#1451 · una venta que ya tenía facturas', () => {
     expect(await fa.alCobrar({ conversionId: v.id, paymentId: pago })).toBe(true);
     const f = await facturaDe(pago);
     expect(f, 'tiene que salir su factura').toBeTruthy();
-    expect(f).toMatchObject({ cliente_nombre: FICHA.nombre, cliente_nif: '12345678Z', cliente_ciudad: 'Madrid' });
+    expect(f).toMatchObject({ cliente_nombre: FICHA.nombre, cliente_nif: '48392017V', cliente_ciudad: 'Madrid' });
     expect(f.numero).toBeGreaterThan(0);
     expect((await filaDe(v)).estado).toBe('ficha');
     // Ningún formulario de datos fiscales al alumno.
@@ -137,10 +137,10 @@ describe('#1451 · una venta que ya tenía facturas', () => {
 
   it('lo que le falta a la ficha se toma de la última factura de la venta', async () => {
     const v = await venta({ nombre: 'Mario Ferrer Sanz', email: 'mario.1451@example.com' });
-    await facturaAnterior(v, { nombre: 'Mario Ferrer Sanz', nif: '00000000T', direccion: 'Avenida del Puerto 22', ciudad: 'Valencia', cp: '46021', pais: 'España', email: 'mario.1451@example.com' });
+    await facturaAnterior(v, { nombre: 'Mario Ferrer Sanz', nif: '51739206Q', direccion: 'Avenida del Puerto 22', ciudad: 'Valencia', cp: '46021', pais: 'España', email: 'mario.1451@example.com' });
     const pago = await pagar(v, 102);
     await fa.alCobrar({ conversionId: v.id, paymentId: pago });
-    expect(await facturaDe(pago)).toMatchObject({ cliente_nif: '00000000T', cliente_ciudad: 'Valencia', cliente_cp: '46021' });
+    expect(await facturaDe(pago)).toMatchObject({ cliente_nif: '51739206Q', cliente_ciudad: 'Valencia', cliente_cp: '46021' });
   });
 
   it('sin datos válidos en ningún sitio: a revisión, y el cobro sigue sin factura', async () => {
@@ -156,7 +156,7 @@ describe('#1451 · una venta que ya tenía facturas', () => {
 
   it('«no requiere factura» no se toca', async () => {
     const v = await venta(FICHA);
-    await facturaAnterior(v, { nombre: FICHA.nombre, nif: '12345678Z', direccion: 'Calle Mayor 1', ciudad: 'Madrid', cp: '28013', pais: 'España', email: FICHA.email });
+    await facturaAnterior(v, { nombre: FICHA.nombre, nif: '48392017V', direccion: 'Calle Mayor 1', ciudad: 'Madrid', cp: '28013', pais: 'España', email: FICHA.email });
     await q('UPDATE conversions SET factura_no_requerida = true WHERE id = $1', [v.id]);
     const pago = await pagar(v, 104);
     expect(await fa.alCobrar({ conversionId: v.id, paymentId: pago })).toBe(false);
