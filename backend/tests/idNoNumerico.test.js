@@ -5,10 +5,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 //   quedaba esperando para siempre: PostgreSQL rechaza 'abc' como entero, el
 //   middleware es async sin recoger el error y Express 4 no contesta nunca.
 //   Al superadmin le pasaba NaN a la ruta.
+// - `GET /api/cursos-pendientes/abc` contestaba 500 «Error interno» en vez de 400.
 
 vi.mock('../src/shared/config/db.js', () => ({ getClient: vi.fn(), query: vi.fn() }));
 const { query } = await import('../src/shared/config/db.js');
 const { projectAccess } = await import('../src/shared/middleware/projectAccess.js');
+const ctrl = await import('../src/modules/cursos-pendientes/cursos-pendientes.controller.js');
 
 const pasar = async (fn, req) => {
   const next = vi.fn();
@@ -52,4 +54,14 @@ describe('projectAccess con un campus que no es un número', () => {
     expect(next).toHaveBeenCalledWith();
     expect(req.projectId).toBe(15);
   });
+});
+
+describe('cursos pendientes con un id que no es un número', () => {
+  for (const [nombre, params] of [['detalle', { id: 'abc' }], ['modificar', { id: 'abc' }], ['publicar', { id: '0' }], ['sumarAlumna', { id: '-3' }], ['marcarAlumna', { id: '5', alumnaId: 'x' }], ['abrirSubidas', { id: 'abc' }]]) {
+    it(`${nombre} responde 400 «ID inválido», no 500`, async () => {
+      const next = await pasar(ctrl[nombre], { params, query: {}, body: {}, user: { userId: 1, role: 'superadmin' } });
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(next.mock.calls[0][0]).toMatchObject({ statusCode: 400, code: 'INVALID_ID', message: 'ID inválido' });
+    });
+  }
 });
