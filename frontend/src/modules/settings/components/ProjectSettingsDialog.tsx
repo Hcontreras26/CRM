@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import client from '@/shared/api/client';
 import {
   X, Gear, FolderOpen, Notepad, PlugsConnected, Key, Tag, Table as TableIcon, CreditCard, Globe, TextT, GlobeHemisphereWest,
 } from '@phosphor-icons/react';
@@ -34,6 +35,24 @@ const TAB_STRIPE = { id: 'stripe', label: 'Stripe', icon: CreditCard };
 
 export default function ProjectSettingsDialog({ project, onClose, onSaved, initialTab = 'general' }) {
   const [tab, setTab] = useState(initialTab);
+  // El campus completo, pedido al abrir. «Configurar esta marca» pasa el de
+  // `/auth/me`, que no trae la tabla de países ni el color, el remitente, las
+  // cuentas…: con él, Países salía vacía y al guardar borraba la tabla, y
+  // General guardaba esos campos en blanco (QA de la #1355). Hasta tenerlo no
+  // se pinta ninguna pestaña, para que no se pueda guardar nada a medias.
+  const [completo, setCompleto] = useState<typeof project | null>(null);
+  const [fallo, setFallo] = useState(false);
+  const cargar = useCallback(async () => {
+    try {
+      const r = await client.get(`/projects/${project.id}`) as { data?: unknown };
+      if (r?.data) { setCompleto(r.data as typeof project); setFallo(false); } else setFallo(true);
+    } catch {
+      setFallo(true);
+    }
+  }, [project.id]);
+  useEffect(() => { setCompleto(null); setFallo(false); cargar(); }, [cargar]);
+  // Tras guardar, se vuelve a pedir: al cambiar de pestaña sale lo guardado.
+  const alGuardar = async (next?: unknown) => { await cargar(); onSaved?.(next); };
   // Escape cierra, como en el resto de ventanas del CRM (QA, 07/12).
   useEscapeKey(onClose);
   const auth = useAuth() as unknown as { user: { role?: string } | null };
@@ -84,17 +103,28 @@ export default function ProjectSettingsDialog({ project, onClose, onSaved, initi
             </nav>
 
             <div className="flex-1 overflow-y-auto p-4 lg:p-6 min-w-0">
-              {tab === 'general' && <GeneralTab project={project} onSaved={onSaved} />}
-              {tab === 'modulos' && <ModulosTab project={project} onSaved={onSaved} />}
-              {tab === 'categorias' && <CategoriesTab project={project} />}
-              {tab === 'campos' && <FieldsTab project={project} onSaved={onSaved} />}
-              {tab === 'columnas' && <ColumnsTab project={project} onSaved={onSaved} />}
-              {tab === 'paises' && <PaisesTab project={project} onSaved={onSaved} />}
-              {tab === 'paneles' && <ExternalPanelsTab project={project} onSaved={onSaved} />}
-              {tab === 'etiquetas' && isSuperadmin && <SidebarLabelsTab project={project} onSaved={onSaved} />}
-              {tab === 'webhook' && <WebhookTab project={project} />}
-              {tab === 'apis' && <ApisTab project={project} />}
-              {tab === 'stripe' && <StripeTab project={project} />}
+              {!completo && !fallo && <p className="text-sm text-muted-foreground">Cargando la configuración…</p>}
+              {!completo && fallo && (
+                <div role="alert" className="space-y-3">
+                  <p className="text-sm">No se ha podido cargar la configuración de este campus. Comprueba la conexión y vuelve a intentarlo.</p>
+                  <button onClick={() => { setFallo(false); cargar(); }} className="h-9 px-4 rounded-md border bg-card text-sm font-medium hover:bg-muted">Reintentar</button>
+                </div>
+              )}
+              {completo && (
+                <>
+                  {tab === 'general' && <GeneralTab project={completo} onSaved={alGuardar} />}
+                  {tab === 'modulos' && <ModulosTab project={completo} onSaved={alGuardar} />}
+                  {tab === 'categorias' && <CategoriesTab project={completo} />}
+                  {tab === 'campos' && <FieldsTab project={completo} onSaved={alGuardar} />}
+                  {tab === 'columnas' && <ColumnsTab project={completo} onSaved={alGuardar} />}
+                  {tab === 'paises' && <PaisesTab project={completo} onSaved={alGuardar} />}
+                  {tab === 'paneles' && <ExternalPanelsTab project={completo} onSaved={alGuardar} />}
+                  {tab === 'etiquetas' && isSuperadmin && <SidebarLabelsTab project={completo} onSaved={alGuardar} />}
+                  {tab === 'webhook' && <WebhookTab project={completo} />}
+                  {tab === 'apis' && <ApisTab project={completo} />}
+                  {tab === 'stripe' && <StripeTab project={completo} />}
+                </>
+              )}
             </div>
           </div>
         </div>
