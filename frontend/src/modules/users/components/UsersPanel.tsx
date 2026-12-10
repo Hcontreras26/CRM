@@ -24,6 +24,7 @@ import { mensajeNoLoTienes } from '../lib/rolesAsignables';
 import InviteLinkBanner from './InviteLinkBanner';
 import AvailabilityDialog from './AvailabilityDialog';
 import usePermission from '@/shared/hooks/usePermission';
+import { esCuentaDeTutor } from '../cuentaDeTutor';
 
 export default function UsersPanel() {
   const { projects, user: me } = useAuth();
@@ -346,7 +347,8 @@ export default function UsersPanel() {
           key={dialogo.modo === 'editar' ? dialogo.user.id : 'nuevo'}
           user={dialogo.modo === 'editar' ? dialogo.user : null}
           projects={projects || []}
-          canResetPassword={esSuperadmin && can('users.contrasena')}
+          // El superadmin, a cualquiera; el admin, a los tutores de sus campus (#246, 09/12).
+          canResetPassword={can('users.contrasena') && (esSuperadmin || (dialogo.modo === 'editar' && esCuentaDeTutor(dialogo.user)))}
           canChangeEmail={esSuperadmin && can('users.empresas')}
           onCheckEmail={() => (dialogo.modo === 'editar' ? avisoCambioCorreo(dialogo.user.id) : Promise.resolve(null))}
           loading={guardando}

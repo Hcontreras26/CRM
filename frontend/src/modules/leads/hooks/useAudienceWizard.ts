@@ -5,6 +5,7 @@ import {
   type AudienceFilters,
   type AudiencePreview,
 } from '../api/audiences.api';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 export const MIN_AUDIENCE_SIZE = 20;
 
@@ -133,7 +134,7 @@ export function useAudienceWizard(
   const meetsMinimum = totalCount >= MIN_AUDIENCE_SIZE;
 
   const filename = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = hoyEnMadrid();
     const slugSafe = (projectSlug || 'proyecto').replace(/[^a-z0-9-]/gi, '-').toLowerCase();
     return `audiencia_${slugSafe}_${today}.csv`;
   }, [projectSlug]);

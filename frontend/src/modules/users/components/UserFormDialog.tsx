@@ -501,8 +501,8 @@ export default function UserFormDialog({
               <div className="border-t border-border pt-3 mt-1">
                 <p className="text-secundario text-muted-foreground px-1 flex items-start gap-1.5">
                   <Lock size={12} className="mt-px flex-shrink-0" />
-                  Reiniciar la contraseña de otra persona solo lo puede hacer un superadministrador.
-                  El servidor lo rechaza aunque el campo estuviera aquí.
+                  La contraseña de esta persona solo la puede cambiar un superadministrador.
+                  Un administrador se la pone a los tutores de sus campus.
                 </p>
               </div>
             )}

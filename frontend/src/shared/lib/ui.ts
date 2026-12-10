@@ -48,13 +48,9 @@ export function avatarColorForName(nombre = ''): string {
 
 export function getInitials(name: string | null | undefined): string {
   if (!name) return '??';
-  return name
-    .trim()
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
+  // Solo palabras que empiezan por letra: «Anónimo (tel 600…)» daba «A(» (QA de CRM-ISEIE#994, 07/12).
+  const letras = name.trim().split(/\s+/).filter((w) => /^\p{L}/u.test(w)).map((w) => w[0]);
+  return (letras.join('').toUpperCase().slice(0, 2)) || '??';
 }
 
 export const inputClass =

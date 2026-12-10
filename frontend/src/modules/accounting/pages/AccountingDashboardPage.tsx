@@ -28,6 +28,7 @@ import { ponerAmbito, ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
 import { esProyectoIA } from '@/shared/lib/proyectosIA';
 // El recorrido guiado de la pantalla (#941): señala, paso a paso, cada parte.
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 function fmt(n) {
   return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n || 0));
@@ -35,8 +36,10 @@ function fmt(n) {
 
 
 // Defaults para filtros persistidos en URL (refresh-safe + compartible)
-const DEFAULT_FROM = new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10);
-const DEFAULT_TO = new Date().toISOString().slice(0, 10);
+// 1 de enero del año de Madrid, escrito tal cual: `new Date(año, 0, 1).toISOString()` en
+// España daba el 31/12 del año anterior (medianoche local = 23:00 UTC). CRM#1449.
+const DEFAULT_FROM = `${hoyEnMadrid().slice(0, 4)}-01-01`;
+const DEFAULT_TO = hoyEnMadrid();
 
 export default function AccountingDashboardPage() {
   const navigate = useNavigate();
