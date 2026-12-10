@@ -28,7 +28,7 @@ import {
   misCampus, exigirTutorDeMisCampus, exigirFormacionMia, exigirProyectoMio, exigirColaboracionMia,
   exigirComisionesMias, recortarProyectos,
 } from './tutor.acceso.js';
-import { NO_ESCRIBIR_A_TUTORES } from '../../shared/config/frenoTutores.js';
+import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
 import { tienePermiso } from '../../shared/middleware/permissions.js';
 // El tutor redactor (CRM#708) ve lo suyo como un tutor.
 import { ROLES_DE_TUTOR } from '../../shared/utils/roles.js';
@@ -208,7 +208,7 @@ export async function alta(req, res, next) {
     // Con el freno de correos a tutores puesto, el alta SIN contraseña dejaria
     // a la persona sin forma de entrar: no le llega ningun correo para ponerla.
     // Diego, 01/10: «esa opción para tutores no debe de mandarse ni hacerse».
-    if (NO_ESCRIBIR_A_TUTORES && !d.password) {
+    if (noEscribirATutores() && !d.password) {
       throw new AppError('Ponle una contraseña: a los tutores no se les manda ningún correo.', 400, 'CONTRASENA_OBLIGATORIA');
     }
 
@@ -451,7 +451,7 @@ export async function ajustes(req, res, next) {
     // `correos_a_tutores`: si el CRM les escribe. Con el freno puesto, la
     // pantalla no ofrece nada que dependa de un correo (alta sin contraseña,
     // «mandarle el enlace») ni dice que se le vaya a mandar.
-    res.json({ success: true, data: { ...(await model.ajustes()), correos_a_tutores: !NO_ESCRIBIR_A_TUTORES } });
+    res.json({ success: true, data: { ...(await model.ajustes()), correos_a_tutores: !noEscribirATutores() } });
   } catch (err) { next(err); }
 }
 
