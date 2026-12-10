@@ -35,6 +35,7 @@ const TAB_STRIPE = { id: 'stripe', label: 'Stripe', icon: CreditCard };
 
 export default function ProjectSettingsDialog({ project, onClose, onSaved, initialTab = 'general' }) {
   const [tab, setTab] = useState(initialTab);
+  const auth = useAuth() as unknown as { user: { role?: string } | null; refreshUser?: () => unknown };
   // El campus completo, pedido al abrir. «Configurar esta marca» pasa el de
   // `/auth/me`, que no trae la tabla de países ni el color, el remitente, las
   // cuentas…: con él, Países salía vacía y al guardar borraba la tabla, y
@@ -52,15 +53,18 @@ export default function ProjectSettingsDialog({ project, onClose, onSaved, initi
   }, [project.id]);
   useEffect(() => { setCompleto(null); setFallo(false); cargar(); }, [cargar]);
   // Tras guardar, se vuelve a pedir: al cambiar de pestaña sale lo guardado.
-  const alGuardar = async (next?: unknown) => { await cargar(); onSaved?.(next); };
+  // Y se refresca la sesión, para que el menú y el selector de campus lleven
+  // el nombre, el emoji o los módulos nuevos sin recargar la página.
+  const alGuardar = async (next?: unknown) => { await cargar(); auth.refreshUser?.(); onSaved?.(next); };
+  // La cabecera, con lo último guardado.
+  const visto = completo || project;
   // Escape cierra, como en el resto de ventanas del CRM (QA, 07/12).
   useEscapeKey(onClose);
-  const auth = useAuth() as unknown as { user: { role?: string } | null };
   const isSuperadmin = auth.user?.role === 'superadmin';
   const TABS = [
     ...TABS_BASE,
     ...(isSuperadmin ? [TAB_SIDEBAR_LABELS] : []),
-    ...(project.type === 'ia' ? [TAB_STRIPE] : []),
+    ...(visto.type === 'ia' ? [TAB_STRIPE] : []),
   ];
 
   return (
@@ -68,15 +72,15 @@ export default function ProjectSettingsDialog({ project, onClose, onSaved, initi
       <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
         <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
         {/* Se anuncia como ventana: antes el lector de pantalla no sabía que se había abierto (QA, 07/12). */}
-        <div role="dialog" aria-modal="true" aria-label={`Configurar ${project.nombre}`} className="relative bg-card sm:rounded-lg border border-border w-full max-w-4xl flex flex-col h-full sm:h-auto sm:max-h-[92vh]">
+        <div role="dialog" aria-modal="true" aria-label={`Configurar ${visto.nombre}`} className="relative bg-card sm:rounded-lg border border-border w-full max-w-4xl flex flex-col h-full sm:h-auto sm:max-h-[92vh]">
           <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-border">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center text-xl flex-shrink-0 overflow-hidden">
-                {project.emoji || '📁'}
+                {visto.emoji || '📁'}
               </div>
               <div className="min-w-0">
-                <h2 className="text-base sm:text-lg font-semibold truncate">Configurar {project.nombre}</h2>
-                <p className="text-xs text-muted-foreground truncate">{project.slug} &mdash; {project.type === 'crm' ? 'Proyecto CRM' : 'Proyecto IA'}</p>
+                <h2 className="text-base sm:text-lg font-semibold truncate">Configurar {visto.nombre}</h2>
+                <p className="text-xs text-muted-foreground truncate">{visto.slug} &mdash; {visto.type === 'crm' ? 'Proyecto CRM' : 'Proyecto IA'}</p>
               </div>
             </div>
             <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-md hover:bg-muted flex-shrink-0"><X size={18} /></button>

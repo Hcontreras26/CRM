@@ -10,7 +10,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
  * hasta tenerlo.
  */
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'superadmin' } }) }));
+const auth = vi.hoisted(() => ({ refreshUser: vi.fn() }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'superadmin' }, refreshUser: auth.refreshUser }) }));
 vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => true }) }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn(), useToast: () => ({ toast: vi.fn() }) }));
 
@@ -26,6 +27,7 @@ let enBase;
 beforeEach(() => {
   enBase = { ...A_MEDIAS, theme_color: '#123456', paises_por_subdominio: { mx: 'MX', co: 'CO' } };
   for (const f of Object.values(api)) f.mockReset();
+  auth.refreshUser.mockReset();
   api.get.mockImplementation(async (url) => {
     if (url === '/projects/5') return { success: true, data: { ...enBase } };
     return { success: true, data: [] };
@@ -82,5 +84,14 @@ describe('«Configurar esta marca» con el campus a medias', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Webhook$/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Países$/ }));
     await waitFor(() => expect(prefijos()).toEqual(['mx', 'co', 'pe']));
+  });
+
+  it('al cambiar el nombre en General, la cabecera y el menú se enteran', async () => {
+    render(<ProjectSettingsDialog project={A_MEDIAS} onClose={() => {}} />);
+    const campo = await screen.findByDisplayValue('Psiko Aprende');
+    fireEvent.change(campo, { target: { value: 'Psiko Aprende México' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Configurar Psiko Aprende México' })).toBeTruthy());
+    expect(auth.refreshUser).toHaveBeenCalled();
   });
 });
