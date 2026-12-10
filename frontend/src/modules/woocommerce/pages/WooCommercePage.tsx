@@ -114,6 +114,17 @@ interface WooPreview {
   cpt?: CptSchema | null;
 }
 
+// El formulario de un campus sin tienda. También al cambiar a uno: si no, se
+// quedaba con la tienda del campus anterior (QA de la #1409).
+const formVacio = (): WooForm => ({
+  store_url: '', consumer_key: '', consumer_secret: '',
+  auto_sync_enabled: false, sync_interval_minutes: 30, default_currency: 'EUR',
+  wp_user: '', wp_app_password: '',
+  source_strategy: 'wc_only', cpt_endpoints: [],
+  scraper_enabled: false, scrape_strategy: 'plain_text',
+  section_keywords: DEFAULT_SECTION_KEYWORDS,
+});
+
 export default function WooCommercePage() {
   const { activeProject: cabecera } = useProjectContext();
   // Con «Todos» o una empresa (#218, Diego 04/11): la tienda de cada campus,
@@ -121,14 +132,7 @@ export default function WooCommercePage() {
   const { general, ambito } = useVistaGeneral();
   const activeProject = general ? null : cabecera;
   const [creds, setCreds] = useState<WooCredentials | null>(null);
-  const [form, setForm] = useState<WooForm>({
-    store_url: '', consumer_key: '', consumer_secret: '',
-    auto_sync_enabled: false, sync_interval_minutes: 30, default_currency: 'EUR',
-    wp_user: '', wp_app_password: '',
-    source_strategy: 'wc_only', cpt_endpoints: [],
-    scraper_enabled: false, scrape_strategy: 'plain_text',
-    section_keywords: DEFAULT_SECTION_KEYWORDS,
-  });
+  const [form, setForm] = useState<WooForm>(formVacio);
   const [testUrl, setTestUrl] = useState('');
   const [scrapePreview, setScrapePreview] = useState<any | null>(null);
   const [scrapingPreview, setScrapingPreview] = useState(false);
@@ -187,7 +191,8 @@ export default function WooCommercePage() {
       if (c.success) {
         const data = c.data as WooCredentials | null;
         setCreds(data);
-        if (data) setForm({
+        if (!data) setForm(formVacio());
+        else setForm({
           store_url: data.store_url,
           consumer_key: data.consumer_key,
           consumer_secret: '',
@@ -208,6 +213,11 @@ export default function WooCommercePage() {
   }, [activeProject?.id]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Lo que se probó con la tienda de un campus no vale para otro.
+  useEffect(() => {
+    setPreviewData(null); setScrapePreview(null); setDiscoverResult(null); setTestUrl('');
+  }, [activeProject?.id]);
 
   async function saveCreds(): Promise<void> {
     if (!activeProject?.id) return;

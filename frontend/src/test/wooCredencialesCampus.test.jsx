@@ -12,9 +12,10 @@ import { MemoryRouter } from 'react-router-dom';
  */
 
 const get = vi.hoisted(() => vi.fn());
+const CAMPUS = vi.hoisted(() => ({ actual: { id: 10, nombre: 'Psiko' } }));
 const put = vi.hoisted(() => vi.fn());
 vi.mock('@/contexts/ProjectContext', () => ({
-  useProjectContext: () => ({ activeProject: { id: 10, nombre: 'Psiko' }, isAllProjects: false, activeIssuerId: null, switchProject: vi.fn() }),
+  useProjectContext: () => ({ activeProject: CAMPUS.actual, isAllProjects: false, activeIssuerId: null, switchProject: vi.fn() }),
 }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: { id: 1, role: 'superadmin', roles_extra: [] }, permissions: {} }),
@@ -25,6 +26,7 @@ vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
 const { default: WooCommercePage } = await import('@/modules/woocommerce/pages/WooCommercePage');
 
 beforeEach(() => {
+  CAMPUS.actual = { id: 10, nombre: 'Psiko' };
   get.mockReset(); put.mockReset();
   get.mockResolvedValue({ success: true, data: null });
   put.mockResolvedValue({ success: true, data: {} });
@@ -40,5 +42,21 @@ describe('WooCommerce · guardar las credenciales', () => {
     const [url, cuerpo] = put.mock.calls[0];
     expect(url).toBe('/woocommerce/credentials?projectId=10');
     expect(cuerpo).toMatchObject({ store_url: 'https://tienda.test', consumer_key: 'ck_x' });
+  });
+
+  // QA de la #1409, ronda 3: al pasar a un campus sin tienda, el formulario se
+  // quedaba con la dirección y la clave del campus anterior, y «Guardar»
+  // conectaba esa tienda al campus nuevo.
+  it('al cambiar a un campus sin tienda, el formulario se vacía', async () => {
+    get.mockImplementation(async (url) => (String(url).includes('credentials?projectId=10')
+      ? { success: true, data: { store_url: 'https://psiko.test', consumer_key: 'ck_psiko', source_strategy: 'wc_only' } }
+      : { success: true, data: url.includes('credentials') ? null : [] }));
+    const { rerender } = render(<MemoryRouter><WooCommercePage /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByPlaceholderText('https://tu-tienda.com')).toHaveValue('https://psiko.test'));
+    CAMPUS.actual = { id: 20, nombre: 'Fono' };
+    rerender(<MemoryRouter><WooCommercePage /></MemoryRouter>);
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/woocommerce/credentials?projectId=20'));
+    await waitFor(() => expect(screen.getByPlaceholderText('https://tu-tienda.com')).toHaveValue(''));
+    expect(screen.getByPlaceholderText('Consumer key (ck_...)')).toHaveValue('');
   });
 });
