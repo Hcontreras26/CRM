@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   EnvelopeSimple, MagnifyingGlass, X, ArrowClockwise, Warning, PaperPlaneTilt, Prohibit,
   TrayArrowDown, GearSix,
@@ -71,6 +71,42 @@ const cuando = (iso: string) => {
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} `
     + `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
+
+/**
+ * El texto del correo, AISLADO. Lo que llega a un buzón no lo escribimos
+ * nosotros: puede traer cualquier HTML. Pintado dentro de la página, sus
+ * atributos (`onerror`, `onload`…) se ejecutaban como si fueran del CRM. Va en
+ * un iframe con `sandbox` SIN `allow-scripts`, así que nada del correo se
+ * ejecuta ni toca el CRM; igual que en CRM-ISEIE. `allow-same-origin` solo
+ * sirve para medir su alto desde fuera; los enlaces se abren en otra pestaña.
+ * Sobre BLANCO aunque el CRM esté oscuro: así se vio en la bandeja de quien lo
+ * recibió, que es lo que se viene a mirar.
+ */
+function CuerpoDelCorreo({ html }: { html: string }) {
+  const ref = useRef<HTMLIFrameElement>(null);
+  const [alto, setAlto] = useState(240);
+  const documento = '<!doctype html><html><head><meta charset="utf-8"><base target="_blank">'
+    + '<style>body{margin:0;padding:16px;font:14px/1.5 system-ui,sans-serif;color:#18181b;background:#fff;'
+    + 'overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}</style></head><body>'
+    + html + '</body></html>';
+  const medir = () => {
+    try {
+      const h = ref.current?.contentDocument?.documentElement?.scrollHeight;
+      if (h) setAlto(Math.min(Math.max(h, 120), 4000));
+    } catch { /* sin acceso, se queda el alto de serie */ }
+  };
+  return (
+    <iframe
+      ref={ref}
+      title="Texto del correo"
+      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+      srcDoc={documento}
+      onLoad={medir}
+      style={{ height: alto, colorScheme: 'light' }}
+      className="w-full border border-border rounded-md bg-white"
+    />
+  );
+}
 
 export default function CorreosPage() {
   const [filas, setFilas] = useState<CorreoEnLista[]>([]);
@@ -326,7 +362,7 @@ export default function CorreosPage() {
       {abierto && (
         <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4 bg-black/50"
           onClick={() => setAbierto(null)}>
-          <div onClick={(e) => e.stopPropagation()}
+          <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={abierto.asunto}
             className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3 p-4 border-b border-border">
               <div className="min-w-0">
@@ -339,7 +375,7 @@ export default function CorreosPage() {
                   {' · '}{cuando(abierto.cuando)}
                 </p>
               </div>
-              <button type="button" onClick={() => setAbierto(null)}
+              <button type="button" onClick={() => setAbierto(null)} aria-label="Cerrar"
                 className="text-muted-foreground hover:text-foreground shrink-0">
                 <X size={16} weight="bold" />
               </button>
@@ -351,13 +387,7 @@ export default function CorreosPage() {
               )}
 
               {abierto.cuerpo_html ? (
-                /* Sobre BLANCO aunque el CRM esté oscuro: así se vio en la
-                   bandeja de quien lo recibió, que es lo que se viene a mirar. */
-                <div
-                  className="border border-border rounded-md p-4 text-sm overflow-x-auto"
-                  style={{ background: '#ffffff', color: '#18181b', colorScheme: 'light' }}
-                  dangerouslySetInnerHTML={{ __html: abierto.cuerpo_html }}
-                />
+                <CuerpoDelCorreo html={abierto.cuerpo_html} />
               ) : (
                 <p className="text-sm text-muted-foreground italic">
                   De este correo no se guardó el texto: es anterior a que el CRM empezara a hacerlo.
