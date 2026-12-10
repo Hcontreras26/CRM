@@ -879,6 +879,11 @@ export const previewWc = async (req, res, next) => {
     if (!firstItem.id) {
       // Fallback: primera página normal
       const r = await fetch(`${base}?per_page=3&${buildAuthQS(creds)}`);
+      // La tienda rechaza las claves: decirlo así, y no como un 502 (que la
+      // pantalla además repetía dos veces). QA de la #1409.
+      if (r.status === 401 || r.status === 403) {
+        throw new AppError('La tienda no acepta las claves: revisa la clave de cliente y la clave secreta, y que tengan permiso de lectura.', 422, 'WC_CLAVES_RECHAZADAS');
+      }
       if (!r.ok) throw new AppError(`WC respondió ${r.status}`, 502, 'WC_ERROR');
       sample = await r.json();
       firstItem = sample[0] || {};
