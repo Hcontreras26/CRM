@@ -26,6 +26,8 @@ import accountingModule from './modules/accounting/index.js';
 import expensesModule from './modules/expenses/index.js';
 import integrationsModule from './modules/integrations/index.js';
 import stripePaymentsModule from './modules/stripe-payments/index.js';
+// Impago: aviso del vencimiento, suspensión en Moodle y reactivación (CRM#1439).
+import impagosModule from './modules/impagos/index.js';
 import invoicesModule from './modules/invoices/index.js';
 // Auditoría de facturación cada 2 horas y pausa de la emisión (#765).
 import facturacionAuditoriaModule from './modules/facturacion-auditoria/index.js';
@@ -108,6 +110,7 @@ import { startStripePaymentsSyncScheduler } from './jobs/stripePaymentsSyncSched
 import { startPaypalCobrosSyncScheduler } from './jobs/paypalCobrosSyncScheduler.js';
 import { startMonitaskSyncScheduler } from './jobs/monitaskSyncScheduler.js';
 import { startStripeDisputasScheduler } from './jobs/stripeDisputasScheduler.js';
+import { startImpagoScheduler } from './jobs/impagoScheduler.js';
 import { startDocumentOrphanScheduler } from './jobs/documentOrphanScheduler.js';
 import { startGoogleAdsTokenScheduler } from './jobs/googleAdsTokenScheduler.js';
 import { startMetaAdsSyncScheduler } from './jobs/metaAdsSyncScheduler.js';
@@ -356,6 +359,7 @@ const ALL_MODULES = [
   { name: 'expenses', mod: expensesModule },
   { name: 'integrations', mod: integrationsModule },
   { name: 'stripe-payments', mod: stripePaymentsModule },
+  { name: 'impagos', mod: impagosModule },
   { name: 'invoices', mod: invoicesModule },
   { name: 'facturacion-auditoria', mod: facturacionAuditoriaModule },
   { name: 'conciliacion', mod: conciliacionModule },
@@ -588,6 +592,7 @@ if (process.env.NODE_ENV !== 'test') {
     startMonitaskSyncScheduler();
     // Disputas de Stripe (#396): traerlas de cada cuenta y avisar a los admins. Solo con STRIPE_DISPUTAS_ACTIVO=1.
     startStripeDisputasScheduler();
+    startImpagoScheduler();
     startDocumentOrphanScheduler();
     startGoogleAdsTokenScheduler();
     startMetaAdsSyncScheduler();

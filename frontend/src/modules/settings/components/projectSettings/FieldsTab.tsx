@@ -148,7 +148,7 @@ export default function FieldsTab({ project, onSaved }) {
   return (
     <div className="space-y-5 max-w-3xl">
       <div>
-        <SectionTitle title="Campos base" subtitle="Los que vienen por defecto en cada lead. No se pueden borrar." />
+        <SectionTitle title="Campos base" subtitle="Los que vienen por defecto en cada prospecto. No se pueden borrar." />
         <div className="mt-3 border border-border rounded-xl divide-y divide-border bg-muted/10">
           {BASE_FIELDS.map(bf => {
             const cfg = baseConfig[bf.key] || { required: false, visible: true };
@@ -234,7 +234,7 @@ export default function FieldsTab({ project, onSaved }) {
           ) : fields.length === 0 ? (
             <div className="text-center py-10 border-2 border-dashed border-border rounded-md">
               <Notepad size={32} className="text-muted-foreground/30 mx-auto mb-2" weight="regular" />
-              <p className="text-sm font-semibold">Sin campos custom</p>
+              <p className="text-sm font-semibold">Sin campos personalizados</p>
               <p className="text-secundario text-muted-foreground mt-1">Los prospectos solo tendrán los campos base (nombre, email, teléfono)</p>
             </div>
           ) : (

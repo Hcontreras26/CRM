@@ -11,7 +11,7 @@ import useUrlFilters from '@/shared/hooks/useUrlFilters';
 // en España cae en el día anterior, así que las compras de más de un mes se
 // anunciaban un día antes («01 dic» salía «30 nov»). El servidor manda las
 // columnas DATE en crudo, así que le pasaba a toda la columna «Última compra».
-import { formatRelative, formatFecha as fmtFecha } from '@/shared/lib/fechas';
+import { formatRelative, formatFecha as fmtFecha, hoyEnMadrid } from '@/shared/lib/fechas';
 import PageHeader from '@/shared/components/ui/PageHeader';
 // El recorrido guiado de la pantalla (#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
@@ -475,7 +475,7 @@ export default function ClientsPage() {
         />
         {filtered.length > 0 && can('clients.export') && (
           <button
-            onClick={() => exportCSV(filtered, `clientes-${activeProject?.nombre || 'crm'}-${new Date().toISOString().slice(0,10)}.csv`, etiqueta.plural)}
+            onClick={() => exportCSV(filtered, `clientes-${activeProject?.nombre || 'crm'}-${hoyEnMadrid()}.csv`, etiqueta.plural)}
             title="Exportar CSV"
             className="h-9 px-3 rounded-md border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-xs font-medium"
           >
