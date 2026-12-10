@@ -249,7 +249,7 @@ const abrir = async (id) => {
 describe('pintadas de verdad, se recorren enteras sin saltarse ningún paso', () => {
   // [id, pantalla, props, permisos, lo que se ve al cargar, pasos que se saltan]
   const CASOS = [
-    ['conversiones', RevenuePage, {}, ['conversions.view'], 'Conversiones Recientes', []],
+    ['conversiones', RevenuePage, {}, ['conversions.view'], 'Conversiones recientes', []],
     ['egresos', ExpensesPage, {}, ['expenses.view', 'expenses.create'], 'Licencia de software', []],
     ['finanzas-dashboard', AccountingDashboardPage, {}, ['accounting.view'], 'Ventas por vendedora', []],
     ['ingresos', IncomePage, { title: 'Ingresos' }, ['conversions.view'], 'Mi meta del mes', []],
@@ -306,7 +306,7 @@ describe('pintadas de verdad, se recorren enteras sin saltarse ningún paso', ()
     permisos.add('conversions.view');
     localStorage.setItem(claveRecorrido('conversiones', 41), '1');
     pintar(RevenuePage);
-    await screen.findAllByText('Conversiones Recientes', {}, { timeout: 5000 });
+    await screen.findAllByText('Conversiones recientes', {}, { timeout: 5000 });
     const boton = screen.getByRole('button', { name: 'Ver recorrido: Conversiones' });
     fireEvent.click(boton);
     fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));

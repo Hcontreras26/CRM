@@ -3,6 +3,7 @@ import { inputClass } from '@/shared/lib/ui';import { useEffect, useRef, useStat
 import { commissionsApi, type CommissionRule } from '../api/commissions.api';
 import { reglaQueYaExiste, avisoAlGuardarRegla, pctEscrito } from '../lib/reglas';
 import Portal from '@/shared/components/ui/portal';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import Select from '@/shared/components/ui/Select';
 import { toast } from '@/shared/hooks/useToast';
@@ -43,6 +44,10 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
   const [faltanProductos, setFaltanProductos] = useState(false);
   const [newRule, setNewRule] = useState<NewRuleForm>({ project_id: '', user_id: '', product_id: '', pct: '', base_calc: 'cobrado' });
   const [pendingDelete, setPendingDelete] = useState<number | null>(null);
+  // Escape lo cierra (#1390), salvo con la confirmación de borrar abierta.
+  // El foco entra, Tab no sale y al cerrar vuelve al botón «Reglas» (QA de la #1413).
+  const ref = useRef<HTMLDivElement>(null);
+  useModalAccesible(ref, { open: pendingDelete === null, onClose });
 
   async function load(): Promise<void> {
     setLoading(true);
@@ -109,6 +114,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
     if (pendingDelete === null) return;
     try {
       await commissionsApi.deleteRule(pendingDelete);
+      toast({ title: 'Regla eliminada' });
       await load();
     } catch (err: any) { toast({ title: 'Error', description: err?.data?.error, variant: 'destructive' }); }
     finally { setPendingDelete(null); }
@@ -140,6 +146,8 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
     if (campo && document.activeElement === campo) focoTrasGuardar.current = rule.id;
     try {
       await commissionsApi.updateRule(rule.id, { pct: Number(newPct) });
+      // Se guarda al salir del campo: sin esto no había forma de saber si se había guardado.
+      toast({ title: 'Porcentaje guardado' });
       await load();
     } catch (err: any) { toast({ title: 'Error', description: err?.data?.error, variant: 'destructive' }); }
     finally { delete pctEnviado.current[rule.id]; }
@@ -149,11 +157,11 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
     <Portal>
       <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
         <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-        <div className="relative bg-card sm:rounded-lg border border-border w-full max-w-3xl flex flex-col h-full sm:h-auto sm:max-h-[90vh]">
+        <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="reglas-comision-titulo" className="relative bg-card sm:rounded-lg border border-border w-full max-w-3xl flex flex-col h-full sm:h-auto sm:max-h-[90vh]">
           <div className="flex items-center justify-between px-6 py-4 border-b border-border">
             <div>
-              <h2 className="text-lg font-semibold">Reglas de comision</h2>
-              <p className="text-xs text-muted-foreground">% que cobra cada gestor por cada producto/formacion</p>
+              <h2 id="reglas-comision-titulo" className="text-lg font-semibold">Reglas de comisión</h2>
+              <p className="text-xs text-muted-foreground">% que cobra cada gestor por cada producto o formación</p>
             </div>
             <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded hover:bg-muted"><X size={18} /></button>
           </div>
@@ -215,7 +223,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
                   className="sm:col-span-2 lg:col-span-4"
                 />
               </div>
-              <p className="text-[10px] text-muted-foreground">Si producto vacio = aplica a TODAS las ventas del gestor en ese proyecto. Producto especifico = override.</p>
+              <p className="text-[10px] text-muted-foreground">Sin producto, la regla vale para TODAS las ventas del gestor en ese proyecto. Con un producto, manda sobre la genérica.</p>
             </form>
 
             {loading ? (
@@ -230,7 +238,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
               <div className="text-center py-8 border-2 border-dashed border-border rounded-md">
                 <Gear size={32} className="text-muted-foreground/30 mx-auto mb-2" weight="regular" />
                 <p className="text-sm font-semibold">Sin reglas configuradas</p>
-                <p className="text-xs text-muted-foreground">Crea una regla para empezar a generar comisiones automaticamente</p>
+                <p className="text-xs text-muted-foreground">Crea una regla para empezar a generar comisiones automáticamente</p>
               </div>
             ) : (
               <div className="space-y-1">

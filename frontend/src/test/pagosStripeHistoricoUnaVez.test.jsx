@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, act } from '@testing-library/react';
+import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 /*
@@ -55,12 +55,15 @@ describe('Pagos Stripe · «Histórico absoluto»', () => {
     datos.pagos = [PAGO];
     await abrir();
     expect(await screen.findByText('ana@test.com')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /Histórico absoluto/ })).toHaveLength(1);
+    // Desde #1390 va dentro del menú «Importar ▾».
+    fireEvent.click(screen.getByRole('button', { name: /^Importar$/ }));
+    expect(screen.getAllByRole('menuitem', { name: /Histórico absoluto/ })).toHaveLength(1);
   });
 
   it('sin cobros, ninguna', async () => {
     await abrir();
     expect(await screen.findByText('Sin cobros todavía')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Histórico absoluto/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Importar$/ }));
+    expect(screen.queryByRole('menuitem', { name: /Histórico absoluto/ })).toBeNull();
   });
 });

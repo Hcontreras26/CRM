@@ -56,15 +56,18 @@ export default function VentasSinFormacionPage() {
   const pid = activeProject?.id;
   const [datos, setDatos] = useState<Datos | null>(null);
   const [cargando, setCargando] = useState(true);
+  // El servidor no ha respondido: no es lo mismo que «todas tienen su formación» (QA de la #1413).
+  const [fallo, setFallo] = useState(false);
   const [atando, setAtando] = useState<number | null>(null);
 
   const cargar = useCallback(async () => {
     if (!pid) return;
     setCargando(true);
+    setFallo(false);
     try {
       const r = await client.get<Datos>(`/ventas/sin-formacion?projectId=${pid}`);
       setDatos(r?.success ? r.data : null);
-    } catch { setDatos(null); } finally { setCargando(false); }
+    } catch { setDatos(null); setFallo(true); } finally { setCargando(false); }
   }, [pid]);
   useEffect(() => { cargar(); }, [cargar]);
 
@@ -104,6 +107,13 @@ export default function VentasSinFormacionPage() {
 
       {cargando ? (
         <div className="h-24 rounded-lg bg-muted/40 animate-pulse" />
+      ) : fallo ? (
+        <div className="bg-card border border-border rounded-lg p-8 text-center">
+          <WarningCircle size={28} className="mx-auto text-muted-foreground mb-2" weight="duotone" />
+          <p className="font-semibold text-sm">No se han podido cargar las ventas sin formación</p>
+          <p className="text-xs text-muted-foreground mt-1">No es que no haya: el servidor no ha respondido. Vuelve a intentarlo.</p>
+          <button type="button" onClick={() => cargar()} className="mt-3 inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>
+        </div>
       ) : !datos || datos.total === 0 ? (
         <div className="bg-card border border-border rounded-lg p-8 text-center">
           <GraduationCap size={28} className="mx-auto text-success mb-2" weight="duotone" />
