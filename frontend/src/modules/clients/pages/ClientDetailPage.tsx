@@ -7,7 +7,7 @@ import { avatarColorFor } from '@/shared/lib/ui';
 
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import type { Lead, Conversion } from '@/shared/types';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { abrirChatCrm } from '@/shared/lib/abrirChatCrm';
 import { telefonoParaWhatsapp } from '@/shared/lib/telefono';
 import client from '@/shared/api/client';
@@ -103,6 +103,10 @@ function InfoRow({ label, children }) {
 export default function ClientDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  // La lista de la que se vino, con sus filtros (QA de la #1406); solo si es de
+  // Clientes, y si no, la lista sin filtros como antes.
+  const volverA = (useLocation().state as { volverA?: string } | null)?.volverA;
+  const listaDeVuelta = volverA && /^\/clientes(\?|$)/.test(volverA) ? volverA : '/clientes';
 
   // El chat se abre DENTRO del CRM. Antes este boton lanzaba wa.me en otra
   // pestaña: se salia del CRM, no quedaba registro de que se habia escrito, y
@@ -222,7 +226,7 @@ export default function ClientDetailPage() {
       {/* Breadcrumb + back */}
       <div className="flex items-center gap-2 text-sm">
         <button
-          onClick={() => navigate('/clientes')}
+          onClick={() => navigate(listaDeVuelta)}
           aria-label="Volver a Clientes"
           className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 rounded"
         >

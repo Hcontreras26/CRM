@@ -1,24 +1,25 @@
 import { useEffect, useState, useCallback, lazy, Suspense, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { abrirChatCrm } from '@/shared/lib/abrirChatCrm';
 import { telefonoParaWhatsapp } from '@/shared/lib/telefono';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useIdsDelAmbito } from '@/shared/hooks/useAmbito';
 import useUrlFilters from '@/shared/hooks/useUrlFilters';
-// Estas dos vivían aquí dentro, copiadas de las de prospectos pero sin la
-// lectura de fechas sin hora: `new Date('2026-12-01')` se interpreta en UTC y
-// en España cae en el día anterior, así que las compras de más de un mes se
-// anunciaban un día antes («01 dic» salía «30 nov»). El servidor manda las
-// columnas DATE en crudo, así que le pasaba a toda la columna «Última compra».
-import { formatRelative, formatFecha as fmtFecha, hoyEnMadrid } from '@/shared/lib/fechas';
+// La de fechas de siempre, con la lectura de fechas sin hora: `new Date('2026-12-01')`
+// se interpreta en UTC y en España cae en el día anterior («01 dic» salía «30 nov»).
+// La columna «Última compra» ya no está en la lista (#1388); el dato sigue en el
+// orden, en el filtro de fechas y en el CSV, que lleva la fecha de hoy en España.
+import { formatFecha as fmtFecha, diasHasta, hoyEnMadrid } from '@/shared/lib/fechas';
 import PageHeader from '@/shared/components/ui/PageHeader';
 // El recorrido guiado de la pantalla (#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import ComoVoy from '@/modules/reports/components/ComoVoy';
 import EmptyState from '@/shared/components/ui/EmptyState';
+import { Button } from '@/shared/components/ui/button';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
-import ClientsFiltersBar from '../components/ClientsFiltersBar';
+import { diaParaCsv } from '../lib/csvClientes';
+import ClientsFiltersBar, { ESTADO_PAGO_LABELS, ESTADO_CUOTAS_LABELS } from '../components/ClientsFiltersBar';
 import BarraFiltros from '@/shared/components/ui/BarraFiltros';
 import CifrasClientes from '../components/CifrasClientes';
 import SaludDeCobro from '../components/SaludDeCobro';
@@ -50,13 +51,13 @@ function exportCSV(clients: Client[], filename: string, etiquetaPlural: string):
       Number(c.total_cuotas) || 0,
       Number(c.cuotas_pagadas) || 0,
       Number(c.cuotas_pendientes) || 0,
-      c.proximo_vencimiento ? String(c.proximo_vencimiento).slice(0, 10) : '',
+      diaParaCsv(c.proximo_vencimiento),
       c.conversiones,
       fmtNum(c.total_compras),
       fmtNum(c.total_pagado),
       fmtNum(c.pendiente),
-      c.ultima_compra ? new Date(c.ultima_compra).toLocaleDateString('es-ES') : '',
-      c.last_interaction_at ? new Date(c.last_interaction_at).toLocaleDateString('es-ES') : '',
+      diaParaCsv(c.ultima_compra),
+      diaParaCsv(c.last_interaction_at),
     ]),
   ];
   const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
@@ -70,6 +71,14 @@ import { toast } from '@/shared/hooks/useToast';
 import { idsDelAmbito } from '@/shared/lib/ambitoInforme';
 
 const ConversionDialog = lazy(() => import('@/modules/conversions/components/ConversionDialog'));
+// AAAA-MM-DD que es un día del calendario (ni 2026-02-30 ni 2026-13-45).
+function esDiaQueExiste(v: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [a, m, d] = v.split('-').map(Number);
+  const f = new Date(Date.UTC(a, m - 1, d));
+  return f.getUTCFullYear() === a && f.getUTCMonth() === m - 1 && f.getUTCDate() === d;
+}
+
 const SoftDeleteDialog = lazy(() => import('@/modules/leads/components/SoftDeleteDialog'));
 
 function fmt(n: number | string): string {
@@ -101,6 +110,19 @@ function CeldaCuotas({ client: c }: { client: Client }) {
       </div>
     </div>
   );
+}
+
+// La primera cuota sin cobrar (#1388, como en ISEIE). El servidor manda la más
+// antigua, así que puede haber pasado ya: entonces va en rojo y lo dice, para
+// que no se lea igual una cuota de hace dos meses que una de la semana que viene.
+function ProximoVencimiento({ fecha }: { fecha?: string | null }) {
+  const texto = fmtFecha(fecha);
+  if (!texto) return <span className="text-muted-foreground/60">—</span>;
+  const dias = diasHasta(fecha);
+  if (dias !== null && dias < 0) {
+    return <span className="text-destructive font-semibold" title="Esta cuota ya ha vencido y no consta cobrada">{texto} · vencida</span>;
+  }
+  return <span>{texto}</span>;
 }
 
 interface QuickActionsProps {
@@ -161,6 +183,10 @@ function QuickActions({ client: c, onUpsell, onDelete }: QuickActionsProps) {
 
 export default function ClientsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // La ficha recibe la lista con sus filtros para que «Clientes» vuelva a ella
+  // (antes volvía a la lista sin filtros: QA de la #1406).
+  const abrirFicha = (id: number) => navigate(`/clientes/${id}`, { state: { volverA: `/clientes${location.search}` } });
   const { user } = useAuth();
   const { can, veGestoras } = usePermission();
   const { activeProject, projects, isAllProjects, activeIssuer } = useProjectContext() as {
@@ -171,25 +197,35 @@ export default function ClientsPage() {
   };
   const idsDelAmbito = useIdsDelAmbito();
   // Filtros persistidos en URL para deep-linking + refresh-safe.
-  // Server-side: search, resp(id), prod(id), from, to, sort. Client-side (post-fetch):
-  // estado_pago (depende de cálculos local de conversiones).
+  // En el servidor: search, resp(id), prod(id), estado_pago, cuotas, from, to (#1388:
+  // el estado de pago se filtraba aquí, solo en la página cargada).
   const [urlFilters, setUrlFilters] = useUrlFilters({
     q: '',
     resp: '',
     prod: '',
     estado_pago: '',
+    cuotas: '',
     from: '',
     to: '',
     sort: 'recent',
     page: 1,
   });
-  const { q: search, resp: filterResp, prod: filterProducto, estado_pago: filterEstadoPago, from: dateFrom, to: dateTo, sort: sortBy, page } = urlFilters as {
-    q: string; resp: string; prod: string; estado_pago: string; from: string; to: string; sort: string; page: number;
+  const { q: search, resp: filterResp, prod: filterProducto, estado_pago: estadoPagoUrl, cuotas: cuotasUrl, from: fromUrl, to: toUrl, sort: sortBy, page } = urlFilters as {
+    q: string; resp: string; prod: string; estado_pago: string; cuotas: string; from: string; to: string; sort: string; page: number;
   };
+  // Un enlace viejo o escrito a mano (`?cuotas=vencidas`) se mandaba tal cual: el
+  // servidor respondía 400 y la lista se quedaba vacía con el error en inglés. Lo
+  // que no es una de las opciones del filtro se ignora.
+  const filterEstadoPago = Object.hasOwn(ESTADO_PAGO_LABELS, estadoPagoUrl) ? estadoPagoUrl : '';
+  const filterCuotas = Object.hasOwn(ESTADO_CUOTAS_LABELS, cuotasUrl) ? cuotasUrl : '';
+  // Lo mismo con una fecha que no existe (`?from=2026-13-45`).
+  const dateFrom = esDiaQueExiste(fromUrl) ? fromUrl : '';
+  const dateTo = esDiaQueExiste(toUrl) ? toUrl : '';
   const setSearch = useCallback((v: string) => setUrlFilters({ q: v, page: 1 }), [setUrlFilters]);
   const setFilterResp = useCallback((v: string) => setUrlFilters({ resp: v, page: 1 }), [setUrlFilters]);
   const setFilterProducto = useCallback((v: string) => setUrlFilters({ prod: v, page: 1 }), [setUrlFilters]);
   const setFilterEstadoPago = useCallback((v: string) => setUrlFilters({ estado_pago: v, page: 1 }), [setUrlFilters]);
+  const setFilterCuotas = useCallback((v: string) => setUrlFilters({ cuotas: v, page: 1 }), [setUrlFilters]);
   const setDateFrom = useCallback((v: string) => setUrlFilters({ from: v, page: 1 }), [setUrlFilters]);
   const setDateTo = useCallback((v: string) => setUrlFilters({ to: v, page: 1 }), [setUrlFilters]);
   const setSortBy = useCallback((v: string) => setUrlFilters({ sort: v, page: 1 }), [setUrlFilters]);
@@ -198,6 +234,8 @@ export default function ClientsPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [totalBackend, setTotalBackend] = useState(0);
   const [loading, setLoading] = useState<boolean>(true);
+  // Que la lista no haya cargado no es lo mismo que «Sin clientes» (QA de la #1406).
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [gestores, setGestores] = useState<Array<{ id: number; nombre: string }>>([]);
   const [productos, setProductos] = useState<Array<{ id: number; nombre: string }>>([]);
   const [debouncedSearch, setDebouncedSearch] = useState(search);
@@ -246,6 +284,7 @@ export default function ClientsPage() {
     const controller = new AbortController();
     abortRef.current = controller;
     setLoading(true);
+    setErrorCarga(null);
     try {
       const params = new URLSearchParams();
       if (isAllProjects) {
@@ -266,6 +305,10 @@ export default function ClientsPage() {
       if (filterResp === 'unassigned') params.set('unassigned', 'true');
       else if (filterResp) params.set('responsableId', filterResp);
       if (filterProducto) params.set('productId', filterProducto);
+      // Los dos estados, en el servidor (#1388): así cuentan todos los clientes,
+      // no solo los de la página que se ha cargado.
+      if (filterEstadoPago) params.set('estadoPago', filterEstadoPago);
+      if (filterCuotas) params.set('installmentStatus', filterCuotas);
       if (dateFrom) params.set('dateFrom', dateFrom);
       if (dateTo) params.set('dateTo', dateTo);
       const res = await client.get(`/leads?${params.toString()}`, { signal: controller.signal });
@@ -277,28 +320,17 @@ export default function ClientsPage() {
     } catch (err: unknown) {
       const e = err as { name?: string; message?: string };
       if (e?.name === 'AbortError') return;
-      toast({ title: 'Error', description: e?.message || 'No se pudieron cargar los clientes', variant: 'destructive' });
+      setClients([]);
+      setErrorCarga(e?.message || 'Error del servidor');
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [activeProject?.id, isAllProjects, projects, page, debouncedSearch, filterResp, filterProducto, dateFrom, dateTo, reloadKey]);
+  }, [activeProject?.id, isAllProjects, projects, page, debouncedSearch, filterResp, filterProducto, filterEstadoPago, filterCuotas, dateFrom, dateTo, reloadKey]);
 
   useEffect(() => { fetchClients(); }, [fetchClients]);
 
-  // Filtro estado_pago se aplica client-side (depende del enrichment de conversiones)
-  let filtered: Client[] = clients;
-  if (filterEstadoPago) {
-    filtered = filtered.filter((c) => {
-      const total = Number(c.total_compras) || 0;
-      const pagado = Number(c.total_pagado) || 0;
-      if (filterEstadoPago === 'pagado') return total > 0 && pagado >= total;
-      if (filterEstadoPago === 'parcial') return pagado > 0 && pagado < total;
-      if (filterEstadoPago === 'sin_pagar') return total > 0 && pagado === 0;
-      if (filterEstadoPago === 'sin_ventas') return total === 0;
-      return true;
-    });
-  }
-  filtered = [...filtered].sort((a, b) => {
+  // El estado de pago ya lo filtra el servidor (#1388); aquí solo se ordena.
+  const filtered: Client[] = [...clients].sort((a, b) => {
     if (sortBy === 'facturado') return (Number(b.total_compras) || 0) - (Number(a.total_compras) || 0);
     if (sortBy === 'cobrado') return (Number(b.total_pagado) || 0) - (Number(a.total_pagado) || 0);
     if (sortBy === 'pendiente') return (Number(b.pendiente) || 0) - (Number(a.pendiente) || 0);
@@ -308,7 +340,7 @@ export default function ClientsPage() {
     return ub - ua;
   });
 
-  const hasActiveFilters = !!(search.trim() || filterResp || filterProducto || filterEstadoPago || dateFrom || dateTo);
+  const hasActiveFilters = !!(search.trim() || filterResp || filterProducto || filterEstadoPago || filterCuotas || dateFrom || dateTo);
   const clearAllFilters = useCallback(() => {
     (setUrlFilters as unknown as { reset: () => void }).reset();
   }, [setUrlFilters]);
@@ -465,6 +497,7 @@ export default function ClientsPage() {
           filterResp={filterResp} setFilterResp={setFilterResp}
           filterProducto={filterProducto} setFilterProducto={setFilterProducto}
           filterEstadoPago={filterEstadoPago} setFilterEstadoPago={setFilterEstadoPago}
+          filterCuotas={filterCuotas} setFilterCuotas={setFilterCuotas}
           dateFrom={dateFrom} setDateFrom={setDateFrom}
           dateTo={dateTo} setDateTo={setDateTo}
           sortBy={sortBy} setSortBy={setSortBy}
@@ -488,6 +521,12 @@ export default function ClientsPage() {
       <div data-recorrido="clientes-lista" className="bg-card border border-border rounded-lg overflow-hidden">
         {loading ? (
           <SkeletonTable rows={5} columns={6} className="border-0 rounded-none" />
+        ) : errorCarga ? (
+          <div role="alert" className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+            <p className="font-semibold text-foreground">No se han podido cargar los clientes</p>
+            <p className="text-sm text-muted-foreground">{errorCarga}</p>
+            <Button type="button" variant="outline" onClick={() => fetchClients()}>Reintentar</Button>
+          </div>
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={UserCheck}
@@ -506,22 +545,27 @@ export default function ClientsPage() {
                     <th className="text-left px-4 py-2.5 font-bold">Teléfono</th>
                     <th className="text-left px-4 py-2.5 font-bold">{etiqueta.plural}</th>
                     <th className="text-left px-4 py-2.5 font-bold">Gestora</th>
+                    {/* Con varios campus a la vez, de cuál es cada cliente (QA de la #1406, como Prospectos). */}
+                    {isAllProjects && <th className="text-left px-4 py-2.5 font-bold">Campus</th>}
                     <th className="text-left px-4 py-2.5 font-bold">Cuotas</th>
-                    <th className="text-center px-4 py-2.5 font-bold">Compras</th>
                     <th className="text-right px-4 py-2.5 font-bold">Facturado</th>
                     <th className="text-right px-4 py-2.5 font-bold">Pendiente</th>
-                    <th className="text-left px-4 py-2.5 font-bold">Última compra</th>
+                    <th className="text-left px-4 py-2.5 font-bold">Próximo vencimiento</th>
                     <th className="text-left px-4 py-2.5 font-bold">Último contacto</th>
                     <th className="text-right px-4 py-2.5 font-bold pr-3">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.map((c) => (
-                    <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30 cursor-pointer" onClick={() => navigate(`/clientes/${c.id}`)}>
+                    <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30 cursor-pointer" onClick={() => abrirFicha(c.id)}>
                       <td className="px-4 py-3">
-                        <div className="font-semibold">{c.nombre}</div>
+                        {/* Ancho mínimo y correo cortado: un correo muy largo se llevaba
+                            la tabla y el nombre bajaba a siete líneas (QA de la #1406). */}
+                        <div className="font-semibold min-w-[10rem]">{c.nombre}</div>
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">{c.email}</td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {c.email && <div className="truncate max-w-[16rem]" title={c.email}>{c.email}</div>}
+                      </td>
                       <td className="px-4 py-3 text-muted-foreground text-xs tabular-nums whitespace-nowrap">{c.telefono || '—'}</td>
                       <td className="px-4 py-3">
                         {(() => {
@@ -538,19 +582,19 @@ export default function ClientsPage() {
                         })()}
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{c.responsable_nombre || '—'}</td>
+                      {isAllProjects && <td className="px-4 py-3 text-xs text-muted-foreground">{c.proyecto_nombre || '—'}</td>}
+                      {/* Sin la columna «Compras» (#1388): el número de ventas ya lo
+                          dicen «Facturado» y «Cuotas», y está en la ficha. */}
                       <td className="px-4 py-3"><CeldaCuotas client={c} /></td>
-                      <td className="px-4 py-3 text-center">
-                        <span className="px-2 py-0.5 rounded bg-primary/10 text-primary text-xs font-semibold">{c.conversiones}</span>
-                      </td>
                       <td className="px-4 py-3 text-right tabular-nums font-semibold">{fmt(c.total_compras)}</td>
                       <td className={`px-4 py-3 text-right tabular-nums font-semibold ${Number(c.pendiente) > 0 ? 'text-warning' : 'text-muted-foreground'}`}>
                         {fmt(c.pendiente)}
                       </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">
-                        {c.ultima_compra ? formatRelative(c.ultima_compra) : '—'}
+                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                        <ProximoVencimiento fecha={c.proximo_vencimiento} />
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">
-                        {c.last_interaction_at ? fmtFecha(c.last_interaction_at) : <span className="text-muted-foreground/60">Sin contacto</span>}
+                        {c.last_interaction_at ? fmtFecha(c.last_interaction_at) : <span className="text-muted-foreground">Sin contacto</span>}
                       </td>
                       <td className="px-4 py-3 text-right pr-3">
                         <QuickActions client={c} onUpsell={can('clients.create') ? handleUpsell : undefined} onDelete={can('clients.delete') ? handleDelete : undefined} />
@@ -566,17 +610,12 @@ export default function ClientsPage() {
               {filtered.map((c) => (
                 <div
                   key={c.id}
-                  onClick={() => navigate(`/clientes/${c.id}`)}
+                  onClick={() => abrirFicha(c.id)}
                   className="p-4 space-y-2 cursor-pointer active:bg-muted/40 transition-colors"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-semibold truncate">{c.nombre}</div>
-                      <div className="text-xs text-muted-foreground truncate">{c.email}</div>
-                    </div>
-                    <span className="px-2 py-0.5 rounded bg-primary/10 text-primary text-xs font-semibold flex-shrink-0">
-                      {c.conversiones} {c.conversiones === 1 ? 'compra' : 'compras'}
-                    </span>
+                  <div className="min-w-0">
+                    <div className="font-semibold truncate">{c.nombre}</div>
+                    <div className="text-xs text-muted-foreground truncate">{c.email}</div>
                   </div>
                   {c.cursos && c.cursos.length > 0 && (
                     <div className="text-xs text-foreground">
@@ -584,6 +623,9 @@ export default function ClientsPage() {
                       {c.cursos[0]}{c.cursos.length > 1 ? ` +${c.cursos.length - 1}` : ''}
                     </div>
                   )}
+                  {/* Las cuotas también en el móvil (#1388, como en ISEIE): la misma
+                      celda que en la tabla, con sus pagadas y pendientes. */}
+                  <CeldaCuotas client={c} />
                   <div className="grid grid-cols-2 gap-2 text-sm">
                     <div>
                       <div className="text-xs text-muted-foreground">Facturado</div>
@@ -596,8 +638,9 @@ export default function ClientsPage() {
                   </div>
                   <div className="flex items-center justify-between pt-1 border-t border-border/60">
                     <div className="flex flex-col gap-0.5 text-[11px]">
-                      {c.ultima_compra && <span className="text-muted-foreground">Compra: <span className="text-foreground">{formatRelative(c.ultima_compra)}</span></span>}
-                      {c.last_interaction_at && <span className="text-muted-foreground">Contacto: <span className="text-foreground">{fmtFecha(c.last_interaction_at)}</span></span>}
+                      {isAllProjects && c.proyecto_nombre && <span className="text-muted-foreground">Campus: <span className="text-foreground">{c.proyecto_nombre}</span></span>}
+                      {c.proximo_vencimiento && <span className="text-muted-foreground">Próxima cuota: <ProximoVencimiento fecha={c.proximo_vencimiento} /></span>}
+                      {c.last_interaction_at &&<span className="text-muted-foreground">Contacto: <span className="text-foreground">{fmtFecha(c.last_interaction_at)}</span></span>}
                     </div>
                     <QuickActions client={c} onUpsell={can('clients.create') ? handleUpsell : undefined} onDelete={can('clients.delete') ? handleDelete : undefined} />
                   </div>
