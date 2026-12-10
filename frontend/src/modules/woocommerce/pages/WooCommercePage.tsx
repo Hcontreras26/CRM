@@ -219,13 +219,23 @@ export default function WooCommercePage() {
     setPreviewData(null); setScrapePreview(null); setDiscoverResult(null); setTestUrl('');
   }, [activeProject?.id]);
 
+  // Mientras guarda, el botón se apaga: con el servidor lento, el doble clic
+  // mandaba dos veces lo mismo. Y sin red el aviso decía solo «Error» (QA de la #1409).
+  const [saving, setSaving] = useState(false);
   async function saveCreds(): Promise<void> {
-    if (!activeProject?.id) return;
+    if (!activeProject?.id || saving) return;
+    setSaving(true);
     try {
       await client.put(`/woocommerce/credentials?projectId=${activeProject.id}`, { project_id: activeProject.id, ...form });
       toast({ title: 'Credenciales guardadas' });
       load();
-    } catch (err: any) { toast({ title: 'Error', description: err?.data?.error, variant: 'destructive' }); }
+    } catch (err: any) {
+      toast({
+        title: 'No se han guardado las credenciales',
+        description: err?.data?.error || 'No hay conexión con el CRM. Comprueba tu conexión y vuelve a pulsar «Guardar».',
+        variant: 'destructive',
+      });
+    } finally { setSaving(false); }
   }
   async function importNow(): Promise<void> {
     if (!activeProject?.id) return;
@@ -555,7 +565,7 @@ export default function WooCommercePage() {
         </div>
 
         <div className="flex gap-2 justify-end pt-3 border-t border-border">
-          <button onClick={saveCreds} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold"><FloppyDisk size={14} weight="bold" /> Guardar</button>
+          <button onClick={saveCreds} disabled={saving} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold disabled:opacity-60"><FloppyDisk size={14} weight="bold" /> {saving ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </div>
 

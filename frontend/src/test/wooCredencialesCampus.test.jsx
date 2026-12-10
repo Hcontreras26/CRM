@@ -24,10 +24,11 @@ vi.mock('@/shared/api/client', () => ({ default: { get, put, post: vi.fn(), patc
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
 
 const { default: WooCommercePage } = await import('@/modules/woocommerce/pages/WooCommercePage');
+const { toast } = await import('@/shared/hooks/useToast');
 
 beforeEach(() => {
   CAMPUS.actual = { id: 10, nombre: 'Psiko' };
-  get.mockReset(); put.mockReset();
+  get.mockReset(); put.mockReset(); toast.mockReset();
   get.mockResolvedValue({ success: true, data: null });
   put.mockResolvedValue({ success: true, data: {} });
 });
@@ -58,5 +59,28 @@ describe('WooCommerce · guardar las credenciales', () => {
     await waitFor(() => expect(get).toHaveBeenCalledWith('/woocommerce/credentials?projectId=20'));
     await waitFor(() => expect(screen.getByPlaceholderText('https://tu-tienda.com')).toHaveValue(''));
     expect(screen.getByPlaceholderText('Consumer key (ck_...)')).toHaveValue('');
+  });
+
+  // QA de la #1409, ronda 4: sin red el aviso decía solo «Error», y con el
+  // servidor lento el doble clic mandaba dos veces lo mismo.
+  it('sin red, el aviso dice qué ha pasado', async () => {
+    put.mockRejectedValue(Object.assign(new Error('Network Error'), { data: undefined }));
+    render(<MemoryRouter><WooCommercePage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(toast.mock.calls.at(-1)[0]).toMatchObject({ title: 'No se han guardado las credenciales', description: expect.stringMatching(/conexión/) });
+  });
+
+  it('mientras guarda, «Guardar» no se puede volver a pulsar', async () => {
+    let soltar;
+    put.mockImplementation(() => new Promise((r) => { soltar = () => r({ success: true, data: {} }); }));
+    render(<MemoryRouter><WooCommercePage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Guardar' }));
+    const boton = await screen.findByRole('button', { name: 'Guardando…' });
+    expect(boton).toBeDisabled();
+    fireEvent.click(boton);
+    expect(put).toHaveBeenCalledTimes(1);
+    soltar();
+    expect(await screen.findByRole('button', { name: 'Guardar' })).toBeEnabled();
   });
 });
