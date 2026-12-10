@@ -30,6 +30,7 @@ import { useAvanceMoodle } from '../hooks/useAvanceMoodle';
 import AvanceMoodleBloque from '../components/AvanceMoodle';
 // #1135: el diploma (datos pedidos, contestados o emitido).
 import DiplomaDelAlumno from '../components/DiplomaDelAlumno';
+import GenerarDiplomaDelCliente from '@/modules/certifex/components/GenerarDiplomaDelCliente';
 // Apostilla de La Haya (CRM#1130): el bloque sale solo si el cliente tiene alguna.
 import ApostillasBloque from '@/modules/apostillas/components/ApostillasBloque';
 import { usePorQueNo } from '@/shared/lib/faltaPermiso';
@@ -462,6 +463,8 @@ export default function ClientDetailPage() {
         <div className="space-y-4">
 
           <DiplomaDelAlumno leadId={lead?.id} />
+          {/* Campus sin Moodle (Academia IA): el diploma se genera desde aquí (Diego, 10/12/2026). */}
+          <GenerarDiplomaDelCliente lead={lead as any} ventas={conversions} />
 
           {/* Datos de contacto */}
           <div className="bg-card border border-border rounded-xl p-4 space-y-3">

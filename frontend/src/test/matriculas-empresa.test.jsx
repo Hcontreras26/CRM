@@ -11,7 +11,7 @@ import { pathAllowsAll, rutaAceptaSociedad } from '@/shared/components/layout/Ap
 
 const { cabecera, get, roles } = vi.hoisted(() => ({ cabecera: { value: {} }, get: vi.fn(), roles: { value: ['superadmin'] } }));
 
-vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => cabecera.value }));
+vi.mock('@/contexts/ProjectContext', () => ({ useProjectContextOpcional: () => null, useProjectContext: () => cabecera.value }));
 // Todo permitido salvo «Cambiar el estado», que va como en el catálogo (admin,
 // soporte y superadmin): los botones de estado miran ese permiso, no el rol.
 vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({
