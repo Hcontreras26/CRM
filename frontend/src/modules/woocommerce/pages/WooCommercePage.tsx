@@ -347,9 +347,19 @@ export default function WooCommercePage() {
           alGuardar={<>Las claves se guardan cifradas y la secreta no vuelve a enseñarse (al editar, déjala vacía para mantenerla). Con la sincronización automática, el servidor mira la tienda cada tantos minutos e importa si cambia el número de productos.</>}
           comprobar={<>En <Ruta>Importar productos</Ruta>, pulsa <Ruta>Preview primer producto</Ruta>: si sale un curso de la tienda con su nombre y su precio, la conexión va. Revisa el mapeo de campos, guárdalo y pulsa <Ruta>Importar ahora</Ruta>; los cursos aparecen en Productos.</>}
         />
-        <input value={form.store_url} onChange={e => setForm({ ...form, store_url: e.target.value })} placeholder="https://tu-tienda.com" className="w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm" />
-        <input value={form.consumer_key} onChange={e => setForm({ ...form, consumer_key: e.target.value })} placeholder="Consumer key (ck_...)" className="w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs" />
-        <input value={form.consumer_secret} onChange={e => setForm({ ...form, consumer_secret: e.target.value })} type="password" placeholder={creds ? '(sin cambios — dejar vacio para mantener)' : 'Consumer secret (cs_...)'} className="w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs" />
+        {/* Cada campo con su nombre: el texto de ejemplo desaparece al rellenarlo (QA de la #1409). */}
+        <label className="block text-xs">
+          <span className="font-bold uppercase text-muted-foreground">Dirección de la tienda</span>
+          <input value={form.store_url} onChange={e => setForm({ ...form, store_url: e.target.value })} placeholder="https://tu-tienda.com" className="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm" />
+        </label>
+        <label className="block text-xs">
+          <span className="font-bold uppercase text-muted-foreground">Clave de cliente</span>
+          <input value={form.consumer_key} onChange={e => setForm({ ...form, consumer_key: e.target.value })} placeholder="Consumer key (ck_...)" className="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs" />
+        </label>
+        <label className="block text-xs">
+          <span className="font-bold uppercase text-muted-foreground">Clave secreta de cliente</span>
+          <input value={form.consumer_secret} onChange={e => setForm({ ...form, consumer_secret: e.target.value })} type="password" placeholder={creds ? '(sin cambios — dejar vacio para mantener)' : 'Consumer secret (cs_...)'} className="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs" />
+        </label>
 
         <label className="block text-xs">
           <span className="font-bold uppercase text-muted-foreground">Divisa por defecto</span>
@@ -381,19 +391,25 @@ export default function WooCommercePage() {
 
         <div className="pt-3 border-t border-border space-y-2">
           <h4 className="text-xs font-bold uppercase text-muted-foreground">WordPress REST API (para ACF / CPTs)</h4>
-          <input
-            value={form.wp_user}
-            onChange={e => setForm({ ...form, wp_user: e.target.value })}
-            placeholder="Usuario WP admin (p.ej. SEOdiego)"
-            className="w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm"
-          />
-          <input
-            value={form.wp_app_password}
-            onChange={e => setForm({ ...form, wp_app_password: e.target.value })}
-            type="password"
-            placeholder={creds?.wp_user ? '(sin cambios — dejar vacío para mantener)' : 'Application Password de WP'}
-            className="w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs"
-          />
+          <label className="block text-xs">
+            <span className="font-bold uppercase text-muted-foreground">Usuario de WordPress</span>
+            <input
+              value={form.wp_user}
+              onChange={e => setForm({ ...form, wp_user: e.target.value })}
+              placeholder="Usuario WP admin (p.ej. SEOdiego)"
+              className="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm"
+            />
+          </label>
+          <label className="block text-xs">
+            <span className="font-bold uppercase text-muted-foreground">Contraseña de aplicación</span>
+            <input
+              value={form.wp_app_password}
+              onChange={e => setForm({ ...form, wp_app_password: e.target.value })}
+              type="password"
+              placeholder={creds?.wp_user ? '(sin cambios — dejar vacío para mantener)' : 'Application Password de WP'}
+              className="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs"
+            />
+          </label>
 
           <label className="block text-xs">
             <span className="font-bold uppercase text-muted-foreground">Estrategia de origen</span>

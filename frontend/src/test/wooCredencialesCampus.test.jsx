@@ -83,4 +83,13 @@ describe('WooCommerce · guardar las credenciales', () => {
     soltar();
     expect(await screen.findByRole('button', { name: 'Guardar' })).toBeEnabled();
   });
+
+  // QA de la #1409, ronda 6: los campos de la conexión solo tenían el texto de
+  // ejemplo, que desaparece al rellenarlos; nada decía qué era cada uno.
+  it('cada campo de la conexión tiene su nombre', async () => {
+    render(<MemoryRouter><WooCommercePage /></MemoryRouter>);
+    for (const nombre of ['Dirección de la tienda', 'Clave de cliente', 'Clave secreta de cliente', 'Usuario de WordPress', 'Contraseña de aplicación']) {
+      expect(await screen.findByLabelText(nombre)).toBeInTheDocument();
+    }
+  });
 });
