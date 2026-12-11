@@ -153,7 +153,8 @@ export function Decision({ c }: { c: Candidato }) {
 }
 
 /** Etiqueta suave con los tokens de estado del CRM. */
-export function Etiqueta({ tono, children }: { tono: 'info' | 'success' | 'warning' | 'destructive' | 'neutral'; children: React.ReactNode }) {
+/** `partir`: una etiqueta larga que, en un móvil, parte la línea en vez de cortarse (CRM#1423). */
+export function Etiqueta({ tono, partir = false, children }: { tono: 'info' | 'success' | 'warning' | 'destructive' | 'neutral'; partir?: boolean; children: React.ReactNode }) {
   const c = {
     info: 'bg-info-soft text-info-soft-foreground',
     warning: 'bg-warning-soft text-warning-soft-foreground',
@@ -161,7 +162,7 @@ export function Etiqueta({ tono, children }: { tono: 'info' | 'success' | 'warni
     destructive: 'bg-destructive-soft text-destructive-soft-foreground',
     neutral: 'bg-muted text-muted-foreground',
   }[tono];
-  return <span className={cn('inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap', c)}>{children}</span>;
+  return <span className={cn('inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium', partir ? 'whitespace-normal break-words' : 'whitespace-nowrap', c)}>{children}</span>;
 }
 
 export const euros = (n: number) => n.toLocaleString('es', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });

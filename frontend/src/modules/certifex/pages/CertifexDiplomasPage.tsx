@@ -1657,8 +1657,8 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                 </div>
                 <ul className="mt-2 flex flex-wrap gap-1.5">
                   {despues.sinEmitir.slice(0, 20).map((c) => (
-                    <li key={c.matriculaId} className="inline-flex items-center gap-1">
-                      <Etiqueta tono={!tieneDni(c) ? 'destructive' : c.programaCrm?.programa ? 'info' : 'warning'}>
+                    <li key={c.matriculaId} className="inline-flex max-w-full flex-wrap items-center gap-1">
+                      <Etiqueta partir tono={!tieneDni(c) ? 'destructive' : c.programaCrm?.programa ? 'info' : 'warning'}>
                         {nombre(c.matriculaId)}{c.solicitud?.revisado ? ' (nombre revisado)' : ''} · {c.curso.nombre} · {lineaPrograma(c.programaCrm)}{tieneDni(c) ? '' : ' · falta el DNI'}
                       </Etiqueta>
                       {c.revertido && (
