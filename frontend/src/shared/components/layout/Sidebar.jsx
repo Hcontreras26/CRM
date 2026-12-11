@@ -708,6 +708,10 @@ const SIN_ENTRADA = {
   // Ventas sin formación (#1390): es de quien ve las ventas del equipo; a la
   // gestora su pestaña la llevaba a «No tienes acceso». El servidor pide lo mismo.
   '/finanzas/ventas-sin-formacion': 'ventas.view_equipo',
+  // Configuración › Roles y permisos (#1424): Configuración ya no le enseña la
+  // pestaña a quien no tiene «Ver roles», pero escrita a mano la pantalla pedía
+  // /permissions/roles (403) y dejaba un marco vacío. El servidor pide lo mismo.
+  '/configuracion/roles': 'roles.view',
 };
 // Lo que esas rutas piden ADEMÁS (todos), como `tambienPermiso` en una entrada
 // del menú. La pestaña Prospectos es la pantalla de Captación › Webhooks, que
