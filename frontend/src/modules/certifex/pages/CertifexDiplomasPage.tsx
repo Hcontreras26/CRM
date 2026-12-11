@@ -1412,7 +1412,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
       <SaludCampus campus={campus} />
 
       {/* Certifex en una dirección local: sus enlaces no abrirían (Certifex#96). */}
-      <AvisoCasiListo />
+      <AvisoCasiListo soloLectura={soloLectura} />
       <AvisoDireccionPublica conexion={conexion} />
 
       {/* Contadores: del campus elegido, o de todos. */}
