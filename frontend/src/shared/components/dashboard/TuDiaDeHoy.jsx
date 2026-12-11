@@ -68,7 +68,7 @@ export default function TuDiaDeHoy({ today, onAbrirLead }) {
 
       {/* Los recordatorios que cuenta «Pendientes»: la tarjeta trae aquí. */}
       {pendientes.length > 0 ? (
-        <section ref={lista} tabIndex={-1} aria-labelledby={idLista} className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <section ref={lista} tabIndex={-1} aria-labelledby={idLista} className="-m-1 rounded-md p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <h3 id={idLista} className="text-xs font-medium text-muted-foreground mb-2">Seguimientos pendientes</h3>
           <div className="space-y-2">
             {pendientes.slice(0, 5).map((r) => (
