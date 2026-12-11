@@ -154,12 +154,17 @@ export default function EmailTemplatesPage() {
                     >
                       <Pencil size={11} /> Editar
                     </button>
-                    <button
-                      onClick={() => handleDelete(t)}
-                      className="inline-flex items-center gap-1 h-7 px-2 rounded border border-border bg-card text-[11px] text-destructive hover:bg-destructive-soft"
-                    >
-                      <Trash size={11} /> Eliminar
-                    </button>
+                    {/* Una «De la casa» no se borra: sale en todos los campus
+                        (CRM#1421). Y borrar pide su propio permiso, el que pide
+                        el servidor, no el de editar. */}
+                    {t.project_id !== null && can('email_templates.delete') && (
+                      <button
+                        onClick={() => handleDelete(t)}
+                        className="inline-flex items-center gap-1 h-7 px-2 rounded border border-border bg-card text-[11px] text-destructive hover:bg-destructive-soft"
+                      >
+                        <Trash size={11} /> Eliminar
+                      </button>
+                    )}
                   </>
                 )}
               </div>

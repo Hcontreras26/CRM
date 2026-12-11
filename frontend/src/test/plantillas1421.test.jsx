@@ -1,0 +1,68 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+
+/*
+  Plantillas de correo, tanda 9b (CRM#1421).
+
+  - Una plantilla «De la casa» es común a todos los campus: se ve, se
+    previsualiza y se edita, pero no se ofrece borrarla (el servidor responde
+    409: borrarla dejaría sin ella a todos).
+  - «Eliminar» pide el permiso de BORRAR (`email_templates.delete`), que es el
+    que pide el servidor; antes bastaba con el de editar.
+*/
+
+const permisos = vi.hoisted(() => ({ actuales: {} }));
+vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ user: { role: 'admin' }, permissions: permisos.actuales }),
+}));
+vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => ({ activeProject: { id: 1 } }) }));
+
+const { PLANTILLAS } = vi.hoisted(() => ({
+  PLANTILLAS: [
+    { id: 1, project_id: null, name: 'Avisar tutor · comisiones del mes', subject: 'Tus comisiones', body_html: '<p>x</p>', description: null, active: true },
+    { id: 2, project_id: 1, name: 'Bienvenida del campus', subject: 'Hola', body_html: '<p>y</p>', description: null, active: true },
+  ],
+}));
+vi.mock('@/modules/email-templates/api/templates.api', () => ({
+  emailTemplatesApi: {
+    list: vi.fn(async () => ({ success: true, data: PLANTILLAS })),
+    variables: vi.fn(async () => ({ success: true, data: [] })),
+    create: vi.fn(), update: vi.fn(), remove: vi.fn(async () => ({ success: true })),
+    preview: vi.fn(),
+  },
+}));
+
+import EmailTemplatesPage from '@/modules/email-templates/pages/EmailTemplatesPage';
+
+const TODOS = { 'email_templates.view': true, 'email_templates.create': true, 'email_templates.edit': true, 'email_templates.delete': true };
+
+async function tarjeta(nombre) {
+  render(<MemoryRouter><EmailTemplatesPage /></MemoryRouter>);
+  const titulo = await screen.findByRole('heading', { name: nombre });
+  return within(titulo.closest('article'));
+}
+
+describe('Plantillas, tanda 9b (#1421)', () => {
+  beforeEach(() => { vi.clearAllMocks(); permisos.actuales = { ...TODOS }; });
+
+  it('una plantilla «De la casa» se previsualiza y se edita, pero no se ofrece borrarla', async () => {
+    const t = await tarjeta('Avisar tutor · comisiones del mes');
+    expect(t.getByRole('button', { name: /Preview/ })).toBeTruthy();
+    expect(t.getByRole('button', { name: /Editar/ })).toBeTruthy();
+    expect(t.queryByRole('button', { name: /Eliminar/ })).toBeNull();
+  });
+
+  it('una del campus sí se puede borrar', async () => {
+    const t = await tarjeta('Bienvenida del campus');
+    expect(t.getByRole('button', { name: /Eliminar/ })).toBeTruthy();
+  });
+
+  it('sin el permiso de borrar no sale «Eliminar», aunque se pueda editar', async () => {
+    permisos.actuales = { ...TODOS, 'email_templates.delete': false };
+    const t = await tarjeta('Bienvenida del campus');
+    expect(t.getByRole('button', { name: /Editar/ })).toBeTruthy();
+    expect(t.queryByRole('button', { name: /Eliminar/ })).toBeNull();
+  });
+});

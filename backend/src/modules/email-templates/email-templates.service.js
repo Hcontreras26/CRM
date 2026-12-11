@@ -145,7 +145,12 @@ export async function getById(id, projectId) {
   );
   const template = rows[0];
   if (!template) throw new AppError('Plantilla no encontrada', 404, 'NOT_FOUND');
-  if (template.project_id !== projectId) throw new AppError('Sin acceso', 403, 'FORBIDDEN');
+  // Las «De la casa» (`project_id` NULL) son de todos los campus: la lista ya
+  // las enseñaba, pero aquí se exigía el campus y abrirlas, previsualizarlas o
+  // guardarlas respondía 403 (CRM#1421).
+  if (template.project_id !== null && template.project_id !== projectId) {
+    throw new AppError('Sin acceso', 403, 'FORBIDDEN');
+  }
   return template;
 }
 
@@ -178,6 +183,11 @@ export async function update(id, projectId, data) {
 }
 
 export async function remove(id, projectId) {
-  await getById(id, projectId);
+  const plantilla = await getById(id, projectId);
+  // Una común sale en todos los campus (el aviso mensual al tutor es una):
+  // borrarla desde uno los dejaría a todos sin ella.
+  if (plantilla.project_id === null) {
+    throw new AppError('Esta plantilla es común a todos los campus y no se puede eliminar', 409, 'PLANTILLA_COMUN');
+  }
   await query(`DELETE FROM email_templates WHERE id = $1`, [id]);
 }
