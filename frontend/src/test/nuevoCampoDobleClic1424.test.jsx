@@ -12,6 +12,8 @@ import { MemoryRouter } from 'react-router-dom';
 */
 
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
+// Quien administra: «Configurar campos».
+vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: (k) => k === 'field_defs.edit' || k === 'field_defs.view' }) }));
 vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => ({ activeProject: { id: 1115, nombre: 'Campus Capturas' } }) }));
 const api = vi.hoisted(() => ({
   listFields: vi.fn().mockResolvedValue([]),

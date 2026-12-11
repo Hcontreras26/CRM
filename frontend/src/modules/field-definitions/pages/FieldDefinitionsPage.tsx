@@ -8,6 +8,7 @@ import Field from '@/shared/components/ui/Field';
 import { inputClass } from '@/shared/lib/ui';
 import { Plus, PencilSimple, Trash, ArrowUp, ArrowDown, ListChecks, Users, Package, UserCheck } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
+import usePermission from '@/shared/hooks/usePermission';
 import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import Portal from '@/shared/components/ui/portal';
 import useFieldDefinitions from '../hooks/useFieldDefinitions';
@@ -61,6 +62,10 @@ function toSnake(label: string): string {
 
 export default function FieldDefinitionsPage() {
   const { activeProject } = useProjectContext();
+  // #1424: crear, ordenar y quitar es «Configurar campos» (field_defs.edit, admin
+  // y soporte). Sin él salían los botones y la gestora acababa en un 403.
+  const { can } = usePermission();
+  const puedeEditar = can('field_defs.edit');
   const [entity, setEntity] = useState<FieldEntity>('lead');
   const [editing, setEditing] = useState<EditingField | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FieldDefinition | null>(null);
@@ -172,7 +177,7 @@ export default function FieldDefinitionsPage() {
         backTo="/configuracion"
         backLabel="Configuración"
         subtitle={`Configura campos extra para ${tabMeta?.label.toLowerCase() || ''} de ${activeProject?.nombre || 'este proyecto'}`}
-        actions={
+        actions={puedeEditar && (
           <button
             onClick={startCreate}
             disabled={!activeProject?.id}
@@ -181,8 +186,14 @@ export default function FieldDefinitionsPage() {
           >
             <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Nuevo campo</span>
           </button>
-        }
+        )}
       />
+
+      {!puedeEditar && (
+        <p className="text-sm text-muted-foreground">
+          Los crea y los cambia quien administra el CRM. Aquí ves cuáles hay y cómo salen en los formularios.
+        </p>
+      )}
 
       <nav className="flex border-b border-border" role="tablist" aria-label="Entidad">
         {TABS.map((t) => (
@@ -208,12 +219,12 @@ export default function FieldDefinitionsPage() {
         <EmptyState
           icon={ListChecks}
           title={`Sin campos personalizados para ${tabMeta?.label.toLowerCase()}`}
-          description="Crea campos extra para capturar datos específicos del proyecto."
-          action={
+          description={puedeEditar ? 'Crea campos extra para capturar datos específicos del proyecto.' : 'Todavía no hay ninguno en este campus.'}
+          action={puedeEditar && (
             <button onClick={startCreate} className="flex items-center gap-1.5 h-9 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-bold">
               <Plus size={14} weight="bold" /> Crear primer campo
             </button>
-          }
+          )}
         />
       ) : (
         <ul className="grid gap-2">
@@ -222,6 +233,7 @@ export default function FieldDefinitionsPage() {
               key={f.id}
               className="flex items-center gap-3 p-3 rounded-xl border border-border bg-card"
             >
+              {puedeEditar && (
               <div className="flex flex-col gap-0.5">
                 <button
                   onClick={() => move(f, 'up')}
@@ -240,6 +252,7 @@ export default function FieldDefinitionsPage() {
                   <ArrowDown size={12} weight="bold" />
                 </button>
               </div>
+              )}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-sm">{f.label}</span>
@@ -253,6 +266,7 @@ export default function FieldDefinitionsPage() {
                   )}
                 </p>
               </div>
+              {puedeEditar && (<>
               <button
                 onClick={() => startEdit(f)}
                 className="h-9 w-9 inline-flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
@@ -266,6 +280,7 @@ export default function FieldDefinitionsPage() {
               >
                 <Trash size={14} />
               </button>
+              </>)}
             </li>
           ))}
         </ul>
