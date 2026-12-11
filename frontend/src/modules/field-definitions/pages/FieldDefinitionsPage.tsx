@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense } from 'react';
+import { useState, useRef, useId, lazy, Suspense } from 'react';
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
@@ -8,6 +8,8 @@ import Field from '@/shared/components/ui/Field';
 import { inputClass } from '@/shared/lib/ui';
 import { Plus, PencilSimple, Trash, ArrowUp, ArrowDown, ListChecks, Users, Package, UserCheck } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
+import Portal from '@/shared/components/ui/portal';
 import useFieldDefinitions from '../hooks/useFieldDefinitions';
 import * as api from '../api/fields.api';
 import type { FieldDefinition, FieldEntity, FieldType, FieldOptions } from '../api/fields.api';
@@ -316,11 +318,21 @@ function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit }: FieldEd
     onChange({ ...field, options: choices.length ? { choices } : null });
   }
 
+  // #1424: un diálogo de verdad, como «Crear usuario». Antes no tenía nombre ni
+  // `role`, Escape no lo cerraba y el Tab salía a la página. Y va en un Portal:
+  // dentro de la página (que se anima con `transform`) el fondo oscuro se medía
+  // desde ella y dejaba 20 px sin tapar arriba.
+  const ventana = useRef<HTMLDivElement>(null);
+  const tituloId = useId();
+  useModalAccesible(ventana, { onClose });
+
   return (
+    <Portal>
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={onClose}>
-      <div className="bg-card rounded-2xl border border-border shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <div ref={ventana} role="dialog" aria-modal="true" aria-labelledby={tituloId} tabIndex={-1}
+        className="bg-card rounded-2xl border border-border shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto outline-none" onClick={(e) => e.stopPropagation()}>
         <header className="flex items-center justify-between p-5 border-b border-border">
-          <h3 className="font-extrabold">{isEdit ? 'Editar campo' : 'Nuevo campo'}</h3>
+          <h3 id={tituloId} className="font-extrabold">{isEdit ? 'Editar campo' : 'Nuevo campo'}</h3>
           <button onClick={onClose} className="p-1.5 rounded hover:bg-muted" aria-label="Cerrar">×</button>
         </header>
         {/* #106: el mismo formato que el resto de formularios. Antes cada campo
@@ -330,7 +342,9 @@ function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit }: FieldEd
           <Field label="Etiqueta visible" required htmlFor="campo-etiqueta">
             <input autoComplete="off"
               id="campo-etiqueta"
-              autoFocus
+              // data-autofocus y no autoFocus: con autoFocus el foco entraba antes de que
+              // useModalAccesible apuntara de dónde venía, y al cerrar no volvía (#1424).
+              data-autofocus
               value={field.label}
               onChange={(e) => patch({ label: e.target.value })}
               placeholder="Ej: Edad del prospecto"
@@ -395,5 +409,6 @@ function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit }: FieldEd
         </footer>
       </div>
     </div>
+    </Portal>
   );
 }
