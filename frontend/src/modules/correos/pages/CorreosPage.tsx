@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   EnvelopeSimple, MagnifyingGlass, X, ArrowClockwise, Warning, PaperPlaneTilt, Prohibit,
   TrayArrowDown, GearSix,
@@ -72,6 +72,83 @@ const cuando = (iso: string) => {
     + `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
+/**
+ * El documento que va en el marco. Cada enlace sale con `target="_blank"`: el
+ * `<base target>` de serie no basta, porque un enlace con su propio `target`
+ * (`_self`, `_top`…) cambiaba el marco por otra página y el correo desaparecía.
+ * DOMParser no ejecuta nada ni carga imágenes: solo lee.
+ */
+function documentoDelCorreo(html: string): string {
+  const crudo = '<!doctype html><html><head><meta charset="utf-8"><base target="_blank">'
+    + '<style>body{margin:0;padding:16px;font:14px/1.5 system-ui,sans-serif;color:#18181b;background:#fff;'
+    + 'overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}</style></head><body>'
+    + html + '</body></html>';
+  const doc = new DOMParser().parseFromString(crudo, 'text/html');
+  doc.querySelectorAll('a[href], area[href]').forEach((a) => {
+    a.setAttribute('target', '_blank');
+    a.setAttribute('rel', 'noopener noreferrer');
+  });
+  return '<!doctype html>' + doc.documentElement.outerHTML;
+}
+
+/**
+ * El texto del correo, AISLADO. Lo que llega a un buzón no lo escribimos
+ * nosotros: puede traer cualquier HTML. Pintado dentro de la página, sus
+ * atributos (`onerror`, `onload`…) se ejecutaban como si fueran del CRM. Va en
+ * un iframe con `sandbox` SIN `allow-scripts`, así que nada del correo se
+ * ejecuta ni toca el CRM; igual que en CRM-ISEIE. `allow-same-origin` solo
+ * sirve para medir su alto desde fuera; los enlaces se abren en otra pestaña.
+ * Sobre BLANCO aunque el CRM esté oscuro: así se vio en la bandeja de quien lo
+ * recibió, que es lo que se viene a mirar.
+ */
+function CuerpoDelCorreo({ html, onEscape }: { html: string; onEscape?: () => void }) {
+  const ref = useRef<HTMLIFrameElement>(null);
+  const [alto, setAlto] = useState(240);
+  const documento = useMemo(() => documentoDelCorreo(html), [html]);
+  const alEscape = useRef(onEscape);
+  alEscape.current = onEscape;
+  // El marco mide lo que su texto MÁS su propio borde (si no, sobraban 2 px y
+  // salía una barra dentro), y se vuelve a medir cuando cambia de ancho (girar
+  // el móvil, estrechar la ventana): el texto ocupa entonces más líneas.
+  const medir = () => {
+    try {
+      const marco = ref.current;
+      const doc = marco?.contentDocument;
+      if (!marco || !doc?.body) return;
+      const cuerpo = doc.body.getBoundingClientRect().height;
+      const estilo = doc.defaultView?.getComputedStyle(doc.body);
+      const margen = estilo ? parseFloat(estilo.marginTop) + parseFloat(estilo.marginBottom) : 0;
+      const bordes = marco.offsetHeight - marco.clientHeight;
+      const h = Math.ceil(cuerpo + margen + bordes);
+      if (h > bordes) setAlto(Math.min(Math.max(h, 120), 4000));
+    } catch { /* sin acceso, se queda el alto de serie */ }
+  };
+  const alCargar = () => {
+    medir();
+    try {
+      const doc = ref.current?.contentDocument;
+      // El texto es otro documento: Escape pulsado dentro no llega a la página.
+      doc?.addEventListener('keydown', (e) => { if (e.key === 'Escape') alEscape.current?.(); });
+      let ancho = doc?.documentElement.clientWidth;
+      ref.current?.contentWindow?.addEventListener('resize', () => {
+        const ahora = ref.current?.contentDocument?.documentElement.clientWidth;
+        if (ahora !== ancho) { ancho = ahora; medir(); }
+      });
+    } catch { /* sin acceso */ }
+  };
+  return (
+    <iframe
+      ref={ref}
+      title="Texto del correo"
+      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+      srcDoc={documento}
+      onLoad={alCargar}
+      style={{ height: alto, colorScheme: 'light' }}
+      className="w-full border border-border rounded-md bg-white"
+    />
+  );
+}
+
 export default function CorreosPage() {
   const [filas, setFilas] = useState<CorreoEnLista[]>([]);
   const [total, setTotal] = useState(0);
@@ -82,6 +159,27 @@ export default function CorreosPage() {
   const [rango, setRango] = useState({ from: '', to: '' });
   const [abierto, setAbierto] = useState<CorreoCompleto | null>(null);
   const [abriendo, setAbriendo] = useState<number | null>(null);
+  // La ventana del correo se porta como las demás del CRM: al abrirse el foco
+  // entra en ella, Escape la cierra y el foco vuelve al correo que se abrió.
+  // Mientras está abierta, el foco no sale de ella hacia la página de detrás.
+  const cerrarRef = useRef<HTMLButtonElement>(null);
+  const ventanaRef = useRef<HTMLDivElement>(null);
+  const volverA = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!abierto) return undefined;
+    cerrarRef.current?.focus();
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(null); };
+    const foco = (e: FocusEvent) => {
+      if (ventanaRef.current && !ventanaRef.current.contains(e.target as Node)) cerrarRef.current?.focus();
+    };
+    document.addEventListener('keydown', tecla);
+    document.addEventListener('focusin', foco);
+    return () => {
+      document.removeEventListener('keydown', tecla);
+      document.removeEventListener('focusin', foco);
+      volverA.current?.focus();
+    };
+  }, [abierto]);
   const [buzones, setBuzones] = useState<Buzon[]>([]);
   // '' = todos los buzones; si no, el id del elegido.
   const [buzon, setBuzon] = useState<string>('');
@@ -158,6 +256,7 @@ export default function CorreosPage() {
   }, [cargar, busca]);
 
   async function abrir(c: CorreoEnLista) {
+    volverA.current = document.activeElement as HTMLElement | null;
     setAbriendo(c.id);
     try {
       const r = await correosApi.uno(c.id);
@@ -326,7 +425,7 @@ export default function CorreosPage() {
       {abierto && (
         <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4 bg-black/50"
           onClick={() => setAbierto(null)}>
-          <div onClick={(e) => e.stopPropagation()}
+          <div ref={ventanaRef} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={abierto.asunto}
             className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3 p-4 border-b border-border">
               <div className="min-w-0">
@@ -339,7 +438,7 @@ export default function CorreosPage() {
                   {' · '}{cuando(abierto.cuando)}
                 </p>
               </div>
-              <button type="button" onClick={() => setAbierto(null)}
+              <button ref={cerrarRef} type="button" onClick={() => setAbierto(null)} aria-label="Cerrar"
                 className="text-muted-foreground hover:text-foreground shrink-0">
                 <X size={16} weight="bold" />
               </button>
@@ -351,13 +450,7 @@ export default function CorreosPage() {
               )}
 
               {abierto.cuerpo_html ? (
-                /* Sobre BLANCO aunque el CRM esté oscuro: así se vio en la
-                   bandeja de quien lo recibió, que es lo que se viene a mirar. */
-                <div
-                  className="border border-border rounded-md p-4 text-sm overflow-x-auto"
-                  style={{ background: '#ffffff', color: '#18181b', colorScheme: 'light' }}
-                  dangerouslySetInnerHTML={{ __html: abierto.cuerpo_html }}
-                />
+                <CuerpoDelCorreo html={abierto.cuerpo_html} onEscape={() => setAbierto(null)} />
               ) : (
                 <p className="text-sm text-muted-foreground italic">
                   De este correo no se guardó el texto: es anterior a que el CRM empezara a hacerlo.
