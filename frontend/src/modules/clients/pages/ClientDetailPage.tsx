@@ -7,7 +7,7 @@ import { avatarColorFor } from '@/shared/lib/ui';
 
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import type { Lead, Conversion } from '@/shared/types';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { abrirChatCrm } from '@/shared/lib/abrirChatCrm';
 import { telefonoParaWhatsapp } from '@/shared/lib/telefono';
 import client from '@/shared/api/client';
@@ -30,6 +30,7 @@ import { useAvanceMoodle } from '../hooks/useAvanceMoodle';
 import AvanceMoodleBloque from '../components/AvanceMoodle';
 // #1135: el diploma (datos pedidos, contestados o emitido).
 import DiplomaDelAlumno from '../components/DiplomaDelAlumno';
+import GenerarDiplomaDelCliente from '@/modules/certifex/components/GenerarDiplomaDelCliente';
 // Apostilla de La Haya (CRM#1130): el bloque sale solo si el cliente tiene alguna.
 import ApostillasBloque from '@/modules/apostillas/components/ApostillasBloque';
 import { usePorQueNo } from '@/shared/lib/faltaPermiso';
@@ -103,6 +104,10 @@ function InfoRow({ label, children }) {
 export default function ClientDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  // La lista de la que se vino, con sus filtros (QA de la #1406); solo si es de
+  // Clientes, y si no, la lista sin filtros como antes.
+  const volverA = (useLocation().state as { volverA?: string } | null)?.volverA;
+  const listaDeVuelta = volverA && /^\/clientes(\?|$)/.test(volverA) ? volverA : '/clientes';
 
   // El chat se abre DENTRO del CRM. Antes este boton lanzaba wa.me en otra
   // pestaña: se salia del CRM, no quedaba registro de que se habia escrito, y
@@ -222,7 +227,7 @@ export default function ClientDetailPage() {
       {/* Breadcrumb + back */}
       <div className="flex items-center gap-2 text-sm">
         <button
-          onClick={() => navigate('/clientes')}
+          onClick={() => navigate(listaDeVuelta)}
           aria-label="Volver a Clientes"
           className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 rounded"
         >
@@ -458,6 +463,8 @@ export default function ClientDetailPage() {
         <div className="space-y-4">
 
           <DiplomaDelAlumno leadId={lead?.id} />
+          {/* Campus sin Moodle (Academia IA): el diploma se genera desde aquí (Diego, 10/12/2026). */}
+          <GenerarDiplomaDelCliente lead={lead as any} ventas={conversions} />
 
           {/* Datos de contacto */}
           <div className="bg-card border border-border rounded-xl p-4 space-y-3">

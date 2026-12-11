@@ -15,6 +15,7 @@ import { query } from '../../shared/config/db.js';
 import { exigirFacturacionActiva, pausaAbierta } from '../facturacion-auditoria/facturacion-auditoria.pausa.js';
 
 import { copiaALaEmpresa } from './invoices.copia-empresa.js';
+import { fechaDeFactura } from './fecha-factura.js';
 const PDF_DIR = process.env.INVOICES_PDF_DIR || path.join(process.cwd(), 'uploads', 'invoices');
 
 // Carga el logo del emisor para el PDF. Soporta: (1) archivo subido al CRM
@@ -343,7 +344,7 @@ export async function generatePDF(invoiceId, { preliminar = false, vistaGestor =
   const tituloDoc = esRect ? 'FACTURA RECTIFICATIVA' : 'FACTURA';
   const tituloColor = esRect ? rgb(0.7, 0.1, 0.1) : esProforma ? rgb(0.35, 0.35, 0.45) : black;
   drawRight(`${tituloDoc}${inv.codigo ? '  Nº ' + inv.codigo : ''}`, right, 806, 14, bold, tituloColor);
-  drawRight(`Fecha: ${new Date(inv.fecha_emision).toLocaleDateString('es-ES')}`, right, 790, 10, font, gray);
+  drawRight(`Fecha: ${fechaDeFactura(inv.fecha_emision)}`, right, 790, 10, font, gray);
   if (esRect && inv.rectifica_codigo) drawRight(`Rectifica a: ${inv.rectifica_codigo}`, right, 776, 9, font, gray);
   if (esProforma) drawRight('PROFORMA — documento sin validez fiscal', right, 776, 8, bold, rgb(0.35, 0.35, 0.45));
   if (esBorrador) drawRight('BORRADOR — sin validez fiscal', right, 776, 8, bold, rgb(0.7, 0.45, 0.05));
@@ -650,7 +651,7 @@ async function renderFromTemplate({ pdfDoc, page, font, bold, inv, layout }) {
           drawLines(b, [
             { text: esRect ? 'FACTURA RECTIFICATIVA' : 'FACTURA', bold: true, size: (b.fontSize || 12) + 2, color: esRect ? red : black },
             { text: `N.º ${inv.codigo || '(sin numerar)'}`, bold: true },
-            { text: `Fecha: ${new Date(inv.fecha_emision).toLocaleDateString('es-ES')}` },
+            { text: `Fecha: ${fechaDeFactura(inv.fecha_emision)}` },
             { text: esRect && inv.rectifica_codigo ? `Rectifica a: ${inv.rectifica_codigo}` : '', color: gray, size: (b.fontSize || 12) - 2 },
             { text: esProforma ? 'PROFORMA — documento sin validez fiscal' : '', color: gray, size: (b.fontSize || 12) - 2 },
           ]);
@@ -1117,7 +1118,7 @@ export async function cobrarProforma(invoiceId, { importe, fecha, metodo, notas,
   // Import dinamico: conversion.service ya importa este modulo de la misma forma.
   const conversionService = await import('../conversions/conversion.service.js');
   // Con `userId`: si es por transferencia o depósito, el webhook (206) dice quién lo apuntó.
-  const { payment } = await conversionService.addPayment(
+  const { payment, aviso } = await conversionService.addPayment(
     prof.conversion_id, { importe, fecha, metodo, notas, referencia }, { userId: user.userId });
   const inv = await model.emitirFacturaDePago(
     prof.conversion_id, { paymentId: payment.id, importe: Number(payment.importe) }, user.userId);
@@ -1129,7 +1130,8 @@ export async function cobrarProforma(invoiceId, { importe, fecha, metodo, notas,
   }
   logger.info({ invoiceId, codigo: inv.codigo, estado: inv.estado, paymentId: payment.id, userId: user.userId },
     'proforma cobrada: ya es factura');
-  return inv;
+  // La comisión de la gestora ya pagada no se ha subido: que lo vea quien cobra.
+  return aviso ? { ...inv, aviso } : inv;
 }
 
 // Emite de golpe, en orden de fecha, todo lo que quede en la cola hasta esa fecha.
@@ -1142,7 +1144,7 @@ export async function emitirColaHasta(projectId, hasta, userId) {
       const inv = await model.emitirFacturaDePago(
         pg.conversion_id, { paymentId: pg.payment_id, importe: Number(pg.importe) }, userId
       );
-      if (inv?.codigo) emitidas.push({ payment_id: pg.payment_id, codigo: inv.codigo, cliente: pg.cliente });
+      if (inv?.codigo) emitidas.push({ payment_id: pg.payment_id, codigo: inv.codigo, cliente: pg.cliente, ...(inv.aviso_fecha ? { aviso_fecha: inv.aviso_fecha } : {}) });
     } catch (err) {
       fallidas.push({ payment_id: pg.payment_id, cliente: pg.cliente, error: err.message });
       logger.warn({ paymentId: pg.payment_id, err: err.message }, 'no se pudo emitir la factura de la cola');

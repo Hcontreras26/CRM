@@ -18,9 +18,10 @@ describe('los campos de Productos tienen nombre', () => {
     expect(arbol).toMatch(/aria-label="Buscar categoría"/);
     expect(arbol).toMatch(/aria-label="Origen de la categoría"/);
   });
-  it('WooCommerce: credenciales y vista previa', () => {
-    for (const n of ['URL de la tienda', 'Consumer key', 'Consumer secret', 'Usuario de WordPress', 'Application Password de WordPress', 'URL de un producto para previsualizar']) {
-      expect(woo).toContain(`aria-label="${n}"`);
-    }
+  // Las credenciales llevan desde la #1409 su <label> visible («Dirección de la
+  // tienda», «Clave de cliente»…), que les da el nombre: lo prueba
+  // wooCredencialesCampus.test.jsx. Aquí queda la vista previa.
+  it('WooCommerce: vista previa', () => {
+    expect(woo).toContain('aria-label="URL de un producto para previsualizar"');
   });
 });

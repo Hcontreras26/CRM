@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GraduationCap, Plus, X, Warning, Trash, CheckCircle, Copy, ArrowsClockwise, Key, UserMinus, Bank, MagnifyingGlass, PencilSimple } from '@phosphor-icons/react';
-import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import { useEscapeKey, useModalAccesible } from '@/shared/hooks/useDialogA11y';
@@ -29,6 +28,7 @@ import { avisoCambioCorreo } from '@/modules/users/api/users.api';
 import { confirmacionCambioCorreo, problemaDeContrasena } from '@/modules/users/lib/credenciales';
 import ConsultasDelTutor from '../components/ConsultasDelTutor';
 import RedaccionEnMoodle from '../components/RedaccionEnMoodle';
+import CursosMoodleDelTutor from '../components/CursosMoodleDelTutor';
 import { SOLO_EN_PRUEBAS } from '@/shared/lib/soloEnPruebas';
 import usePermission from '@/shared/hooks/usePermission';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
@@ -114,7 +114,6 @@ function motivoDe(err: unknown): string {
 }
 
 export default function TutoresPage() {
-  const { user } = useAuth() as { user: { role?: string; gestor_colaboraciones?: boolean } | null };
   const { activeProject, projects, activeIssuer, activeIssuerId } = useProjectContext() as {
     activeProject: { id: number } | null;
     activeIssuer: { id?: number; nombre?: string } | null;
@@ -135,7 +134,8 @@ export default function TutoresPage() {
   // Basta el permiso (el superadmin lo tiene siempre): se le da a quien administración diga
   // desde su ficha de permisos. Antes pedía además ser superadmin y la excepción no servía.
   const puedeCambiarCorreo = can('tutores.cambiar_correo');
-  const puedeContrasena = (user?.role === 'superadmin' || user?.role === 'admin') && can('tutores.contrasena');
+  // Lo decide el permiso (#423), no el rol: así también un admin con roles extra.
+  const puedeContrasena = can('tutores.contrasena');
   const proyectoFijado = activeProject?.id && activeProject.id !== -1 ? activeProject.id : null;
   // Con una sociedad elegida se ven sus campus; sin nada, todos. La lista se
   // lee siempre: quien lleva las colaboraciones trabaja con la plantilla
@@ -1172,6 +1172,8 @@ export default function TutoresPage() {
               </div>
               {/* Consultas de alumnos (#187): campus, empresas y matrícula. */}
               <ConsultasDelTutor key={elegido.id} tutorId={elegido.id} puedeGestionar data-recorrido="tutor-consultas" />
+              {/* Sus cursos de Moodle, campus a campus, con su rol y si cuenta como tutora (#1426). */}
+              {can('tutores.cursos_moodle') && <CursosMoodleDelTutor key={`cursos-moodle-${elegido.id}`} tutorId={elegido.id} />}
               {/* La redactora en Moodle (#1026): su cuenta y su rol en los cursos que redacta. Aún en pruebas. */}
               {SOLO_EN_PRUEBAS && <RedaccionEnMoodle key={`redaccion-${elegido.id}`} tutorId={elegido.id} />}
             </>
