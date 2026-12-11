@@ -66,6 +66,18 @@ function cambiosDeUmbrales(antes, despues) {
   return partes.length ? partes.join(', ') : 'sin cambios';
 }
 
+/**
+ * Los roles añadidos como de tutora ({ roles, origen }, CRM#1393): «Profesor y Profesor sin
+ * edición, más manager», y de dónde salen. null si no hay nada que contar.
+ */
+function rolesDeTutora(r) {
+  if (!r || typeof r !== 'object') return null;
+  const lista = Array.isArray(r.roles) && r.roles.length ? r.roles.join(', ') : null;
+  const base = lista ? `Profesor y Profesor sin edición, más ${lista}` : 'solo Profesor y Profesor sin edición';
+  if (r.origen === 'servidor') return `${base} (del servidor)`;
+  return base;
+}
+
 /** «la app de Meta» y sus ajustes hablan distinto que una credencial de campus. */
 const APP_META = {
   'credencial.ver': 'Vio la app de Meta',
@@ -127,6 +139,15 @@ export function contarIntegracion(action, details, { campus = null } = {}) {
     if (d.ok === true) return `${base}: bien${typeof d.dias === 'number' ? `, ${numero(d.dias)} días traídos` : ''}`;
     if (d.ok === false) return `${base}: falló`;
     return base;
+  }
+
+  if (action === 'integracion.moodle.roles_tutora') {
+    const despues = rolesDeTutora(d.despues) || '—';
+    const antes = rolesDeTutora(d.antes);
+    const que = d.despues?.origen === 'pantalla'
+      ? `Cambió los roles que cuentan como tutora en Moodle${deCampus(campus)}: ${despues}`
+      : `Dejó en su valor de serie los roles que cuentan como tutora en Moodle${deCampus(campus)}: ${despues}`;
+    return antes ? `${que} (antes: ${antes})` : que;
   }
 
   if (action === 'integracion.google.umbrales_aviso') {

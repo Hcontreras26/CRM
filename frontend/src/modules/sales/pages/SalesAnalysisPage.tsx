@@ -92,6 +92,8 @@ export default function SalesAnalysisPage() {
   // Atrás/adelante cambia la búsqueda de la dirección: la caja la sigue.
   useEffect(() => { setSearch(buscado); }, [buscado]);
   const [loading, setLoading] = useState(true);
+  const [fallo, setFallo] = useState(false);
+  const [intento, setIntento] = useState(0);
   const [resumen, setResumen] = useState<Resumen | null>(null);
   const [asesoras, setAsesoras] = useState<Asesora[]>([]);
   const [clientes, setClientes] = useState<Cliente[]>([]);
@@ -122,6 +124,7 @@ export default function SalesAnalysisPage() {
     let vivo = true;
     (async () => {
       setLoading(true);
+      setFallo(false);
       try {
         if (tab === 'resumen') {
           const r = await client.get<Resumen>('/ventas/resumen', { params });
@@ -137,8 +140,9 @@ export default function SalesAnalysisPage() {
           }
         }
       } catch (err) {
+        if (vivo) setFallo(true);
         toast({
-          title: 'Error cargando ventas',
+          title: 'No se han podido cargar las ventas',
           description: (err as { message?: string })?.message || '',
           variant: 'destructive',
         });
@@ -146,7 +150,7 @@ export default function SalesAnalysisPage() {
     })();
     return () => { vivo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, tab, page]);
+  }, [key, tab, page, intento]);
 
   const totalPages = Math.max(1, Math.ceil(totalClientes / PER_PAGE));
 
@@ -169,23 +173,32 @@ export default function SalesAnalysisPage() {
         {/* Los mismos atajos que en Facturacion: un solo componente para que no
             acaben comportandose distinto en cada pantalla. */}
         <RangoRapido valor={rango} alElegir={(r) => filtrar({ desde: r.from, hasta: r.to })} />
-        <label className="text-xs font-semibold text-muted-foreground">Desde</label>
-        <input type="date" value={rango.from} onChange={(e) => filtrar({ desde: e.target.value })}
-          className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-        <label className="text-xs font-semibold text-muted-foreground">Hasta</label>
-        <input type="date" value={rango.to} onChange={(e) => filtrar({ hasta: e.target.value })}
-          className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-        <label className="text-xs font-semibold text-muted-foreground" htmlFor="analisis-compartidas">Reparto</label>
-        <select
-          id="analisis-compartidas"
-          value={compartidas}
-          onChange={(e) => filtrar({ reparto: e.target.value })}
-          className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium"
-        >
-          <option value="todas">Todas</option>
-          <option value="solo">Solo compartidas</option>
-          <option value="enteras">Solo de una gestora</option>
-        </select>
+        {/* Cada etiqueta con su control (#1390, como Ingresos en el #886):
+            sueltos, al partirse la fila «Reparto» se quedaba al final de una y
+            su desplegable saltaba a la siguiente. */}
+        <span className="inline-flex items-center gap-2">
+          <label className="text-xs font-semibold text-muted-foreground" htmlFor="analisis-desde">Desde</label>
+          <input id="analisis-desde" type="date" value={rango.from} onChange={(e) => filtrar({ desde: e.target.value })}
+            className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <label className="text-xs font-semibold text-muted-foreground" htmlFor="analisis-hasta">Hasta</label>
+          <input id="analisis-hasta" type="date" value={rango.to} onChange={(e) => filtrar({ hasta: e.target.value })}
+            className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <label className="text-xs font-semibold text-muted-foreground" htmlFor="analisis-compartidas">Reparto</label>
+          <select
+            id="analisis-compartidas"
+            value={compartidas}
+            onChange={(e) => filtrar({ reparto: e.target.value })}
+            className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium"
+          >
+            <option value="todas">Todas</option>
+            <option value="solo">Solo compartidas</option>
+            <option value="enteras">Solo de una gestora</option>
+          </select>
+        </span>
         <form
           onSubmit={(e) => { e.preventDefault(); filtrar({ q: search.trim() }); }}
           className="flex items-center gap-2 flex-1 min-w-[220px]"
@@ -193,6 +206,7 @@ export default function SalesAnalysisPage() {
           <div className="relative flex-1">
             <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
+              aria-label="Buscar por cliente, email o programa"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cliente, email o programa…"
@@ -234,6 +248,14 @@ export default function SalesAnalysisPage() {
         tab === 'resumen'
           ? <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[1, 2, 3, 4].map((i) => <SkeletonCard key={i} />)}</div>
           : <SkeletonTable rows={6} columns={6} />
+      ) : fallo ? (
+        // QA #1413: con la carga caída decía «Sin datos», como si no hubiera ventas.
+        <EmptyState
+          icon={WarningCircle}
+          title="No se han podido cargar las ventas"
+          description="No es que no haya: el servidor no ha respondido. Vuelve a intentarlo."
+          action={<button type="button" onClick={() => setIntento((n) => n + 1)} className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>}
+        />
       ) : tab === 'resumen' ? (
         !resumen ? <EmptyState icon={Receipt} title="Sin datos" description="No hay ventas en este filtro." /> : (
           <>
@@ -276,7 +298,7 @@ export default function SalesAnalysisPage() {
                     { l: 'Cuotas cobradas', v: `${resumen.cuotas.cobradas} / ${resumen.cuotas.total}`, c: 'text-success' },
                     { l: 'Cuotas pendientes', v: String(resumen.cuotas.pendientes), c: 'text-warning' },
                     { l: 'Importe por cobrar', v: fmt(resumen.cuotas.importe_pendiente), c: 'text-warning' },
-                    { l: 'Vencido', v: `${fmt(resumen.cuotas.importe_vencido)} · ${resumen.cuotas.vencidas} cuotas`, c: 'text-destructive' },
+                    { l: 'Vencido', v: `${fmt(resumen.cuotas.importe_vencido)} · ${resumen.cuotas.vencidas} ${resumen.cuotas.vencidas === 1 ? 'cuota' : 'cuotas'}`, c: 'text-destructive' },
                   ].map((x) => (
                     <div key={x.l} className="bg-muted/40 rounded-md p-3">
                       <p className="text-[11px] text-muted-foreground">{x.l}</p>

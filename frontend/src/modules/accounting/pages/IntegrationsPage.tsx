@@ -11,6 +11,7 @@ import { TODOS_LOS_PROYECTOS, ambitoComoObjeto } from '@/shared/lib/ambitoInform
 import EstadoDeLaSincronizacion from '../components/EstadoDeLaSincronizacion';
 import SupabaseCard from '../components/SupabaseCard';
 import CategoriasFormacionesMoodle from '../components/CategoriasFormacionesMoodle';
+import RolesDeTutoraMoodle from '../components/RolesDeTutoraMoodle';
 import MonitaskCard from '@/modules/monitask/components/MonitaskCard';
 import GoogleCredencialCard from '../components/GoogleCredencialCard';
 import GoogleAdsCard from '../components/GoogleAdsCard';
@@ -1365,6 +1366,8 @@ function MoodleCard({ projectId }: { projectId: number }) {
 
         {/* CRM#1113, fase 2: la categoría de cada tipo para «Crear en Moodle» en Formaciones. */}
         {data?.has_secret && <CategoriasFormacionesMoodle projectId={projectId} />}
+        {/* CRM#1393: qué roles del curso cuentan como tutora en este campus (manda sobre el .env). */}
+        {data?.has_secret && <RolesDeTutoraMoodle projectId={projectId} />}
 
         <TestStatus data={data} aviso={faltas.length > 0} />
         {funcionesProbadas?.grupos && (

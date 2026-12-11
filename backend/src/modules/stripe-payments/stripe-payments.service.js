@@ -28,6 +28,7 @@ import { deUnidadesMinimas } from '../links-pago/links-pago.stripe.js';
 import {
   duenoDeLaCuenta, quienesLaUsan, elegirCampus, campusDeLaMarca, campusDelCliente, campusDelEvento, campusFinalDelCargo,
 } from './stripe-prestado.js';
+import { facturarCobroDeStripe } from '../invoices/factura-stripe.js';
 
 export { asociacionV2Activa };
 
@@ -475,9 +476,11 @@ async function enlazarSiSePuede(projectId, payment, dbRow, { compraDirecta = fal
   // numeradas con lo que hubiera en la ficha en ese momento.
   logger.info({ conversionId: conv.id, paymentId: cpId, stripeId: payment.stripe_id },
     'cobro de Stripe registrado; queda en la cola de facturacion');
-  // Factura automatica (#764), si esta encendida en este campus: pide los datos
-  // fiscales al alumno o, si ya los dio, emite la de este cobro.
-  facturaAutomatica(conv.id, cpId);
+  // El cobro de Stripe se factura DE UNA VEZ, con la fecha del cobro y aunque
+  // falte el DNI (Diego, 09/12/2026; ver invoices/factura-stripe.js). Si no
+  // puede salir, la factura automática (#764) o la cola, como siempre.
+  const facturaStripe = await facturarCobroDeStripe(conv.id, cpId);
+  if (!facturaStripe) facturaAutomatica(conv.id, cpId);
 
   // AVISAR DE LA VENTA AUTOMATICA (#111).
   //
@@ -508,9 +511,10 @@ async function enlazarSiSePuede(projectId, payment, dbRow, { compraDirecta = fal
         : destino.externo ? `Link de Stripe cobrado: ${euros} € de ${ficha.nombre || email || 'tu cliente'}`
         : destino.cobroAuto ? `Cuota cobrada sola por Stripe: ${euros} € de ${ficha.nombre || email || 'tu cliente'}`
           : `Cobro de ${euros} € de ${ficha.nombre || email}`,
-      message: destino.link || destino.cobroAuto
-        ? 'Se ha registrado solo en su venta y ha saldado su cuota. Queda en la cola de facturacion.'
-        : 'Entro por Stripe y se registro solo en su venta. Queda en la cola de facturacion.',
+      message: (destino.link || destino.cobroAuto
+        ? 'Se ha registrado solo en su venta y ha saldado su cuota.'
+        : 'Entro por Stripe y se registro solo en su venta.')
+        + (facturaStripe ? ` Su factura ${facturaStripe.codigo || ''} ya esta emitida.` : ' Queda en la cola de facturacion.'),
       link_path: `/prospectos/${ficha.id}`,
       metadata: { lead_id: ficha.id, conversion_id: conv.id, stripe_id: payment.stripe_id, ...(destino.link ? { payment_link_id: destino.link.id } : {}) },
     }).catch(() => {});
@@ -1073,7 +1077,8 @@ export async function manualLink(stripePaymentId, { leadId, conversionId, userId
   if (cpId) {
     logger.info({ conversionId, paymentId: cpId, stripePaymentId },
       'cargo de Stripe asociado a mano; queda en la cola de facturacion');
-    if (!yaExistia) facturaAutomatica(conversionId, cpId); // #764, si esta encendida
+    // Un cargo de Stripe asociado a mano también se factura de una vez (09/12/2026).
+    if (!yaExistia && !(await facturarCobroDeStripe(conversionId, cpId))) facturaAutomatica(conversionId, cpId); // #764, si esta encendida
   }
 }
 
