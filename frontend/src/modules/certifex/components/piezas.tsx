@@ -260,7 +260,11 @@ export const TITULO_SIN_DNI = 'Falta el DNI (o NIE o pasaporte) del alumno: es o
  * (Diego, 16/10: la de la institución impresa; sobre «El interesado», solo el nombre), y
  * desde el 20/10, el DNI: obligatorio. Con FIRMA_EN_DIPLOMA, dice de dónde sale la firma.
  */
-export function AvisoCasiListo({ soloLectura = false }: { soloLectura?: boolean } = {}) {
+/**
+ * `soloLectura`: no sale «Sin DNI · Poner», lo pone administración. `fueraDeDiplomas`
+ * (Emisiones): ese botón está en Diplomas, no aquí (CRM#1423).
+ */
+export function AvisoCasiListo({ soloLectura = false, fueraDeDiplomas = false }: { soloLectura?: boolean; fueraDeDiplomas?: boolean } = {}) {
   return (
     <div role="note" className="flex items-start gap-3 rounded-lg border border-info/30 bg-info-soft px-4 py-3 text-sm text-info-soft-foreground">
       <IdentificationCard size={18} weight="bold" className="mt-0.5 flex-none" aria-hidden />
@@ -272,7 +276,9 @@ export function AvisoCasiListo({ soloLectura = false }: { soloLectura?: boolean 
             : 'La firma de la institución ya va impresa. La del alumno no va en el diploma: sobre «El interesado» sale solo su nombre. '}
           Junto al nombre se imprime su DNI (o NIE o pasaporte): sin él no se aprueba ni se emite.{' '}
           {/* En solo lectura no sale «Sin DNI · Poner»: no se manda a él (CRM#1423). */}
-          {soloLectura ? 'Si falta, lo pone administración.' : 'Si falta, ponlo con «Sin DNI · Poner».'}
+          {soloLectura
+            ? 'Si falta, lo pone administración.'
+            : fueraDeDiplomas ? 'Si falta, ponlo en Diplomas, con «Sin DNI · Poner».' : 'Si falta, ponlo con «Sin DNI · Poner».'}
         </p>
       </div>
     </div>
