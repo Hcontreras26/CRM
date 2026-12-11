@@ -176,6 +176,8 @@ export interface Client {
   telefono?: string | null;
   responsable_id?: number | null;
   responsable_nombre?: string | null;
+  // El nombre del campus, para la columna «Campus» con varios a la vez (#1388).
+  proyecto_nombre?: string | null;
   conversiones: number;
   total_compras: number | string;
   total_pagado: number | string;

@@ -11,7 +11,9 @@ import { scrapeProductPage } from './html-scraper.js';
 import { fetchCptAll, mapCptItemToProduct, findSeoPageForProduct, fetchPostMeta } from './wp-rest.js';
 
 const credsSchema = z.object({
-  project_id: z.number().int().positive(),
+  // No cuenta: se guarda en el campus de `?projectId=`, el que ya comprobó
+  // projectAccess. Se admite porque la pantalla lo sigue mandando.
+  project_id: z.number().int().positive().optional(),
   store_url: z.string().url(),
   // En cpt_only no hay credenciales WC; el refine de abajo lo permite vacío
   consumer_key: z.string().optional().default(''),
@@ -70,9 +72,18 @@ export const upsertCreds = async (req, res, next) => {
       const fieldPath = first.path.join('.');
       throw new AppError(`Campo inválido: ${fieldPath} — ${first.message}`, 400, 'VALIDATION_ERROR');
     }
-    const r = await model.upsertCreds(parsed.data.project_id, parsed.data);
+    // El campus es el de projectAccess, nunca el del cuerpo: con
+    // `?projectId=<el mío>` y `project_id: <otro>` se guardaban las
+    // credenciales de otra empresa.
+    const projectId = req.projectId;
+    const r = await model.upsertCreds(projectId, { ...parsed.data, project_id: projectId });
     res.json({ success: true, data: enmascarar(r) });
-  } catch (e) { next(e); }
+  } catch (e) {
+    // Un superadmin puede pedir cualquier campus: si no existe, la base rechaza
+    // la fila (23503) y salía un 500 con el error de PostgreSQL (QA de la #1409).
+    if (e?.code === '23503') return next(new AppError('Ese campus no existe', 404, 'PROJECT_NOT_FOUND'));
+    next(e);
+  }
 };
 export const deleteCreds = async (req, res, next) => {
   try { await model.deleteCreds(pid(req)); res.json({ success: true }); } catch (e) { next(e); }
@@ -328,8 +339,10 @@ async function syncAnnotatedTree(projectId, annotated, parentLocalId = null, pat
 }
 
 // Limpia TODAS las categorías (cualquier source) sin productos directos ni descendientes con productos
-// Recursivo: tras borrar hojas vacías, padres pueden quedar también vacíos
-async function pruneEmptyCategories(projectId) {
+// Recursivo: tras borrar hojas vacías, padres pueden quedar también vacíos.
+// Una categoría que un producto lleva como SUBcategoría no está vacía: antes se
+// borraba y la clave ajena (ON DELETE SET NULL) le quitaba la subcategoría.
+export async function pruneEmptyCategories(projectId) {
   let total = 0;
   while (true) {
     const { rowCount } = await query(
@@ -337,6 +350,7 @@ async function pruneEmptyCategories(projectId) {
          SELECT c.id FROM product_categories c
          WHERE c.project_id = $1 AND c.active = true
            AND NOT EXISTS (SELECT 1 FROM products p WHERE p.categoria_id = c.id AND p.active = true)
+           AND NOT EXISTS (SELECT 1 FROM products p WHERE p.subcategoria_id = c.id AND p.active = true)
            AND NOT EXISTS (SELECT 1 FROM product_categories cc WHERE cc.parent_id = c.id)
        )`,
       [projectId]
@@ -868,6 +882,11 @@ export const previewWc = async (req, res, next) => {
     if (!firstItem.id) {
       // Fallback: primera página normal
       const r = await fetch(`${base}?per_page=3&${buildAuthQS(creds)}`);
+      // La tienda rechaza las claves: decirlo así, y no como un 502 (que la
+      // pantalla además repetía dos veces). QA de la #1409.
+      if (r.status === 401 || r.status === 403) {
+        throw new AppError('La tienda no acepta las claves: revisa la clave de cliente y la clave secreta, y que tengan permiso de lectura.', 422, 'WC_CLAVES_RECHAZADAS');
+      }
       if (!r.ok) throw new AppError(`WC respondió ${r.status}`, 502, 'WC_ERROR');
       sample = await r.json();
       firstItem = sample[0] || {};

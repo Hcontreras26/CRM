@@ -152,13 +152,13 @@ describe('#1391 · Facturas, la lista', () => {
     });
     render(<MemoryRouter><InvoicesPage /></MemoryRouter>);
     await esperar(); await esperar();
-    expect(screen.getByText('No se han podido cargar las facturas.')).toBeTruthy();
+    expect(screen.getByText('No se han podido cargar las facturas')).toBeTruthy();
     expect(screen.queryByText('Sin facturas todavía')).toBeNull();
     fallar = false;
     await act(async () => { screen.getByRole('button', { name: 'Reintentar' }).click(); });
     await esperar(); await esperar();
     expect(screen.getByText('Jorge Pérez')).toBeTruthy();
-    expect(screen.queryByText('No se han podido cargar las facturas.')).toBeNull();
+    expect(screen.queryByText('No se han podido cargar las facturas')).toBeNull();
   });
 
   it('si solo fallan los totales, la lista sale igual', async () => {

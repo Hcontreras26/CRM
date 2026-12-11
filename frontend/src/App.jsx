@@ -116,6 +116,8 @@ const PendienteFacturarPage = lazy(() => import('./modules/accounting/pages/Pend
 const StripePaymentsPage = lazy(() => import('./modules/accounting/pages/StripePaymentsPage'));
 // Cobros de PayPal y extractos del banco (#766).
 const CobrosExternosPage = lazy(() => import('./modules/accounting/pages/CobrosExternosPage'));
+// Impagos y suspensiones (CRM#1439): aviso del vencimiento, suspensión en Moodle y reactivación.
+const ImpagosPage = lazy(() => import('./modules/impagos/pages/ImpagosPage'));
 // Equipo › Actividad (#236): lo que registra Monitask y el cotejo con las facturas.
 const MonitaskActividadPage = lazy(() => import('./modules/monitask/pages/MonitaskActividadPage'));
 const DisputasStripePage = lazy(() => import('./modules/accounting/pages/DisputasStripePage'));
@@ -202,6 +204,8 @@ const MoodlePage = lazy(() => import('./modules/moodle/pages/MoodlePage'));
 const MoodleCampusPage = lazy(() => import('./modules/moodle/pages/MoodleCampusPage'));
 // CRM#957: qué curso de Moodle es cada producto (lo lee la matrícula automática).
 const CursosDeProductosPage = lazy(() => import('./modules/moodle/pages/CursosDeProductosPage'));
+// Subir al campus (tutoras redactoras; Diego, 11/12): archivos, vídeos, tareas… a cada módulo.
+const SubirContenidoPage = lazy(() => import('./modules/moodle/pages/SubirContenidoPage'));
 // CRM#1113: crear y editar una formación con sus módulos (Productos › Formaciones).
 const FormacionesPage = lazy(() => import('./modules/products/pages/FormacionesPage'));
 const FormacionEditorPage = lazy(() => import('./modules/products/pages/FormacionEditorPage'));
@@ -396,6 +400,7 @@ function App() {
             <Route path="conversiones" element={<RevenuePage />} />
             <Route path="egresos" element={<ExpensesPage />} />
             <Route path="por-cobrar" element={<ReceivablePage />} />
+            <Route path="impagos" element={<ImpagosPage />} />
             <Route path="por-pagar" element={<AccountsPayablePage />} />
             <Route path="comisiones" element={<CommissionsPage />} />
             <Route path="nominas" element={<PayrollPage />} />
@@ -437,6 +442,8 @@ function App() {
           <Route path="/conexion/moodle/:campusId" element={<MoodleCampusPage />} />
           {/* Moodle › Conexión del campus (apartado Moodle, Diego 25/11): la tarjeta Moodle de Integraciones. */}
           <Route path="/moodle/conexion" element={<Navigate to="/finanzas/integraciones?seccion=moodle" replace />} />
+          {/* Subir al campus (plugin local_crm 1.19.0): quien tiene «Subir contenido a los módulos». */}
+          <Route path="/moodle/subir" element={<ConPermiso permiso="moodle.subir_contenido"><SubirContenidoPage /></ConPermiso>} />
           {/* Conexión → Conectores (WordPress, tiendas, APIs). Estaba en Captación
               hasta el 29/09; la dirección vieja lleva a la nueva. */}
           <Route path="/conexion/conectores" element={<ConnectorsPage />} />

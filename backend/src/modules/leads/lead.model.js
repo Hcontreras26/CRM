@@ -321,6 +321,28 @@ export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId 
         }
       }
 
+      // CRM#1438: los «otros pagadores» pasan a la que se queda, sin repetir
+      // correo; y el correo de la que se cierra, si es otro, queda como uno más:
+      // así el próximo pago con ese correo encuentra la ficha que sigue viva.
+      const { rows: [pag] } = await c.query(`SELECT to_regclass('lead_pagadores') IS NOT NULL AS hay`);
+      if (pag?.hay) {
+        await c.query(
+          `DELETE FROM lead_pagadores p WHERE p.lead_id = $2
+              AND EXISTS (SELECT 1 FROM lead_pagadores w WHERE w.lead_id = $1 AND LOWER(w.email) = LOWER(p.email))`,
+          [winnerId, id]);
+        const mp = await c.query('UPDATE lead_pagadores SET lead_id = $1 WHERE lead_id = $2', [winnerId, id]);
+        suma('lead_pagadores', mp.rowCount);
+        await c.query(
+          `INSERT INTO lead_pagadores (lead_id, email, nota, created_by)
+           SELECT $1, lower(btrim(p.email)), 'Correo de una ficha fusionada', $3
+             FROM leads p, leads w
+            WHERE p.id = $2 AND w.id = $1
+              AND NULLIF(btrim(p.email), '') IS NOT NULL
+              AND lower(btrim(p.email)) IS DISTINCT FROM lower(btrim(w.email))
+           ON CONFLICT (lead_id, LOWER(email)) DO NOTHING`,
+          [winnerId, id, userId || null]);
+      }
+
       // La que se cierra apunta a la que se queda...
       await c.query(`UPDATE leads SET lead_duplicado_de = $1 WHERE id = $2`, [winnerId, id]);
       // ...y las que apuntaban a ella pasan a apuntar a la que se queda, para
@@ -843,7 +865,7 @@ export const FILTROS_RAPIDOS = {
   get 'sin-actividad'() { return SIN_ACTIVIDAD('l'); },
 };
 
-export async function findAll({ projectId, projectIds, status, seguimiento, pasoProceso, responsableId, unassigned, canal, paisEntrada = null, productId, search, page, limit, includeConverted, dateFrom, dateTo, sort, dir, duplicated, reincidente, conConversion, qf }) {
+export async function findAll({ projectId, projectIds, status, seguimiento, pasoProceso, responsableId, unassigned, canal, paisEntrada = null, productId, search, page, limit, includeConverted, dateFrom, dateTo, sort, dir, duplicated, reincidente, conConversion, installmentStatus, estadoPago, qf }) {
   const conditions = [];
   const params = [];
   let paramIdx = 1;
@@ -886,6 +908,33 @@ export async function findAll({ projectId, projectIds, status, seguimiento, paso
   // para la vista de Clientes, en vez de status='convertido'.
   if (conConversion) {
     conditions.push(`EXISTS (SELECT 1 FROM conversions c WHERE c.lead_id = l.id)`);
+  }
+  // Estado de las cuotas (#1388, el mismo filtro que CRM-ISEIE). En el servidor:
+  // antes el 360 solo filtraba la página que tenía cargada el navegador.
+  // SQL fijo elegido por un enum validado: no toca `paramIdx`.
+  if (conConversion && installmentStatus) {
+    const tieneCuotas = `EXISTS (
+      SELECT 1 FROM conversion_installments ci_f
+        JOIN conversions c_f ON c_f.id = ci_f.conversion_id
+       WHERE c_f.lead_id = l.id)`;
+    const tieneCuotasSinCobrar = `EXISTS (
+      SELECT 1 FROM conversion_installments ci_f
+        JOIN conversions c_f ON c_f.id = ci_f.conversion_id
+       WHERE c_f.lead_id = l.id AND ci_f.fecha_cobro IS NULL)`;
+    if (installmentStatus === 'pending') conditions.push(tieneCuotasSinCobrar);
+    else if (installmentStatus === 'completed') conditions.push(`${tieneCuotas} AND NOT ${tieneCuotasSinCobrar}`);
+    else if (installmentStatus === 'no_plan') conditions.push(`NOT ${tieneCuotas}`);
+  }
+  // Estado de pago (#1388): con las mismas sumas que «Facturado» y lo cobrado de la
+  // lista (importe_total e importe_pagado de sus ventas) y las mismas reglas que
+  // aplicaba el navegador. SQL fijo elegido por un enum validado: sin parámetros.
+  if (conConversion && estadoPago) {
+    const facturado = `(SELECT COALESCE(SUM(c_p.importe_total), 0) FROM conversions c_p WHERE c_p.lead_id = l.id)`;
+    const cobrado = `(SELECT COALESCE(SUM(c_p.importe_pagado), 0) FROM conversions c_p WHERE c_p.lead_id = l.id)`;
+    if (estadoPago === 'pagado') conditions.push(`(${facturado} > 0 AND ${cobrado} >= ${facturado})`);
+    else if (estadoPago === 'parcial') conditions.push(`(${cobrado} > 0 AND ${cobrado} < ${facturado})`);
+    else if (estadoPago === 'sin_pagar') conditions.push(`(${facturado} > 0 AND ${cobrado} = 0)`);
+    else if (estadoPago === 'sin_ventas') conditions.push(`${facturado} = 0`);
   }
   if (status) {
     conditions.push(`l.status = $${paramIdx++}`);

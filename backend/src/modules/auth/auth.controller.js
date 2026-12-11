@@ -11,7 +11,7 @@ import { sendPasswordResetEmail } from '../../shared/services/brevo.service.js';
 import { logger } from '../../shared/utils/logger.js';
 import { buildPermissionsMap, resolveUserView } from '../permissions/permissions.service.js';
 import { alcanceDeLider } from '../../shared/utils/roles.js';
-import { linksPagoActivos, pluginMoodleActivo, seguimientoLinksActivo } from '../../shared/config/soloEnPruebas.js';
+import { contenidoMoodleActivo, linksPagoActivos, pluginMoodleActivo, seguimientoLinksActivo } from '../../shared/config/soloEnPruebas.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
 
 function getClientIp(req) {
@@ -188,6 +188,9 @@ export async function me(req, res, next) {
             plugin_moodle: pluginMoodleActivo(),
             recordatorios_links: seguimientoLinksActivo(),
             monitask: monitaskActivo(),
+            // Subir contenido a los módulos de Moodle (tutoras redactoras, plugin 1.19.0):
+            // CONTENIDO_MOODLE_EN_PRODUCCION y, como todo lo que escribe en Moodle, el plugin.
+            contenido_moodle: contenidoMoodleActivo() && pluginMoodleActivo(),
           },
         },
         permissions,

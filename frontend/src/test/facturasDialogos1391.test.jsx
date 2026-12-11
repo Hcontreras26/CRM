@@ -38,15 +38,19 @@ describe('#1391 · las ventanas de Facturas se manejan con teclado', () => {
 
   it.each(DIALOGOS)('%s se anuncia como diálogo modal con nombre y usa la pieza común', (nombre) => {
     const s = readFileSync(resolve(__dirname, `../modules/invoices/components/${nombre}.tsx`), 'utf8');
-    expect(s).toMatch(/useModalAccesible\(dlgRef, \{ onClose/);
-    expect(s).toMatch(/ref=\{dlgRef\} tabIndex=\{-1\} role="dialog" aria-modal="true" aria-labelledby="([a-z-]+)"/);
-    const id = s.match(/aria-labelledby="([a-z-]+)"/)[1];
-    expect(s).toContain(`<h3 id="${id}"`);
+    // El ref puede llamarse dlgRef o ventana, y el título ir con un id fijo o
+    // con useId (EmitirBorradorDialog, desde staging): lo que cuenta es que la
+    // ventana use la pieza común y se llame como su título.
+    const ref = s.match(/useModalAccesible\((\w+), \{ onClose/)?.[1];
+    expect(ref).toBeTruthy();
+    const div = s.match(new RegExp(`ref=\\{${ref}\\} tabIndex=\\{-1\\} role="dialog" aria-modal="true" aria-labelledby=(?:"([a-z-]+)"|\\{(\\w+)\\})`));
+    expect(div).toBeTruthy();
+    expect(s).toContain(div[1] ? `<h3 id="${div[1]}"` : `<h3 id={${div[2]}}`);
   });
 
   it.each([
     ['Anular la factura', AnularFacturaDialog, { onAnulada: vi.fn() }],
-    ['Editar fechas', EditarFechasDialog, { onSaved: vi.fn() }],
+    ['Cambiar fecha', EditarFechasDialog, { onSaved: vi.fn() }],
     ['Asociar a una venta', AsociarVentaDialog, { onSaved: vi.fn() }],
     ['Enviar factura', SendInvoiceDialog, { onSent: vi.fn() }],
   ])('«%s»: tiene nombre, el foco entra y Escape la cierra', async (titulo, Dialogo, extra) => {

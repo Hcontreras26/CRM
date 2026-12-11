@@ -1,12 +1,12 @@
 import { useEffect, useState, lazy, Suspense, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import KpiCard from '@/shared/components/ui/KpiCard';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
-import { CurrencyEur, Receipt, CheckCircle, Plus, CaretDown, User, Users, Robot } from '@phosphor-icons/react';
+import { CurrencyEur, WarningCircle, Receipt, CheckCircle, Plus, CaretDown, User, Users, Robot } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 import { formatDate } from '@/shared/lib/format';
 // Los nombres de curso guardados antes del #234 llevan «&amp;»: se enseñan con la letra.
@@ -158,8 +158,18 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
     function fuera(e: MouseEvent) {
       if (!menuVentaRef.current?.contains(e.target as Node)) setMenuVenta(false);
     }
+    // Escape lo cierra y deja el foco en su botón (QA de la #1413): antes solo se cerraba con el ratón.
+    function tecla(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return;
+      setMenuVenta(false);
+      menuVentaRef.current?.querySelector<HTMLElement>('button[aria-haspopup]')?.focus();
+    }
     document.addEventListener('mousedown', fuera);
-    return () => document.removeEventListener('mousedown', fuera);
+    document.addEventListener('keydown', tecla);
+    return () => {
+      document.removeEventListener('mousedown', fuera);
+      document.removeEventListener('keydown', tecla);
+    };
   }, [menuVenta]);
   function abrirVenta(modo: 'existing' | 'otra_gestora' | 'sin_gestora') {
     setModoVenta(modo);
@@ -167,6 +177,8 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
     setRegisterOpen(true);
   }
   const [reloadKey, setReloadKey] = useState(0);
+  // El servidor no ha respondido: no es lo mismo que «sin ventas» (QA de la #1413).
+  const [fallo, setFallo] = useState(false);
   // Un valor de la dirección que no se entiende se ignora (`filtrosEnUrl`).
   const [filtros, setFiltros] = useUrlFilters(FILTROS);
   useAmbitoEnUrl();
@@ -278,6 +290,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
     let cancelado = false;
     (async () => {
       setLoading(true);
+      setFallo(false);
       try {
         const params: Record<string, any> = { page, limit: PER_PAGE };
         if (projectIdParam) params.projectId = projectIdParam;
@@ -313,6 +326,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
         }
       } catch {
         if (cancelado) return;
+        setFallo(true);
         setItems([]); setTotal(0); setFilas([]); setTotalFilas(0); setTotales({ importe: 0, pagado: 0, pendiente: 0, iva: 0, facturadas: 0, sinFactura: 0, noRequiereFactura: 0, pendientesDeFacturar: 0, facturasDeAntes: { n: 0, importe: 0 }, facturadoEnPeriodo: { n: 0, importe: 0 }, cobrosDelPeriodo: { matricula: { n: 0, importe: 0 }, cuotas: { n: 0, importe: 0 } }, facturasPorClase: { venta: { n: 0, importe: 0 }, cuota: { n: 0, importe: 0 }, parte: { n: 0, importe: 0 }, suelta: { n: 0, importe: 0 } }, porProyecto: [], cobradoDeMas: { n: 0, importe: 0 } });
       } finally { if (!cancelado) setLoading(false); }
     })();
@@ -378,7 +392,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
            SubNav de Finanzas (dos barras). Ahora van como acciones del PageHeader,
            que las sube a la barra con el título. En Ventas el SubNav ya no sale
            (ver SIN_SUBMENU en FinanzasLayout) y «Análisis de ventas» se alcanza
-           desde el botón «Análisis». */
+           desde su enlace junto a los filtros (#1390). */
         actions={(
           <>
         {/* Como leer esta pantalla. Casi todas las dudas salen de comparar
@@ -390,22 +404,6 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
         {title === 'Ingresos'
           ? <VerRecorrido id="ingresos" listo={!loading} />
           : <VerRecorrido id="ventas" listo={!loading} />}
-        <button
-          type="button"
-          onClick={() => navigate('/finanzas/ventas-analisis')}
-          className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md border border-border text-sm font-semibold hover:bg-muted"
-        >
-          Análisis
-        </button>
-        {/* «Sin formación» (#41) tampoco está en el menú lateral: sin el SubNav,
-            desde Ventas solo se llega por aquí. */}
-        <button
-          type="button"
-          onClick={() => navigate('/finanzas/ventas-sin-formacion')}
-          className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md border border-border text-sm font-semibold hover:bg-muted"
-        >
-          Sin formación
-        </button>
         </>)}
         {activeProject?.id && !esIA && ((puedeSinGestora || puedeDeOtra) ? (
           <div ref={menuVentaRef} data-recorrido="ventas-nueva" className="relative self-start sm:self-auto">
@@ -422,7 +420,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
             </button>
             {menuVenta && (
               <>
-                <div role="menu" className="absolute right-0 z-20 mt-1 w-72 overflow-hidden rounded-md border border-border bg-card shadow-lg">
+                <div role="menu" aria-label="Nueva venta" className="absolute right-0 z-20 mt-1 w-72 overflow-hidden rounded-md border border-border bg-card shadow-lg">
                   <button
                     type="button" role="menuitem" onClick={() => abrirVenta('existing')}
                     className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-muted"
@@ -525,8 +523,9 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
               : `proj:${activeProject.id}`;
             return (
               <>
-                <label className="text-xs font-semibold text-muted-foreground">Empresa o proyecto:</label>
+                <label className="text-xs font-semibold text-muted-foreground" htmlFor="ingresos-ambito">Empresa o proyecto:</label>
                 <select
+                  id="ingresos-ambito"
                   value={valor}
                   onChange={(e) => {
                     const v = e.target.value;
@@ -567,8 +566,9 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
           })()}
           {isAdmin && gestores.length > 0 && (
             <>
-              <label className="text-xs font-semibold text-muted-foreground">Ver ventas de:</label>
+              <label className="text-xs font-semibold text-muted-foreground" htmlFor="ingresos-gestora">Ver ventas de:</label>
               <select
+                id="ingresos-gestora"
                 value={viewUserId}
                 onChange={(e) => setViewUserId(e.target.value)}
                 className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium min-w-[200px]"
@@ -584,8 +584,9 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
           )}
           {cursos.length > 1 && (
             <>
-              <label className="text-xs font-semibold text-muted-foreground">Curso:</label>
+              <label className="text-xs font-semibold text-muted-foreground" htmlFor="ingresos-curso">Curso:</label>
               <select
+                id="ingresos-curso"
                 value={filterCurso}
                 onChange={(e) => setFilterCurso(e.target.value)}
                 className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium min-w-[200px] max-w-[320px]"
@@ -614,17 +615,29 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
           {/* Aqui habia OTRO RangoRapido, ademas del de la fila «Rápido:»: salian
               dos filas de «Hoy · Ayer · …» en Ingresos y en Ventas, que es esta
               misma pantalla (#223, #234). Queda el de su fila. */}
-          <label className="text-xs font-semibold text-muted-foreground">Desde:</label>
-          <input type="date" value={rango.from} onChange={(e) => setRango({ ...rango, from: e.target.value })}
+          <label className="text-xs font-semibold text-muted-foreground" htmlFor="ingresos-desde">Desde:</label>
+          <input id="ingresos-desde" type="date" value={rango.from} onChange={(e) => setRango({ ...rango, from: e.target.value })}
             className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-          <label className="text-xs font-semibold text-muted-foreground">Hasta:</label>
-          <input type="date" value={rango.to} onChange={(e) => setRango({ ...rango, to: e.target.value })}
+          <label className="text-xs font-semibold text-muted-foreground" htmlFor="ingresos-hasta">Hasta:</label>
+          <input id="ingresos-hasta" type="date" value={rango.to} onChange={(e) => setRango({ ...rango, to: e.target.value })}
             className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
           {(viewUserId !== 'all' || filterCurso !== 'all' || filterCompartidas !== 'todas' || rango.from !== rangoPorDefecto.from || rango.to !== rangoPorDefecto.to) && (
             // Limpia también la dirección (el campus no: ese se cambia arriba).
             <button type="button" onClick={() => setFiltros.reset()} className="text-[11px] text-primary hover:underline">
               Quitar filtros
             </button>
+          )}
+          {/* «Análisis de ventas» y «Sin formación» (#41) bajan de la cabecera a
+              los filtros (#1390): con ellos arriba los botones caían en dos filas.
+              No están en el menú lateral; desde aquí se llega a un clic. */}
+          {!esIA && (
+            <nav aria-label="Otras vistas de las ventas" className="ml-auto inline-flex items-center gap-3 text-sm font-semibold">
+              <Link to="/finanzas/ventas-analisis" className="inline-flex items-center min-h-8 text-primary hover:underline">Análisis de ventas</Link>
+              {/* Solo quien ve las ventas del equipo: al resto le daría «No tienes acceso». */}
+              {can('ventas.view_equipo') && (
+                <Link to="/finanzas/ventas-sin-formacion" className="inline-flex items-center min-h-8 text-primary hover:underline">Ventas sin formación</Link>
+              )}
+            </nav>
           )}
 
           {/* Atajos. Van en su propia fila y ocupando el ancho para que no
@@ -926,6 +939,12 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
 
       {loading ? (
         <SkeletonTable rows={5} columns={6} />
+      ) : fallo ? (
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <EmptyState icon={WarningCircle} title="No se han podido cargar las ventas"
+            description="No es que no haya: el servidor no ha respondido. Vuelve a intentarlo."
+            action={<button type="button" onClick={() => setReloadKey((k) => k + 1)} className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>} />
+        </div>
       ) : visibleItems.length === 0 ? (
         <div className="bg-card border border-border rounded-lg overflow-hidden">
           <EmptyState icon={CurrencyEur} title={conFechas ? 'Sin ventas ni cuotas en estas fechas' : 'Sin ventas'} description={conFechas ? 'Ni se vendió ni se facturó ninguna cuota en el periodo elegido' : 'Las conversiones aparecerán aquí cuando un lead compre'} />
@@ -1000,8 +1019,8 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
               <button key={r.clave} type="button" onClick={() => navigate(r.venta_id ? `/finanzas/ventas/${r.venta_id}` : `/prospectos/${r.lead_id}`)} className="w-full text-left p-4 space-y-2 hover:bg-muted/30 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2"><Tipo tipo={r.tipo} compartida={r.compartida} /><span className="font-semibold truncate">{r.cliente || 'Sin nombre'}</span></div>
-                    <div className="text-xs text-muted-foreground truncate">{decodificarEntidades(r.producto) || '—'}</div>
+                    <div className="flex items-center gap-2"><Tipo tipo={r.tipo} compartida={r.compartida} /><span className="min-w-0 font-semibold break-words">{r.cliente || 'Sin nombre'}</span></div>
+                    <div className="text-xs text-muted-foreground line-clamp-2 break-words">{decodificarEntidades(r.producto) || '—'}</div>
                   </div>
                   <span className={`px-2 py-0.5 rounded text-[10px] font-medium flex-shrink-0 ${
                     r.estado === 'pagado' ? 'bg-success-soft text-success-soft-foreground' :

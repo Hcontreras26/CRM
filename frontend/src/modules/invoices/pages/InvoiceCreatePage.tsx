@@ -6,7 +6,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import client from '@/shared/api/client';
 import { CURRENCIES } from '../currencies';
 import { invoicesApi, NO_SE_CAMBIA_EMITIDA } from '../api/invoices.api';
-import AvisoFechaEnOrden, { motivoFueraDeOrden, type MargenFecha } from '../components/AvisoFechaEnOrden';
+import AvisoFechaEnOrden, { motivoFueraDeOrden, type MargenFecha, type HuecoSerie } from '../components/AvisoFechaEnOrden';
 import type { Issuer, InvoiceItem } from '../api/invoices.api';
 import { emitirPreguntandoSiPasa } from '../lib/masQueLoCobrado';
 import { conversionsApi, type Conversion } from '@/modules/conversions/api/conversions.api';
@@ -23,6 +23,7 @@ import Select from '@/shared/components/ui/Select';
 import { lista } from '@/shared/lib/lista';
 import usePermission from '@/shared/hooks/usePermission';
 import { paisDelCliente } from '../lib/paisDelCliente';
+import { errorNifEscrito, limpiarNif } from '@/shared/lib/nifCliente';
 
 type Tipo = 'persona' | 'empresa' | 'contado';
 interface LeadHit { id: number; nombre: string; email?: string | null; telefono?: string | null }
@@ -112,6 +113,20 @@ export default function InvoiceCreatePage() {
   const [fechaPago, setFechaPago] = useState('');
   const [fechasIniciales, setFechasIniciales] = useState({ emision: '', pago: '' });
   const [margenFecha, setMargenFecha] = useState<MargenFecha>(null);
+  const [huecosSerie, setHuecosSerie] = useState<HuecoSerie[]>([]);
+  const [numeroEditado, setNumeroEditado] = useState<number | null>(null);
+  // Al cambiar el número en la edición, el margen de fechas es el del número
+  // NUEVO: número y fecha se cambian en un solo guardado (Diego, 09/12/2026).
+  useEffect(() => {
+    if (!editId || numeroEditado == null) return;
+    const n = Number(numeroManual);
+    const t = setTimeout(() => {
+      invoicesApi.getOne(Number(editId), n > 0 && n !== numeroEditado ? n : undefined)
+        .then((r) => { if (r.success && r.data) setMargenFecha(r.data.margen_fecha ?? null); })
+        .catch(() => {});
+    }, 350);
+    return () => clearTimeout(t);
+  }, [editId, numeroManual, numeroEditado]);
 
   const [tipo, setTipo] = useState<Tipo>('persona');
   const [leadId, setLeadId] = useState<number | null>(null);
@@ -132,6 +147,9 @@ export default function InvoiceCreatePage() {
   // Datos cliente
   const [nombre, setNombre] = useState('');
   const [nif, setNif] = useState('');
+  // El NIF con el que llegó la factura al editarla: si no se toca, no se vuelve
+  // a mirar (CRM#1396; corregir el concepto de una vieja con «0000» sigue igual).
+  const [nifOriginal, setNifOriginal] = useState<string | null>(null);
   const [direccion, setDireccion] = useState('');
   const [ciudad, setCiudad] = useState('');
   const [cp, setCp] = useState('');
@@ -301,8 +319,9 @@ export default function InvoiceCreatePage() {
   const missing: string[] = [];
   if (tipo !== 'contado') {
     if (!nombre.trim()) missing.push(tipo === 'empresa' ? 'Razón social' : 'Nombre');
-    // En proforma (presupuesto) el NIF/DNI no es obligatorio.
-    if (!esProforma && !nif.trim()) missing.push(tipo === 'empresa' ? 'NIF/CIF' : 'DNI/NIF');
+    // El NIF/DNI no es obligatorio para emitir ni para editar (Diego, 09/12/2026):
+    // sin él la factura se guarda y pide «Completar datos» antes de descargarse
+    // o enviarse. Uno mal escrito sí se rechaza (`errorNif`, CRM#1396).
   }
   if (!items.some((it) => it.descripcion.trim() && Number(it.precio_unitario) > 0)) missing.push('Al menos un concepto con precio');
 
@@ -312,7 +331,16 @@ export default function InvoiceCreatePage() {
   const simboloMoneda = (CURRENCIES.find((x) => x.code === moneda)?.symbol) || moneda;
   const totalConceptos = items.reduce((sum, it) => sum + (Number(it.cantidad) || 0) * (Number(it.precio_unitario) || 0), 0);
 
+  // Un NIF de relleno o con la letra mal no se guarda (CRM#1396, punto 2).
+  const errorNif = editId && nifOriginal !== null && limpiarNif(nif) === limpiarNif(nifOriginal)
+    ? null
+    : errorNifEscrito(nif, pais);
+
   async function generar(saltarAvisoVenta = false) {
+    if (errorNif) {
+      toast({ title: 'Revisa el NIF', description: errorNif, variant: 'destructive' });
+      return;
+    }
     // Documento nuevo para un cliente pero sin venta elegida -> se avisa primero.
     if (!saltarAvisoVenta && !editId && leadId && !assocConvId) { setAvisoVenta(true); return; }
     // Todo lo que falta, de una vez (#106): el total en euros va en la misma lista.
@@ -437,11 +465,14 @@ export default function InvoiceCreatePage() {
         setFechaPago(d10(f.fecha_pago));
         setFechasIniciales({ emision: d10(f.fecha_emision), pago: d10(f.fecha_pago) });
         setMargenFecha(f.margen_fecha ?? null);
+        setHuecosSerie(f.huecos_serie ?? []);
+        setNumeroEditado(f.numero ?? null);
       setDocTipo(f.tipo === 'proforma' ? 'proforma' : 'factura');
       const noVal = (v?: string | null) => !v || v === '—';
       setTipo(f.cliente_tipo === 'empresa' ? 'empresa' : 'persona');
       setNombre(f.cliente_nombre === '(por completar)' ? '' : (f.cliente_nombre || ''));
       setNif(noVal(f.cliente_nif) ? '' : (f.cliente_nif || ''));
+      setNifOriginal(noVal(f.cliente_nif) ? '' : (f.cliente_nif || ''));
       setDireccion(noVal(f.cliente_direccion) ? '' : (f.cliente_direccion || ''));
       setCiudad(noVal(f.cliente_ciudad) ? '' : (f.cliente_ciudad || ''));
       setCp(noVal(f.cliente_cp) ? '' : (f.cliente_cp || ''));
@@ -841,7 +872,7 @@ export default function InvoiceCreatePage() {
 
           <FilaCampos>
             <CampoTexto label={tipo === 'empresa' ? 'Razón social' : 'Nombre y apellido'} value={nombre} onChange={(v) => { setNombre(v); if (v !== search) setSearch(v); }} required />
-            <CampoTexto label={tipo === 'empresa' ? 'NIF / CIF' : 'DNI / NIF'} value={nif} onChange={setNif} required />
+            <CampoTexto label={tipo === 'empresa' ? 'NIF / CIF' : 'DNI / NIF'} value={nif} onChange={setNif} error={errorNif} />
             <CampoTexto label="Dirección" value={direccion} onChange={setDireccion} full />
             <CampoTexto label="Ciudad" value={ciudad} onChange={setCiudad} />
             <CampoTexto label="Código postal" value={cp} onChange={setCp} />
@@ -1022,7 +1053,9 @@ export default function InvoiceCreatePage() {
             </FilaCampos>
           )}
           {editId && puedeFechas && (
-            <AvisoFechaEnOrden margen={margenFecha} fecha={fechaEmision} original={fechasIniciales.emision} />
+            <AvisoFechaEnOrden margen={margenFecha} fecha={fechaEmision} original={fechasIniciales.emision}
+              huecos={huecosSerie} numeroActual={Number(numeroManual) || numeroEditado}
+              onUsarHueco={esProforma || esRect ? undefined : (n) => setNumeroManual(String(n))} />
           )}
           <Field label="Pie de pago" htmlFor="factura-pie">
             <textarea autoComplete="off" id="factura-pie" value={piePago} onChange={(e) => setPiePago(e.target.value)} rows={2} placeholder="IBAN, vencimiento…" className={`${inputClass} h-auto py-2 resize-none`} />
@@ -1095,17 +1128,17 @@ function enfocarAlAparecer(el: HTMLDivElement | null) {
   el?.querySelector<HTMLButtonElement>('button')?.focus();
 }
 
-function CampoTexto({ label, value, onChange, required, full }: { label: string; value: string; onChange: (v: string) => void; required?: boolean; full?: boolean }) {
+function CampoTexto({ label, value, onChange, required, full, error }: { label: string; value: string; onChange: (v: string) => void; required?: boolean; full?: boolean; error?: string | null }) {
   // Un id propio para que la etiqueta enfoque su campo (#106).
   const id = useId();
   return (
-    <Field label={label} required={required} className={full ? 'sm:col-span-2' : undefined} htmlFor={id}>
+    <Field label={label} required={required} className={full ? 'sm:col-span-2' : undefined} htmlFor={id} error={error || undefined}>
       <input autoComplete="off"
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        aria-invalid={required && !value ? true : undefined}
-        className={cn(inputClass, required && !value && 'border-destructive/50')}
+        aria-invalid={(required && !value) || error ? true : undefined}
+        className={cn(inputClass, ((required && !value) || error) && 'border-destructive/50')}
       />
     </Field>
   );

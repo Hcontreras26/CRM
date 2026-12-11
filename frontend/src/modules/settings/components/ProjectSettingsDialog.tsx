@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import client from '@/shared/api/client';
 import {
   X, Gear, FolderOpen, Notepad, PlugsConnected, Key, Tag, Table as TableIcon, CreditCard, Globe, TextT, GlobeHemisphereWest,
 } from '@phosphor-icons/react';
@@ -34,14 +35,36 @@ const TAB_STRIPE = { id: 'stripe', label: 'Stripe', icon: CreditCard };
 
 export default function ProjectSettingsDialog({ project, onClose, onSaved, initialTab = 'general' }) {
   const [tab, setTab] = useState(initialTab);
+  const auth = useAuth() as unknown as { user: { role?: string } | null; refreshUser?: () => unknown };
+  // El campus completo, pedido al abrir. «Configurar esta marca» pasa el de
+  // `/auth/me`, que no trae la tabla de países ni el color, el remitente, las
+  // cuentas…: con él, Países salía vacía y al guardar borraba la tabla, y
+  // General guardaba esos campos en blanco (QA de la #1355). Hasta tenerlo no
+  // se pinta ninguna pestaña, para que no se pueda guardar nada a medias.
+  const [completo, setCompleto] = useState<typeof project | null>(null);
+  const [fallo, setFallo] = useState(false);
+  const cargar = useCallback(async () => {
+    try {
+      const r = await client.get(`/projects/${project.id}`) as { data?: unknown };
+      if (r?.data) { setCompleto(r.data as typeof project); setFallo(false); } else setFallo(true);
+    } catch {
+      setFallo(true);
+    }
+  }, [project.id]);
+  useEffect(() => { setCompleto(null); setFallo(false); cargar(); }, [cargar]);
+  // Tras guardar, se vuelve a pedir: al cambiar de pestaña sale lo guardado.
+  // Y se refresca la sesión, para que el menú y el selector de campus lleven
+  // el nombre, el emoji o los módulos nuevos sin recargar la página.
+  const alGuardar = async (next?: unknown) => { await cargar(); auth.refreshUser?.(); onSaved?.(next); };
+  // La cabecera, con lo último guardado.
+  const visto = completo || project;
   // Escape cierra, como en el resto de ventanas del CRM (QA, 07/12).
   useEscapeKey(onClose);
-  const auth = useAuth() as unknown as { user: { role?: string } | null };
   const isSuperadmin = auth.user?.role === 'superadmin';
   const TABS = [
     ...TABS_BASE,
     ...(isSuperadmin ? [TAB_SIDEBAR_LABELS] : []),
-    ...(project.type === 'ia' ? [TAB_STRIPE] : []),
+    ...(visto.type === 'ia' ? [TAB_STRIPE] : []),
   ];
 
   return (
@@ -49,15 +72,15 @@ export default function ProjectSettingsDialog({ project, onClose, onSaved, initi
       <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
         <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
         {/* Se anuncia como ventana: antes el lector de pantalla no sabía que se había abierto (QA, 07/12). */}
-        <div role="dialog" aria-modal="true" aria-label={`Configurar ${project.nombre}`} className="relative bg-card sm:rounded-lg border border-border w-full max-w-4xl flex flex-col h-full sm:h-auto sm:max-h-[92vh]">
+        <div role="dialog" aria-modal="true" aria-label={`Configurar ${visto.nombre}`} className="relative bg-card sm:rounded-lg border border-border w-full max-w-4xl flex flex-col h-full sm:h-auto sm:max-h-[92vh]">
           <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-border">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center text-xl flex-shrink-0 overflow-hidden">
-                {project.emoji || '📁'}
+                {visto.emoji || '📁'}
               </div>
               <div className="min-w-0">
-                <h2 className="text-base sm:text-lg font-semibold truncate">Configurar {project.nombre}</h2>
-                <p className="text-xs text-muted-foreground truncate">{project.slug} &mdash; {project.type === 'crm' ? 'Proyecto CRM' : 'Proyecto IA'}</p>
+                <h2 className="text-base sm:text-lg font-semibold truncate">Configurar {visto.nombre}</h2>
+                <p className="text-xs text-muted-foreground truncate">{visto.slug} &mdash; {visto.type === 'crm' ? 'Proyecto CRM' : 'Proyecto IA'}</p>
               </div>
             </div>
             <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-md hover:bg-muted flex-shrink-0"><X size={18} /></button>
@@ -84,17 +107,28 @@ export default function ProjectSettingsDialog({ project, onClose, onSaved, initi
             </nav>
 
             <div className="flex-1 overflow-y-auto p-4 lg:p-6 min-w-0">
-              {tab === 'general' && <GeneralTab project={project} onSaved={onSaved} />}
-              {tab === 'modulos' && <ModulosTab project={project} onSaved={onSaved} />}
-              {tab === 'categorias' && <CategoriesTab project={project} />}
-              {tab === 'campos' && <FieldsTab project={project} onSaved={onSaved} />}
-              {tab === 'columnas' && <ColumnsTab project={project} onSaved={onSaved} />}
-              {tab === 'paises' && <PaisesTab project={project} onSaved={onSaved} />}
-              {tab === 'paneles' && <ExternalPanelsTab project={project} onSaved={onSaved} />}
-              {tab === 'etiquetas' && isSuperadmin && <SidebarLabelsTab project={project} onSaved={onSaved} />}
-              {tab === 'webhook' && <WebhookTab project={project} />}
-              {tab === 'apis' && <ApisTab project={project} />}
-              {tab === 'stripe' && <StripeTab project={project} />}
+              {!completo && !fallo && <p className="text-sm text-muted-foreground">Cargando la configuración…</p>}
+              {!completo && fallo && (
+                <div role="alert" className="space-y-3">
+                  <p className="text-sm">No se ha podido cargar la configuración de este campus. Comprueba la conexión y vuelve a intentarlo.</p>
+                  <button onClick={() => { setFallo(false); cargar(); }} className="h-9 px-4 rounded-md border bg-card text-sm font-medium hover:bg-muted">Reintentar</button>
+                </div>
+              )}
+              {completo && (
+                <>
+                  {tab === 'general' && <GeneralTab project={completo} onSaved={alGuardar} />}
+                  {tab === 'modulos' && <ModulosTab project={completo} onSaved={alGuardar} />}
+                  {tab === 'categorias' && <CategoriesTab project={completo} />}
+                  {tab === 'campos' && <FieldsTab project={completo} onSaved={alGuardar} />}
+                  {tab === 'columnas' && <ColumnsTab project={completo} onSaved={alGuardar} />}
+                  {tab === 'paises' && <PaisesTab project={completo} onSaved={alGuardar} />}
+                  {tab === 'paneles' && <ExternalPanelsTab project={completo} onSaved={alGuardar} />}
+                  {tab === 'etiquetas' && isSuperadmin && <SidebarLabelsTab project={completo} onSaved={alGuardar} />}
+                  {tab === 'webhook' && <WebhookTab project={completo} />}
+                  {tab === 'apis' && <ApisTab project={completo} />}
+                  {tab === 'stripe' && <StripeTab project={completo} />}
+                </>
+              )}
             </div>
           </div>
         </div>

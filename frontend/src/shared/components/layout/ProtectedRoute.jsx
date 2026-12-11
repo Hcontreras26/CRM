@@ -41,8 +41,9 @@ function colaboradorPuede(pathname) {
 // Lo unico que abre un tutor redactor (CRM#708): su tablero y su factura, como
 // un colaborador, y sus consultas y sus cursos, como un tutor. El corte de
 // verdad esta en el servidor (`RUTAS_DEL_TUTOR_REDACTOR`). Y los cursos que
-// tiene que desarrollar (#770), como el tutor.
-const RUTAS_DEL_TUTOR_REDACTOR = ['/tareas', '/mi-factura', '/mis-cursos', '/consultas', '/productos/pendientes', '/preferencias', '/perfil', '/set-password'];
+// tiene que desarrollar (#770), como el tutor. Y «Subir al campus» (Diego, 11/12): lo que hace,
+// a los módulos de sus cursos en Moodle.
+const RUTAS_DEL_TUTOR_REDACTOR = ['/tareas', '/mi-factura', '/mis-cursos', '/consultas', '/productos/pendientes', '/moodle/subir', '/preferencias', '/perfil', '/set-password'];
 
 function redactorPuede(pathname) {
   return RUTAS_DEL_TUTOR_REDACTOR.some((p) => pathname === p || pathname.startsWith(p + '/'));

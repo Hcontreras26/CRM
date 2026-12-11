@@ -10,6 +10,8 @@ import { toast } from '@/shared/hooks/useToast';
 import EquipoComercial from './EquipoComercial';
 import CambioDeCorreo from './CambioDeCorreo';
 import CuentaMoodlePorCampus from './CuentaMoodlePorCampus';
+import CursosMoodleDelTutor from '@/modules/tutores/components/CursosMoodleDelTutor';
+import { ROLES_DE_TUTOR } from '@/shared/lib/roles';
 import { avisoDeLoQueFalta, type Falta } from '@/shared/lib/loQueFalta';
 import BrevoBloqueoAviso from './BrevoBloqueoAviso';
 import { listRolesAsignables, type AvisoCambioCorreo, type BrevoBloqueo, type CrmUser, type Empresa, type ProjectAssignment, type RolAsignable } from '../api/users.api';
@@ -64,6 +66,8 @@ interface Props {
   verCambiosDeCorreo?: boolean;
   /** La cuenta de Moodle de cada campus (CRM#1263): solo con users.edit. */
   verCuentaMoodle?: boolean;
+  /** Sus cursos de Moodle con su rol (CRM#1426): solo con tutores.cursos_moodle, y si es tutora. */
+  verCursosMoodle?: boolean;
   loading: boolean;
   onClose: () => void;
   onSubmit: (values: UserFormValues) => void | Promise<void>;
@@ -75,7 +79,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default function UserFormDialog({
   user, projects, canResetPassword, canChangeEmail, loading, onClose, onSubmit, onCheckEmail, onResetPassword,
   empresas, faltaMigracionEmpresas = false, bloqueoBrevo = null, onDesbloquearBrevo,
-  verCambiosDeCorreo = false, verCuentaMoodle = false,
+  verCambiosDeCorreo = false, verCuentaMoodle = false, verCursosMoodle = false,
 }: Props) {
   const esEdicion = !!user;
   // Escape cierra, como los demás formularios (#106).
@@ -497,12 +501,17 @@ export default function UserFormDialog({
             {/* Quien usa «Mi campus» y su cuenta de Moodle no lleva su correo del CRM (CRM#1263). */}
             {esEdicion && user && verCuentaMoodle && <CuentaMoodlePorCampus userId={user.id} nombre={user.nombre} />}
 
+            {/* Sus cursos de Moodle, con su rol y si cuenta como tutora (CRM#1426). Solo si da clase. */}
+            {esEdicion && user && verCursosMoodle && [role, ...rolesExtra].some((r) => ROLES_DE_TUTOR.includes(r)) && (
+              <CursosMoodleDelTutor tutorId={user.id} className="rounded-lg border border-border p-3" />
+            )}
+
             {esEdicion && !canResetPassword && (
               <div className="border-t border-border pt-3 mt-1">
                 <p className="text-secundario text-muted-foreground px-1 flex items-start gap-1.5">
                   <Lock size={12} className="mt-px flex-shrink-0" />
-                  Reiniciar la contraseña de otra persona solo lo puede hacer un superadministrador.
-                  El servidor lo rechaza aunque el campo estuviera aquí.
+                  La contraseña de esta persona solo la puede cambiar un superadministrador.
+                  Un administrador se la pone a los tutores de sus campus.
                 </p>
               </div>
             )}

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -8,7 +8,7 @@ import KpiCard from '@/shared/components/ui/KpiCard';
 import { toast } from '@/shared/hooks/useToast';
 import {
   CreditCard, ArrowsClockwise, CheckCircle, XCircle, WarningCircle, ArrowSquareOut,
-  Link as LinkIcon, MagnifyingGlass, ArrowCounterClockwise,
+  Link as LinkIcon, MagnifyingGlass, ArrowCounterClockwise, CaretDown,
 } from '@phosphor-icons/react';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 import usePermission from '@/shared/hooks/usePermission';
@@ -99,7 +99,32 @@ export default function StripePaymentsPage() {
   const [porSupabase, setPorSupabase] = useState(false);
 
   const [loading, setLoading] = useState(true);
+  // El servidor no ha respondido: no es lo mismo que «sin cobros todavía» (QA de la #1413).
+  const [fallo, setFallo] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  // «Importar ▾» (#1390): las importaciones largas, en un menú. Sueltas, los
+  // botones de la cabecera caían en dos filas a 1280 px. Se cierra al pulsar
+  // fuera o con Escape.
+  const [menuImportar, setMenuImportar] = useState(false);
+  const menuImportarRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menuImportar) return undefined;
+    const fuera = (e: MouseEvent) => {
+      if (!menuImportarRef.current?.contains(e.target as Node)) setMenuImportar(false);
+    };
+    // Al cerrar con Escape el foco vuelve al botón «Importar» (QA de la #1413).
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMenuImportar(false);
+      menuImportarRef.current?.querySelector<HTMLElement>('button[aria-haspopup]')?.focus();
+    };
+    document.addEventListener('mousedown', fuera);
+    document.addEventListener('keydown', tecla);
+    return () => {
+      document.removeEventListener('mousedown', fuera);
+      document.removeEventListener('keydown', tecla);
+    };
+  }, [menuImportar]);
   const [filters, setFilters] = useState({ status: '', linked: '', search: '', from: '', to: '' });
 
   /** Si hay algun filtro puesto: la barra se enseña aunque no salga nada, o
@@ -111,6 +136,7 @@ export default function StripePaymentsPage() {
   const load = useCallback(async () => {
     if (!pid && !activeIssuerId) return;
     setLoading(true);
+    setFallo(false);
     try {
       // Los cobros ya estan en nuestra base, asi que una EMPRESA es leer los de
       // sus campus --no hablar con varias cuentas de Stripe--.
@@ -129,6 +155,8 @@ export default function StripePaymentsPage() {
       ]);
       if (r1.success) setPayments(r1.data || []);
       if (r2.success) setStats(r2.data || null);
+    } catch {
+      setFallo(true); setPayments([]); setStats(null);
     } finally { setLoading(false); }
   }, [pid, activeIssuerId, filters]);
 
@@ -220,7 +248,7 @@ export default function StripePaymentsPage() {
         title="Pagos Stripe"
         subtitle={`Histórico de pagos sincronizados desde Stripe — ${activeProject?.nombre || ''}`}
         actions={(
-          <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-2 max-sm:flex-wrap max-sm:justify-end sm:shrink-0">
             {/* El recorrido de la pantalla (18/11). */}
             <VerRecorrido id="pagos-stripe" listo={!loading} />
             <button onClick={() => syncNow(false)} disabled={syncing || hayClave === false} data-recorrido="stripe-sincronizar"
@@ -228,39 +256,55 @@ export default function StripePaymentsPage() {
               className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
               <ArrowsClockwise size={14} weight="bold" className={syncing ? 'animate-spin' : ''} /> {syncing ? 'Sincronizando…' : 'Sincronizar'}
             </button>
-            <button onClick={() => syncNow(true)} disabled={syncing || hayClave === false}
-              title="Trae todo desde el alta del proyecto (puede tardar varios minutos)"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
-              <ArrowCounterClockwise size={14} weight="bold" /> Importar desde el alta
-            </button>
-            {/* Solo cuando YA hay cobros: sirve para cuadrar con Stripe, y
-                antes del primer sincronizado no hay nada que cuadrar. Tres
-                botones de traer datos en una pantalla vacia es la forma mas
-                rapida de que se pulse el que no era. */}
-            {payments.length > 0 && (<>
-            {/* EL HISTÓRICO ABSOLUTO, APARTE Y CON AVISO.
-
-                Trae también lo anterior al corte. Sirve para que el CRM cuadre
-                con lo que dice Stripe —la última casilla del #44— y no cambia
-                lo facturable: lo de antes del corte sigue fuera de ese filtro
-                y en la tabla sale marcado. Pero es la vez que más datos entran
-                de golpe, así que se pregunta. */}
-            <button
-              onClick={() => {
-                if (!confirm(
-                  'Se traerá TODO el histórico de la cuenta de Stripe, incluido lo anterior '
-                  + 'a la fecha de alta del proyecto.' + BLANCO
-                  + 'Eso no cambia lo facturable: lo anterior al corte seguirá fuera de ese '
-                  + 'filtro y saldrá marcado en la tabla. Sirve para que el CRM cuadre con Stripe.' + BLANCO
-                  + '¿Seguir?')) return;
-                syncNow(true, true);
-              }}
-              disabled={syncing}
-              title="Incluye lo anterior a la fecha de alta. No lo hace facturable."
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-warning/40 bg-card text-sm font-semibold text-warning hover:bg-warning-soft disabled:opacity-50">
-              <ArrowCounterClockwise size={14} weight="bold" /> Histórico absoluto
-            </button>
-            </>)}
+            <div ref={menuImportarRef} className="relative">
+              <button type="button" onClick={() => setMenuImportar((v) => !v)} disabled={syncing}
+                aria-haspopup="menu" aria-expanded={menuImportar}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+                <ArrowCounterClockwise size={14} weight="bold" /> Importar
+                <CaretDown size={12} weight="bold" className={menuImportar ? 'rotate-180 transition-transform' : 'transition-transform'} />
+              </button>
+              {menuImportar && (
+                <div role="menu" aria-label="Importar de Stripe" className="absolute right-0 z-20 mt-1 w-80 overflow-hidden rounded-md border border-border bg-card shadow-lg">
+                  <button type="button" role="menuitem" onClick={() => { setMenuImportar(false); syncNow(true); }}
+                    disabled={hayClave === false} title={hayClave === false ? 'Falta la clave de Stripe de este proyecto' : undefined}
+                    className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left hover:bg-muted disabled:opacity-50 disabled:hover:bg-transparent">
+                    <ArrowCounterClockwise size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
+                    <span>
+                      <span className="block text-sm font-semibold">Importar desde el alta</span>
+                      <span className="block text-[11px] text-muted-foreground">Trae todo desde el alta del proyecto. Puede tardar varios minutos.</span>
+                    </span>
+                  </button>
+                  {/* Solo cuando YA hay cobros: sirve para cuadrar con Stripe, y
+                      antes del primer sincronizado no hay nada que cuadrar. */}
+                  {payments.length > 0 && (
+                    // EL HISTÓRICO ABSOLUTO, APARTE Y CON AVISO. Trae también lo
+                    // anterior al corte. Sirve para que el CRM cuadre con lo que dice
+                    // Stripe —la última casilla del #44— y no cambia lo facturable: lo
+                    // de antes del corte sigue fuera de ese filtro y en la tabla sale
+                    // marcado. Pero es la vez que más datos entran de golpe, así que
+                    // se pregunta.
+                    <button type="button" role="menuitem"
+                      onClick={() => {
+                        setMenuImportar(false);
+                        if (!confirm(
+                          'Se traerá TODO el histórico de la cuenta de Stripe, incluido lo anterior '
+                          + 'a la fecha de alta del proyecto.' + BLANCO
+                          + 'Eso no cambia lo facturable: lo anterior al corte seguirá fuera de ese '
+                          + 'filtro y saldrá marcado en la tabla. Sirve para que el CRM cuadre con Stripe.' + BLANCO
+                          + '¿Seguir?')) return;
+                        syncNow(true, true);
+                      }}
+                      className="flex w-full items-start gap-2.5 border-t border-border px-3 py-2.5 text-left hover:bg-warning-soft">
+                      <ArrowCounterClockwise size={16} className="mt-0.5 shrink-0 text-warning" />
+                      <span>
+                        <span className="block text-sm font-semibold text-warning">Histórico absoluto</span>
+                        <span className="block text-[11px] text-muted-foreground">Incluye lo anterior a la fecha de alta. No lo hace facturable.</span>
+                      </span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
       />
@@ -299,32 +343,32 @@ export default function StripePaymentsPage() {
       <div className="bg-card border border-border rounded-md p-3 flex flex-wrap gap-2 items-center" data-recorrido="stripe-filtros">
         <div className="relative flex-1 min-w-[200px]">
           <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input value={filters.search} onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
+          <input aria-label="Buscar por email, nombre o identificador de Stripe" value={filters.search} onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
             placeholder="Email, nombre o stripe id…"
             className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-background text-sm" />
         </div>
-        <select value={filters.status} onChange={(e) => setFilters(f => ({ ...f, status: e.target.value }))}
+        <select aria-label="Estado del pago" value={filters.status} onChange={(e) => setFilters(f => ({ ...f, status: e.target.value }))}
           className="h-9 px-2 rounded-md border border-border bg-card text-sm">
           <option value="">Todos los estados</option>
-          <option value="succeeded">Succeeded</option>
-          <option value="failed">Failed</option>
-          <option value="pending">Pending</option>
+          <option value="succeeded">Cobrados</option>
+          <option value="failed">Fallidos</option>
+          <option value="pending">Pendientes</option>
         </select>
-        <select value={filters.linked} onChange={(e) => setFilters(f => ({ ...f, linked: e.target.value }))}
+        <select aria-label="Asociado a una venta o sin asociar" value={filters.linked} onChange={(e) => setFilters(f => ({ ...f, linked: e.target.value }))}
           className="h-9 px-2 rounded-md border border-border bg-card text-sm">
           <option value="">Todos</option>
           <option value="yes">Asociados</option>
           <option value="no">Sin asociar</option>
         </select>
-        <div className="flex items-center gap-1 text-xs">
-          <label className="text-muted-foreground">Desde</label>
-          <input type="date" value={filters.from} onChange={(e) => setFilters(f => ({ ...f, from: e.target.value }))}
+        <div className="flex flex-wrap items-center gap-1 text-xs">
+          <label className="text-muted-foreground" htmlFor="stripe-desde">Desde</label>
+          <input id="stripe-desde" type="date" value={filters.from} onChange={(e) => setFilters(f => ({ ...f, from: e.target.value }))}
             className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-          <label className="text-muted-foreground ml-1">Hasta</label>
-          <input type="date" value={filters.to} onChange={(e) => setFilters(f => ({ ...f, to: e.target.value }))}
+          <label className="text-muted-foreground ml-1" htmlFor="stripe-hasta">Hasta</label>
+          <input id="stripe-hasta" type="date" value={filters.to} onChange={(e) => setFilters(f => ({ ...f, to: e.target.value }))}
             className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
           {(filters.from || filters.to) && (
-            <button onClick={() => setFilters(f => ({ ...f, from: '', to: '' }))}
+            <button type="button" aria-label="Quitar las fechas" title="Quitar las fechas" onClick={() => setFilters(f => ({ ...f, from: '', to: '' }))}
               className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground">×</button>
           )}
         </div>
@@ -335,6 +379,13 @@ export default function StripePaymentsPage() {
       <div className="bg-card border border-border rounded-lg overflow-x-auto">
         {loading ? (
           <div className="p-8 text-center text-muted-foreground text-sm">Cargando…</div>
+        ) : fallo ? (
+          <div className="p-8 text-center space-y-1">
+            <WarningCircle size={28} className="mx-auto text-muted-foreground mb-1" weight="duotone" />
+            <p className="font-semibold text-sm">No se han podido cargar los pagos</p>
+            <p className="text-xs text-muted-foreground">No es que no haya: el servidor no ha respondido. Vuelve a intentarlo.</p>
+            <button type="button" onClick={() => load()} className="mt-3 inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>
+          </div>
         ) : payments.length === 0 ? (
           <div className="p-12 text-center space-y-2">
             <CreditCard size={32} className="text-muted-foreground mx-auto" weight="duotone" />
@@ -621,15 +672,28 @@ function DisputeDialog({ payment, onClose, onUpdated }: { payment: Payment; onCl
   );
 }
 
+// Los estados de Stripe, en castellano (#1390). Uno que no esté aquí sale tal
+// cual viene, para no esconderlo.
+const ESTADOS_PAGO: Record<string, string> = {
+  succeeded: 'Cobrado',
+  failed: 'Fallido',
+  pending: 'Pendiente',
+  canceled: 'Cancelado',
+};
+
 function StatusBadge({ status, disputed, refunded }: { status: string; disputed: boolean; refunded: boolean }) {
-  if (disputed) return <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-warning-soft text-warning-soft-foreground">DISPUTA</span>;
-  if (refunded) return <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">REEMBOLSO</span>;
+  if (disputed) return <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-warning-soft text-warning-soft-foreground">Disputa</span>;
+  if (refunded) return <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-primary/10 text-primary">Reembolso</span>;
   const map: Record<string, string> = {
     succeeded: 'bg-success-soft text-success-soft-foreground',
     failed: 'bg-destructive-soft text-destructive-soft-foreground',
     pending: 'bg-info-soft text-info-soft-foreground',
   };
-  return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${map[status] || 'bg-muted text-muted-foreground'}`}>{status.toUpperCase()}</span>;
+  return (
+    <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${map[status] || 'bg-muted text-muted-foreground'}`}>
+      {ESTADOS_PAGO[status] || status}
+    </span>
+  );
 }
 
 interface LinkLead { id: number; nombre: string; email: string; status: string }
@@ -701,7 +765,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
 
         {!sel ? (
           <div className="p-4 space-y-3">
-            <input value={search} onChange={(e) => setSearch(e.target.value)}
+            <input aria-label="Buscar cliente o prospecto por nombre, email o teléfono" value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar cliente o prospecto por nombre, email o teléfono…"
               className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm" autoFocus />
             <div className="max-h-72 overflow-y-auto space-y-1">
