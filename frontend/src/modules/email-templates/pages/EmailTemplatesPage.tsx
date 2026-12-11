@@ -11,6 +11,7 @@ import { emailTemplatesApi, type EmailTemplate, type TemplateVariable } from '..
 import Field from '@/shared/components/ui/Field';
 import { inputClass } from '@/shared/lib/ui';
 import usePermission from '@/shared/hooks/usePermission';
+import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 
 export default function EmailTemplatesPage() {
   const { user } = useAuth();
@@ -28,6 +29,9 @@ export default function EmailTemplatesPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<EmailTemplate | 'new' | null>(null);
   const [previewHtml, setPreviewHtml] = useState<{ subject: string; body_html: string } | null>(null);
+  // Borrar se pregunta con la ventana del CRM, no con la del navegador (CRM#1421).
+  const [aBorrar, setABorrar] = useState<EmailTemplate | null>(null);
+  const [borrando, setBorrando] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!activeProject?.id) return;
@@ -61,16 +65,22 @@ export default function EmailTemplatesPage() {
     }
   }
 
-  async function handleDelete(t: EmailTemplate) {
+  function handleDelete(t: EmailTemplate) {
     if (!activeProject?.id) return;
-    if (!confirm(`¿Eliminar la plantilla "${t.name}"?`)) return;
+    setABorrar(t);
+  }
+
+  async function confirmarBorrado() {
+    if (!aBorrar || !activeProject?.id) return;
+    setBorrando(true);
     try {
-      await emailTemplatesApi.remove(t.id, activeProject.id);
+      await emailTemplatesApi.remove(aBorrar.id, activeProject.id);
       toast({ title: 'Plantilla eliminada' });
+      setABorrar(null);
       refresh();
     } catch (e: unknown) {
       toast({ title: 'No se pudo eliminar la plantilla', description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
-    }
+    } finally { setBorrando(false); }
   }
 
   async function handlePreview(t: EmailTemplate) {
@@ -200,6 +210,17 @@ export default function EmailTemplatesPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!aBorrar}
+        title="Eliminar plantilla"
+        message={aBorrar ? `Se eliminará la plantilla «${aBorrar.name}». No se puede deshacer.` : ''}
+        confirmLabel="Eliminar"
+        tone="destructive"
+        loading={borrando}
+        onConfirm={confirmarBorrado}
+        onCancel={() => setABorrar(null)}
+      />
     </div>
   );
 }
