@@ -380,7 +380,11 @@ export default function MatriculasPage() {
               )} />
           ) : (
             <EmptyState icon={GraduationCap} title="Aún no ha llegado ninguna solicitud"
-              description="Conecta el formulario de admisión en la pestaña Webhooks de admisión." />
+              // La pestaña de webhooks solo la ve administración: a quien no la ve,
+              // no se le manda a ella (CRM#1423).
+              description={verEmisiones
+                ? 'Conecta el formulario de admisión en la pestaña Webhooks de admisión.'
+                : 'Cuando alguien envíe el formulario de admisión, saldrá aquí.'} />
           )
         ) : (
           <>
