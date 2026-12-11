@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useId, useRef } from 'react';
 import DOMPurify from 'dompurify';
 import { Plus, EnvelopeSimple, Pencil, Trash, Eye, FloppyDisk, X } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
@@ -12,6 +12,7 @@ import Field from '@/shared/components/ui/Field';
 import { inputClass } from '@/shared/lib/ui';
 import usePermission from '@/shared/hooks/usePermission';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 
 export default function EmailTemplatesPage() {
   const { user } = useAuth();
@@ -192,24 +193,7 @@ export default function EmailTemplatesPage() {
         />
       )}
 
-      {previewHtml && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setPreviewHtml(null)}>
-          <div className="bg-card rounded-xl border border-border shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-5 py-3 border-b border-border">
-              <div>
-                <p className="text-secundario text-muted-foreground">Asunto</p>
-                <h3 className="font-semibold text-sm">{previewHtml.subject}</h3>
-              </div>
-              <button onClick={() => setPreviewHtml(null)} aria-label="Cerrar" className="p-1.5 rounded-md hover:bg-muted">
-                <X size={16} />
-              </button>
-            </div>
-            <div className="flex-1 overflow-auto p-5">
-              <div className="prose prose-sm dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(previewHtml.body_html) }} />
-            </div>
-          </div>
-        </div>
-      )}
+      {previewHtml && <VistaPrevia vista={previewHtml} onClose={() => setPreviewHtml(null)} />}
 
       <ConfirmDialog
         open={!!aBorrar}
@@ -225,6 +209,32 @@ export default function EmailTemplatesPage() {
   );
 }
 
+/** La vista previa: una ventana de verdad, como la de editar (CRM#1421). */
+function VistaPrevia({ vista, onClose }: { vista: { subject: string; body_html: string }; onClose: () => void }) {
+  const ventana = useRef<HTMLDivElement>(null);
+  const tituloId = useId();
+  useModalAccesible(ventana, { onClose });
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => onClose()}>
+      <div ref={ventana} role="dialog" aria-modal="true" aria-labelledby={tituloId}
+        className="bg-card rounded-xl border border-border shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-5 py-3 border-b border-border">
+          <div>
+            <p className="text-secundario text-muted-foreground">Asunto</p>
+            <h3 id={tituloId} className="font-semibold text-sm">{vista.subject}</h3>
+          </div>
+          <button onClick={() => onClose()} aria-label="Cerrar" className="p-1.5 rounded-md hover:bg-muted">
+            <X size={16} />
+          </button>
+        </div>
+        <div className="flex-1 overflow-auto p-5">
+          <div className="prose prose-sm dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(vista.body_html) }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function TemplateEditorDialog({ template, variables, onClose, onSave }: {
   template: EmailTemplate | null;
   variables: TemplateVariable[];
@@ -236,6 +246,11 @@ function TemplateEditorDialog({ template, variables, onClose, onSave }: {
   const [body, setBody] = useState(template?.body_html || '');
   const [description, setDescription] = useState(template?.description || '');
   const [saving, setSaving] = useState(false);
+  // Una ventana de verdad (CRM#1421): se anuncia, el foco entra en el nombre y
+  // vuelve al botón que la abrió, Tab no sale y Escape cierra (no mientras guarda).
+  const ventana = useRef<HTMLDivElement>(null);
+  const tituloId = useId();
+  useModalAccesible(ventana, { onClose, bloqueado: saving });
 
   async function submit() {
     // Que diga CUÁLES faltan, con el nombre que se ve en pantalla, y con el
@@ -259,9 +274,10 @@ function TemplateEditorDialog({ template, variables, onClose, onSave }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
-      <div className="bg-card rounded-xl border border-border shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col" onClick={e => e.stopPropagation()}>
+      <div ref={ventana} role="dialog" aria-modal="true" aria-labelledby={tituloId}
+        className="bg-card rounded-xl border border-border shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
-          <h3 className="font-semibold text-sm">{template ? `Editar plantilla — ${template.name}` : 'Nueva plantilla'}</h3>
+          <h3 id={tituloId} className="font-semibold text-sm">{template ? `Editar plantilla — ${template.name}` : 'Nueva plantilla'}</h3>
           <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-md hover:bg-muted">
             <X size={16} />
           </button>
@@ -269,7 +285,7 @@ function TemplateEditorDialog({ template, variables, onClose, onSave }: {
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
           <Field label="Nombre interno" required htmlFor="plantilla-nombre">
-            <input autoComplete="off" id="plantilla-nombre" value={name} onChange={e => setName(e.target.value)} className={inputClass} placeholder="ej: Bienvenida tras conversión" maxLength={120} />
+            <input data-autofocus autoComplete="off" id="plantilla-nombre" value={name} onChange={e => setName(e.target.value)} className={inputClass} placeholder="ej: Bienvenida tras conversión" maxLength={120} />
           </Field>
           <Field label="Asunto" required htmlFor="plantilla-asunto">
             <input autoComplete="off" id="plantilla-asunto" value={subject} onChange={e => setSubject(e.target.value)} className={inputClass} placeholder="Hola {{lead.nombre}}, ..." maxLength={500} />

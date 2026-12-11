@@ -11,6 +11,9 @@ import { MemoryRouter } from 'react-router-dom';
     409: borrarla dejaría sin ella a todos).
   - Borrar pregunta con la ventana de confirmar del CRM, no con la del
     navegador (en ISEIE ya era así).
+  - Las ventanas de editar y de vista previa son ventanas de verdad: se
+    anuncian, el foco entra (en el nombre, al editar) y vuelve al cerrar, y
+    Escape las cierra; como el resto de ventanas del CRM.
   - «Eliminar» pide el permiso de BORRAR (`email_templates.delete`), que es el
     que pide el servidor; antes bastaba con el de editar.
 */
@@ -33,7 +36,7 @@ vi.mock('@/modules/email-templates/api/templates.api', () => ({
     list: vi.fn(async () => ({ success: true, data: PLANTILLAS })),
     variables: vi.fn(async () => ({ success: true, data: [] })),
     create: vi.fn(), update: vi.fn(), remove: vi.fn(async () => ({ success: true })),
-    preview: vi.fn(),
+    render: vi.fn(async () => ({ success: true, data: { subject: 'Hola Ana', body_html: '<p>Bienvenida</p>' } })),
   },
 }));
 
@@ -89,5 +92,25 @@ describe('Plantillas, tanda 9b (#1421)', () => {
     fireEvent.click(within(ventana).getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Eliminar plantilla' })).toBeNull());
     expect(emailTemplatesApi.remove).not.toHaveBeenCalled();
+  });
+
+  it('la ventana de editar se anuncia, el foco entra en el nombre y Escape la cierra', async () => {
+    render(<MemoryRouter><EmailTemplatesPage /></MemoryRouter>);
+    const nueva = await screen.findByRole('button', { name: /Nueva plantilla/ });
+    nueva.focus();
+    fireEvent.click(nueva);
+    await screen.findByRole('dialog', { name: 'Nueva plantilla' });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Nombre interno/)));
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Nueva plantilla' })).toBeNull());
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Nueva plantilla/ }));
+  });
+
+  it('la vista previa se anuncia con su asunto y Escape la cierra', async () => {
+    const t = await tarjeta('Bienvenida del campus');
+    fireEvent.click(t.getByRole('button', { name: /Preview/ }));
+    await screen.findByRole('dialog', { name: 'Hola Ana' });
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hola Ana' })).toBeNull());
   });
 });
