@@ -99,6 +99,9 @@ export default function MatriculasPage() {
     if (params.get('pestana') === 'webhooks') setTab('webhooks');
   }, [params]);
   useEffect(() => {
+    // En Certificaciones y Diplomas, `pestana` es la suya (la de Diplomas: «Emitidos»,
+    // la ficha `?pestana=emitidos&exp=…`): no se toca (CRM#1423).
+    if (enCertifex) return;
     if (tab !== 'webhooks' && params.has('pestana')) {
       const sin = new URLSearchParams(params);
       sin.delete('pestana');
