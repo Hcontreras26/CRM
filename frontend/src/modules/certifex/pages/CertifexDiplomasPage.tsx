@@ -2546,13 +2546,22 @@ export function DialogoNuevoDiploma({ campus, alCerrar, alCrear, inicial = null 
 
   const ref = useRef<HTMLFormElement>(null);
   useModalAccesible(ref, { onClose: () => !creando && alCerrar(), bloqueado: creando });
-  // El buscador lleva `data-autofocus`, pero sin campus está desactivado y no admite el
-  // foco: entonces se queda fuera de la ventana. Sin campus, el foco va al campo Campus,
-  // antes de que el modal lo intente; con él dentro, el modal ya no lo mueve (CRM#1423).
-  const sinCampusAlAbrir = useRef(!centro);
+  // El buscador lleva `data-autofocus`, pero está desactivado hasta tener el proyecto del
+  // campus (sin campus, o mientras carga): no admite el foco y este se quedaba fuera de la
+  // ventana. Al abrir, el foco va al campo Campus, antes de que el modal lo intente; con
+  // él dentro, el modal ya no lo mueve. Si el campus venía elegido, cuando el buscador se
+  // activa el foco pasa a él, salvo que quien usa la ventana ya lo haya movido (CRM#1423).
+  const campusDeSalida = useRef(!!centro);
   useEffect(() => {
-    if (sinCampusAlAbrir.current) document.getElementById('nuevo-diploma-campus')?.focus();
+    document.getElementById('nuevo-diploma-campus')?.focus();
   }, []);
+  useEffect(() => {
+    if (!proyectoId || !campusDeSalida.current) return;
+    campusDeSalida.current = false;
+    if (document.activeElement?.id === 'nuevo-diploma-campus') {
+      (ref.current?.querySelector('input[data-autofocus]:not(:disabled)') as HTMLInputElement | null)?.focus();
+    }
+  }, [proyectoId]);
 
   async function crear() {
     if (!listo || !cliente) return;
