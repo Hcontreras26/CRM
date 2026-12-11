@@ -106,7 +106,10 @@ export default function RegistroPage() {
         setError(r.error || 'No se pudo leer el registro');
       }
     } catch (e: any) {
-      setError(e?.message || 'No se pudo leer el registro');
+      // #1424: en palabras. Sin respuesta o un 5xx salía «Error 502» a secas.
+      const status = e?.status as number | undefined;
+      const porQue = !status || status >= 500 ? 'el servidor no respondió' : (e?.message || `error ${status}`);
+      setError(`No se pudo leer el registro: ${porQue}. «Actualizar» lo vuelve a intentar.`);
     } finally {
       setCargando(false);
     }
@@ -268,7 +271,7 @@ export default function RegistroPage() {
       )}
 
       {error && (
-        <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive-soft px-3 py-2 text-sm">
+        <div role="alert" className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive-soft px-3 py-2 text-sm">
          <XCircle size={16} weight="fill" className="text-destructive shrink-0" /> {error}
         </div>
       )}
@@ -277,6 +280,9 @@ export default function RegistroPage() {
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         {cargando && !filas.length ? (
           <p className="p-8 text-center text-sm text-muted-foreground">Leyendo el registro…</p>
+        ) : !filas.length && error ? (
+          // #1424: con el aviso de arriba, la lista no dice que esté vacía.
+          <p className="p-8 text-center text-sm text-muted-foreground">Sin datos hasta que se pueda leer.</p>
         ) : !filas.length ? (
           <div className="p-8 text-center space-y-1">
             <p className="text-sm font-medium">No hay nada que enseñar</p>
