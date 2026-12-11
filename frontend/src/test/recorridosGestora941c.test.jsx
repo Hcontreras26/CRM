@@ -214,6 +214,8 @@ beforeEach(() => {
   permisos.clear();
   [
     'whatsapp.usar', 'reports.view', 'correos.view',
+    // Una superadmin trae del buzón: el paso de «Traer del buzón» lo pide (CRM#1421).
+    'correos.sincronizar',
     'consultas.view', 'consultas.atender', 'consultas.gestionar',
   ].forEach((k) => permisos.add(k));
   // Superadmin y tutora a la vez: ve «lo mío / De todos», «Sincronizar ahora» y el ranking.

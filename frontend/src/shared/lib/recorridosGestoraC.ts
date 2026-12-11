@@ -145,6 +145,8 @@ export const RECORRIDOS_GESTORA_C: Record<IdRecorridoGestoraC, RecorridoGestoraC
       },
       {
         donde: anclaje('correos-buzon'),
+        // El botón solo sale con este permiso (CRM#1421): sin él, el paso tampoco.
+        permiso: 'correos.sincronizar',
         titulo: 'Traer del buzón',
         texto: 'El buzón se lee solo cada media hora; esto lo lee ahora. Solo lee: no marca, no mueve ni borra nada. «Actualizar» vuelve a pedir la lista.',
       },
