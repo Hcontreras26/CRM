@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ArrowClockwise, Buildings, ChatText, SealCheck, X } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
@@ -155,6 +156,11 @@ function Detalle({ c, alCerrar, alGuardar }: {
   const [estado, setEstado] = useState<EstadoConsulta>(c.estado);
   const [nota, setNota] = useState(c.notaInterna ?? '');
   const [guardando, setGuardando] = useState(false);
+  // Un diálogo de verdad (CRM#1423): el foco entra, Tab no sale, Escape cierra y el foco
+  // vuelve a la consulta de la lista.
+  const ref = useRef<HTMLDivElement>(null);
+  const idTitulo = useId();
+  useModalAccesible(ref, { onClose: alCerrar, bloqueado: guardando });
 
   async function guardar() {
     setGuardando(true);
@@ -180,11 +186,11 @@ function Detalle({ c, alCerrar, alGuardar }: {
     // `!m-0`: el contenedor de la página pone margen al primer hijo, y con `fixed
     // inset-0` ese margen dejaba una franja sin oscurecer (igual que en Correos).
     <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={alCerrar}>
-      <div onClick={(e) => e.stopPropagation()}
-        className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto">
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={idTitulo} tabIndex={-1} onClick={(e) => e.stopPropagation()}
+        className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto outline-none">
         <div className="flex items-start justify-between gap-3 p-4 border-b border-border">
           <div className="min-w-0">
-            <h2 className="font-bold truncate">{c.tipo === 'centro' && c.organizacion ? c.organizacion : c.nombre}</h2>
+            <h2 id={idTitulo} className="font-bold truncate">{c.tipo === 'centro' && c.organizacion ? c.organizacion : c.nombre}</h2>
             <p className="text-xs text-muted-foreground">
               {c.tipo === 'centro' ? 'Quiere inscribir su campus' : 'Consulta'} · {cuando(c.recibidaEn)}
             </p>
