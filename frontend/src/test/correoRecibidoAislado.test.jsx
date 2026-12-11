@@ -81,4 +81,24 @@ describe('Bandeja: el texto de un correo, aislado', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Pregunta por el máster' })).toBeNull());
   });
+
+  it('con teclado: el foco entra en la ventana, Escape la cierra y el foco vuelve al correo', async () => {
+    render(<MemoryRouter><CorreosPage /></MemoryRouter>);
+    const fila = await screen.findByRole('button', { name: /Pregunta por el máster/ });
+    fila.focus();
+    fireEvent.click(fila);
+    await screen.findByRole('dialog', { name: 'Pregunta por el máster' });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cerrar' })));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Pregunta por el máster' })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /Pregunta por el máster/ })));
+  });
+
+  it('con la ventana abierta el foco no se va a la página de detrás', async () => {
+    await abrirElCorreo();
+    const cerrar = screen.getByRole('button', { name: 'Cerrar' });
+    await waitFor(() => expect(document.activeElement).toBe(cerrar));
+    screen.getByRole('button', { name: 'Buzones' }).focus();
+    await waitFor(() => expect(document.activeElement).toBe(cerrar));
+  });
 });

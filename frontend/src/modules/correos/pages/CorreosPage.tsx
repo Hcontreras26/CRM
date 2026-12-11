@@ -101,14 +101,19 @@ function documentoDelCorreo(html: string): string {
  * Sobre BLANCO aunque el CRM esté oscuro: así se vio en la bandeja de quien lo
  * recibió, que es lo que se viene a mirar.
  */
-function CuerpoDelCorreo({ html }: { html: string }) {
+function CuerpoDelCorreo({ html, onEscape }: { html: string; onEscape?: () => void }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [alto, setAlto] = useState(240);
   const documento = useMemo(() => documentoDelCorreo(html), [html]);
+  const alEscape = useRef(onEscape);
+  alEscape.current = onEscape;
   const medir = () => {
     try {
-      const h = ref.current?.contentDocument?.documentElement?.scrollHeight;
+      const doc = ref.current?.contentDocument;
+      const h = doc?.documentElement?.scrollHeight;
       if (h) setAlto(Math.min(Math.max(h, 120), 4000));
+      // El texto es otro documento: Escape pulsado dentro no llega a la página.
+      doc?.addEventListener('keydown', (e) => { if (e.key === 'Escape') alEscape.current?.(); });
     } catch { /* sin acceso, se queda el alto de serie */ }
   };
   return (
@@ -134,6 +139,27 @@ export default function CorreosPage() {
   const [rango, setRango] = useState({ from: '', to: '' });
   const [abierto, setAbierto] = useState<CorreoCompleto | null>(null);
   const [abriendo, setAbriendo] = useState<number | null>(null);
+  // La ventana del correo se porta como las demás del CRM: al abrirse el foco
+  // entra en ella, Escape la cierra y el foco vuelve al correo que se abrió.
+  // Mientras está abierta, el foco no sale de ella hacia la página de detrás.
+  const cerrarRef = useRef<HTMLButtonElement>(null);
+  const ventanaRef = useRef<HTMLDivElement>(null);
+  const volverA = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!abierto) return undefined;
+    cerrarRef.current?.focus();
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(null); };
+    const foco = (e: FocusEvent) => {
+      if (ventanaRef.current && !ventanaRef.current.contains(e.target as Node)) cerrarRef.current?.focus();
+    };
+    document.addEventListener('keydown', tecla);
+    document.addEventListener('focusin', foco);
+    return () => {
+      document.removeEventListener('keydown', tecla);
+      document.removeEventListener('focusin', foco);
+      volverA.current?.focus();
+    };
+  }, [abierto]);
   const [buzones, setBuzones] = useState<Buzon[]>([]);
   // '' = todos los buzones; si no, el id del elegido.
   const [buzon, setBuzon] = useState<string>('');
@@ -210,6 +236,7 @@ export default function CorreosPage() {
   }, [cargar, busca]);
 
   async function abrir(c: CorreoEnLista) {
+    volverA.current = document.activeElement as HTMLElement | null;
     setAbriendo(c.id);
     try {
       const r = await correosApi.uno(c.id);
@@ -378,7 +405,7 @@ export default function CorreosPage() {
       {abierto && (
         <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4 bg-black/50"
           onClick={() => setAbierto(null)}>
-          <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={abierto.asunto}
+          <div ref={ventanaRef} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={abierto.asunto}
             className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3 p-4 border-b border-border">
               <div className="min-w-0">
@@ -391,7 +418,7 @@ export default function CorreosPage() {
                   {' · '}{cuando(abierto.cuando)}
                 </p>
               </div>
-              <button type="button" onClick={() => setAbierto(null)} aria-label="Cerrar"
+              <button ref={cerrarRef} type="button" onClick={() => setAbierto(null)} aria-label="Cerrar"
                 className="text-muted-foreground hover:text-foreground shrink-0">
                 <X size={16} weight="bold" />
               </button>
@@ -403,7 +430,7 @@ export default function CorreosPage() {
               )}
 
               {abierto.cuerpo_html ? (
-                <CuerpoDelCorreo html={abierto.cuerpo_html} />
+                <CuerpoDelCorreo html={abierto.cuerpo_html} onEscape={() => setAbierto(null)} />
               ) : (
                 <p className="text-sm text-muted-foreground italic">
                   De este correo no se guardó el texto: es anterior a que el CRM empezara a hacerlo.
