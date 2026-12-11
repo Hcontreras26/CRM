@@ -407,7 +407,8 @@ export interface Diploma {
   verificarUrl: string | null;
   diplomaUrl: string | null;
   /** `porNombre`: el nombre en el CRM de quien lo aprobó (`por` es «correo (CRM …)»). */
-  aviso: { resultado: ResultadoAviso; en: string; por: string; porNombre?: string | null } | null;
+  /** `por` puede no venir: el servidor lo trata como opcional (`d.aviso?.por`). */
+  aviso: { resultado: ResultadoAviso; en: string; por?: string | null; porNombre?: string | null } | null;
   /** El correo del alumno, al que Certifex manda el diploma (05/11/2026). Null si no se sabe. */
   titularEmail?: string | null;
   /**

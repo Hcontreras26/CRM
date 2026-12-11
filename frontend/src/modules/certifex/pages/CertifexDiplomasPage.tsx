@@ -460,8 +460,11 @@ function EstadoAviso({ d, verEnvio }: { d: Diploma; verEnvio?: () => void }) {
     </button>
   );
   const destino = d.titularEmail ? <div className="max-w-[220px] truncate text-xs" title={d.titularEmail}>a {d.titularEmail}</div> : null;
-  const aprobado = a && (
-    <div className="max-w-[220px] truncate text-[11px] text-muted-foreground" title={a.por}>aprobado por {a.porNombre || a.por.replace(/\s*\(CRM\b[^)]*\)\s*$/i, '')}</div>
+  // Sin `por` (el servidor lo trata como opcional), sin «aprobado por»: antes rompía la
+  // pantalla entera (CRM#1423).
+  const quien = a ? a.porNombre || (a.por ?? '').replace(/\s*\(CRM\b[^)]*\)\s*$/i, '') : '';
+  const aprobado = a && quien && (
+    <div className="max-w-[220px] truncate text-[11px] text-muted-foreground" title={a.por}>aprobado por {quien}</div>
   );
   if (!a && !delCrm(d)) {
     return (
