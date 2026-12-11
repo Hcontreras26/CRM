@@ -844,7 +844,13 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
 
   useEffect(() => {
     if (!conexion?.conectado) return;
-    diplomasApi.resumen(centro || undefined).then((r) => setResumen(r.data)).catch(() => setResumen(null));
+    // `vivo`, como la lista: con un campus elegido arriba se pide primero el de todos y
+    // luego el de ese campus; si el de todos llega tarde, no pisa al otro (CRM#1423).
+    let vivo = true;
+    diplomasApi.resumen(centro || undefined)
+      .then((r) => { if (vivo) setResumen(r.data); })
+      .catch(() => { if (vivo) setResumen(null); });
+    return () => { vivo = false; };
   }, [conexion?.conectado, centro, recarga]);
 
   useEffect(() => {
