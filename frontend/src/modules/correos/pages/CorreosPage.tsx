@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   EnvelopeSimple, MagnifyingGlass, X, ArrowClockwise, Warning, PaperPlaneTilt, Prohibit,
   TrayArrowDown, GearSix,
@@ -73,6 +73,25 @@ const cuando = (iso: string) => {
 };
 
 /**
+ * El documento que va en el marco. Cada enlace sale con `target="_blank"`: el
+ * `<base target>` de serie no basta, porque un enlace con su propio `target`
+ * (`_self`, `_top`…) cambiaba el marco por otra página y el correo desaparecía.
+ * DOMParser no ejecuta nada ni carga imágenes: solo lee.
+ */
+function documentoDelCorreo(html: string): string {
+  const crudo = '<!doctype html><html><head><meta charset="utf-8"><base target="_blank">'
+    + '<style>body{margin:0;padding:16px;font:14px/1.5 system-ui,sans-serif;color:#18181b;background:#fff;'
+    + 'overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}</style></head><body>'
+    + html + '</body></html>';
+  const doc = new DOMParser().parseFromString(crudo, 'text/html');
+  doc.querySelectorAll('a[href], area[href]').forEach((a) => {
+    a.setAttribute('target', '_blank');
+    a.setAttribute('rel', 'noopener noreferrer');
+  });
+  return '<!doctype html>' + doc.documentElement.outerHTML;
+}
+
+/**
  * El texto del correo, AISLADO. Lo que llega a un buzón no lo escribimos
  * nosotros: puede traer cualquier HTML. Pintado dentro de la página, sus
  * atributos (`onerror`, `onload`…) se ejecutaban como si fueran del CRM. Va en
@@ -85,10 +104,7 @@ const cuando = (iso: string) => {
 function CuerpoDelCorreo({ html }: { html: string }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [alto, setAlto] = useState(240);
-  const documento = '<!doctype html><html><head><meta charset="utf-8"><base target="_blank">'
-    + '<style>body{margin:0;padding:16px;font:14px/1.5 system-ui,sans-serif;color:#18181b;background:#fff;'
-    + 'overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}</style></head><body>'
-    + html + '</body></html>';
+  const documento = useMemo(() => documentoDelCorreo(html), [html]);
   const medir = () => {
     try {
       const h = ref.current?.contentDocument?.documentElement?.scrollHeight;

@@ -14,7 +14,12 @@ vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn(), useToast: () => ({ t
 vi.mock('@/shared/components/ui/VerRecorrido', () => ({ default: () => null }));
 
 const { HTML, FILA } = vi.hoisted(() => {
-  const HTML = '<p>Hola, os escribo por el máster.</p><img src="x.png" onerror="window.__codigoDelCorreo = true">';
+  const HTML = '<p>Hola, os escribo por el máster.</p><img src="x.png" onerror="window.__codigoDelCorreo = true">'
+    + '<a href="https://campus.test/a" target="_self">en el mismo sitio</a>'
+    + '<a href="https://campus.test/b" target="_top">arriba</a>'
+    + '<a href="https://campus.test/c" target="otro">con nombre</a>'
+    + '<a href="https://campus.test/d">sin target</a>'
+    + '<map name="m"><area href="https://campus.test/e" target="_parent"></map>';
   const FILA = {
   id: 7, cuando: '2026-12-10T10:00:00Z', direccion: 'entrada', remitente: 'alguien@fuera.test',
   destinatarios: 'admisiones@campus.test', asunto: 'Pregunta por el máster', estado: 'recibido',
@@ -54,6 +59,14 @@ describe('Bandeja: el texto de un correo, aislado', () => {
     expect(marco.hasAttribute('sandbox')).toBe(true);
     expect(marco.getAttribute('sandbox')).not.toMatch(/allow-scripts/);
     expect(marco.getAttribute('srcdoc')).toContain('Hola, os escribo por el máster.');
+  });
+
+  it('todos sus enlaces se abren en otra pestaña: ninguno cambia el marco ni el CRM', async () => {
+    await abrirElCorreo();
+    const doc = new DOMParser().parseFromString(screen.getByTitle('Texto del correo').getAttribute('srcdoc'), 'text/html');
+    const enlaces = [...doc.querySelectorAll('a[href], area[href]')];
+    expect(enlaces).toHaveLength(5);
+    for (const a of enlaces) expect(a.getAttribute('target')).toBe('_blank');
   });
 
   it('nada del correo entra en la página del CRM', async () => {
