@@ -10,7 +10,7 @@ import { ETIQUETA_VERSION } from '@/shared/config/version';
 import EstadoTicket from '../components/EstadoTicket';
 import { TONE_BG, KIND_ICON, fechaCorta } from '../components/ticketUi';
 import {
-  listTickets, tiemposTickets, duracionCorta, segundosEntre,
+  cargarTickets, cargarTiempos, duracionCorta, segundosEntre,
   TICKET_STATUS, TICKET_KIND,
   type Ticket as TicketDato, type TicketStatus, type TicketKind, type TiemposTickets,
 } from '../lib/tickets';
@@ -48,6 +48,10 @@ export default function SoportePage() {
   const [tickets, setTickets] = useState<TicketDato[]>([]);
   const [cargando, setCargando] = useState(true);
   const [tiempos, setTiempos] = useState<TiemposTickets | null>(null);
+  // #1424: que no llegó, dicho. Antes la lista caída era «Todavía no hay
+  // tickets.» y las cifras caídas desaparecían.
+  const [errorLista, setErrorLista] = useState<string | null>(null);
+  const [errorTiempos, setErrorTiempos] = useState<string | null>(null);
   // Quién ha abierto tickets: se va llenando con lo que llega, para el filtro.
   const [autores, setAutores] = useState<Record<string, string>>({});
   const [vuelta, setVuelta] = useState(0);
@@ -61,13 +65,14 @@ export default function SoportePage() {
   useEffect(() => {
     let vivo = true;
     setCargando(true);
-    listTickets({
+    cargarTickets({
       estado, kind, q,
       projectId: campus === 'general' ? 'general' : campus ? Number(campus) : '',
       abiertoPor: autor ? Number(autor) : '',
-    }).then((lista) => {
+    }).then(({ tickets: lista, error }) => {
       if (!vivo) return;
       setTickets(lista);
+      setErrorLista(error);
       setCargando(false);
       setAutores((prev) => {
         const out = { ...prev };
@@ -80,7 +85,7 @@ export default function SoportePage() {
 
   useEffect(() => {
     if (!administra) return;
-    tiemposTickets().then(setTiempos);
+    cargarTiempos().then((r) => { setTiempos(r.tiempos); setErrorTiempos(r.error); });
   }, [administra, vuelta]);
 
   // Lo que cambie en el panel flotante (un ticket nuevo, un estado) se ve aquí.
@@ -120,6 +125,11 @@ export default function SoportePage() {
         )}
       />
 
+      {administra && errorTiempos && (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground">
+          No se pudieron cargar las cifras de soporte: {errorTiempos}. «Actualizar» lo vuelve a intentar.
+        </p>
+      )}
       {administra && tiempos && (
         <section aria-label="Cómo va soporte" data-recorrido="soporte-tiempos" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <Cifra titulo="Abiertos" valor={String(tiempos.abiertos)} nota={`de ${tiempos.total} en total`} />
@@ -170,7 +180,12 @@ export default function SoportePage() {
       </div>
 
       <section aria-label="Tickets" data-recorrido="soporte-lista" className="bg-card border border-border rounded-lg overflow-hidden">
-        {!cargando && tickets.length === 0 && (
+        {!cargando && errorLista && (
+          <p role="alert" className="p-6 text-center text-sm text-destructive">
+            No se pudieron cargar los tickets: {errorLista}. «Actualizar» lo vuelve a intentar.
+          </p>
+        )}
+        {!cargando && !errorLista && tickets.length === 0 && (
           <div className="p-6 text-center text-sm text-muted-foreground">
             {hayFiltros ? 'Ningún ticket con estos filtros.' : 'Todavía no hay tickets.'}
           </div>

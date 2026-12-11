@@ -25,6 +25,9 @@ vi.mock('@/modules/soporte/lib/tickets', async (orig) => ({
   ...(await orig()),
   listTickets: async () => [],
   tiemposTickets: async () => null,
+  // #1424: /soporte usa estas dos, que distinguen «no hay» de «no llegó».
+  cargarTickets: async () => ({ tickets: [], error: null }),
+  cargarTiempos: async () => ({ tiempos: null, error: null }),
 }));
 
 const { ACTUAL } = await import('../../../backend/src/modules/novedades/versiones.js');

@@ -132,10 +132,31 @@ export interface FiltrosTickets {
   q?: string;
 }
 
+/**
+ * Por qué no llegó algo, en palabras (#1424). Sin respuesta o un 5xx: el
+ * servidor; si no, lo que diga él («No tienes permiso…»).
+ */
+export function porQueNoLlego(err: unknown): string {
+  const e = err as { status?: number; message?: string } | null;
+  if (!e?.status || e.status >= 500) return 'el servidor no respondió';
+  return e.message || `error ${e.status}`;
+}
+
+/**
+ * La lista, distinguiendo «no hay» de «no llegó» (#1424): con el servidor
+ * caído, /soporte decía «Todavía no hay tickets.» y el panel «Sin tickets aún».
+ */
+export async function cargarTickets(filtros: FiltrosTickets = {}): Promise<{ tickets: Ticket[]; error: string | null }> {
+  try {
+    const r = await client.get<Ticket[]>('/soporte', { params: { limit: 200, ...filtros } });
+    return { tickets: r.success && Array.isArray(r.data) ? r.data : [], error: null };
+  } catch (err) {
+    return { tickets: [], error: porQueNoLlego(err) };
+  }
+}
+
 export async function listTickets(filtros: FiltrosTickets = {}): Promise<Ticket[]> {
-  const r = await client.get<Ticket[]>('/soporte', { params: { limit: 200, ...filtros } })
-    .catch(() => ({ success: false, data: [] as Ticket[] }));
-  return r.success && Array.isArray(r.data) ? r.data : [];
+  return (await cargarTickets(filtros)).tickets;
 }
 
 /** Las personas del CRM para «Lo reporta». Solo con `soporte.reportar_por_otro`. */
@@ -153,9 +174,18 @@ export interface TiemposTickets {
   medianaCierreSeg: number | null;
 }
 
+/** Las cifras, o por qué no llegaron (#1424: antes desaparecían sin decir nada). */
+export async function cargarTiempos(): Promise<{ tiempos: TiemposTickets | null; error: string | null }> {
+  try {
+    const r = await client.get<TiemposTickets>('/soporte/tiempos');
+    return { tiempos: r.success ? (r.data as TiemposTickets) : null, error: null };
+  } catch (err) {
+    return { tiempos: null, error: porQueNoLlego(err) };
+  }
+}
+
 export async function tiemposTickets(): Promise<TiemposTickets | null> {
-  const r = await client.get<TiemposTickets>('/soporte/tiempos').catch(() => ({ success: false, data: null }));
-  return r.success ? (r.data as TiemposTickets) : null;
+  return (await cargarTiempos()).tiempos;
 }
 
 /** Una duración en segundos, en corto: «45 min», «3 h», «2 d». */
@@ -186,9 +216,24 @@ export async function abrirAdjunto(adjuntoId: number) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+/**
+ * Un ticket (#1424). Un 404 o un 403 es «no existe o no es de tu alcance»
+ * (`ticket` null, sin error); cualquier otro fallo es que no llegó, y se dice:
+ * antes la ficha decía que no existía cuando solo había caído el servidor.
+ */
+export async function cargarTicket(id: string): Promise<{ ticket: Ticket | null; error: string | null }> {
+  try {
+    const r = await client.get<Ticket>(`/soporte/${id}`);
+    return { ticket: r.success ? (r.data as Ticket) : null, error: null };
+  } catch (err) {
+    const status = (err as { status?: number } | null)?.status;
+    if (status === 404 || status === 403) return { ticket: null, error: null };
+    return { ticket: null, error: porQueNoLlego(err) };
+  }
+}
+
 export async function getTicket(id: string): Promise<Ticket | null> {
-  const r = await client.get<Ticket>(`/soporte/${id}`).catch(() => ({ success: false, data: null }));
-  return r.success ? (r.data as Ticket) : null;
+  return (await cargarTicket(id)).ticket;
 }
 
 export interface CreateTicketInput {
