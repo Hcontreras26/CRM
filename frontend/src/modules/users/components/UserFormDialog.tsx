@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { X, Lock } from '@phosphor-icons/react';
-import { useEscapeKey } from '@/shared/hooks/useDialogA11y';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import type { Project, UserRole } from '@/shared/types';
 import Portal from '@/shared/components/ui/portal';
 import Select from '@/shared/components/ui/Select';
@@ -82,8 +82,12 @@ export default function UserFormDialog({
   verCambiosDeCorreo = false, verCuentaMoodle = false, verCursosMoodle = false,
 }: Props) {
   const esEdicion = !!user;
-  // Escape cierra, como los demás formularios (#106).
-  useEscapeKey(onClose);
+  // Escape cierra, como los demás formularios (#106). Con el hook común de las
+  // ventanas (#1424): el foco entra al abrir, el Tab no sale, vuelve al botón al
+  // cerrar y, mientras guarda, Escape no la cierra a medias. Antes, solo Escape.
+  const ventana = useRef<HTMLDivElement>(null);
+  const tituloId = useId();
+  useModalAccesible(ventana, { onClose, bloqueado: loading });
 
   const [nombre, setNombre] = useState(user?.nombre ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
@@ -258,14 +262,17 @@ export default function UserFormDialog({
       <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
         <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
         <div
+          ref={ventana}
           role="dialog"
           aria-modal="true"
+          aria-labelledby={tituloId}
+          tabIndex={-1}
           data-recorrido="ficha-usuario"
-          className="relative bg-card rounded-lg border border-border shadow-dialog w-full max-w-lg mx-4 p-4 sm:p-8 overflow-y-auto max-h-[90vh] animate-in"
+          className="outline-none relative bg-card rounded-lg border border-border shadow-dialog w-full max-w-lg mx-4 p-4 sm:p-8 overflow-y-auto max-h-[90vh] animate-in"
         >
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h2 className="text-lg font-semibold">{esEdicion ? 'Editar usuario' : 'Crear usuario'}</h2>
+              <h2 id={tituloId} className="text-lg font-semibold">{esEdicion ? 'Editar usuario' : 'Crear usuario'}</h2>
               <p className="text-muted-foreground text-sm mt-0.5">
                 {esEdicion
                   ? 'Nombre, rol, proyectos y acceso.'
