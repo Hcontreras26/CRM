@@ -1592,6 +1592,18 @@ export async function getTodaySummary({ userId, role, soloSuyo, alcanceIds, proj
     [userIdParam, pidParam]
   );
 
+  // El total, con la misma condición: la lista trae 20 como mucho (las que se
+  // enseñan) y la tarjeta «Pendientes» contaba la lista (CRM#1422).
+  const { rows: remTotal } = await query(
+    `SELECT COUNT(*) FROM lead_reminders lr
+     JOIN leads l ON l.id = lr.lead_id
+     WHERE lr.completado = false
+       AND lr.fecha_recordatorio <= CURRENT_DATE
+       AND ($1::int[] IS NULL OR lr.created_by = ANY($1::int[]))
+       AND ($2::int[] IS NULL OR l.project_id = ANY($2::int[]))`,
+    [userIdParam, pidParam]
+  );
+
   const { rows: nuevosHoy } = await query(
     `SELECT COUNT(*) FROM leads l
      WHERE l.fecha_solicitud::date = CURRENT_DATE
@@ -1656,6 +1668,7 @@ export async function getTodaySummary({ userId, role, soloSuyo, alcanceIds, proj
 
   return {
     reminders_pendientes: remRows,
+    reminders_total: parseInt(remTotal[0].count),
     nuevos_hoy: parseInt(nuevosHoy[0].count),
     nuevos_semana: parseInt(nuevosSemana[0].count),
     nuevos_mes: parseInt(nuevosMes[0].count),

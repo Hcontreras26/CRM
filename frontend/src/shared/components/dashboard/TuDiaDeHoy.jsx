@@ -17,6 +17,8 @@ export default function TuDiaDeHoy({ today, onAbrirLead }) {
   const lista = useRef(null);
   const idLista = useId();
   const pendientes = today.reminders_pendientes || [];
+  // La lista trae 20 como mucho; el total lo cuenta el servidor (sin él, la lista).
+  const totalPendientes = Number(today.reminders_total ?? pendientes.length);
 
   function irAPendientes() {
     if (!lista.current) return;
@@ -37,7 +39,7 @@ export default function TuDiaDeHoy({ today, onAbrirLead }) {
         <button type="button" onClick={irAPendientes} disabled={!pendientes.length}
           className="bg-card rounded-md p-3 border border-border text-left hover:border-warning/40 hover:bg-warning-soft/30 transition-colors disabled:cursor-default disabled:hover:border-border disabled:hover:bg-card">
           <p className="text-xs font-medium text-muted-foreground">Pendientes</p>
-          <p className="text-2xl font-semibold tabular-nums text-warning">{pendientes.length}</p>
+          <p className="text-2xl font-semibold tabular-nums text-warning">{totalPendientes}</p>
           <p className="text-[10px] text-muted-foreground">recordatorios hoy</p>
         </button>
         <button onClick={() => navigate('/prospectos')}
@@ -89,9 +91,9 @@ export default function TuDiaDeHoy({ today, onAbrirLead }) {
                 <ArrowRight size={14} className="text-muted-foreground flex-shrink-0" />
               </button>
             ))}
-            {pendientes.length > 5 && (
+            {totalPendientes > 5 && (
               <p className="text-xs text-center text-muted-foreground pt-1">
-                + {pendientes.length - 5} más pendientes
+                + {totalPendientes - 5} más pendientes
               </p>
             )}
           </div>

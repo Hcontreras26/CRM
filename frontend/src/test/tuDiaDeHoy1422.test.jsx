@@ -50,6 +50,18 @@ describe('Tu día de hoy', () => {
     expect(screen.getByText('Nada pendiente para hoy')).toBeTruthy();
   });
 
+  it('«Pendientes» cuenta el total del servidor, no solo los que trae la lista', () => {
+    const veinte = Array.from({ length: 20 }, (_, i) => recordatorio(i + 1, `Prospecto ${i + 1}`));
+    pintar({ ...today, reminders_pendientes: veinte, reminders_total: 23 });
+    expect(screen.getByRole('button', { name: /Pendientes/ }).textContent).toMatch(/23/);
+    expect(screen.getByText(/\+ 18 más pendientes/)).toBeTruthy();
+  });
+
+  it('un servidor sin el total cuenta la lista, como antes', () => {
+    pintar();
+    expect(screen.getByRole('button', { name: /Pendientes/ }).textContent).toMatch(/2/);
+  });
+
   it('pulsar un recordatorio abre la ficha del prospecto', () => {
     const abrir = vi.fn();
     pintar(today, abrir);
