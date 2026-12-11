@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import client from '@/shared/api/client';
 import {
   X, Gear, FolderOpen, Notepad, PlugsConnected, Key, Tag, Table as TableIcon, CreditCard, Globe, TextT, GlobeHemisphereWest,
 } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
-import { useEscapeKey } from '@/shared/hooks/useDialogA11y';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import { useAuth } from '@/contexts/AuthContext';
 import GeneralTab from './projectSettings/GeneralTab';
 import ModulosTab from './projectSettings/ModulosTab';
@@ -58,8 +58,10 @@ export default function ProjectSettingsDialog({ project, onClose, onSaved, initi
   const alGuardar = async (next?: unknown) => { await cargar(); auth.refreshUser?.(); onSaved?.(next); };
   // La cabecera, con lo último guardado.
   const visto = completo || project;
-  // Escape cierra, como en el resto de ventanas del CRM (QA, 07/12).
-  useEscapeKey(onClose);
+  // Escape cierra, como en el resto de ventanas del CRM (QA, 07/12). Con el hook
+  // común (#1424): el foco entra al abrir y el Tab no se va a las otras tarjetas.
+  const ventana = useRef<HTMLDivElement>(null);
+  useModalAccesible(ventana, { onClose });
   const isSuperadmin = auth.user?.role === 'superadmin';
   const TABS = [
     ...TABS_BASE,
@@ -72,7 +74,7 @@ export default function ProjectSettingsDialog({ project, onClose, onSaved, initi
       <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
         <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
         {/* Se anuncia como ventana: antes el lector de pantalla no sabía que se había abierto (QA, 07/12). */}
-        <div role="dialog" aria-modal="true" aria-label={`Configurar ${visto.nombre}`} className="relative bg-card sm:rounded-lg border border-border w-full max-w-4xl flex flex-col h-full sm:h-auto sm:max-h-[92vh]">
+        <div ref={ventana} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Configurar ${visto.nombre}`} className="outline-none relative bg-card sm:rounded-lg border border-border w-full max-w-4xl flex flex-col h-full sm:h-auto sm:max-h-[92vh]">
           <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-border">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center text-xl flex-shrink-0 overflow-hidden">
