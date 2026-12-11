@@ -107,14 +107,34 @@ function CuerpoDelCorreo({ html, onEscape }: { html: string; onEscape?: () => vo
   const documento = useMemo(() => documentoDelCorreo(html), [html]);
   const alEscape = useRef(onEscape);
   alEscape.current = onEscape;
+  // El marco mide lo que su texto MÁS su propio borde (si no, sobraban 2 px y
+  // salía una barra dentro), y se vuelve a medir cuando cambia de ancho (girar
+  // el móvil, estrechar la ventana): el texto ocupa entonces más líneas.
   const medir = () => {
     try {
+      const marco = ref.current;
+      const doc = marco?.contentDocument;
+      if (!marco || !doc?.body) return;
+      const cuerpo = doc.body.getBoundingClientRect().height;
+      const estilo = doc.defaultView?.getComputedStyle(doc.body);
+      const margen = estilo ? parseFloat(estilo.marginTop) + parseFloat(estilo.marginBottom) : 0;
+      const bordes = marco.offsetHeight - marco.clientHeight;
+      const h = Math.ceil(cuerpo + margen + bordes);
+      if (h > bordes) setAlto(Math.min(Math.max(h, 120), 4000));
+    } catch { /* sin acceso, se queda el alto de serie */ }
+  };
+  const alCargar = () => {
+    medir();
+    try {
       const doc = ref.current?.contentDocument;
-      const h = doc?.documentElement?.scrollHeight;
-      if (h) setAlto(Math.min(Math.max(h, 120), 4000));
       // El texto es otro documento: Escape pulsado dentro no llega a la página.
       doc?.addEventListener('keydown', (e) => { if (e.key === 'Escape') alEscape.current?.(); });
-    } catch { /* sin acceso, se queda el alto de serie */ }
+      let ancho = doc?.documentElement.clientWidth;
+      ref.current?.contentWindow?.addEventListener('resize', () => {
+        const ahora = ref.current?.contentDocument?.documentElement.clientWidth;
+        if (ahora !== ancho) { ancho = ahora; medir(); }
+      });
+    } catch { /* sin acceso */ }
   };
   return (
     <iframe
@@ -122,7 +142,7 @@ function CuerpoDelCorreo({ html, onEscape }: { html: string; onEscape?: () => vo
       title="Texto del correo"
       sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
       srcDoc={documento}
-      onLoad={medir}
+      onLoad={alCargar}
       style={{ height: alto, colorScheme: 'light' }}
       className="w-full border border-border rounded-md bg-white"
     />
