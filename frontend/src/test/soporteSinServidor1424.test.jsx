@@ -126,5 +126,7 @@ describe('El panel flotante sin servidor (#1424)', () => {
     await espera();
     expect(screen.queryByText('Sin tickets aún')).toBeNull();
     expect(screen.getByRole('alert').textContent).toMatch(/No se pudieron cargar tus tickets/);
+    // Y la cabecera no cuenta «0 tickets»: no se sabe cuántos hay.
+    expect(screen.queryByText('0 tickets')).toBeNull();
   });
 });

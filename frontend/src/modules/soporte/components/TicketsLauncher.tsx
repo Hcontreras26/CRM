@@ -79,8 +79,9 @@ export default function TicketsLauncher() {
   }
 
   const titulo = view === 'list' ? 'Tickets de soporte' : view === 'create' ? 'Nuevo ticket' : `Ticket #${abierto}`;
+  // Sin la lista no se sabe cuántos hay: nada de «0 tickets» (#1424).
   const subtitulo = view === 'list'
-    ? `${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}`
+    ? (errorLista ? 'No se pudieron cargar' : `${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}`)
     : view === 'create' ? 'Cuéntanos lo que pasa: cuanto más detalle, mejor.' : 'Todo el ticket y su conversación';
 
   return (
