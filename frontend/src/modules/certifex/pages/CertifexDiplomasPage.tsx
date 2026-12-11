@@ -695,6 +695,8 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
   const [recarga, setRecarga] = useState(0);
 
   const [resumen, setResumen] = useState<ResumenDiplomas | null>(null);
+  // Si Certifex no da el resumen: «—» y un aviso, no «…» para siempre (CRM#1423).
+  const [errorResumen, setErrorResumen] = useState<string | null>(null);
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
   const [terminados, setTerminados] = useState<Terminado[]>([]);
   const [diplomas, setDiplomas] = useState<Diploma[]>([]);
@@ -850,9 +852,10 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
     // `vivo`, como la lista: con un campus elegido arriba se pide primero el de todos y
     // luego el de ese campus; si el de todos llega tarde, no pisa al otro (CRM#1423).
     let vivo = true;
+    setErrorResumen(null);
     diplomasApi.resumen(centro || undefined)
       .then((r) => { if (vivo) setResumen(r.data); })
-      .catch(() => { if (vivo) setResumen(null); });
+      .catch((e) => { if (vivo) { setResumen(null); setErrorResumen((e as Error).message || 'Certifex no respondió.'); } });
     return () => { vivo = false; };
   }, [conexion?.conectado, centro, recarga]);
 
@@ -1002,6 +1005,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
   const sinEmitirSinDni = despues.sinEmitir.length - sinEmitirConDni.length;
   const conFechas = pestana !== 'terminados';
   const hayFiltros = !!(centro || curso || (conFechas && (desde || hasta)) || buscar || filtroAviso);
+  const sinCifra = errorResumen ? '—' : '…';
   const contar = (p: PestanaDiplomas) => {
     if (!resumen) return undefined;
     if (p === 'pendientes') return resumen.pendientes + resumen.porAvisar + resumen.sinEmitir;
@@ -1425,13 +1429,18 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
       <AvisoDireccionPublica conexion={conexion} />
 
       {/* Contadores: del campus elegido, o de todos. */}
+      {errorResumen && (
+        <p role="alert" className="rounded-lg border border-warning/40 bg-warning-soft px-4 py-2.5 text-sm text-warning-soft-foreground">
+          No se pudieron cargar las cifras de arriba: {errorResumen.replace(/\.?$/, '.')} La lista de abajo sí está al día; «Actualizar» lo vuelve a intentar.
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <KpiCard icon={HourglassMedium} iconBg="bg-info-soft text-info-soft-foreground" label="Por decidir" value={resumen ? resumen.pendientes.toLocaleString('es') : '…'} />
+        <KpiCard icon={HourglassMedium} iconBg="bg-info-soft text-info-soft-foreground" label="Por decidir" value={resumen ? resumen.pendientes.toLocaleString('es') : sinCifra} />
         {/* Lo mismo que el filtro «Pendiente de aviso» de Emitidos: emitido por el CRM y sin aviso. */}
-        <KpiCard icon={PaperPlaneTilt} iconBg="bg-warning-soft text-warning-soft-foreground" label="Por enviar al alumno" value={resumen ? (resumen.porEnviar ?? resumen.porAvisar).toLocaleString('es') : '…'} />
-        <KpiCard icon={SealCheck} iconBg="bg-success-soft text-success-soft-foreground" label="Diplomas vigentes" value={resumen ? resumen.vigentes.toLocaleString('es') : '…'} />
-        <KpiCard icon={XCircle} iconBg="bg-destructive-soft text-destructive-soft-foreground" label="Rechazadas" value={resumen ? resumen.rechazadas.toLocaleString('es') : '…'} />
-        <KpiCard icon={Prohibit} iconBg="bg-muted text-muted-foreground" label="Revocados" value={resumen ? resumen.revocados.toLocaleString('es') : '…'} />
+        <KpiCard icon={PaperPlaneTilt} iconBg="bg-warning-soft text-warning-soft-foreground" label="Por enviar al alumno" value={resumen ? (resumen.porEnviar ?? resumen.porAvisar).toLocaleString('es') : sinCifra} />
+        <KpiCard icon={SealCheck} iconBg="bg-success-soft text-success-soft-foreground" label="Diplomas vigentes" value={resumen ? resumen.vigentes.toLocaleString('es') : sinCifra} />
+        <KpiCard icon={XCircle} iconBg="bg-destructive-soft text-destructive-soft-foreground" label="Rechazadas" value={resumen ? resumen.rechazadas.toLocaleString('es') : sinCifra} />
+        <KpiCard icon={Prohibit} iconBg="bg-muted text-muted-foreground" label="Revocados" value={resumen ? resumen.revocados.toLocaleString('es') : sinCifra} />
       </div>
 
       {correoApagado && (
