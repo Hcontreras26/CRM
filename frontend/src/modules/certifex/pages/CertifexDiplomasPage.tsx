@@ -2546,6 +2546,13 @@ export function DialogoNuevoDiploma({ campus, alCerrar, alCrear, inicial = null 
 
   const ref = useRef<HTMLFormElement>(null);
   useModalAccesible(ref, { onClose: () => !creando && alCerrar(), bloqueado: creando });
+  // El buscador lleva `data-autofocus`, pero sin campus está desactivado y no admite el
+  // foco: entonces se queda fuera de la ventana. Sin campus, el foco va al campo Campus,
+  // antes de que el modal lo intente; con él dentro, el modal ya no lo mueve (CRM#1423).
+  const sinCampusAlAbrir = useRef(!centro);
+  useEffect(() => {
+    if (sinCampusAlAbrir.current) document.getElementById('nuevo-diploma-campus')?.focus();
+  }, []);
 
   async function crear() {
     if (!listo || !cliente) return;
@@ -2589,7 +2596,7 @@ export function DialogoNuevoDiploma({ campus, alCerrar, alCrear, inicial = null 
           <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
             <label className="block text-sm">
               <span className="text-xs font-medium text-muted-foreground">Campus</span>
-              <Select<string> value={centro} onChange={setCentro} ariaLabel="Campus" className="mt-1 w-full"
+              <Select<string> value={centro} onChange={setCentro} ariaLabel="Campus" id="nuevo-diploma-campus" className="mt-1 w-full"
                 options={[{ value: '', label: 'Elige el campus' }, ...campus.map((c) => ({ value: c.codigo, label: c.nombre }))]} />
               {errorCatalogo && <span className="mt-1 block text-xs text-destructive" role="alert">{errorCatalogo}</span>}
               {catalogo && !catalogo.proyecto && <span className="mt-1 block text-xs text-destructive" role="alert">{catalogo.motivo || 'Ese campus no tiene proyecto en el CRM.'}</span>}
