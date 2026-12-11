@@ -137,28 +137,38 @@ export default function CifrasDeHoy({ stats, today }: CifrasDeHoyProps) {
           ayuda="Ventas cerradas este mes, por su fecha de venta."
         />
       )}
-      <Tarjeta
-        titulo="Prospectos nuevos"
-        cifra={numero(today?.nuevos_mes || 0)}
-        detalle={`este mes · ${numero(today?.nuevos_hoy || 0)} hoy`}
-        ayuda="Prospectos entrados este mes, por su fecha de solicitud."
-      />
-      <div data-recorrido="hoy-alertas" className="col-span-2 flex flex-col justify-center gap-2 lg:col-span-1">
-        <Alerta
-          icono={UserMinus}
-          cifra={Number(stats?.sin_asignar || 0)}
-          texto="sin gestora"
-          ayuda="Prospectos abiertos que no lleva nadie. Abre la lista con ellos."
-          onClick={() => navigate('/prospectos?qf=sin-gestora')}
+      {/* Como las de dinero: sin su dato, la cifra no sale (un 0 inventado se lee
+          como un dato). CRM#1422. */}
+      {today && (
+        <Tarjeta
+          titulo="Prospectos nuevos"
+          cifra={numero(today.nuevos_mes || 0)}
+          detalle={`este mes · ${numero(today.nuevos_hoy || 0)} hoy`}
+          ayuda="Prospectos entrados este mes, por su fecha de solicitud."
         />
-        <Alerta
-          icono={ClockCountdown}
-          cifra={Number(today?.inactivos || 0)}
-          texto="sin actividad"
-          ayuda="Prospectos abiertos sin moverse más días que la alerta de su campus. Abre la lista con ellos."
-          onClick={() => navigate('/prospectos?qf=sin-actividad')}
-        />
-      </div>
+      )}
+      {(stats || today) && (
+        <div data-recorrido="hoy-alertas" className="col-span-2 flex flex-col justify-center gap-2 lg:col-span-1">
+          {stats && (
+            <Alerta
+              icono={UserMinus}
+              cifra={Number(stats.sin_asignar || 0)}
+              texto="sin gestora"
+              ayuda="Prospectos abiertos que no lleva nadie. Abre la lista con ellos."
+              onClick={() => navigate('/prospectos?qf=sin-gestora')}
+            />
+          )}
+          {today && (
+            <Alerta
+              icono={ClockCountdown}
+              cifra={Number(today.inactivos || 0)}
+              texto="sin actividad"
+              ayuda="Prospectos abiertos sin moverse más días que la alerta de su campus. Abre la lista con ellos."
+              onClick={() => navigate('/prospectos?qf=sin-actividad')}
+            />
+          )}
+        </div>
+      )}
     </section>
   );
 }
