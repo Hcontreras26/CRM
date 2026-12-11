@@ -64,6 +64,10 @@ export default function FieldDefinitionsPage() {
   const [entity, setEntity] = useState<FieldEntity>('lead');
   const [editing, setEditing] = useState<EditingField | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FieldDefinition | null>(null);
+  // #1424: un doble clic en «Crear» mandaba dos altas. El ref para el segundo
+  // clic (llega antes de que se pinte el botón desactivado); el estado, para verlo.
+  const [guardando, setGuardando] = useState(false);
+  const guardandoAhora = useRef(false);
 
   const { fields, loading, refetch } = useFieldDefinitions(activeProject?.id, entity);
 
@@ -85,7 +89,7 @@ export default function FieldDefinitionsPage() {
   }
 
   async function save(): Promise<void> {
-    if (!editing) return;
+    if (!editing || guardandoAhora.current) return;
     if (!editing.label.trim()) {
       toast({ title: 'Falta la etiqueta', description: 'Escríbela en «Etiqueta visible»: es lo que se ve en el formulario.', variant: 'destructive' }); return;
     }
@@ -94,6 +98,8 @@ export default function FieldDefinitionsPage() {
       toast({ title: 'Clave no válida', description: 'En «Clave interna»: empieza por una letra minúscula y usa solo a-z, 0-9 y _.', variant: 'destructive' });
       return;
     }
+    guardandoAhora.current = true;
+    setGuardando(true);
     try {
       if (editing.id) {
         await api.updateField(editing.id, {
@@ -121,6 +127,9 @@ export default function FieldDefinitionsPage() {
       refetch();
     } catch (err: any) {
       toast({ title: 'No se pudo guardar el campo', description: err?.data?.error || err.message, variant: 'destructive' });
+    } finally {
+      guardandoAhora.current = false;
+      setGuardando(false);
     }
   }
 
@@ -282,6 +291,7 @@ export default function FieldDefinitionsPage() {
           onSave={save}
           onClose={() => setEditing(null)}
           isEdit={!!editing.id}
+          guardando={guardando}
         />
       )}
 
@@ -306,9 +316,10 @@ interface FieldEditorDialogProps {
   onSave: () => void | Promise<void>;
   onClose: () => void;
   isEdit: boolean;
+  guardando?: boolean;
 }
 
-function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit }: FieldEditorDialogProps) {
+function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit, guardando = false }: FieldEditorDialogProps) {
   function patch(diff: Partial<EditingField>): void {
     onChange({ ...field, ...diff });
   }
@@ -324,7 +335,7 @@ function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit }: FieldEd
   // desde ella y dejaba 20 px sin tapar arriba.
   const ventana = useRef<HTMLDivElement>(null);
   const tituloId = useId();
-  useModalAccesible(ventana, { onClose });
+  useModalAccesible(ventana, { onClose, bloqueado: guardando });
 
   return (
     <Portal>
@@ -403,8 +414,8 @@ function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit }: FieldEd
         </div>
         <footer className="p-4 border-t border-border flex gap-2 justify-end">
           <button onClick={onClose} className="h-9 px-4 rounded-lg text-sm font-bold">Cancelar</button>
-          <button onClick={onSave} className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-bold">
-            {isEdit ? 'Guardar' : 'Crear'}
+          <button onClick={onSave} disabled={guardando} className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-bold disabled:opacity-60">
+            {guardando ? 'Guardando…' : isEdit ? 'Guardar' : 'Crear'}
           </button>
         </footer>
       </div>
