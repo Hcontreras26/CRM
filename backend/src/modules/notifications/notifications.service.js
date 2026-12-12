@@ -1,4 +1,4 @@
-import { query } from '../../shared/config/db.js';
+import { query, getClient } from '../../shared/config/db.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
 import { claseDe, metaDe, seAgrupa, tiposApagables, ACCION } from './tipos.js';
@@ -344,24 +344,32 @@ export async function guardarPreferencias(userId, apagados) {
   const limpios = [...new Set(apagados.filter((t) => conocidos.has(t)))];
 
   const mios = [...conocidos];
-  await query('BEGIN');
+  // Una transacción de verdad: TODO por la misma conexión (#1420, Diego 08/12).
+  // Antes cada `query()` cogía una conexión cualquiera del pool: el BEGIN iba
+  // por una, el DELETE por otra y quedaba hecho al momento. Si el INSERT fallaba,
+  // el ROLLBACK no deshacía nada y la persona se quedaba con TODOS los avisos
+  // encendidos, sin enterarse.
+  const c = await getClient();
   try {
+    await c.query('BEGIN');
     // Solo las filas de los tipos de ESTA pantalla. Sin el `AND aviso = ANY`,
     // guardar aqui le borraria a la persona los avisos por correo que tuviera
     // apagados desde `/api/users/mis-avisos`, que viven en la misma tabla.
-    await query(
+    await c.query(
       `DELETE FROM avisos_apagados WHERE user_id = $1 AND aviso = ANY($2::text[])`,
       [userId, mios]);
     if (limpios.length) {
-      await query(
+      await c.query(
         `INSERT INTO avisos_apagados (user_id, aviso)
          SELECT $1, UNNEST($2::text[])
          ON CONFLICT (user_id, aviso) DO NOTHING`, [userId, limpios]);
     }
-    await query('COMMIT');
+    await c.query('COMMIT');
   } catch (err) {
-    await query('ROLLBACK');
+    await c.query('ROLLBACK').catch(() => {});
     throw err;
+  } finally {
+    c.release();
   }
   return { apagados: limpios };
 }
