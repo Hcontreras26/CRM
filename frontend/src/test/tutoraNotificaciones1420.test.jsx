@@ -21,6 +21,7 @@ const { NAV_SECTIONS, entradasDeSeccion } = await import('@/shared/components/la
 const { crearCan } = await import('@/shared/hooks/usePermission');
 const { resolverPermisos } = await import('../../../backend/src/modules/permissions/resolver.js');
 const { default: ProtectedRoute } = await import('@/shared/components/layout/ProtectedRoute');
+const { ejemplosDeAvisos } = await import('@/modules/notificaciones/pages/NotificacionesPage');
 
 const persona = (role) => ({ id: 1, role, roles_extra: [] });
 const mapaDe = (role) => resolverPermisos({ role, roles_extra: [], excepciones: {} }).mapa;
@@ -77,5 +78,22 @@ describe('la tutora, la redactora y el colaborador entran en Notificaciones (#14
   it('a la gestora y a la admin, «Notificaciones» igual que siempre', () => {
     expect(menuDe('gestor')).toContain('/notificaciones');
     expect(menuDe('admin')).toContain('/notificaciones');
+  });
+});
+
+describe('«Activa las notificaciones» habla de lo que le llega a cada uno (#1420)', () => {
+  it.each([
+    ['tutor', /curso|consulta/, /prospecto|pago/],
+    ['tutor_redactor', /curso|consulta/, /prospecto|pago/],
+    ['colaborador', /tarea/, /prospecto|pago/],
+  ])('%s: sus ejemplos, no los de ventas', (role, si, no) => {
+    const texto = ejemplosDeAvisos(persona(role));
+    expect(texto).toMatch(si);
+    expect(texto).not.toMatch(no);
+  });
+
+  it('a la gestora y a la admin, los de siempre', () => {
+    expect(ejemplosDeAvisos(persona('gestor'))).toMatch(/prospecto/);
+    expect(ejemplosDeAvisos({ id: 1, role: 'tutor', roles_extra: ['gestor'] })).toMatch(/prospecto/);
   });
 });
