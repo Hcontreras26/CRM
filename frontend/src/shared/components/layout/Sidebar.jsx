@@ -510,7 +510,10 @@ export const SECCIONES_DE_ANTES = [
       { label: 'Novedades', to: '/novedades', detail: 'Lo nuevo de cada versión', icon: Sparkle, roles: ['superadmin', 'admin', ...ROLES_DE_GESTORA, 'soporte'], permiso: 'novedades.view' },
       { label: 'Mensajes', to: '/mensajes', detail: 'Del equipo', icon: ChatsCircle, permiso: 'mensajes.usar' },
       { label: 'Solicitudes de cambio', to: '/solicitudes-cambio', detail: 'Pedir un cambio', icon: GitMerge, permiso: 'change_requests.view' },
-      { label: 'Notificaciones', to: '/notificaciones', detail: 'Lo que ha pasado', icon: Bell },
+      // Para todos. También para quien es SOLO tutora, redactora o colaborador, a
+      // quienes el menú solo enseña lo que les nombra (#1420): la campana ya la
+      // tenían y «Ver todas» no les llevaba a ningún sitio.
+      { label: 'Notificaciones', to: '/notificaciones', detail: 'Lo que ha pasado', icon: Bell, tambienRolesRecortados: true },
       // El tutor entra aqui: es donde cambia su contraseña.
       { label: 'Mis preferencias', to: '/preferencias', detail: 'Tus ajustes', icon: Sliders, roles: ['superadmin', 'admin', ...ROLES_DE_GESTORA, 'tutor', 'colaborador', 'tutor_redactor'] },
       { label: 'Soporte', to: '/soporte', detail: 'Ayuda y contacto', icon: Headset },
@@ -816,6 +819,10 @@ export function canSeeItem(item, roles, modules, projectType, soloColaboraciones
   // es un tutor paseandose por Prospectos o por Finanzas.
   // El recorte del tutor es para quien es SOLO tutor. Con otro rol encima ya
   // no se le esconde el CRM: se le suma lo suyo.
+  // Lo que es de todos de verdad (Notificaciones) lo ven también ellos.
+  const recortado = (suyos.length === 1 && suyos[0] === 'tutor')
+    || (suyos.length > 0 && (suyos.every((r) => r === 'colaborador') || suyos.every((r) => r === 'tutor_redactor')));
+  if (recortado && item.tambienRolesRecortados) return true;
   if (suyos.length === 1 && suyos[0] === 'tutor') {
     return Array.isArray(item.roles) && item.roles.includes('tutor');
   }
