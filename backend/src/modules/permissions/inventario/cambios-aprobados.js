@@ -792,6 +792,22 @@ export const CAMBIOS_DE_MENU = [
     rutas: { 'Moodle › Subir al campus': 'GET /api/moodle/contenido/campus' },
     aprobadoPor: 'Diego, 11/12',
   },
+  {
+    id: 'menu-notificaciones-tutora-1420',
+    que: '«Sistema › Notificaciones» para quien es SOLO tutora: la pantalla entera de sus avisos y «Qué avisos quiero». La campana ya la veía y el servidor ya le dejaba `/api/notifications`; faltaban la ruta (la echaba a «Mi campus») y la entrada del menú.',
+    motivo: 'CRM#1420 (Diego, 08/12): «La tutora en Notificaciones: sí, que entre». Solo sus avisos: el servidor le devuelve los suyos y nada más.',
+    perfiles: { tutor: ['+ Sistema › Notificaciones'] },
+    rutas: { 'Sistema › Notificaciones': 'GET /api/notifications/' },
+    aprobadoPor: 'Diego, 08/12',
+  },
+  {
+    id: 'menu-notificaciones-colaborador-1420',
+    que: '«Sistema › Notificaciones» también para quien es SOLO colaborador o SOLO tutora redactora, por lo mismo que la tutora: tienen la misma campana y «Ver todas» los devolvía al tablero.',
+    motivo: 'Encontrado al hacer el de la tutora (CRM#1420). Diego solo habló de la tutora: pendiente de su visto bueno en la PR.',
+    perfiles: { colaborador: ['+ Sistema › Notificaciones'] },
+    rutas: { 'Sistema › Notificaciones': 'GET /api/notifications/' },
+    aprobadoPor: null,
+  },
 ];
 
 /**
