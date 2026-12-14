@@ -153,7 +153,8 @@ export function Decision({ c }: { c: Candidato }) {
 }
 
 /** Etiqueta suave con los tokens de estado del CRM. */
-export function Etiqueta({ tono, children }: { tono: 'info' | 'success' | 'warning' | 'destructive' | 'neutral'; children: React.ReactNode }) {
+/** `partir`: una etiqueta larga que, en un móvil, parte la línea en vez de cortarse (CRM#1423). */
+export function Etiqueta({ tono, partir = false, children }: { tono: 'info' | 'success' | 'warning' | 'destructive' | 'neutral'; partir?: boolean; children: React.ReactNode }) {
   const c = {
     info: 'bg-info-soft text-info-soft-foreground',
     warning: 'bg-warning-soft text-warning-soft-foreground',
@@ -161,7 +162,7 @@ export function Etiqueta({ tono, children }: { tono: 'info' | 'success' | 'warni
     destructive: 'bg-destructive-soft text-destructive-soft-foreground',
     neutral: 'bg-muted text-muted-foreground',
   }[tono];
-  return <span className={cn('inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap', c)}>{children}</span>;
+  return <span className={cn('inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium', partir ? 'whitespace-normal break-words' : 'whitespace-nowrap', c)}>{children}</span>;
 }
 
 export const euros = (n: number) => n.toLocaleString('es', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
@@ -259,7 +260,11 @@ export const TITULO_SIN_DNI = 'Falta el DNI (o NIE o pasaporte) del alumno: es o
  * (Diego, 16/10: la de la institución impresa; sobre «El interesado», solo el nombre), y
  * desde el 20/10, el DNI: obligatorio. Con FIRMA_EN_DIPLOMA, dice de dónde sale la firma.
  */
-export function AvisoCasiListo() {
+/**
+ * `soloLectura`: no sale «Sin DNI · Poner», lo pone administración. `fueraDeDiplomas`
+ * (Emisiones): ese botón está en Diplomas, no aquí (CRM#1423).
+ */
+export function AvisoCasiListo({ soloLectura = false, fueraDeDiplomas = false }: { soloLectura?: boolean; fueraDeDiplomas?: boolean } = {}) {
   return (
     <div role="note" className="flex items-start gap-3 rounded-lg border border-info/30 bg-info-soft px-4 py-3 text-sm text-info-soft-foreground">
       <IdentificationCard size={18} weight="bold" className="mt-0.5 flex-none" aria-hidden />
@@ -269,7 +274,11 @@ export function AvisoCasiListo() {
           {FIRMA_EN_DIPLOMA
             ? 'La firma del alumno se coge de su solicitud de admisión o se sube en «Revisar datos antes de aprobar», y se imprime sobre «El interesado». '
             : 'La firma de la institución ya va impresa. La del alumno no va en el diploma: sobre «El interesado» sale solo su nombre. '}
-          Junto al nombre se imprime su DNI (o NIE o pasaporte): sin él no se aprueba ni se emite. Si falta, ponlo con «Sin DNI · Poner».
+          Junto al nombre se imprime su DNI (o NIE o pasaporte): sin él no se aprueba ni se emite.{' '}
+          {/* En solo lectura no sale «Sin DNI · Poner»: no se manda a él (CRM#1423). */}
+          {soloLectura
+            ? 'Si falta, lo pone administración.'
+            : fueraDeDiplomas ? 'Si falta, ponlo en Diplomas, con «Sin DNI · Poner».' : 'Si falta, ponlo con «Sin DNI · Poner».'}
         </p>
       </div>
     </div>

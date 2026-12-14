@@ -99,6 +99,9 @@ export default function MatriculasPage() {
     if (params.get('pestana') === 'webhooks') setTab('webhooks');
   }, [params]);
   useEffect(() => {
+    // En Certificaciones y Diplomas, `pestana` es la suya (la de Diplomas: «Emitidos»,
+    // la ficha `?pestana=emitidos&exp=…`): no se toca (CRM#1423).
+    if (enCertifex) return;
     if (tab !== 'webhooks' && params.has('pestana')) {
       const sin = new URLSearchParams(params);
       sin.delete('pestana');
@@ -380,7 +383,11 @@ export default function MatriculasPage() {
               )} />
           ) : (
             <EmptyState icon={GraduationCap} title="Aún no ha llegado ninguna solicitud"
-              description="Conecta el formulario de admisión en la pestaña Webhooks de admisión." />
+              // La pestaña de webhooks solo la ve administración: a quien no la ve,
+              // no se le manda a ella (CRM#1423).
+              description={verEmisiones
+                ? 'Conecta el formulario de admisión en la pestaña Webhooks de admisión.'
+                : 'Cuando alguien envíe el formulario de admisión, saldrá aquí.'} />
           )
         ) : (
           <>

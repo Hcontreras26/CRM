@@ -472,8 +472,11 @@ function EstadoAviso({ d, verEnvio }: { d: Diploma; verEnvio?: () => void }) {
     </button>
   );
   const destino = d.titularEmail ? <div className="max-w-[220px] truncate text-xs" title={d.titularEmail}>a {d.titularEmail}</div> : null;
-  const aprobado = a && (
-    <div className="max-w-[220px] truncate text-[11px] text-muted-foreground" title={a.por}>aprobado por {a.porNombre || a.por.replace(/\s*\(CRM\b[^)]*\)\s*$/i, '')}</div>
+  // Sin `por` (el servidor lo trata como opcional), sin «aprobado por»: antes rompía la
+  // pantalla entera (CRM#1423).
+  const quien = a ? a.porNombre || (a.por ?? '').replace(/\s*\(CRM\b[^)]*\)\s*$/i, '') : '';
+  const aprobado = a && quien && (
+    <div className="max-w-[220px] truncate text-[11px] text-muted-foreground" title={a.por}>aprobado por {quien}</div>
   );
   if (!a && !delCrm(d)) {
     return (
@@ -704,6 +707,8 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
   const [recarga, setRecarga] = useState(0);
 
   const [resumen, setResumen] = useState<ResumenDiplomas | null>(null);
+  // Si Certifex no da el resumen: «—» y un aviso, no «…» para siempre (CRM#1423).
+  const [errorResumen, setErrorResumen] = useState<string | null>(null);
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
   const [terminados, setTerminados] = useState<Terminado[]>([]);
   const [diplomas, setDiplomas] = useState<Diploma[]>([]);
@@ -856,7 +861,14 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
 
   useEffect(() => {
     if (!conexion?.conectado) return;
-    diplomasApi.resumen(centro || undefined).then((r) => setResumen(r.data)).catch(() => setResumen(null));
+    // `vivo`, como la lista: con un campus elegido arriba se pide primero el de todos y
+    // luego el de ese campus; si el de todos llega tarde, no pisa al otro (CRM#1423).
+    let vivo = true;
+    setErrorResumen(null);
+    diplomasApi.resumen(centro || undefined)
+      .then((r) => { if (vivo) setResumen(r.data); })
+      .catch((e) => { if (vivo) { setResumen(null); setErrorResumen((e as Error).message || 'Certifex no respondió.'); } });
+    return () => { vivo = false; };
   }, [conexion?.conectado, centro, recarga]);
 
   useEffect(() => {
@@ -1005,6 +1017,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
   const sinEmitirSinDni = despues.sinEmitir.length - sinEmitirConDni.length;
   const conFechas = pestana !== 'terminados';
   const hayFiltros = !!(centro || curso || (conFechas && (desde || hasta)) || buscar || filtroAviso);
+  const sinCifra = errorResumen ? '—' : '…';
   const contar = (p: PestanaDiplomas) => {
     if (!resumen) return undefined;
     if (p === 'pendientes') return resumen.pendientes + resumen.porAvisar + resumen.sinEmitir;
@@ -1424,17 +1437,22 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
       <SaludCampus campus={campus} />
 
       {/* Certifex en una dirección local: sus enlaces no abrirían (Certifex#96). */}
-      <AvisoCasiListo />
+      <AvisoCasiListo soloLectura={soloLectura} />
       <AvisoDireccionPublica conexion={conexion} />
 
       {/* Contadores: del campus elegido, o de todos. */}
+      {errorResumen && (
+        <p role="alert" className="rounded-lg border border-warning/40 bg-warning-soft px-4 py-2.5 text-sm text-warning-soft-foreground">
+          No se pudieron cargar las cifras de arriba: {errorResumen.replace(/\.?$/, '.')} La lista de abajo sí está al día; «Actualizar» lo vuelve a intentar.
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <KpiCard icon={HourglassMedium} iconBg="bg-info-soft text-info-soft-foreground" label="Por decidir" value={resumen ? resumen.pendientes.toLocaleString('es') : '…'} />
+        <KpiCard icon={HourglassMedium} iconBg="bg-info-soft text-info-soft-foreground" label="Por decidir" value={resumen ? resumen.pendientes.toLocaleString('es') : sinCifra} />
         {/* Lo mismo que el filtro «Pendiente de aviso» de Emitidos: emitido por el CRM y sin aviso. */}
-        <KpiCard icon={PaperPlaneTilt} iconBg="bg-warning-soft text-warning-soft-foreground" label="Por enviar al alumno" value={resumen ? (resumen.porEnviar ?? resumen.porAvisar).toLocaleString('es') : '…'} />
-        <KpiCard icon={SealCheck} iconBg="bg-success-soft text-success-soft-foreground" label="Diplomas vigentes" value={resumen ? resumen.vigentes.toLocaleString('es') : '…'} />
-        <KpiCard icon={XCircle} iconBg="bg-destructive-soft text-destructive-soft-foreground" label="Rechazadas" value={resumen ? resumen.rechazadas.toLocaleString('es') : '…'} />
-        <KpiCard icon={Prohibit} iconBg="bg-muted text-muted-foreground" label="Revocados" value={resumen ? resumen.revocados.toLocaleString('es') : '…'} />
+        <KpiCard icon={PaperPlaneTilt} iconBg="bg-warning-soft text-warning-soft-foreground" label="Por enviar al alumno" value={resumen ? (resumen.porEnviar ?? resumen.porAvisar).toLocaleString('es') : sinCifra} />
+        <KpiCard icon={SealCheck} iconBg="bg-success-soft text-success-soft-foreground" label="Diplomas vigentes" value={resumen ? resumen.vigentes.toLocaleString('es') : sinCifra} />
+        <KpiCard icon={XCircle} iconBg="bg-destructive-soft text-destructive-soft-foreground" label="Rechazadas" value={resumen ? resumen.rechazadas.toLocaleString('es') : sinCifra} />
+        <KpiCard icon={Prohibit} iconBg="bg-muted text-muted-foreground" label="Revocados" value={resumen ? resumen.revocados.toLocaleString('es') : sinCifra} />
       </div>
 
       {correoApagado && (
@@ -1669,8 +1687,8 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                 </div>
                 <ul className="mt-2 flex flex-wrap gap-1.5">
                   {despues.sinEmitir.slice(0, 20).map((c) => (
-                    <li key={c.matriculaId} className="inline-flex items-center gap-1">
-                      <Etiqueta tono={!tieneDni(c) ? 'destructive' : c.programaCrm?.programa ? 'info' : 'warning'}>
+                    <li key={c.matriculaId} className="inline-flex max-w-full flex-wrap items-center gap-1">
+                      <Etiqueta partir tono={!tieneDni(c) ? 'destructive' : c.programaCrm?.programa ? 'info' : 'warning'}>
                         {nombre(c.matriculaId)}{c.solicitud?.revisado ? ' (nombre revisado)' : ''} · {c.curso.nombre} · {lineaPrograma(c.programaCrm)}{tieneDni(c) ? '' : ' · falta el DNI'}
                       </Etiqueta>
                       {c.revertido && (
@@ -2559,6 +2577,22 @@ export function DialogoNuevoDiploma({ campus, alCerrar, alCrear, inicial = null 
 
   const ref = useRef<HTMLFormElement>(null);
   useModalAccesible(ref, { onClose: () => !creando && alCerrar(), bloqueado: creando });
+  // El buscador lleva `data-autofocus`, pero está desactivado hasta tener el proyecto del
+  // campus (sin campus, o mientras carga): no admite el foco y este se quedaba fuera de la
+  // ventana. Al abrir, el foco va al campo Campus, antes de que el modal lo intente; con
+  // él dentro, el modal ya no lo mueve. Si el campus venía elegido, cuando el buscador se
+  // activa el foco pasa a él, salvo que quien usa la ventana ya lo haya movido (CRM#1423).
+  const campusDeSalida = useRef(!!centro);
+  useEffect(() => {
+    document.getElementById('nuevo-diploma-campus')?.focus();
+  }, []);
+  useEffect(() => {
+    if (!proyectoId || !campusDeSalida.current) return;
+    campusDeSalida.current = false;
+    if (document.activeElement?.id === 'nuevo-diploma-campus') {
+      (ref.current?.querySelector('input[data-autofocus]:not(:disabled)') as HTMLInputElement | null)?.focus();
+    }
+  }, [proyectoId]);
 
   async function crear() {
     if (!listo || !cliente) return;
@@ -2602,7 +2636,7 @@ export function DialogoNuevoDiploma({ campus, alCerrar, alCrear, inicial = null 
           <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
             <label className="block text-sm">
               <span className="text-xs font-medium text-muted-foreground">Campus</span>
-              <Select<string> value={centro} onChange={setCentro} ariaLabel="Campus" className="mt-1 w-full"
+              <Select<string> value={centro} onChange={setCentro} ariaLabel="Campus" id="nuevo-diploma-campus" className="mt-1 w-full"
                 options={[{ value: '', label: 'Elige el campus' }, ...campus.map((c) => ({ value: c.codigo, label: c.nombre }))]} />
               {errorCatalogo && <span className="mt-1 block text-xs text-destructive" role="alert">{errorCatalogo}</span>}
               {catalogo && !catalogo.proyecto && <span className="mt-1 block text-xs text-destructive" role="alert">{catalogo.motivo || 'Ese campus no tiene proyecto en el CRM.'}</span>}
