@@ -198,6 +198,15 @@ export const PUERTAS = [
     condicion: 'registrar una venta que no es de nadie («sin gestora»)',
   },
 
+  // ── Plantillas de correo ──
+  {
+    // CRM#1421 (Diego, 14/12): una «De la casa» (`project_id` NULL) sale en
+    // todos los campus. Antes de la tanda 9b nadie podía guardarla (403 en
+    // getById, también la superadmin); ahora, solo con su permiso.
+    id: 'email-templates.comunes', modulo: 'email-templates', regla: 'soloSuperadmin',
+    donde: 'email-templates.controller.js · update · tienePermiso(email_templates.comunes)', controladores: ['update'],
+    condicion: 'guardar o desactivar una plantilla «De la casa», común a todos los campus',
+  },
   // ── Conectores y webhooks de salida ──
   {
     id: 'connectors.sistema', modulo: 'connectors', regla: 'soloSuperadmin',

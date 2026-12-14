@@ -159,12 +159,17 @@ export default function EmailTemplatesPage() {
                 </button>
                 {isAdmin && can('email_templates.edit') && (
                   <>
-                    <button
-                      onClick={() => setEditing(t)}
-                      className="inline-flex items-center gap-1 h-7 px-2 rounded border border-border bg-card text-[11px] hover:bg-muted"
-                    >
-                      <Pencil size={11} /> Editar
-                    </button>
+                    {/* Una «De la casa» la cambia solo quien tiene su permiso:
+                        guardarla cambia la de todos los campus (CRM#1421,
+                        Diego 14/12). Es el mismo que pide el servidor. */}
+                    {(t.project_id !== null || can('email_templates.comunes')) && (
+                      <button
+                        onClick={() => setEditing(t)}
+                        className="inline-flex items-center gap-1 h-7 px-2 rounded border border-border bg-card text-[11px] hover:bg-muted"
+                      >
+                        <Pencil size={11} /> Editar
+                      </button>
+                    )}
                     {/* Una «De la casa» no se borra: sale en todos los campus
                         (CRM#1421). Y borrar pide su propio permiso, el que pide
                         el servidor, no el de editar. */}
@@ -284,6 +289,12 @@ function TemplateEditorDialog({ template, variables, onClose, onSave }: {
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+          {/* Quien la edita tiene que saber que no toca solo la suya. */}
+          {template?.project_id === null && (
+            <p role="note" className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm">
+              <strong>Es común a todos los campus.</strong> Lo que guardes aquí cambia esta plantilla en todos, no solo en este.
+            </p>
+          )}
           <Field label="Nombre interno" required htmlFor="plantilla-nombre">
             <input data-autofocus autoComplete="off" id="plantilla-nombre" value={name} onChange={e => setName(e.target.value)} className={inputClass} placeholder="ej: Bienvenida tras conversión" maxLength={120} />
           </Field>

@@ -189,6 +189,9 @@ export const SECCIONES = [
           a('create', 'Crear plantillas', 'Una plantilla nueva.', ADMIN_SOPORTE),
           a('edit', 'Editar plantillas', 'Cambiar el texto de una plantilla.', ADMIN_SOPORTE),
           a('delete', 'Borrar plantillas', 'Quitar una plantilla.', ADMIN_SOPORTE),
+          // CRM#1421 (Diego, 14/12): una «De la casa» sale en todos los campus;
+          // cambiarla desde uno los cambia a todos. De serie, solo superadmin.
+          a('comunes', 'Editar las plantillas comunes', 'Cambiar o desactivar una plantilla «De la casa», la que comparten todos los campus: lo que se guarde sale en todos.', NADIE, { requiere: ['email_templates.edit'] }),
         ],
       },
       {

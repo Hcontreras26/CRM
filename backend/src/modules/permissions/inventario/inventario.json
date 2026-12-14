@@ -24581,6 +24581,18 @@
   "puerta": "sales.sin_gestora"
  },
  {
+  "id": "PATCH /api/email-templates/:id · email-templates.comunes",
+  "tipo": "condicion",
+  "modulo": "email-templates",
+  "metodo": "PATCH",
+  "ruta": "/api/email-templates/:id",
+  "controlador": "update",
+  "publica": false,
+  "condicion": "guardar o desactivar una plantilla «De la casa», común a todos los campus",
+  "regla": "soloSuperadmin",
+  "puerta": "email-templates.comunes"
+ },
+ {
   "id": "POST /api/connectors/ · connectors.sistema",
   "tipo": "condicion",
   "modulo": "connectors",

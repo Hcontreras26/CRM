@@ -163,8 +163,22 @@ export async function create({ projectId, userId, name, subject, body_html, desc
   return rows[0];
 }
 
-export async function update(id, projectId, data) {
-  await getById(id, projectId);
+/**
+ * `puedeComunes`: si quien guarda tiene `email_templates.comunes`. Una «De la
+ * casa» (`project_id` NULL) sale en todos los campus, y guardarla desde uno
+ * cambia la de todos (CRM#1421, revisión de Diego del 14/12): sin ese permiso,
+ * 403 y la plantilla queda como estaba. Lo decide el controlador, que es quien
+ * ve la petición; por defecto, no.
+ */
+export async function update(id, projectId, data, { puedeComunes = false } = {}) {
+  const plantilla = await getById(id, projectId);
+  if (plantilla.project_id === null && !puedeComunes) {
+    throw new AppError(
+      'Esta plantilla es común a todos los campus: cambiarla pide el permiso «Editar las plantillas comunes»',
+      403,
+      'PLANTILLA_COMUN',
+    );
+  }
   const allowed = ['name', 'subject', 'body_html', 'description', 'active'];
   const fields = [];
   const values = [];

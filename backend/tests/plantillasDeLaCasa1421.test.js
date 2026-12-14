@@ -45,9 +45,25 @@ describe('plantillas «De la casa» (#1421)', () => {
     expect((await Plantillas.getById(comun, otroCampus)).id).toBe(comun);
   });
 
-  it('se pueden cambiar desde un campus', async () => {
-    const t = await Plantillas.update(comun, campus, { subject: 'Asunto común cambiado' });
+  // Revisión de Diego (14/12): guardar una común desde un campus cambia la de
+  // todos. Solo con `email_templates.comunes` (de serie, solo superadmin).
+  it('sin el permiso de las comunes, guardarla responde 403 y no cambia nada', async () => {
+    await expect(Plantillas.update(comun, campus, { subject: 'No debería entrar' }))
+      .rejects.toMatchObject({ statusCode: 403, code: 'PLANTILLA_COMUN' });
+    await expect(Plantillas.update(comun, campus, { active: false }))
+      .rejects.toMatchObject({ statusCode: 403, code: 'PLANTILLA_COMUN' });
+    const { rows } = await query('SELECT subject, active FROM email_templates WHERE id = $1', [comun]);
+    expect(rows[0]).toEqual({ subject: 'Asunto común', active: true });
+  });
+
+  it('con el permiso de las comunes, se puede cambiar desde un campus', async () => {
+    const t = await Plantillas.update(comun, campus, { subject: 'Asunto común cambiado' }, { puedeComunes: true });
     expect(t.subject).toBe('Asunto común cambiado');
+  });
+
+  it('las del propio campus no piden ese permiso', async () => {
+    const t = await Plantillas.update(deOtro, otroCampus, { subject: 'Asunto del campus' });
+    expect(t.subject).toBe('Asunto del campus');
   });
 
   it('no se borran: responde 409 y la plantilla sigue', async () => {

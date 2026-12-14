@@ -93,6 +93,7 @@ export const CONDICIONES = {
   'whatsapp.supervisar': 'whatsapp.supervisar',
   'whatsapp.plantillas_compartidas': 'whatsapp.plantillas_compartidas',
   'connectors.sistema': 'connectors.sistema',
+  'email-templates.comunes': 'email_templates.comunes',
   'webhooks-salientes.todas': 'webhooks_salientes.todas',
   'sales.sin_gestora': 'conversions.sin_gestora',
   'reports.puesto_ajeno': 'reports.puesto_ajeno',

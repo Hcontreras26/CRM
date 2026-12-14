@@ -53,11 +53,36 @@ async function tarjeta(nombre) {
 describe('Plantillas, tanda 9b (#1421)', () => {
   beforeEach(() => { vi.clearAllMocks(); permisos.actuales = { ...TODOS }; });
 
-  it('una plantilla «De la casa» se previsualiza y se edita, pero no se ofrece borrarla', async () => {
+  it('una plantilla «De la casa» se previsualiza y se edita con su permiso, pero no se ofrece borrarla', async () => {
+    permisos.actuales = { ...TODOS, 'email_templates.comunes': true };
     const t = await tarjeta('Avisar tutor · comisiones del mes');
     expect(t.getByRole('button', { name: /Preview/ })).toBeTruthy();
     expect(t.getByRole('button', { name: /Editar/ })).toBeTruthy();
     expect(t.queryByRole('button', { name: /Eliminar/ })).toBeNull();
+  });
+
+  // Revisión de Diego (14/12): guardar una común cambia la de todos los campus.
+  it('sin el permiso de las comunes, una «De la casa» no ofrece «Editar»; la del campus sí', async () => {
+    const comun = await tarjeta('Avisar tutor · comisiones del mes');
+    expect(comun.getByRole('button', { name: /Preview/ })).toBeTruthy();
+    expect(comun.queryByRole('button', { name: /Editar/ })).toBeNull();
+    const delCampus = within(screen.getByRole('heading', { name: 'Bienvenida del campus' }).closest('article'));
+    expect(delCampus.getByRole('button', { name: /Editar/ })).toBeTruthy();
+  });
+
+  it('al editar una común, la ventana avisa de que es de todos los campus', async () => {
+    permisos.actuales = { ...TODOS, 'email_templates.comunes': true };
+    const t = await tarjeta('Avisar tutor · comisiones del mes');
+    fireEvent.click(t.getByRole('button', { name: /Editar/ }));
+    const ventana = await screen.findByRole('dialog', { name: /Editar plantilla/ });
+    expect(within(ventana).getByRole('note').textContent).toMatch(/Es común a todos los campus/);
+  });
+
+  it('al editar una del campus, no sale ese aviso', async () => {
+    const t = await tarjeta('Bienvenida del campus');
+    fireEvent.click(t.getByRole('button', { name: /Editar/ }));
+    const ventana = await screen.findByRole('dialog', { name: /Editar plantilla/ });
+    expect(within(ventana).queryByRole('note')).toBeNull();
   });
 
   it('una del campus sí se puede borrar', async () => {

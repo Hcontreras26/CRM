@@ -2,6 +2,7 @@ import { z } from 'zod';
 import * as Service from './email-templates.service.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { query } from '../../shared/config/db.js';
+import { tienePermiso } from '../../shared/middleware/permissions.js';
 import { conMarca, ponerBloque, bloqueDeMuestra } from '../links-pago/links-pago.secuencia.js';
 
 const createSchema = z.object({
@@ -47,7 +48,8 @@ export async function update(req, res, next) {
   try {
     const parsed = updateSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
-    const tpl = await Service.update(Number(req.params.id), req.projectId, parsed.data);
+    const puedeComunes = await tienePermiso(req, 'email_templates.comunes');
+    const tpl = await Service.update(Number(req.params.id), req.projectId, parsed.data, { puedeComunes });
     res.json({ success: true, data: tpl });
   } catch (err) { next(err); }
 }
