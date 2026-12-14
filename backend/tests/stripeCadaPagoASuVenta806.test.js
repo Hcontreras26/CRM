@@ -84,6 +84,7 @@ afterAll(async () => {
   if (V2_ANTES === undefined) delete process.env.STRIPE_ASOCIACION_V2_ACTIVA; else process.env.STRIPE_ASOCIACION_V2_ACTIVA = V2_ANTES;
   // El campus se lleva en cascada fichas, ventas, cobros, cargos, pedidos y productos.
   try { await query(`DELETE FROM projects WHERE id = $1`, [ids.PA]); } catch { /* sigue */ }
+  if (ids.Gestora) { try { await query(`DELETE FROM users WHERE id = $1`, [ids.Gestora]); } catch { /* sigue */ } }
 });
 
 describe('piezas sueltas', () => {
@@ -246,6 +247,30 @@ describe('la compra directa en la web crea su venta', { timeout: 60000 }, () => 
     expect(sp.lead_id).toBe(ids.Lficha);
     expect((await uno(`SELECT lead_id, producto_contratado_id FROM conversions WHERE id = $1`, [sp.conversion_id])))
       .toEqual({ lead_id: ids.Lficha, producto_contratado_id: ids.FA });
+  });
+
+  it('con ficha que ya lleva una gestora, la venta va en una ficha nueva SIN gestora (Diego, 14/12)', async () => {
+    // «Las ventas que se hagan automáticamente, sean sin gestoras.» Colgada de su
+    // ficha, la venta se le atribuía a la gestora, que no la había vendido.
+    const email = `con.gestora@${m}.test`;
+    const g = await uno(`INSERT INTO users (nombre, email, password_hash, role) VALUES ($1, $2, 'x', 'gestor') RETURNING id`,
+      [`${MARCA} Gestora`, `gestora.${m}@example.com`]);
+    ids.Gestora = g.id;
+    await lead('Lgestora', email, { status: 'nuevo', creado: "NOW() - interval '20 days'" });
+    await query('UPDATE leads SET responsable_id = $1 WHERE id = $2', [g.id, ids.Lgestora]);
+    await pedido(6010, [7001]);
+    await cargoGuardado(`ch_${MARCA}_gestora`, 61, { email, orderId: 6010 });
+    await servicio.comprasDirectasSinVenta(ids.PA, { env: ENCENDIDO });
+    const sp = await cargo(`ch_${MARCA}_gestora`);
+    expect(sp.link_method).toBe('auto_compra_directa');
+    const v = await uno(
+      `SELECT c.vendedora_id, l.id AS lead_id, l.responsable_id, l.lead_duplicado_de
+         FROM conversions c JOIN leads l ON l.id = c.lead_id WHERE c.id = $1`, [sp.conversion_id]);
+    expect(v.lead_id).not.toBe(ids.Lgestora);
+    expect(v).toMatchObject({ vendedora_id: null, responsable_id: null, lead_duplicado_de: ids.Lgestora });
+    // La ficha de la gestora no cambia.
+    expect((await uno('SELECT responsable_id, status FROM leads WHERE id = $1', [ids.Lgestora])))
+      .toEqual({ responsable_id: g.id, status: 'nuevo' });
   });
 
   it('no se crea: cobro igual ya apuntado en el campus, pedido con dos formaciones, o aún dentro de la espera', async () => {
