@@ -803,10 +803,10 @@ export const CAMBIOS_DE_MENU = [
   {
     id: 'menu-notificaciones-colaborador-1420',
     que: '«Sistema › Notificaciones» también para quien es SOLO colaborador o SOLO tutora redactora, por lo mismo que la tutora: tienen la misma campana y «Ver todas» los devolvía al tablero.',
-    motivo: 'Encontrado al hacer el de la tutora (CRM#1420). Diego solo habló de la tutora: pendiente de su visto bueno en la PR.',
+    motivo: 'Encontrado al hacer el de la tutora (CRM#1420); Diego lo aprobó el 14/12 para colaborador y tutora redactora.',
     perfiles: { colaborador: ['+ Sistema › Notificaciones'] },
     rutas: { 'Sistema › Notificaciones': 'GET /api/notifications/' },
-    aprobadoPor: null,
+    aprobadoPor: 'Diego, 14/12',
   },
 ];
 
