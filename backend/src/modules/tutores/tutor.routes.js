@@ -3,6 +3,7 @@ import { verifyToken } from '../../shared/middleware/auth.js';
 import { puede } from '../../shared/middleware/permissions.js';
 import { pluginMoodleActivo, redactorasMoodleActivo } from '../../shared/config/soloEnPruebas.js';
 import * as ctrl from './tutor.controller.js';
+import * as cursosMoodle from './tutor.cursosMoodle.controller.js';
 import { soloConModulo } from '../../shared/middleware/soloConModulo.js';
 
 const router = Router();
@@ -105,6 +106,9 @@ router.post('/:id/campus/:projectId/desvincular', puede('tutores.gestionar'), ct
 // Su correo del CRM no es el de Moodle: buscar su cuenta y vincularla a mano.
 router.get('/:id/campus/:projectId/buscar-cuenta', puede('tutores.gestionar'), ctrl.buscarCuentaMoodle);
 router.post('/:id/campus/:projectId/vincular', puede('tutores.gestionar'), ctrl.vincularCuentaMoodle);
+// Sus cursos de Moodle, campus a campus, con su rol y si cuenta como tutora (#1426). Solo LEE.
+router.get('/:id/cursos-moodle', puede('tutores.cursos_moodle'), cursosMoodle.campusConCursos);
+router.get('/:id/campus/:projectId/cursos-moodle', puede('tutores.cursos_moodle'), cursosMoodle.cursosDelCampus);
 // La redactora en Moodle (#1026): su cuenta y su rol en los cursos que redacta. Solo LEE,
 // pero aún sin aprobar: en producción, 404 salvo REDACTORAS_MOODLE_EN_PRODUCCION=1.
 // Siempre montadas; con redactorasMoodleActivo() apagado, 404 en cada petición (CRM#1276).

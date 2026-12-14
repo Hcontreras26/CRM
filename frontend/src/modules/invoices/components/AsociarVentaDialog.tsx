@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import { LinkSimple } from '@phosphor-icons/react';
 import { invoicesApi } from '../api/invoices.api';
 import type { Invoice, LeadConversion } from '../api/invoices.api';
@@ -39,11 +40,16 @@ export default function AsociarVentaDialog({ invoice, onClose, onSaved }: { invo
     } finally { setWorking(false); }
   }
 
+  // Teclado y lector de pantalla: el foco entra, Tab no se sale, Escape cierra
+  // y el foco vuelve al botón que la abrió (QA #1443).
+  const dlgRef = useRef<HTMLDivElement>(null);
+  useModalAccesible(dlgRef, { onClose, bloqueado: working });
+
   return (
     <div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-card rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <div ref={dlgRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="asociar-venta-titulo" className="bg-card rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="p-4 border-b border-border">
-          <h3 className="font-semibold text-base">Asociar a una venta — Factura Nº {invoice.codigo || ''}</h3>
+          <h3 id="asociar-venta-titulo" className="font-semibold text-base">Asociar a una venta — Factura Nº {invoice.codigo || ''}</h3>
           <p className="text-xs text-muted-foreground mt-0.5">Vincula esta factura a una venta del cliente <strong>{invoice.cliente_nombre}</strong>.</p>
         </div>
         <div className="p-4 space-y-2 text-sm">

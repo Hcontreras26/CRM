@@ -38,6 +38,7 @@ export const BETA_ROUTES: readonly string[] = [
   '/tutores',                // Tutores: alta, colaboraciones y comisiones
   '/mis-cursos',             // La pantalla del propio tutor
   '/consultas',              // Consultas de alumnos (#187–#190): bandeja, carga, tutores y métricas (2.6.0)
+  '/moodle/subir',           // Subir al campus: las redactoras suben a los módulos de Moodle (11/12)
   '/mi-factura',             // «Mi factura» del colaborador (#202), aprobada en la 2.2.0
   '/tareas',                 // Equipo de Desarrollo: tablero, «Por revisar» y «Configurar tablero» (#210)
   '/secuencias-email',         // Email de seguimiento

@@ -66,6 +66,7 @@ import {
   // que una de sus filas, deja de ordenar y pasa a confundir.
   Flask, House, Funnel, Books, ChalkboardTeacher, Bank, Shuffle, ChartPieSlice, EnvelopeSimple, LinkSimple,
   Bell, Sliders, MoneyWavy,
+  UploadSimple,
 } from '@phosphor-icons/react';
 import { linksPagoEncendidos } from '@/shared/lib/linksPago';
 import { funcionEncendida } from '@/shared/lib/funcionesDelServidor';
@@ -331,6 +332,9 @@ export const SECCIONES_DE_ANTES = [
       // Quien solo supervisa tutores (sin cursos propios ni administración) no tiene nada
       // por corregir: su detalle dice dónde está lo suyo (UX 28/11, CRM#1266).
       { label: 'Mi campus', to: '/mis-cursos/campus', detail: 'Por corregir, dudas y alumnos', detailSoloSupervisa: 'Supervisar tutores', icon: ClipboardText, roles: ['superadmin', 'admin', 'tutor', 'tutor_redactor'], statusTag: 'Pruebas', permiso: ['tutores.mis_cursos', 'tutores.campus_administracion', 'tutores.supervisar'] },
+      // Subir a los módulos de un curso de Moodle lo que hace la tutora redactora (archivos,
+      // vídeos, enlaces, páginas, tareas, H5P y SCORM; plugin local_crm 1.19.0). Diego, 11/12.
+      { label: 'Subir al campus', to: '/moodle/subir', detail: 'Archivos, vídeos y tareas a cada módulo', icon: UploadSimple, roles: ['superadmin', 'admin', 'soporte', 'tutor_redactor'], statusTag: 'Pruebas', permiso: 'moodle.subir_contenido', oPermiso: 'moodle.subir_contenido', funcion: 'contenido_moodle' },
       // Consultas de alumnos (#188): el tutor, su bandeja; administración, todas.
       { label: 'Consultas', to: '/consultas', detail: 'Las dudas de los alumnos', icon: ChatCircleText, roles: ['superadmin', 'admin', 'tutor', 'tutor_redactor'], module: 'tutores', statusTag: 'Pruebas', permiso: ['consultas.view', 'consultas.atender'], oPermiso: 'consultas.view' },
       { label: 'Sin tutor', to: '/tutores/sin-tutor', detail: 'Formaciones sin asignar', icon: Warning, roles: ['superadmin', 'admin'], module: 'tutores', permiso: 'tutores.gestionar', oPermiso: 'tutores.gestionar' },
@@ -506,7 +510,10 @@ export const SECCIONES_DE_ANTES = [
       { label: 'Novedades', to: '/novedades', detail: 'Lo nuevo de cada versión', icon: Sparkle, roles: ['superadmin', 'admin', ...ROLES_DE_GESTORA, 'soporte'], permiso: 'novedades.view' },
       { label: 'Mensajes', to: '/mensajes', detail: 'Del equipo', icon: ChatsCircle, permiso: 'mensajes.usar' },
       { label: 'Solicitudes de cambio', to: '/solicitudes-cambio', detail: 'Pedir un cambio', icon: GitMerge, permiso: 'change_requests.view' },
-      { label: 'Notificaciones', to: '/notificaciones', detail: 'Lo que ha pasado', icon: Bell },
+      // Para todos. También para quien es SOLO tutora, redactora o colaborador, a
+      // quienes el menú solo enseña lo que les nombra (#1420): la campana ya la
+      // tenían y «Ver todas» no les llevaba a ningún sitio.
+      { label: 'Notificaciones', to: '/notificaciones', detail: 'Lo que ha pasado', icon: Bell, tambienRolesRecortados: true },
       // El tutor entra aqui: es donde cambia su contraseña.
       { label: 'Mis preferencias', to: '/preferencias', detail: 'Tus ajustes', icon: Sliders, roles: ['superadmin', 'admin', ...ROLES_DE_GESTORA, 'tutor', 'colaborador', 'tutor_redactor'] },
       { label: 'Soporte', to: '/soporte', detail: 'Ayuda y contacto', icon: Headset },
@@ -696,11 +703,23 @@ const SIN_ENTRADA = {
   '/consultas/tutores': 'consultas.view',
   // Las pestañas de Finanzas › Conciliación (#905): la de facturas y cobros.
   '/finanzas/conciliacion/facturas': 'facturas.gestionar',
+  // Las dos pantallas que cuelgan de Facturas (CRM#1391): lo que pide su servidor.
+  // Cada una decidía por su cuenta («Solo admin/superadmin/soporte puede ver
+  // esta página», por el ROL) y sin botón para pedir el permiso.
+  '/finanzas/facturas/automatica': 'facturas.automatica',
+  '/finanzas/facturas/configuracion': 'facturas.configurar',
   // La de cargos de Stripe (#906): la clave de «Asociar» en Pagos Stripe.
   '/finanzas/conciliacion/cargos-stripe': 'stripe.edit',
   // Productos › Formaciones (CRM#1113): crear y editar formaciones con sus módulos.
   // La pestaña, a quien puede editar el catálogo; el servidor pide lo mismo.
   '/productos/formaciones': ['products.edit', 'products.create'],
+  // Ventas sin formación (#1390): es de quien ve las ventas del equipo; a la
+  // gestora su pestaña la llevaba a «No tienes acceso». El servidor pide lo mismo.
+  '/finanzas/ventas-sin-formacion': 'ventas.view_equipo',
+  // Configuración › Roles y permisos (#1424): Configuración ya no le enseña la
+  // pestaña a quien no tiene «Ver roles», pero escrita a mano la pantalla pedía
+  // /permissions/roles (403) y dejaba un marco vacío. El servidor pide lo mismo.
+  '/configuracion/roles': 'roles.view',
 };
 // Lo que esas rutas piden ADEMÁS (todos), como `tambienPermiso` en una entrada
 // del menú. La pestaña Prospectos es la pantalla de Captación › Webhooks, que
@@ -809,6 +828,10 @@ export function canSeeItem(item, roles, modules, projectType, soloColaboraciones
   // es un tutor paseandose por Prospectos o por Finanzas.
   // El recorte del tutor es para quien es SOLO tutor. Con otro rol encima ya
   // no se le esconde el CRM: se le suma lo suyo.
+  // Lo que es de todos de verdad (Notificaciones) lo ven también ellos.
+  const recortado = (suyos.length === 1 && suyos[0] === 'tutor')
+    || (suyos.length > 0 && (suyos.every((r) => r === 'colaborador') || suyos.every((r) => r === 'tutor_redactor')));
+  if (recortado && item.tambienRolesRecortados) return true;
   if (suyos.length === 1 && suyos[0] === 'tutor') {
     return Array.isArray(item.roles) && item.roles.includes('tutor');
   }
@@ -894,12 +917,51 @@ export function esSoloColaboraciones(user) {
 }
 
 /**
+ * Lo que cada uno se ha quitado del menú en Preferencias › Mi vista, más lo que
+ * le quita su rol (CRM#1420). `escondidas` son las `to` que manda `/auth/me`
+ * en `view.rutas_escondidas`. Un grupo pierde los hijos escondidos, y si se
+ * queda sin ninguno, no se pinta.
+ *
+ * Solo el MENÚ: la pantalla se sigue abriendo por su dirección y con el
+ * buscador (Ctrl K), que no pasa esta lista. Es orden, no permiso.
+ */
+export function quitarEscondidas(items, escondidas) {
+  if (!escondidas?.length) return items;
+  const fuera = new Set(escondidas);
+  return items.flatMap((item) => {
+    if (item.children) {
+      const hijos = item.children.filter((c) => !fuera.has(c.to));
+      return hijos.length ? [{ ...item, children: hijos }] : [];
+    }
+    return fuera.has(item.to) ? [] : [item];
+  });
+}
+
+/**
+ * Las direcciones del menú que ve alguien, sin contar lo que se haya escondido
+ * (#1420). Con esto «Mi vista» solo ofrece casillas de lo que esa persona
+ * tiene: a la gestora no le sirve de nada «esconder» Comisiones o Webhooks,
+ * que no le salen nunca.
+ */
+export function rutasQueVe({ user, can, modules, projectType }) {
+  const soloColab = esSoloColaboraciones(user);
+  const roles = rolesDe(user);
+  return NAV_SECTIONS
+    .filter((s) => !(Array.isArray(s.salvoTipo) && projectType && s.salvoTipo.includes(projectType)))
+    .flatMap((s) => entradasDeSeccion(s, { user, can, modules, projectType, soloColab }))
+    .flatMap((item) => (item.children
+      ? item.children.filter((c) => canSeeItem(c, roles, modules, projectType, soloColab, user, can)).map((c) => c.to)
+      : [item.to]))
+    .filter(Boolean);
+}
+
+/**
  * Las entradas de una sección que ve alguien (#423: sacado del componente para
  * poder probar qué menú ve cada perfil sin montarlo). Los hijos de un grupo se
  * filtran luego en `NavGroup`, con `canSeeItem`.
  */
-export function entradasDeSeccion(section, { user, can, modules, projectType, soloColab }) {
-  return section.items
+export function entradasDeSeccion(section, { user, can, modules, projectType, soloColab, escondidas }) {
+  return quitarEscondidas(section.items, escondidas)
     .filter((item) => !item.permiso || [].concat(item.permiso).some((p) => pasaPermisoDeRoles({ permiso: p }, can)))
     .filter((item) => canSeeItem(item, rolesDe(user), modules, projectType, soloColab, user, can))
     // Quien solo supervisa tutores (UX 28/11, CRM#1266): en «Mi campus» no hay nada
@@ -1261,7 +1323,9 @@ function useEsPC() {
 
 export default function Sidebar({ onNavigate, collapsed = false, onToggleCollapsed }) {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, view } = useAuth();
+  // Lo que se ha quitado del menú en «Mi vista» y lo que quita el rol (#1420).
+  const escondidas = view?.rutas_escondidas;
   const { activeProject, switchProject, projects, activeIssuer, switchIssuer } = useProjectContext();
   const { theme, toggleTheme } = useTheme();
   const [configOpen, setConfigOpen] = useState(false);
@@ -1662,7 +1726,7 @@ export default function Sidebar({ onNavigate, collapsed = false, onToggleCollaps
           const seccionAplica = !(Array.isArray(section.salvoTipo)
             && section.salvoTipo.includes(tipoDelMenu(activeProject?.type)));
           const visibleItems = seccionAplica
-            ? entradasDeSeccion(section, { user, can, modules: activeProject?.modules, projectType: tipoDelMenu(activeProject?.type), soloColab })
+            ? entradasDeSeccion(section, { user, can, modules: activeProject?.modules, projectType: tipoDelMenu(activeProject?.type), soloColab, escondidas })
             : [];
           if (visibleItems.length === 0) return null;
           const sectionLabel = applyLabel(nombreDeSeccion(section, user), activeProject?.sidebar_labels);

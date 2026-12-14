@@ -22,7 +22,9 @@ import type { FilaCobro } from '../hooks/useCobrosClientes';
  * cuenta aparte y tiene su propio botón.
  */
 
-const BOTON = 'rounded-md border px-2 py-1 text-secundario font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-ring/40';
+// En el móvil, 36 px de alto como mínimo (con py-1 se quedaban en 26 y se
+// pulsaba el de al lado: QA de la #1406); desde `sm`, su tamaño de siempre.
+const BOTON = 'inline-flex items-center min-h-9 sm:min-h-0 rounded-md border px-2 py-1 text-secundario font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-ring/40';
 
 export default function ProximosCobros({
   cobros, onAbrir, onVerTodos,

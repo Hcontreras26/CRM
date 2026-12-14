@@ -171,7 +171,9 @@ export default function QueAvisosQuiero() {
       // «Error interno del servidor» es lo que manda el servidor de verdad: con
       // solo «error interno» se colaba entero (QA de la gemela en ISEIE).
       const sinMotivo = !motivo || /^(error interno( del servidor)?|internal server error|network error|error|no se pudo guardar)\.?$/i.test(motivo)
-        || /status code \d+|timeout/i.test(motivo);
+        // «Error 502» lo pone el cliente cuando el servidor no contesta con un
+        // motivo: tampoco dice nada a quien guarda (QA de #1420).
+        || /status code \d+|timeout|^error \d{3}\.?$/i.test(motivo);
       toast({
         title: 'No se ha guardado',
         description: sinMotivo

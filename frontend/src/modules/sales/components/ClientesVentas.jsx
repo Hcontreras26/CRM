@@ -174,7 +174,7 @@ export default function ClientesVentas({ projectId = null, issuerId = null, from
                         </span>
                       )}
                     </div>
-                    {f.asesoras && <div className="text-[10px] text-muted-foreground/70 truncate">{f.asesoras}</div>}
+                    {f.asesoras && <div className="text-[10px] text-muted-foreground truncate">{f.asesoras}</div>}
                   </td>
                   <td className="py-1.5 px-2 text-right tabular-nums text-muted-foreground">{num(f.ventas)}</td>
                   <td className="py-1.5 px-2 text-right tabular-nums font-semibold">{eur(f.importe)}</td>
@@ -189,7 +189,7 @@ export default function ClientesVentas({ projectId = null, issuerId = null, from
             </tbody>
           </table>
           {lista.length > tope && (
-            <p className="text-[11px] text-muted-foreground/70 mt-2">
+            <p className="text-[11px] text-muted-foreground mt-2">
               Se ven los {tope} primeros de {num(lista.length)}
               {conDeuda ? ' con saldo' : ''}. El listado completo está en Clientes.
             </p>

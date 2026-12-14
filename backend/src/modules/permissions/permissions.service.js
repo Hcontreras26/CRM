@@ -1,7 +1,10 @@
 import * as model from './permissions.model.js';
 import { SYSTEM_ROLE_DEFAULTS, ALL_RESOURCES } from './permissions.defaults.js';
 import { resolverPermisos, permisosDelRol } from './resolver.js';
-import { SYSTEM_ROLE_VIEWS, DASHBOARD_WIDGETS_CATALOG, SIDEBAR_ITEMS_CATALOG } from './role-views.defaults.js';
+import {
+  SYSTEM_ROLE_VIEWS, DASHBOARD_WIDGETS_CATALOG, SIDEBAR_ITEMS_CATALOG, VISTA_NEUTRA,
+  menuValido, bloquesValidos, rutasDe,
+} from './role-views.defaults.js';
 import { query } from '../../shared/config/db.js';
 import { AppError } from '../../shared/utils/AppError.js';
 
@@ -128,7 +131,7 @@ export async function getRoleView(roleKey) {
       `SELECT id, label, base_role, default_view FROM custom_roles WHERE id = $1`, [id]
     );
     if (rows[0]) {
-      const baseView = SYSTEM_ROLE_VIEWS[rows[0].base_role] || SYSTEM_ROLE_VIEWS.gestor;
+      const baseView = SYSTEM_ROLE_VIEWS[rows[0].base_role] || VISTA_NEUTRA;
       return {
         view: { ...baseView, ...(rows[0].default_view || {}) },
         is_system: false,
@@ -148,35 +151,53 @@ export async function setCustomRoleView(roleId, viewData) {
   return rows[0] || null;
 }
 
-// Resuelve la vista efectiva de un usuario (rol/custom_role + override personal del proyecto)
-export async function resolveUserView(userId, role, customRoleId, projectId = null) {
+/**
+ * La vista de una persona, tal como la usa la pantalla (CRM#1420, «Mi vista»).
+ *
+ * Lo del rol (fijo o a medida) y lo que se ha guardado ella en «Mi vista», que
+ * es GLOBAL (`user_views` con `project_id` NULL): el menú es uno, no uno por
+ * campus. Devuelve:
+ *   · `hidden_sidebar_items` / `dashboard_widgets`: lo que manda al final;
+ *   · `del_rol`: lo del rol solo, para que «Mi vista» lo enseñe con candado;
+ *   · `rutas_escondidas`: las entradas del menú que no se pintan;
+ *   · `catalogo`: las casillas que «Mi vista» ofrece.
+ *
+ * Menú: lo del rol MÁS lo suyo (una persona no se puede devolver lo que le
+ * quita el rol). Bloques: de los del rol, los que haya elegido; si no ha
+ * elegido ninguno válido, todos los del rol. Los ids viejos se ignoran.
+ */
+export async function resolveUserView(userId, role, customRoleId) {
   const roleKey = customRoleId ? String(customRoleId) : role;
   const roleData = await getRoleView(roleKey);
-  let view = roleData?.view || SYSTEM_ROLE_VIEWS.gestor;
+  const base = roleData?.view || VISTA_NEUTRA;
 
-  // Overrides personales del usuario en user_views (global + proyecto)
+  const ocultosDelRol = menuValido(base.hidden_sidebar_items);
+  const bloquesDelRol = bloquesValidos(base.dashboard_widgets) || DASHBOARD_WIDGETS_CATALOG.map((w) => w.id);
+
+  let mios = { hidden_sidebar_items: [], dashboard_widgets: [] };
   try {
-    const { rows: gRows } = await query(
+    const { rows } = await query(
       `SELECT hidden_sidebar_items, dashboard_widgets FROM user_views WHERE user_id = $1 AND project_id IS NULL LIMIT 1`,
       [userId]
     );
-    if (gRows[0]) {
-      if (gRows[0].hidden_sidebar_items?.length) view = { ...view, hidden_sidebar_items: gRows[0].hidden_sidebar_items };
-      if (gRows[0].dashboard_widgets?.length) view = { ...view, dashboard_widgets: gRows[0].dashboard_widgets };
-    }
-    if (projectId) {
-      const { rows: pRows } = await query(
-        `SELECT hidden_sidebar_items, dashboard_widgets FROM user_views WHERE user_id = $1 AND project_id = $2 LIMIT 1`,
-        [userId, projectId]
-      );
-      if (pRows[0]) {
-        if (pRows[0].hidden_sidebar_items?.length) view = { ...view, hidden_sidebar_items: pRows[0].hidden_sidebar_items };
-        if (pRows[0].dashboard_widgets?.length) view = { ...view, dashboard_widgets: pRows[0].dashboard_widgets };
-      }
-    }
+    if (rows[0]) mios = rows[0];
   } catch { /* user_views puede no estar disponible, no bloquea */ }
 
-  return view;
+  const ocultos = menuValido([...ocultosDelRol, ...menuValido(mios.hidden_sidebar_items)]);
+  const elegidos = (bloquesValidos(mios.dashboard_widgets) || []).filter((id) => bloquesDelRol.includes(id));
+
+  return {
+    ...base,
+    hidden_sidebar_items: ocultos,
+    dashboard_widgets: elegidos.length ? elegidos : bloquesDelRol,
+    del_rol: { hidden_sidebar_items: ocultosDelRol, dashboard_widgets: bloquesDelRol },
+    rutas_escondidas: rutasDe(ocultos),
+    catalogo: {
+      // Con sus rutas: «Mi vista» solo ofrece las de entradas que esa persona ve.
+      sidebar_items: SIDEBAR_ITEMS_CATALOG,
+      dashboard_widgets: DASHBOARD_WIDGETS_CATALOG,
+    },
+  };
 }
 
 /* --- Permisos de Tareas por rol, desde Configuración › Roles (Diego 08/10) --- */

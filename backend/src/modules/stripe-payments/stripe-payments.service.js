@@ -372,7 +372,10 @@ async function ventaConLasReglasNuevas(projectId, payment, dbRow, { compraDirect
       const creada = await crearVentaDeCompraDirecta({ projectId, payment: { ...payment, customer_email: email }, lead, formacion, orderId: pedido });
       if (creada) {
         conv = { id: creada.id };
-        ficha = { id: creada.lead_id, nombre: lead?.nombre || payment.customer_name || null, responsable_id: lead?.responsable_id || null };
+        // La venta de la web no es de nadie: aunque hubiera ficha con gestora, va
+        // en una sin gestora (crearVentaDeCompraDirecta), y el aviso no es para ella.
+        ficha = { id: creada.lead_id, nombre: lead?.nombre || payment.customer_name || null,
+          responsable_id: Number(creada.lead_id) === Number(lead?.id) ? (lead?.responsable_id || null) : null };
         metodoAuto = 'auto_compra_directa';
       }
     } catch (e) {

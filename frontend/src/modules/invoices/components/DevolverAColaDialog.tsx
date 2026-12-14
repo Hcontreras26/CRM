@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import { ArrowUUpLeft } from '@phosphor-icons/react';
 import { invoicesApi, esFacturaEmitida } from '../api/invoices.api';
 import type { Invoice } from '../api/invoices.api';
@@ -85,9 +86,14 @@ export default function DevolverAColaDialog({ invoice, onClose, onDevuelta }: {
     } finally { setWorking(false); }
   }
 
+  // Teclado y lector de pantalla: el foco entra, Tab no se sale, Escape cierra
+  // y el foco vuelve al botón que la abrió (QA #1443).
+  const dlgRef = useRef<HTMLDivElement>(null);
+  useModalAccesible(dlgRef, { onClose, bloqueado: working });
+
   return (
     <div className="fixed inset-0 z-[85] bg-black/50 flex items-center justify-center p-4" onClick={() => !working && onClose()}>
-      <div role="dialog" aria-labelledby="devolver-cola-titulo"
+      <div ref={dlgRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="devolver-cola-titulo"
         className="bg-card rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="p-4 border-b border-border">
           <h3 id="devolver-cola-titulo" className="font-semibold text-base flex items-center gap-2">

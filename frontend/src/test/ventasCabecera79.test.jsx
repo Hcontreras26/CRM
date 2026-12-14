@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
 /*
   #79 punto 3: la cabecera de Ventas, pintada de verdad.
 
-  Sin el submenú de Finanzas, «Análisis de ventas» se alcanza desde el botón
-  «Análisis» de la cabecera de Ventas, y «Sin formación» (#41) desde el suyo. Y el menú «Nueva venta», ahora en la
+  Sin el submenú de Finanzas, «Análisis de ventas» y «Sin formación» (#41) se
+  alcanzan desde sus enlaces junto a los filtros (#1390; antes, botones de la cabecera). Y el menú «Nueva venta», ahora en la
   cabecera, se cierra al pulsar fuera (en la cabecera, una capa `fixed` quedaba encerrada por el
   `backdrop-blur` del Topbar y el resto de la pantalla no lo cerraba).
 */
@@ -39,15 +39,17 @@ function abrir(ruta) {
 }
 
 describe('la cabecera de Ventas (#79 punto 3)', () => {
-  it('en Ventas se ve «Análisis» y lleva a Análisis de ventas', () => {
+  it('en Ventas se ve «Análisis de ventas» y lleva a Análisis de ventas', () => {
     abrir('/finanzas/ventas');
-    fireEvent.click(screen.getByRole('button', { name: 'Análisis' }));
+    // Desde #1390, enlace junto a los filtros (arriba los botones caían en dos filas).
+    const vistas = screen.getByRole('navigation', { name: 'Otras vistas de las ventas' });
+    fireEvent.click(within(vistas).getByRole('link', { name: 'Análisis de ventas' }));
     expect(screen.getByText('pantalla de análisis')).toBeInTheDocument();
   });
 
-  it('en Ventas se ve «Sin formación» y lleva a esa pantalla (#41)', () => {
+  it('en Ventas se ve «Ventas sin formación» y lleva a esa pantalla (#41)', () => {
     abrir('/finanzas/ventas');
-    fireEvent.click(screen.getByRole('button', { name: 'Sin formación' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Ventas sin formación' }));
     expect(screen.getByText('ventas sin formación')).toBeInTheDocument();
   });
 

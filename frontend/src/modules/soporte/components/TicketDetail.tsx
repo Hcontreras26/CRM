@@ -9,7 +9,7 @@ import EstadoTicket from './EstadoTicket';
 import { TONE_BG, KIND_ICON, fechaHora } from './ticketUi';
 import { resumenDeAcceso } from '../lib/accesos';
 import {
-  getTicket, addComment, subirAdjunto, abrirAdjunto,
+  cargarTicket, addComment, subirAdjunto, abrirAdjunto,
   duracionCorta, segundosEntre,
   TICKET_STATUS, TICKET_SEVERITY, TICKET_KIND,
   type Ticket,
@@ -36,10 +36,14 @@ export default function TicketDetail({ id, enPanel = false }: {
   const { can } = usePermission();
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [cargando, setCargando] = useState(true);
+  // #1424: el servidor caído no es «no existe». Si ya se veía el ticket y falla
+  // una recarga, se sigue viendo.
+  const [error, setError] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
-    const t = await getTicket(id);
-    setTicket(t);
+    const r = await cargarTicket(id);
+    setError(r.error);
+    if (!r.error) setTicket(r.ticket);
     setCargando(false);
   }, [id]);
 
@@ -49,6 +53,17 @@ export default function TicketDetail({ id, enPanel = false }: {
     return (
       <div className="flex-1 flex items-center justify-center p-6 text-sm text-muted-foreground gap-2">
         <CircleNotch size={16} className="animate-spin" /> Cargando el ticket…
+      </div>
+    );
+  }
+  if (!ticket && error) {
+    return (
+      <div className="flex-1 p-6 text-sm space-y-3">
+        <p role="alert" className="text-destructive">No se pudo cargar el ticket: {error}.</p>
+        <button type="button" onClick={() => { setCargando(true); cargar(); }}
+          className="h-8 px-3 rounded-lg border border-border text-sm font-semibold hover:bg-muted">
+          Reintentar
+        </button>
       </div>
     );
   }

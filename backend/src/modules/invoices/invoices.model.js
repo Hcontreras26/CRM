@@ -52,6 +52,9 @@ async function issuerOfProject(exec, projectId) {
 // de una misma sociedad comparten contador por serie+año, aunque sean de proyectos
 // distintos. Si el proyecto no tiene sociedad (issuerId null) cae al contador por
 // proyecto (legacy). Atómico dentro de la transacción vía FOR UPDATE / índice único.
+/** Cuántos números se pueden dejar libres, como mucho, al elegir uno a mano. */
+export const HUECO_MAXIMO = 20;
+
 /**
  * Reservar un numero ELEGIDO A MANO.
  *
@@ -75,9 +78,15 @@ export async function reservarNumero(client, projectId, issuerId, ano, serie, nu
        FROM invoices WHERE ano = $1 AND serie = $2 AND numero = $3 LIMIT 1`,
     [ano, serie, n]
   );
-  // Sin saltos (Diego, 19/11/2026: «tiene que seguir el número de las facturas»).
-  // Un 27500 escrito por error dejó el contador de CEDIA ahí y la siguiente iba a
-  // salir con ese número. Vale el siguiente o un hueco de antes, nunca saltar.
+  // Sin saltos grandes (Diego, 19/11/2026: «tiene que seguir el número de las
+  // facturas»). Un 27500 escrito por error dejó el contador de CEDIA ahí y la
+  // siguiente iba a salir con ese número.
+  //
+  // Pero un salto CORTO sí (Diego, 14/12/2026): «es para abrir los huecos y poner
+  // las que me faltan ahí». La última factura de la serie se adelanta unos
+  // números para meter detrás las que faltan con su fecha. Hasta
+  // HUECO_MAXIMO números libres; más que eso es un error de tecleo. Los huecos
+  // que queden se ven en Facturas («Falta la 2026/0358 en la serie…»).
   const { rows: [tope] } = await client.query(
     `SELECT GREATEST(
               COALESCE((SELECT MAX(ultimo_numero) FROM invoice_sequences WHERE ano = $1 AND serie = $2), 0),
@@ -85,10 +94,11 @@ export async function reservarNumero(client, projectId, issuerId, ano, serie, nu
             ) AS usado`,
     [ano, serie]);
   const siguiente = Number(tope?.usado || 0) + 1;
-  if (n > siguiente) {
+  if (n > siguiente + HUECO_MAXIMO) {
     throw new AppError(
       `El siguiente número de la serie ${serie} es el ${ano}/${String(siguiente).padStart(4, '0')}: `
-      + 'una serie fiscal no se salta números.', 400, 'NUMERO_SALTA');
+      + `para abrir huecos se pueden dejar como mucho ${HUECO_MAXIMO} números libres `
+      + `(hasta el ${ano}/${String(siguiente + HUECO_MAXIMO).padStart(4, '0')}).`, 400, 'NUMERO_SALTA');
   }
   if (ocupado) {
     throw new AppError(
@@ -1636,7 +1646,7 @@ export async function motivoParaNoCobrarProforma(prof, { importe, fecha }) {
   const { rows: huerfana } = await query(
     `SELECT codigo FROM invoices
       WHERE conversion_id = $1 AND payment_id IS NULL
-        AND tipo = 'normal' AND estado <> 'cancelada'
+        AND tipo = 'normal' AND estado <> 'cancelada' AND anulada_at IS NULL
         AND ABS(total - $2::numeric) < 0.01
       LIMIT 1`,
     [prof.conversion_id, importe]);
@@ -1702,11 +1712,15 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
   // Pero solo si ESTE cobro es el suyo (13/10, ver HUERFANA_ES_DE): una venta a
   // plazos tiene varios cobros del mismo importe, y la factura del pago inicial no
   // puede quedarse con la cuota de la semana siguiente.
+  //
+  // Y nunca una ANULADA (CRM#1230): al borrar el cobro de una factura anulada
+  // esta se queda sin cobro, pero ya no respalda ningun dinero; engancharle el
+  // cobro siguiente lo dejaria con una factura a cero.
   const { rows: huerfana } = await query(
     `SELECT h.* FROM invoices h
        JOIN conversion_payments cp ON cp.id = $3
       WHERE h.conversion_id = $1 AND h.payment_id IS NULL
-        AND h.tipo = 'normal' AND h.estado <> 'cancelada'
+        AND h.tipo = 'normal' AND h.estado <> 'cancelada' AND h.anulada_at IS NULL
         AND ABS(h.total - $2::numeric) < 0.01
         AND ${HUERFANA_ES_DE('h', 'cp')}
       ORDER BY h.id LIMIT 1`,
@@ -1784,8 +1798,14 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
 
   // ¿Ya hay una factura por el TOTAL de la conversión (ex-proforma o completa)?
   // No se crea otra por pago: solo se marca pagada cuando la venta queda saldada.
+  //
+  // Una ANULADA no cubre nada (CRM#1230): tras anular la factura del total y
+  // borrar su cobro, el cobro bueno se quedaba sin factura y «Generar factura»
+  // (o la factura automática) devolvía la anulada. Lo mismo en las tres
+  // consultas de abajo y en VENTA_YA_FACTURADA_LO_CUBRE.
   const { rows: facTot } = await query(
     `SELECT id, numero, estado FROM invoices WHERE conversion_id = $1 AND tipo = 'normal' AND estado <> 'cancelada'
+       AND anulada_at IS NULL
        AND total >= (SELECT importe_total FROM conversions WHERE id = $1) - 0.01 ORDER BY id DESC LIMIT 1`,
     [conversionId]);
   // Salvo que la venta ya se facture COBRO A COBRO (Diego, 20/11/2026): si alguna
@@ -1795,6 +1815,7 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
   // cuota 2, cobrada por Stripe, se quedaba sin factura y fuera de la cola.
   const { rows: porCobro } = facTot[0] ? await query(
     `SELECT 1 FROM invoices WHERE conversion_id = $1 AND tipo = 'normal' AND estado <> 'cancelada'
+       AND anulada_at IS NULL
        AND payment_id IS NOT NULL AND total < (SELECT importe_total FROM conversions WHERE id = $1) - 0.01 LIMIT 1`,
     [conversionId]) : { rows: [] };
   if (facTot[0] && !porCobro.length) {
@@ -1807,7 +1828,8 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
     // no existe.
     const { rows: [cuadre] } = await query(
       `SELECT (SELECT COALESCE(sum(total), 0) FROM invoices
-                WHERE conversion_id = $1 AND tipo = 'normal' AND estado <> 'cancelada') AS facturado,
+                WHERE conversion_id = $1 AND tipo = 'normal' AND estado <> 'cancelada'
+                  AND anulada_at IS NULL) AS facturado,
               (SELECT COALESCE(sum(importe), 0) FROM conversion_payments
                 WHERE conversion_id = $1) AS cobrado`,
       [conversionId]);
@@ -2202,6 +2224,26 @@ export async function updateBorrador(id, data, { soloBorrador = true } = {}) {
       // y las demas «2026/0126». Se reemplaza solo la cola.
       const prefijo = String(inv.codigo || '').replace(/\d{4}\/\d+$/, '');
       codigoFinal = prefijo + inv.ano + '/' + String(numeroFinal).padStart(4, '0');
+    }
+
+    // Y LA FECHA, EN SU SITIO (Diego, 14/12/2026: subirla de número para abrir
+    // huecos, sí, «mientras cumplan las fechas y numeración»). Si cambia el
+    // número o la fecha de una factura numerada, la fecha tiene que caber entre
+    // la anterior y la siguiente de la serie: la misma regla de «Cambiar fecha».
+    // Antes solo lo avisaba la pantalla; el servidor guardaba lo que le llegara.
+    // Si no cambia ninguna de las dos, no se mira: corregir el NIF de una factura
+    // vieja no puede fallar por cómo estén las de alrededor.
+    if (inv.numero != null && (numeroFinal !== inv.numero || data.fechaEmision)) {
+      const { rows: [hoyEs] } = await client.query(
+        'SELECT fecha_emision::date::text AS f FROM invoices WHERE id = $1', [id]);
+      const fechaNueva = data.fechaEmision ? String(data.fechaEmision).slice(0, 10) : null;
+      const cambiaFecha = !!fechaNueva && fechaNueva !== hoyEs?.f;
+      if (numeroFinal !== inv.numero || cambiaFecha) {
+        await exigirFechaEnOrden(client, {
+          ano: inv.ano, serie: inv.serie, numero: numeroFinal,
+          fecha: fechaNueva || hoyEs?.f || null, excluirId: id,
+        });
+      }
     }
 
     // Snapshot del emisor si cambia; si no, conserva el actual.
@@ -2765,6 +2807,8 @@ const FACTURA_HUERFANA_LO_CUBRE = `AND NOT EXISTS (
            AND h.payment_id IS NULL
            AND h.tipo = 'normal'
            AND h.estado <> 'cancelada'
+           -- Una anulada no cubre ningun cobro (CRM#1230).
+           AND h.anulada_at IS NULL
            AND ABS(h.total - cp.importe) < 0.01
            AND ${HUERFANA_ES_DE('h', 'cp')})`;
 
@@ -2784,17 +2828,21 @@ export const VENTA_YA_FACTURADA_LO_CUBRE = `AND NOT (
         NOT EXISTS (SELECT 1 FROM invoices pc
                      WHERE pc.conversion_id = cp.conversion_id
                        AND pc.tipo = 'normal' AND pc.estado <> 'cancelada'
+                       AND pc.anulada_at IS NULL
                        AND pc.payment_id IS NOT NULL
                        AND pc.total < (SELECT v2.importe_total FROM conversions v2
                                         WHERE v2.id = cp.conversion_id) - 0.01)
         AND EXISTS (SELECT 1 FROM invoices t
                  WHERE t.conversion_id = cp.conversion_id
                    AND t.tipo = 'normal' AND t.estado <> 'cancelada'
+                   -- Una anulada no cubre la venta (CRM#1230).
+                   AND t.anulada_at IS NULL
                    AND t.total >= (SELECT v.importe_total FROM conversions v
                                     WHERE v.id = cp.conversion_id) - 0.01)
         AND (SELECT COALESCE(SUM(s.total), 0) FROM invoices s
               WHERE s.conversion_id = cp.conversion_id
-                AND s.tipo = 'normal' AND s.estado <> 'cancelada') + 0.01
+                AND s.tipo = 'normal' AND s.estado <> 'cancelada'
+                AND s.anulada_at IS NULL) + 0.01
             >= (SELECT COALESCE(SUM(p.importe), 0) FROM conversion_payments p
                  WHERE p.conversion_id = cp.conversion_id))`;
 

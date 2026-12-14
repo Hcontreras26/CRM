@@ -363,6 +363,7 @@ export default function UsersPanel() {
             : undefined}
           verCambiosDeCorreo={dialogo.modo === 'editar' && can('users.cambios_correo')}
           verCuentaMoodle={dialogo.modo === 'editar' && can('users.edit')}
+          verCursosMoodle={dialogo.modo === 'editar' && can('tutores.cursos_moodle')}
         />
       )}
 

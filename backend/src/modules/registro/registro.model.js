@@ -1,5 +1,7 @@
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
+import { fechaEs } from '../../shared/utils/fechaEs.js';
+import { conMoneda } from '../facturas-colaborador/moneda.js';
 import { contarIntegracion } from './registro.integraciones.js';
 
 /**
@@ -326,12 +328,17 @@ export function enCristiano(action, details, { campus = null } = {}) {
     'mcp.seguridad': `Cambió la seguridad del MCP: ${(d.claves || []).join(', ') || '—'}`,
     // CRM#1301: borrada sin enviar para rehacerla; su cobro vuelve a la cola.
     'factura.devolver_a_cola': `Devolvió a la cola de facturación la factura ${d.codigo || `#${d.invoice_id}`}${d.total != null ? ` (${d.total} €)` : ''}${d.cobro ? `, cobro del ${d.cobro.fecha}` : ''}: ${d.motivo || '—'}${d.factura_automatica_en_pausa ? ' (factura automática de la venta en pausa)' : ''}`,
+    // CRM#1258: Productos › Formaciones › «Ordenar 1…n». Una fila por campus.
+    'products.ordenar_modulos': `Ordenó 1…n los módulos de ${d.formaciones ?? '—'} ${d.formaciones === 1 ? 'formación' : 'formaciones'} (${d.modulos ?? '—'} ${d.modulos === 1 ? 'módulo' : 'módulos'} renumerados)${(campus || d.campus) ? ` en ${campus || d.campus}` : ''}`,
     // CRM#1263: desde la ficha de Usuarios. La de administración del sitio solo se enlaza como excepción confirmada.
     'moodle.enlazar_cuenta': `Enlazó a ${d.nombre || `usuario ${d.usuario_id}`} con la cuenta de Moodle ${d.moodle_nombre || d.moodle_user_id} (campus ${d.project_id})`,
     'moodle.enlazar_cuenta_admin': `Enlazó a ${d.nombre || `usuario ${d.usuario_id}`} con la cuenta de ADMINISTRACIÓN DEL SITIO de Moodle ${d.moodle_nombre || d.moodle_user_id} (campus ${d.project_id}), como excepción confirmada`,
     'moodle.desenlazar_cuenta': `Desenlazó la cuenta de Moodle de ${d.nombre || `usuario ${d.usuario_id}`} (campus ${d.project_id})`,
     password_changed: 'Cambió su contraseña',
     change_password: 'Cambió su contraseña',
+    // Al borrar un cobro («Eliminar pago» o «Deshacer el pago», CRM#1230).
+    cobro_borrado: `Borró un cobro de ${d.importe != null ? conMoneda(d.importe) : '—'} del ${fechaEs(d.fecha)}`
+      + `${Array.isArray(d.facturas) && d.facturas.length ? ` (factura anulada ${d.facturas.join(', ')})` : ''}`,
   };
   return M[action] || action;
 }

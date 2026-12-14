@@ -54,7 +54,7 @@ export default function ControlDeSubidas({ projectId, issuerId, onAbrirCurso }: 
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-sm">
           <strong className="tabular-nums">{datos?.filas.length ?? 0}</strong> {soloAtrasadas ? 'subidas atrasadas' : 'subidas pendientes'}
-          {!soloAtrasadas && atrasados > 0 && <span className="ml-2 font-semibold text-destructive">{atrasados} atrasadas</span>}
+          {!soloAtrasadas && atrasados > 0 && <span className="ml-2 font-semibold text-destructive-soft-foreground">{atrasados} atrasadas</span>}
         </p>
         {datos && (
           <p className="text-xs text-muted-foreground">
@@ -101,10 +101,10 @@ export default function ControlDeSubidas({ projectId, issuerId, onAbrirCurso }: 
                       <span className="block">{f.nombre}</span>
                       <span className="block text-xs text-muted-foreground">
                         Desde {fecha(f.desde)} ({f.dias_esperando} d) · límite{' '}
-                        <span className={f.atrasado ? 'font-semibold text-destructive' : ''}>{fecha(f.fecha_limite)}</span>
+                        <span className={f.atrasado ? 'font-semibold text-destructive-soft-foreground' : ''}>{fecha(f.fecha_limite)}</span>
                       </span>
                     </span>
-                    <span className={`shrink-0 text-right text-xs tabular-nums ${f.atrasado ? 'font-bold text-destructive' : 'text-muted-foreground'}`}>
+                    <span className={`shrink-0 text-right text-xs tabular-nums ${f.atrasado ? 'font-bold text-destructive-soft-foreground' : 'text-muted-foreground'}`}>
                       {f.atrasado
                         ? <><Warning size={12} weight="fill" className="mr-1 inline" />{f.dias_de_retraso} d tarde</>
                         : 'En plazo'}
@@ -137,8 +137,8 @@ export default function ControlDeSubidas({ projectId, issuerId, onAbrirCurso }: 
                       </td>
                       <td className="px-3 py-2">{f.nombre}</td>
                       <td className="px-3 py-2 text-xs">{fecha(f.desde)} <span className="text-muted-foreground">({f.dias_esperando} d)</span></td>
-                      <td className={`px-3 py-2 text-xs ${f.atrasado ? 'font-semibold text-destructive' : ''}`}>{fecha(f.fecha_limite)}</td>
-                      <td className={`px-3 py-2 text-right tabular-nums ${f.atrasado ? 'font-bold text-destructive' : 'text-muted-foreground'}`}>
+                      <td className={`px-3 py-2 text-xs ${f.atrasado ? 'font-semibold text-destructive-soft-foreground' : ''}`}>{fecha(f.fecha_limite)}</td>
+                      <td className={`px-3 py-2 text-right tabular-nums ${f.atrasado ? 'font-bold text-destructive-soft-foreground' : 'text-muted-foreground'}`}>
                         {f.atrasado ? <><Warning size={12} weight="fill" className="mr-1 inline" />{f.dias_de_retraso} d</> : '—'}
                       </td>
                     </tr>

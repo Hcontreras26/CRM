@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { X, Plus, Trash } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { inputClass } from '@/shared/lib/ui';
 import { toast } from '@/shared/hooks/useToast';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 
 /**
  * El diálogo de repartir una venta entre gestoras.
@@ -56,11 +57,10 @@ export default function DialogoRepartoVenta({
   const [nota, setNota] = useState(data.nota || '');
   const [guardando, setGuardando] = useState(false);
 
-  useEffect(() => {
-    function alEscape(e: KeyboardEvent) { if (e.key === 'Escape') onCerrar(); }
-    document.addEventListener('keydown', alEscape);
-    return () => document.removeEventListener('keydown', alEscape);
-  }, [onCerrar]);
+  // El foco entra, Tab no sale, Escape cierra (no mientras guarda) y al cerrar el foco
+  // vuelve a «Repartir venta» (QA de la #1413).
+  const ref = useRef<HTMLDivElement>(null);
+  useModalAccesible(ref, { onClose: onCerrar, bloqueado: guardando });
 
   const suma = filas.reduce((a, f) => a + (parseFloat(f.porcentaje) || 0), 0);
   const sumaOk = Math.abs(suma - 100) < 0.01;
@@ -103,7 +103,7 @@ export default function DialogoRepartoVenta({
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Repartir la venta"
+    <div ref={ref} role="dialog" aria-modal="true" aria-label="Repartir la venta"
       className="fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-4">
       <div className="absolute inset-0 bg-black/50" onClick={onCerrar} aria-hidden="true" />
       <div className="relative z-10 flex max-h-full w-full flex-col overflow-hidden rounded-none border border-border bg-card shadow-xl sm:max-w-lg sm:rounded-lg">

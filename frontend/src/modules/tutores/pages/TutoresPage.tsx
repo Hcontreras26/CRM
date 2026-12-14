@@ -28,6 +28,7 @@ import { avisoCambioCorreo } from '@/modules/users/api/users.api';
 import { confirmacionCambioCorreo, problemaDeContrasena } from '@/modules/users/lib/credenciales';
 import ConsultasDelTutor from '../components/ConsultasDelTutor';
 import RedaccionEnMoodle from '../components/RedaccionEnMoodle';
+import CursosMoodleDelTutor from '../components/CursosMoodleDelTutor';
 import { SOLO_EN_PRUEBAS } from '@/shared/lib/soloEnPruebas';
 import usePermission from '@/shared/hooks/usePermission';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
@@ -1171,6 +1172,8 @@ export default function TutoresPage() {
               </div>
               {/* Consultas de alumnos (#187): campus, empresas y matrícula. */}
               <ConsultasDelTutor key={elegido.id} tutorId={elegido.id} puedeGestionar data-recorrido="tutor-consultas" />
+              {/* Sus cursos de Moodle, campus a campus, con su rol y si cuenta como tutora (#1426). */}
+              {can('tutores.cursos_moodle') && <CursosMoodleDelTutor key={`cursos-moodle-${elegido.id}`} tutorId={elegido.id} />}
               {/* La redactora en Moodle (#1026): su cuenta y su rol en los cursos que redacta. Aún en pruebas. */}
               {SOLO_EN_PRUEBAS && <RedaccionEnMoodle key={`redaccion-${elegido.id}`} tutorId={elegido.id} />}
             </>

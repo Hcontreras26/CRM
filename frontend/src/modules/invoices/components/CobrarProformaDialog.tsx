@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import { CheckCircle } from '@phosphor-icons/react';
 import { invoicesApi } from '../api/invoices.api';
 import type { Invoice } from '../api/invoices.api';
@@ -57,9 +58,13 @@ export default function CobrarProformaDialog({ invoice, onClose, onSaved }: {
       if (res.success) {
         const pagada = res.data?.estado === 'pagada';
         toast({
-          title: `✓ ${invoice.codigo} ya es factura`,
+          title: `${invoice.codigo} ya es factura`,
           description: pagada ? 'Pagada: el cobro cubre la venta.' : 'Emitida: queda parte de la venta por cobrar.',
         });
+        // El cobro entra por el mismo `addPayment`: si la comisión de la gestora ya
+        // estaba pagada y no se ha subido, se avisa igual (CRM#1230).
+        const aviso = (res.data as { aviso?: string | null } | undefined)?.aviso;
+        if (aviso) toast({ title: 'Comisión ya pagada', description: aviso, variant: 'warning', duration: 10000 });
         onSaved();
       } else {
         toast({ title: 'No se pudo', description: (res as { error?: string }).error, variant: 'destructive' });
@@ -70,11 +75,16 @@ export default function CobrarProformaDialog({ invoice, onClose, onSaved }: {
     } finally { setWorking(false); }
   }
 
+  // Teclado y lector de pantalla: el foco entra, Tab no se sale, Escape cierra
+  // y el foco vuelve al botón que la abrió (QA #1443).
+  const dlgRef = useRef<HTMLDivElement>(null);
+  useModalAccesible(dlgRef, { onClose, bloqueado: working });
+
   return (
     <div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4" onClick={() => !working && onClose()}>
-      <div className="bg-card rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <div ref={dlgRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="cobrar-proforma-titulo" className="bg-card rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="p-4 border-b border-border">
-          <h3 className="font-semibold text-base">Proforma cobrada — Nº {invoice.codigo || ''}</h3>
+          <h3 id="cobrar-proforma-titulo" className="font-semibold text-base">Proforma cobrada — Nº {invoice.codigo || ''}</h3>
           <p className="text-xs text-muted-foreground mt-0.5">{invoice.cliente_nombre}</p>
         </div>
         <div className="p-4 space-y-3 text-sm">

@@ -84,7 +84,7 @@ function Aviso({ activo, payload, etiqueta, medida }) {
         </div>
       ))}
       {fila.etiquetaAnterior && (
-        <div className="text-[10px] text-muted-foreground/70 mt-1">antes: {fila.etiquetaAnterior}</div>
+        <div className="text-[10px] text-muted-foreground mt-1">antes: {fila.etiquetaAnterior}</div>
       )}
     </div>
   );
@@ -214,7 +214,7 @@ export default function EvolucionVentas({ projectId = null, issuerId = null, fro
                     {v.tasa > 0 ? '+' : ''}{new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(v.tasa || 0)} pts
                   </span>
                 : <Variacion v={v[m.clave]} />}
-              <span className="text-[11px] text-muted-foreground/70 tabular-nums">antes {m.fmt(ta[m.clave])}</span>
+              <span className="text-[11px] text-muted-foreground tabular-nums">antes {m.fmt(ta[m.clave])}</span>
             </div>
           </button>
         ))}
@@ -238,7 +238,10 @@ export default function EvolucionVentas({ projectId = null, issuerId = null, fro
                   <Aviso activo={p.active} payload={p.payload}
                     etiqueta={p.label} medida={medida} />
                 )} />
-                <Legend iconType="plainline" wrapperStyle={{ fontSize: 11, color: tinta }} />
+                {/* El texto de la leyenda, en el color del texto y no en el de su línea: el gris de
+                    «Periodo anterior» se quedaba en 3,4:1 (QA de la #1413). La línea ya dice cuál es. */}
+                <Legend iconType="plainline" wrapperStyle={{ fontSize: 11 }}
+                  formatter={(valor) => <span className="text-muted-foreground">{valor}</span>} />
                 <Line type="monotone" dataKey="antes" name="Periodo anterior" stroke={cAntes}
                   strokeWidth={2} strokeDasharray="4 3" dot={false} activeDot={{ r: 4 }}
                   isAnimationActive={false} connectNulls />

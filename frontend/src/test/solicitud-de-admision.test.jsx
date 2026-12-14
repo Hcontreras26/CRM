@@ -50,4 +50,9 @@ describe('Solicitud de admisión en el menú', () => {
   it('la cabecera y la pestaña del navegador dicen «Solicitud de admisión»', () => {
     expect(tituloDeRuta('/clientes/matriculas')).toBe('Solicitud de admisión');
   });
+
+  it('Diplomas y Certificaciones se llaman como en el menú, no «Solicitud de admisión»', () => {
+    expect(tituloDeRuta('/clientes/matriculas/diplomas')).toBe('Diplomas');
+    expect(tituloDeRuta('/clientes/matriculas/certificaciones')).toBe('Certificaciones');
+  });
 });

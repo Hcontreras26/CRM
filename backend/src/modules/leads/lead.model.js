@@ -7,6 +7,7 @@ import { gestoresDelReparto } from './reparto.js';
 import { comoIds, esRolDeGestora } from '../../shared/utils/roles.js';
 import { paisDeEntrada, sqlPaisDelLead } from './pais.js';
 import { telefonoParaGuardar } from '../../shared/utils/normalizePhone.js';
+import { SUSPENDIDO_EN_MOODLE, suspensionesListas } from './suspensiones-moodle.js';
 
 // ============================================================
 // WEBHOOK + ROUND-ROBIN
@@ -865,7 +866,7 @@ export const FILTROS_RAPIDOS = {
   get 'sin-actividad'() { return SIN_ACTIVIDAD('l'); },
 };
 
-export async function findAll({ projectId, projectIds, status, seguimiento, pasoProceso, responsableId, unassigned, canal, paisEntrada = null, productId, search, page, limit, includeConverted, dateFrom, dateTo, sort, dir, duplicated, reincidente, conConversion, qf }) {
+export async function findAll({ projectId, projectIds, status, seguimiento, pasoProceso, responsableId, unassigned, canal, paisEntrada = null, productId, search, page, limit, includeConverted, dateFrom, dateTo, sort, dir, duplicated, reincidente, conConversion, installmentStatus, estadoPago, qf, suspendidoMoodle }) {
   const conditions = [];
   const params = [];
   let paramIdx = 1;
@@ -909,6 +910,38 @@ export async function findAll({ projectId, projectIds, status, seguimiento, paso
   if (conConversion) {
     conditions.push(`EXISTS (SELECT 1 FROM conversions c WHERE c.lead_id = l.id)`);
   }
+  // Estado de las cuotas (#1388, el mismo filtro que CRM-ISEIE). En el servidor:
+  // antes el 360 solo filtraba la página que tenía cargada el navegador.
+  // SQL fijo elegido por un enum validado: no toca `paramIdx`.
+  if (conConversion && installmentStatus) {
+    const tieneCuotas = `EXISTS (
+      SELECT 1 FROM conversion_installments ci_f
+        JOIN conversions c_f ON c_f.id = ci_f.conversion_id
+       WHERE c_f.lead_id = l.id)`;
+    const tieneCuotasSinCobrar = `EXISTS (
+      SELECT 1 FROM conversion_installments ci_f
+        JOIN conversions c_f ON c_f.id = ci_f.conversion_id
+       WHERE c_f.lead_id = l.id AND ci_f.fecha_cobro IS NULL)`;
+    if (installmentStatus === 'pending') conditions.push(tieneCuotasSinCobrar);
+    else if (installmentStatus === 'completed') conditions.push(`${tieneCuotas} AND NOT ${tieneCuotasSinCobrar}`);
+    else if (installmentStatus === 'no_plan') conditions.push(`NOT ${tieneCuotas}`);
+  }
+  // Estado de pago (#1388): con las mismas sumas que «Facturado» y lo cobrado de la
+  // lista (importe_total e importe_pagado de sus ventas) y las mismas reglas que
+  // aplicaba el navegador. SQL fijo elegido por un enum validado: sin parámetros.
+  if (conConversion && estadoPago) {
+    const facturado = `(SELECT COALESCE(SUM(c_p.importe_total), 0) FROM conversions c_p WHERE c_p.lead_id = l.id)`;
+    const cobrado = `(SELECT COALESCE(SUM(c_p.importe_pagado), 0) FROM conversions c_p WHERE c_p.lead_id = l.id)`;
+    if (estadoPago === 'pagado') conditions.push(`(${facturado} > 0 AND ${cobrado} >= ${facturado})`);
+    else if (estadoPago === 'parcial') conditions.push(`(${cobrado} > 0 AND ${cobrado} < ${facturado})`);
+    else if (estadoPago === 'sin_pagar') conditions.push(`(${facturado} > 0 AND ${cobrado} = 0)`);
+    else if (estadoPago === 'sin_ventas') conditions.push(`${facturado} = 0`);
+  }
+  // Con suspensión en Moodle (CRM#531): siguen suspendidos (la cuenta o un curso) según el
+  // último aviso del plugin. Solo con SUSPENSIONES_MOODLE_EN_PRODUCCION y la
+  // migración 318 aplicada (`suspensionesListas`): si no, no sale nadie (nunca «todos»).
+  const conSuspensiones = (suspendidoMoodle || conConversion) && await suspensionesListas();
+  if (suspendidoMoodle) conditions.push(conSuspensiones ? SUSPENDIDO_EN_MOODLE('l') : 'FALSE');
   if (status) {
     conditions.push(`l.status = $${paramIdx++}`);
     params.push(status);
@@ -1040,7 +1073,8 @@ export async function findAll({ projectId, projectIds, status, seguimiento, paso
             client_stats.cuotas_pagadas,
             client_stats.cuotas_pendientes,
             client_stats.total_pagos,
-            client_stats.proximo_vencimiento` : '';
+            client_stats.proximo_vencimiento${conSuspensiones ? `,
+            ${SUSPENDIDO_EN_MOODLE('l')} AS suspendido_moodle` : ''}` : '';
   const clientStatsJoin = conConversion ? `
      LEFT JOIN LATERAL (
        SELECT COUNT(*)::int AS conversiones,
@@ -1447,9 +1481,17 @@ export async function reassignPendingRoundRobin(projectId) {
       // borradas y las marcadas como spam, y aparecian en la bandeja de una
       // gestora como trabajo por hacer. Pasaba de verdad, porque hasta ahora
       // esto lo llamaba la baja de un usuario sin que nadie lo mirara.
-      `SELECT id FROM leads
-       WHERE project_id = $1 AND responsable_id IS NULL AND deleted_at IS NULL
-       ORDER BY created_at ASC`,
+      //
+      // Y solo los ABIERTOS (14/12/2026): la misma condición que «Sin gestora»
+      // de Prospectos. El botón «asignar pendientes» repartía también las ventas
+      // cerradas y los «no interesado» que no llevaba nadie: el 17/11, en Psiko,
+      // 537 fichas a partes iguales entre tres gestoras, 18 de ellas ventas que
+      // entraron solas por la web. Una venta sin vendedora se atribuye a la
+      // responsable del prospecto, así que a cada una le salieron 6 ventas que
+      // no había hecho. Lo cerrado no es trabajo pendiente: se queda como está.
+      `SELECT id FROM leads l
+       WHERE l.project_id = $1 AND l.deleted_at IS NULL AND ${SIN_GESTORA('l')}
+       ORDER BY l.created_at ASC`,
       [projectId]
     );
 
@@ -1565,6 +1607,18 @@ export async function getTodaySummary({ userId, role, soloSuyo, alcanceIds, proj
     [userIdParam, pidParam]
   );
 
+  // El total, con la misma condición: la lista trae 20 como mucho (las que se
+  // enseñan) y la tarjeta «Pendientes» contaba la lista (CRM#1422).
+  const { rows: remTotal } = await query(
+    `SELECT COUNT(*) FROM lead_reminders lr
+     JOIN leads l ON l.id = lr.lead_id
+     WHERE lr.completado = false
+       AND lr.fecha_recordatorio <= CURRENT_DATE
+       AND ($1::int[] IS NULL OR lr.created_by = ANY($1::int[]))
+       AND ($2::int[] IS NULL OR l.project_id = ANY($2::int[]))`,
+    [userIdParam, pidParam]
+  );
+
   const { rows: nuevosHoy } = await query(
     `SELECT COUNT(*) FROM leads l
      WHERE l.fecha_solicitud::date = CURRENT_DATE
@@ -1629,6 +1683,7 @@ export async function getTodaySummary({ userId, role, soloSuyo, alcanceIds, proj
 
   return {
     reminders_pendientes: remRows,
+    reminders_total: parseInt(remTotal[0].count),
     nuevos_hoy: parseInt(nuevosHoy[0].count),
     nuevos_semana: parseInt(nuevosSemana[0].count),
     nuevos_mes: parseInt(nuevosMes[0].count),

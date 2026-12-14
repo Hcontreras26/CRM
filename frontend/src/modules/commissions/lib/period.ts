@@ -16,10 +16,25 @@ export interface CommissionRow {
   importe_comision?: number | string | null;
   estado?: 'pendiente' | 'pagado' | 'cancelado' | null;
   fecha_pago?: string | null;
+  /** La fecha de la venta (`conversions.fecha_conversion`). */
+  fecha_compra?: string | null;
+  conversion_id?: number | null;
+  user_id?: number | null;
 }
 
 export function monthLabel(year: number, month: number): string {
   return new Date(year, month - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+}
+
+/**
+ * El mes entero para el servidor (#1390): `from` el día 1 y `to` el último día
+ * hasta las 23:59:59. El servidor compara `created_at <= to`: con solo la fecha,
+ * lo creado el último día después de las 00:00 se quedaba fuera.
+ */
+export function rangoDelMes(year: number, month: number): { from: string; to: string } {
+  const dd = (n: number) => String(n).padStart(2, '0');
+  const ultimo = new Date(year, month, 0).getDate();
+  return { from: `${year}-${dd(month)}-01`, to: `${year}-${dd(month)}-${dd(ultimo)}T23:59:59` };
 }
 
 export function isInMonth(dateStr: string | null | undefined, year: number, month: number): boolean {
