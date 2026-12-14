@@ -4,11 +4,11 @@ import { deducirPais } from '../src/modules/leads/pais.js';
 
 /**
  * La web de México de Psiko Aprende pasa de mx. a mxn. (encargo de Manuel,
- * 27/11). La migración 357 añade "mxn": "MX" a la tabla de países del campus
+ * 27/11). La migración 381 añade "mxn": "MX" a la tabla de países del campus
  * y deja "mx": "MX" para lo que entre por la redirección o por enlaces viejos.
  */
 
-const SQL = readFileSync(new URL('../migrations/357_mxn_psiko_mexico.sql', import.meta.url), 'utf8');
+const SQL = readFileSync(new URL('../migrations/381_mxn_psiko_mexico.sql', import.meta.url), 'utf8');
 const PSIKO_ANTES = { mx: 'MX', co: 'CO', cl: 'CL', pe: 'PE' };
 const PSIKO_DESPUES = { ...PSIKO_ANTES, mxn: 'MX' };
 
@@ -17,7 +17,7 @@ describe('mxn.psikoaprende.com entra como México', () => {
     expect(deducirPais('https://mxn.psikoaprende.com/master/', PSIKO_ANTES)).toBeNull();
   });
 
-  it('con la tabla de la 357: mxn. y mx. son México; el resto, igual', () => {
+  it('con la tabla de la 381: mxn. y mx. son México; el resto, igual', () => {
     expect(deducirPais('https://mxn.psikoaprende.com/master/?utm_source=fb', PSIKO_DESPUES)).toBe('MX');
     expect(deducirPais('https://www.mxn.psikoaprende.com/', PSIKO_DESPUES)).toBe('MX');
     expect(deducirPais('https://mx.psikoaprende.com/curso/', PSIKO_DESPUES)).toBe('MX');
@@ -26,7 +26,7 @@ describe('mxn.psikoaprende.com entra como México', () => {
   });
 });
 
-describe('la migración 357', () => {
+describe('la migración 381', () => {
   it('añade "mxn": "MX" sin quitar "mx"', () => {
     expect(SQL).toMatch(/paises_por_subdominio\s*\|\|\s*'\{"mxn":\s*"MX"\}'::jsonb/);
     expect(SQL).not.toMatch(/-\s*'mx'/);
