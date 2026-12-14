@@ -1474,9 +1474,17 @@ export async function reassignPendingRoundRobin(projectId) {
       // borradas y las marcadas como spam, y aparecian en la bandeja de una
       // gestora como trabajo por hacer. Pasaba de verdad, porque hasta ahora
       // esto lo llamaba la baja de un usuario sin que nadie lo mirara.
-      `SELECT id FROM leads
-       WHERE project_id = $1 AND responsable_id IS NULL AND deleted_at IS NULL
-       ORDER BY created_at ASC`,
+      //
+      // Y solo los ABIERTOS (14/12/2026): la misma condición que «Sin gestora»
+      // de Prospectos. El botón «asignar pendientes» repartía también las ventas
+      // cerradas y los «no interesado» que no llevaba nadie: el 17/11, en Psiko,
+      // 537 fichas a partes iguales entre tres gestoras, 18 de ellas ventas que
+      // entraron solas por la web. Una venta sin vendedora se atribuye a la
+      // responsable del prospecto, así que a cada una le salieron 6 ventas que
+      // no había hecho. Lo cerrado no es trabajo pendiente: se queda como está.
+      `SELECT id FROM leads l
+       WHERE l.project_id = $1 AND l.deleted_at IS NULL AND ${SIN_GESTORA('l')}
+       ORDER BY l.created_at ASC`,
       [projectId]
     );
 
