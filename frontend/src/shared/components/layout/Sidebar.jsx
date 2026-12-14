@@ -910,12 +910,51 @@ export function esSoloColaboraciones(user) {
 }
 
 /**
+ * Lo que cada uno se ha quitado del menú en Preferencias › Mi vista, más lo que
+ * le quita su rol (CRM#1420). `escondidas` son las `to` que manda `/auth/me`
+ * en `view.rutas_escondidas`. Un grupo pierde los hijos escondidos, y si se
+ * queda sin ninguno, no se pinta.
+ *
+ * Solo el MENÚ: la pantalla se sigue abriendo por su dirección y con el
+ * buscador (Ctrl K), que no pasa esta lista. Es orden, no permiso.
+ */
+export function quitarEscondidas(items, escondidas) {
+  if (!escondidas?.length) return items;
+  const fuera = new Set(escondidas);
+  return items.flatMap((item) => {
+    if (item.children) {
+      const hijos = item.children.filter((c) => !fuera.has(c.to));
+      return hijos.length ? [{ ...item, children: hijos }] : [];
+    }
+    return fuera.has(item.to) ? [] : [item];
+  });
+}
+
+/**
+ * Las direcciones del menú que ve alguien, sin contar lo que se haya escondido
+ * (#1420). Con esto «Mi vista» solo ofrece casillas de lo que esa persona
+ * tiene: a la gestora no le sirve de nada «esconder» Comisiones o Webhooks,
+ * que no le salen nunca.
+ */
+export function rutasQueVe({ user, can, modules, projectType }) {
+  const soloColab = esSoloColaboraciones(user);
+  const roles = rolesDe(user);
+  return NAV_SECTIONS
+    .filter((s) => !(Array.isArray(s.salvoTipo) && projectType && s.salvoTipo.includes(projectType)))
+    .flatMap((s) => entradasDeSeccion(s, { user, can, modules, projectType, soloColab }))
+    .flatMap((item) => (item.children
+      ? item.children.filter((c) => canSeeItem(c, roles, modules, projectType, soloColab, user, can)).map((c) => c.to)
+      : [item.to]))
+    .filter(Boolean);
+}
+
+/**
  * Las entradas de una sección que ve alguien (#423: sacado del componente para
  * poder probar qué menú ve cada perfil sin montarlo). Los hijos de un grupo se
  * filtran luego en `NavGroup`, con `canSeeItem`.
  */
-export function entradasDeSeccion(section, { user, can, modules, projectType, soloColab }) {
-  return section.items
+export function entradasDeSeccion(section, { user, can, modules, projectType, soloColab, escondidas }) {
+  return quitarEscondidas(section.items, escondidas)
     .filter((item) => !item.permiso || [].concat(item.permiso).some((p) => pasaPermisoDeRoles({ permiso: p }, can)))
     .filter((item) => canSeeItem(item, rolesDe(user), modules, projectType, soloColab, user, can))
     // Quien solo supervisa tutores (UX 28/11, CRM#1266): en «Mi campus» no hay nada
@@ -1277,7 +1316,9 @@ function useEsPC() {
 
 export default function Sidebar({ onNavigate, collapsed = false, onToggleCollapsed }) {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, view } = useAuth();
+  // Lo que se ha quitado del menú en «Mi vista» y lo que quita el rol (#1420).
+  const escondidas = view?.rutas_escondidas;
   const { activeProject, switchProject, projects, activeIssuer, switchIssuer } = useProjectContext();
   const { theme, toggleTheme } = useTheme();
   const [configOpen, setConfigOpen] = useState(false);
@@ -1678,7 +1719,7 @@ export default function Sidebar({ onNavigate, collapsed = false, onToggleCollaps
           const seccionAplica = !(Array.isArray(section.salvoTipo)
             && section.salvoTipo.includes(tipoDelMenu(activeProject?.type)));
           const visibleItems = seccionAplica
-            ? entradasDeSeccion(section, { user, can, modules: activeProject?.modules, projectType: tipoDelMenu(activeProject?.type), soloColab })
+            ? entradasDeSeccion(section, { user, can, modules: activeProject?.modules, projectType: tipoDelMenu(activeProject?.type), soloColab, escondidas })
             : [];
           if (visibleItems.length === 0) return null;
           const sectionLabel = applyLabel(nombreDeSeccion(section, user), activeProject?.sidebar_labels);
