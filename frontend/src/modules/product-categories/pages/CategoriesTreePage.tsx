@@ -26,6 +26,8 @@ import {
   CheckCircle,
   WarningCircle,
 } from '@phosphor-icons/react';
+import { toast } from '@/shared/hooks/useToast';
+import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 
 type SourceFilter = 'all' | 'manual' | 'wc' | 'wp_menu';
 
@@ -80,23 +82,25 @@ function NodeRow({
   return (
     <div>
       <div
-        className="group flex items-center gap-2 py-2 hover:bg-muted/50 rounded px-2"
+        className="group flex flex-wrap items-center gap-x-2 gap-y-1 py-2 hover:bg-muted/50 rounded px-2"
         style={{ paddingLeft: `${depth * 24 + 8}px` }}
       >
-        <button
-          type="button"
-          onClick={() => hasChildren && setOpen((o) => !o)}
-          className="flex-shrink-0"
-        >
-          {hasChildren ? (
-            open ? <CaretDown size={16} /> : <CaretRight size={16} />
-          ) : (
-            <span style={{ width: 16, display: 'inline-block' }} />
-          )}
-        </button>
-        <span className="font-medium truncate">{node.nombre}</span>
+        {hasChildren ? (
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-label={open ? `Plegar ${node.nombre}` : `Desplegar ${node.nombre}`}
+            aria-expanded={open}
+            className="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded hover:bg-muted"
+          >
+            {open ? <CaretDown size={16} /> : <CaretRight size={16} />}
+          </button>
+        ) : (
+          <span className="inline-block h-6 w-6 flex-shrink-0" aria-hidden="true" />
+        )}
+        <span className="min-w-[8rem] flex-1 font-medium truncate">{node.nombre}</span>
         {node.productos_count > 0 && (
-          <span className="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary font-mono">
+          <span className="text-xs px-2 py-0.5 rounded bg-primary/10 text-foreground font-mono">
             {node.productos_count}
           </span>
         )}
@@ -105,28 +109,31 @@ function NodeRow({
         >
           {node.source}
         </span>
-        <div className="ml-auto flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="ml-auto flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
           <button
             type="button"
             title="Crear subcategoría"
+            aria-label={`Crear subcategoría en ${node.nombre}`}
             onClick={() => onCreate(node)}
-            className="p-1 hover:bg-primary/10 rounded text-primary"
+            className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-primary/10 text-primary"
           >
             <Plus size={14} />
           </button>
           <button
             type="button"
             title="Editar"
+            aria-label={`Editar ${node.nombre}`}
             onClick={() => onEdit(node)}
-            className="p-1 hover:bg-warning-soft rounded text-warning"
+            className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-warning-soft text-warning"
           >
             <Pencil size={14} />
           </button>
           <button
             type="button"
             title="Borrar"
+            aria-label={`Borrar ${node.nombre}`}
             onClick={() => onDelete(node)}
-            className="p-1 hover:bg-destructive/10 rounded text-destructive"
+            className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-destructive/10 text-destructive"
           >
             <Trash size={14} />
           </button>
@@ -249,6 +256,10 @@ export default function CategoriesTreePage() {
   // Form modal
   const [form, setForm] = useState<CategoryFormState | null>(null);
   const [saving, setSaving] = useState(false);
+  // La que se va a borrar, mientras se pide confirmación (como en ISEIE, sin el
+  // `window.confirm` del navegador).
+  const [aBorrar, setABorrar] = useState<CategoryNode | null>(null);
+  const [borrando, setBorrando] = useState(false);
 
   // Sync status (polling)
   const [sync, setSync] = useState<WcRunStatus | null>(null);
@@ -284,7 +295,7 @@ export default function CategoriesTreePage() {
       const s = await getCurrentSyncStatus(activeProject.id);
       setSync(s);
     } catch (e) {
-      alert(`No se pudo iniciar el sync: ${(e as Error).message}`);
+      toast({ title: 'No se pudo iniciar el sync', description: (e as Error).message, variant: 'destructive' });
     } finally {
       setSyncStarting(false);
     }
@@ -318,16 +329,20 @@ export default function CategoriesTreePage() {
   function openEdit(node: CategoryNode) {
     setForm({ mode: 'edit', id: node.id, parent_id: node.parent_id, nombre: node.nombre });
   }
-  async function handleDelete(node: CategoryNode) {
-    const msg = node.children.length > 0
-      ? `"${node.nombre}" tiene ${node.children.length} subcategorías. ¿Borrar de todas formas?`
-      : `¿Borrar "${node.nombre}"?`;
-    if (!window.confirm(msg)) return;
+  function handleDelete(node: CategoryNode) {
+    setABorrar(node);
+  }
+  async function borrarConfirmado() {
+    if (!aBorrar) return;
+    setBorrando(true);
     try {
-      await deleteCategory(node.id);
+      await deleteCategory(aBorrar.id);
+      setABorrar(null);
       await reload();
     } catch (e) {
-      alert(`Error: ${(e as Error).message}`);
+      toast({ title: 'Error', description: (e as Error).message, variant: 'destructive' });
+    } finally {
+      setBorrando(false);
     }
   }
   async function handleSubmit(nombre: string) {
@@ -346,7 +361,7 @@ export default function CategoriesTreePage() {
       setForm(null);
       await reload();
     } catch (e) {
-      alert(`Error: ${(e as Error).message}`);
+      toast({ title: 'Error', description: (e as Error).message, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -382,7 +397,7 @@ export default function CategoriesTreePage() {
     <div className="container mx-auto py-6 max-w-5xl">
       <PageHeader
         title="Árbol de categorías"
-        subtitle="Jerarquía N niveles · pasa el ratón sobre un nodo para ver acciones"
+        subtitle="Jerarquía de N niveles. Cada categoría tiene sus botones para crear una subcategoría, editarla o borrarla."
       />
       <div className="flex items-start justify-end gap-4 mb-6 flex-wrap">
         <div className="flex items-center gap-2">
@@ -424,7 +439,7 @@ export default function CategoriesTreePage() {
               <span>
                 Última sync OK · <strong>{sync.total_fetched}</strong> productos
                 ({sync.total_created} nuevos, {sync.total_updated} actualizados, {sync.total_skipped} omitidos)
-                · {sync.elapsed_seconds}s · finalizó {new Date(sync.finished_at!).toLocaleTimeString()}
+                · {sync.elapsed_seconds}s · finalizó {new Date(sync.finished_at!).toLocaleTimeString('es-ES')}
               </span>
             )}
             {sync.status === 'error' && (
@@ -445,12 +460,14 @@ export default function CategoriesTreePage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nombre…"
+            aria-label="Buscar categoría"
             className="flex-1 px-2 py-1 text-sm bg-transparent border-b focus:outline-none focus:border-primary"
           />
         </div>
         <select
           value={sourceFilter}
           onChange={(e) => setSourceFilter(e.target.value as SourceFilter)}
+          aria-label="Origen de la categoría"
           className="px-3 py-1.5 text-sm border rounded bg-background"
         >
           <option value="all">Todos los orígenes</option>
@@ -471,7 +488,10 @@ export default function CategoriesTreePage() {
       {loading && <div className="text-muted-foreground">Cargando árbol…</div>}
 
       {error && (
-        <div className="bg-destructive/10 text-destructive rounded p-3 text-sm">{error}</div>
+        <div role="alert" className="rounded border border-destructive/40 bg-destructive/10 p-3 text-sm text-foreground">
+          No se ha podido cargar el árbol de categorías ({error}).
+          <button type="button" onClick={reload} className="ml-2 inline-flex h-8 items-center rounded-md border border-border bg-card px-3 font-semibold hover:bg-muted">Reintentar</button>
+        </div>
       )}
 
       {!loading && !error && tree.length === 0 && (
@@ -517,6 +537,18 @@ export default function CategoriesTreePage() {
           saving={saving}
         />
       )}
+      <ConfirmDialog
+        open={!!aBorrar}
+        title="Borrar categoría"
+        message={aBorrar && (aBorrar.children.length > 0
+          ? `"${aBorrar.nombre}" tiene ${aBorrar.children.length} subcategorías. ¿Borrar de todas formas?`
+          : `¿Borrar "${aBorrar.nombre}"?`)}
+        confirmLabel="Borrar"
+        tone="destructive"
+        loading={borrando}
+        onCancel={() => setABorrar(null)}
+        onConfirm={borrarConfirmado}
+      />
     </div>
   );
 }

@@ -28,6 +28,16 @@ const LIST_COLS = [
   'p.servicio',
 ].join(', ');
 
+// La tarjeta del catálogo dice «Dossier vN» o «Sin dossier» (#1389): hasta
+// ahora la lista no lo traía y salía «Sin dossier» en todas. Solo cuenta la
+// versión activa: las viejas se guardan, nunca se borran.
+const DOSSIER_JOIN = `
+  LEFT JOIN LATERAL (
+    SELECT d.version FROM dossiers d
+     WHERE d.product_id = p.id AND d.active = true
+     ORDER BY d.version DESC LIMIT 1
+  ) dv ON TRUE`;
+
 // Un campus o varios (#218: con «Todos» o una empresa, los del ámbito). Cada
 // fila lleva el nombre de su campus, para la columna «Campus».
 export async function findByProject(projectId, { includeInactive = false, categoryId = null } = {}) {
@@ -47,16 +57,18 @@ export async function findByProject(projectId, { includeInactive = false, catego
   }
   const base = `SELECT ${LIST_COLS}, ${PLAZAS_COLS},
                        c.nombre as categoria_nombre, sc.nombre as subcategoria_nombre,
-                       pr.nombre as proyecto_nombre
+                       pr.nombre as proyecto_nombre,
+                       dv.version AS dossier_version, (dv.version IS NOT NULL) AS has_dossier
                 FROM products p
                 LEFT JOIN projects pr ON pr.id = p.project_id
                 LEFT JOIN product_categories c ON c.id = p.categoria_id
                 LEFT JOIN product_categories sc ON sc.id = p.subcategoria_id
                 ${PLAZAS_JOIN}
+                ${DOSSIER_JOIN}
                 WHERE p.project_id = ANY($1::int[]) ${categoryFilter}`;
   const sql = includeInactive
-    ? base + ' ORDER BY p.created_at DESC'
-    : base + ' AND p.active = true ORDER BY p.created_at DESC';
+    ? base + ' ORDER BY p.created_at DESC, p.id DESC'
+    : base + ' AND p.active = true ORDER BY p.created_at DESC, p.id DESC';
   const { rows } = await query(sql, params);
   return rows;
 }

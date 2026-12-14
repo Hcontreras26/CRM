@@ -10,6 +10,7 @@ import { ShoppingBag, FloppyDisk, ArrowsClockwise, Eye } from '@phosphor-icons/r
 import { toast } from '@/shared/hooks/useToast';
 import PasoAPaso, { Ruta } from '@/shared/components/ui/PasoAPaso';
 import WebsDelCatalogo from '../components/WebsDelCatalogo';
+import UltimaImportacion, { ESTADO_DE_IMPORTACION, type ImportacionEnCurso } from '../components/UltimaImportacion';
 
 type SourceStrategy = 'wc_only' | 'wc_plus_cpt';
 type ScrapeStrategy = 'plain_text' | 'preserve_html';
@@ -137,7 +138,11 @@ export default function WooCommercePage() {
   const [scrapePreview, setScrapePreview] = useState<any | null>(null);
   const [scrapingPreview, setScrapingPreview] = useState(false);
   const [runs, setRuns] = useState<WooRun[]>([]);
+  const [currentRun, setCurrentRun] = useState<ImportacionEnCurso | null>(null);
   const [loading, setLoading] = useState(true);
+  // Si las credenciales no cargan, el formulario vacío parecería una tienda sin
+  // configurar y se podría guardar encima (QA de la #1411): se dice y no se deja guardar.
+  const [cargaFallida, setCargaFallida] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [previewData, setPreviewData] = useState<WooPreview | null>(null);
   const [mapping, setMapping] = useState<Record<string, MappingSource>>({});
@@ -209,10 +214,37 @@ export default function WooCommercePage() {
         });
       }
       if (r.success) setRuns((r.data as WooRun[]) || []);
+      setCargaFallida(null);
+    } catch (e) {
+      setCargaFallida((e as Error)?.message || 'Error del servidor');
     } finally { setLoading(false); }
   }, [activeProject?.id]);
 
   useEffect(() => { load(); }, [load]);
+
+  // La última importación (#1389, como en ISEIE): se pregunta al entrar y al
+  // pulsar «Importar ahora» y, solo mientras corre, cada 2 s. Al terminar se
+  // recarga el historial.
+  const pedirUltima = useCallback(async (): Promise<ImportacionEnCurso | null> => {
+    if (!activeProject?.id) return null;
+    try {
+      const r = await client.get(`/woocommerce/runs/current?projectId=${activeProject.id}`);
+      const run = r.success && r.data && !Array.isArray(r.data) && (r.data as ImportacionEnCurso).id ? (r.data as ImportacionEnCurso) : null;
+      setCurrentRun(run);
+      return run;
+    } catch { /* sin recuadro */ }
+    return null;
+  }, [activeProject?.id]);
+  useEffect(() => { pedirUltima(); }, [pedirUltima]);
+  const importacionEnCurso = currentRun?.status === 'running';
+  useEffect(() => {
+    if (!importacionEnCurso) return;
+    const t = setInterval(async () => {
+      const r = await pedirUltima();
+      if (r && r.status !== 'running') load();
+    }, 2000);
+    return () => clearInterval(t);
+  }, [importacionEnCurso, pedirUltima, load]);
 
   // Lo que se probó con la tienda de un campus no vale para otro.
   useEffect(() => {
@@ -242,9 +274,10 @@ export default function WooCommercePage() {
     setImporting(true);
     try {
       await client.post(`/woocommerce/runs/start?projectId=${activeProject.id}`);
-      toast({ title: 'Import iniciado en background' });
+      toast({ title: 'Importación iniciada en segundo plano' });
       if (reloadTimeoutRef.current) clearTimeout(reloadTimeoutRef.current);
       reloadTimeoutRef.current = setTimeout(load, 3000);
+      pedirUltima();
     } catch (err: any) { toast({ title: 'Error', description: err?.data?.error, variant: 'destructive' }); }
     finally { setImporting(false); }
   }
@@ -330,8 +363,14 @@ export default function WooCommercePage() {
     <div className="space-y-5 pb-8">
       <PageHeader title="WooCommerce" subtitle="Importar productos desde tu tienda" />
 
-      <div className="bg-card border border-border rounded-2xl p-5 w-full max-w-2xl space-y-3">
+      <div className="bg-card border border-border rounded-2xl p-5 w-full space-y-3">
         <h3 className="font-bold">Credenciales</h3>
+        {cargaFallida && (
+          <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-foreground">
+            No se han podido cargar las credenciales de este campus ({cargaFallida}). Hasta que carguen no se puede guardar, para no escribir encima de las que hay.
+            <button type="button" onClick={load} className="ml-2 inline-flex h-8 items-center rounded-md border border-border bg-card px-3 font-semibold hover:bg-muted">Reintentar</button>
+          </div>
+        )}
         <PasoAPaso
           id="woocommerce"
           abiertoAlEmpezar={!creds}
@@ -386,7 +425,7 @@ export default function WooCommercePage() {
               <input type="number" min="5" max="1440" value={form.sync_interval_minutes} onChange={e => setForm({ ...form, sync_interval_minutes: Number(e.target.value) })} className="mt-1 w-32 h-9 px-3 rounded-lg border border-border bg-muted/30 text-sm" />
             </label>
           )}
-          <p className="text-xs text-muted-foreground">{form.auto_sync_enabled ? `El servidor revisa cada ${form.sync_interval_minutes} min y solo importa si cambia la cantidad de productos en WC.` : 'Sin auto-sync: deberas pulsar "Importar ahora" manualmente.'}</p>
+          <p className="text-xs text-muted-foreground">{form.auto_sync_enabled ? `El servidor revisa cada ${form.sync_interval_minutes} min y solo importa si cambia la cantidad de productos en WC.` : 'Sin auto-sync: deberás pulsar "Importar ahora" manualmente.'}</p>
         </div>
 
         <div className="pt-3 border-t border-border space-y-2">
@@ -396,7 +435,7 @@ export default function WooCommercePage() {
             <input
               value={form.wp_user}
               onChange={e => setForm({ ...form, wp_user: e.target.value })}
-              placeholder="Usuario WP admin (p.ej. SEOdiego)"
+              placeholder="Usuario WP admin"
               className="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm"
             />
           </label>
@@ -430,7 +469,7 @@ export default function WooCommercePage() {
               disabled={discovering}
               className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-primary/30 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-semibold disabled:opacity-50"
             >
-              🔍 {discovering ? 'Detectando…' : 'Auto-detectar CPTs'}
+              {discovering ? 'Detectando…' : 'Auto-detectar CPTs'}
             </button>
             <p className="text-[10px] text-muted-foreground mt-1">
               Llama a <code>/wp-json/wp/v2/types</code> con las credenciales WP de arriba, descubre los CPTs custom con ACF (cursos, masters…) y los configura solo.
@@ -581,7 +620,7 @@ export default function WooCommercePage() {
         </div>
 
         <div className="flex gap-2 justify-end pt-3 border-t border-border">
-          <button onClick={saveCreds} disabled={saving} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold disabled:opacity-60"><FloppyDisk size={14} weight="bold" /> {saving ? 'Guardando…' : 'Guardar'}</button>
+          <button onClick={saveCreds} disabled={saving || !!cargaFallida} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold disabled:opacity-60 disabled:cursor-not-allowed"><FloppyDisk size={14} weight="bold" /> {saving ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </div>
 
@@ -601,12 +640,15 @@ export default function WooCommercePage() {
             Pulsa <strong>Preview</strong> para ver cómo viene un producto desde WC + lo extraído por el scraper, y elegir qué va a cada campo del CRM.
           </p>
 
+          {currentRun && <UltimaImportacion run={currentRun} />}
+
           {/* Input URL para previsualizar un producto específico */}
           <div className="flex gap-2 items-center pt-2 border-t border-border">
             <input
               value={previewUrl}
               onChange={(e) => setPreviewUrl(e.target.value)}
               placeholder="O pega la URL de un producto/máster concreto para previsualizar ese..."
+              aria-label="URL de un producto para previsualizar"
               className="flex-1 h-9 px-3 rounded-md border border-border bg-muted/30 text-xs"
             />
             <button
@@ -794,9 +836,11 @@ export default function WooCommercePage() {
       )}
 
       <div className="bg-card border border-border rounded-2xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-border"><h3 className="font-bold text-sm">Historial de imports</h3></div>
-        {loading ? <SkeletonTable rows={4} columns={6} className="border-0" /> : runs.length === 0 ? (
-          <EmptyState icon={ShoppingBag} title="Sin imports aún" description="Configura credenciales y dispara el primero" />
+        <div className="px-4 py-3 border-b border-border"><h3 className="font-bold text-sm">Historial de importaciones</h3></div>
+        {loading ? <SkeletonTable rows={4} columns={6} className="border-0" /> : cargaFallida ? (
+          <p className="p-6 text-center text-sm text-muted-foreground">No se ha podido cargar el historial.</p>
+        ) : runs.length === 0 ? (
+          <EmptyState icon={ShoppingBag} title="Sin importaciones todavía" description="Guarda las credenciales y pulsa «Importar ahora»" />
         ) : (
           <>
             {/* Desktop table */}
@@ -805,10 +849,10 @@ export default function WooCommercePage() {
                 <thead className="bg-muted/40 text-[11px] uppercase text-muted-foreground"><tr>
                   <th className="text-left px-4 py-2.5 font-bold">Inicio</th>
                   <th className="text-center px-4 py-2.5 font-bold">Estado</th>
-                  <th className="text-right px-4 py-2.5 font-bold">Fetched</th>
-                  <th className="text-right px-4 py-2.5 font-bold">Created</th>
-                  <th className="text-right px-4 py-2.5 font-bold">Updated</th>
-                  <th className="text-right px-4 py-2.5 font-bold">Skipped</th>
+                  <th className="text-right px-4 py-2.5 font-bold">Traídos</th>
+                  <th className="text-right px-4 py-2.5 font-bold">Creados</th>
+                  <th className="text-right px-4 py-2.5 font-bold">Actualizados</th>
+                  <th className="text-right px-4 py-2.5 font-bold">Saltados</th>
                   <th className="text-left px-4 py-2.5 font-bold">Error</th>
                 </tr></thead>
                 <tbody>
@@ -816,7 +860,7 @@ export default function WooCommercePage() {
                     <tr key={r.id} className="border-b last:border-0">
                       <td className="px-4 py-3 text-xs">{new Date(r.started_at).toLocaleString('es-ES')}</td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status === 'success' ? 'bg-success-soft text-success-soft-foreground' : r.status === 'error' ? 'bg-destructive-soft text-destructive-soft-foreground' : 'bg-warning-soft text-warning-soft-foreground'}`}>{r.status}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status === 'success' ? 'bg-success-soft text-success-soft-foreground' : r.status === 'error' ? 'bg-destructive-soft text-destructive-soft-foreground' : 'bg-warning-soft text-warning-soft-foreground'}`}>{ESTADO_DE_IMPORTACION[r.status] || r.status}</span>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">{r.total_fetched}</td>
                       <td className="px-4 py-3 text-right tabular-nums text-success">{r.total_created}</td>
@@ -835,13 +879,13 @@ export default function WooCommercePage() {
                 <div key={r.id} className="p-3 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">{new Date(r.started_at).toLocaleString('es-ES')}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0 ${r.status === 'success' ? 'bg-success-soft text-success-soft-foreground' : r.status === 'error' ? 'bg-destructive-soft text-destructive-soft-foreground' : 'bg-warning-soft text-warning-soft-foreground'}`}>{r.status}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0 ${r.status === 'success' ? 'bg-success-soft text-success-soft-foreground' : r.status === 'error' ? 'bg-destructive-soft text-destructive-soft-foreground' : 'bg-warning-soft text-warning-soft-foreground'}`}>{ESTADO_DE_IMPORTACION[r.status] || r.status}</span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    <div><div className="text-muted-foreground">Fetched</div><div className="tabular-nums">{r.total_fetched}</div></div>
-                    <div><div className="text-muted-foreground">Created</div><div className="tabular-nums text-success">{r.total_created}</div></div> 
-                     <div><div className="text-muted-foreground">Updated</div><div className="tabular-nums text-info">{r.total_updated}</div></div>
-                     <div><div className="text-muted-foreground">Skipped</div><div className="tabular-nums text-muted-foreground">{r.total_skipped}</div></div>                  
+                    <div><div className="text-muted-foreground">Traídos</div><div className="tabular-nums">{r.total_fetched}</div></div>
+                    <div><div className="text-muted-foreground">Creados</div><div className="tabular-nums text-success">{r.total_created}</div></div> 
+                     <div><div className="text-muted-foreground">Actualizados</div><div className="tabular-nums text-info">{r.total_updated}</div></div>
+                     <div><div className="text-muted-foreground">Saltados</div><div className="tabular-nums text-muted-foreground">{r.total_skipped}</div></div>                  
                   </div>
                   {r.error_message && <p className="text-[11px] text-destructive break-words">{r.error_message}</p>}
                 </div>
