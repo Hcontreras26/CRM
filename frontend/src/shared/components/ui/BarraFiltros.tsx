@@ -118,8 +118,10 @@ export default function BarraFiltros({
           ))}
 
           {/* flex-wrap: con tres desplegables y un `extra` (Soporte, como admin) la fila
-              no cabía a 1280 px con el menú abierto y la página se salía 82 px (QA, 07/12). */}
-          <div className="flex flex-wrap items-center justify-end gap-2">
+              no cabía a 1280 px con el menú abierto y la página se salía 82 px (QA, 07/12).
+              Y con `extra`, los botones bajan a su propia fila: así «Actualizar» se ve entero
+              aunque el `extra` sea ancho (revisión de Novedades, 04/12). */}
+          <div className={cn('flex flex-wrap items-center justify-end gap-2', extra && 'xl:col-span-full')}>
             {extra}
             {onLimpiar && hayFiltros && (
               <button

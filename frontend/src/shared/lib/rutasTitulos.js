@@ -24,6 +24,8 @@ export const ROUTE_TITLES = {
   '/prospectos/audiencias': 'Audiencias',
   '/clientes': 'Clientes',
   '/clientes/matriculas': 'Solicitud de admisión',
+  '/clientes/matriculas/diplomas': 'Diplomas',
+  '/clientes/matriculas/certificaciones': 'Certificaciones',
   '/captacion': 'Captación',
   '/campanas': 'Campañas',
   '/campanas/meta': 'Meta Ads',
