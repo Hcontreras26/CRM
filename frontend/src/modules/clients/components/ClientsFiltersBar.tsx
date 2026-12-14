@@ -9,6 +9,7 @@
 //   - rango de fechas (última compra)
 //   - estado de pago (pagado/parcial/sin pagar/sin ventas) — en el servidor (#1388)
 //   - estado de cuotas (pendientes/completadas/sin plan) — en el servidor, como ISEIE (#1388)
+//   - con suspensión en Moodle (CRM#531) — en el servidor, solo si el servidor lo tiene encendido
 //   - orden (recent, facturado, cobrado, pendiente, nombre)
 
 import { useEffect, useRef, useState } from 'react';
@@ -32,6 +33,8 @@ interface Props {
   productos: Producto[];
   totalBackend: number;
   filteredCount: number;
+  /** CRM#531: «suspendidos» o vacío. Sin setFilterMoodle (apagado en el servidor), no sale. */
+  filterMoodle?: string; setFilterMoodle?: (v: string) => void;
 }
 
 export const ESTADO_PAGO_LABELS: Record<string, string> = {
@@ -63,6 +66,7 @@ export default function ClientsFiltersBar(props: Props) {
     filterCuotas, setFilterCuotas,
     dateFrom, setDateFrom, dateTo, setDateTo, sortBy, setSortBy,
     gestores, productos, totalBackend, filteredCount,
+    filterMoodle = '', setFilterMoodle,
   } = props;
   // El filtro de gestora, por permiso y alcance (Diego, 25/11/2026): también la
   // líder de equipo, con ella y su equipo. «Sin asignar» no es de su equipo.
@@ -95,6 +99,7 @@ export default function ClientsFiltersBar(props: Props) {
   }
   if (filterEstadoPago) activePills.push({ key: 'pago', label: ESTADO_PAGO_LABELS[filterEstadoPago] || filterEstadoPago, onClear: () => setFilterEstadoPago('') });
   if (filterCuotas) activePills.push({ key: 'cuotas', label: ESTADO_CUOTAS_LABELS[filterCuotas] || filterCuotas, onClear: () => setFilterCuotas('') });
+  if (filterMoodle && setFilterMoodle) activePills.push({ key: 'moodle', label: 'Con suspensión en Moodle', onClear: () => setFilterMoodle('') });
   if (dateFrom || dateTo) activePills.push({ key: 'date', label: `${dateFrom || '...'} → ${dateTo || 'hoy'}`, onClear: () => { setDateFrom(''); setDateTo(''); } });
 
   function clearAll() {
@@ -105,6 +110,7 @@ export default function ClientsFiltersBar(props: Props) {
     setFilterCuotas('');
     setDateFrom('');
     setDateTo('');
+    setFilterMoodle?.('');
   }
 
   return (
@@ -182,6 +188,20 @@ export default function ClientsFiltersBar(props: Props) {
                     {Object.entries(ESTADO_CUOTAS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
                 </Row>
+                {setFilterMoodle && (
+                  <Row label="Estado en Moodle">
+                    <select
+                      value={filterMoodle}
+                      onChange={(e) => setFilterMoodle(e.target.value)}
+                      aria-label="Estado en Moodle"
+                      className="w-full h-9 px-3 rounded-md border border-border bg-muted/40 text-sm"
+                    >
+                      {/* Como «Estado de pago» y «Estado de cuotas», que tiene al lado. */}
+                      <option value="">Cualquier estado</option>
+                      <option value="suspendidos">Con suspensión en Moodle</option>
+                    </select>
+                  </Row>
+                )}
                 <Row label="Última compra desde">
                   <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)}
                     className="w-full h-9 px-2 rounded-md border border-border bg-muted/40 text-sm" />

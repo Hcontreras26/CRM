@@ -263,14 +263,18 @@ export default function MetaAdsPage() {
           </div>
           <div className="min-w-0 flex-1">
             {accounts.length > 1 ? (
-              <div className="relative inline-block">
+              /* `max-w-full`: el desplegable mide lo que su opción más larga; en el
+                 móvil se salía de la pantalla (399 px a 375). La caja ocupa su columna
+                 (w-full, tope de 448 px) y el desplegable la llena: con inline-block
+                 seguía midiendo su opción más larga y en el PC tapaba «Ver recorrido». */
+              <div className="relative flex w-full sm:max-w-md">
                 <select
                   value={filterAccountId ?? 'all'}
                   onChange={(e) => setFilterAccountId(e.target.value === 'all' ? null : parseInt(e.target.value))}
-                  className="appearance-none h-7 pl-2 pr-6 rounded-md border border-border bg-card text-base font-bold tracking-tight max-w-md truncate cursor-pointer hover:bg-muted"
+                  className="appearance-none h-7 pl-2 pr-6 rounded-md border border-border bg-card text-base font-bold tracking-tight w-full min-w-0 truncate cursor-pointer hover:bg-muted"
                   title="Filtrar por cuenta — 'Todas' suma cross-cuentas"
                 >
-                  <option value="all">📊 Todas las cuentas ({accounts.length})</option>
+                  <option value="all">Todas las cuentas ({accounts.length})</option>
                   {accounts.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.ad_account_nombre || a.ad_account_id}

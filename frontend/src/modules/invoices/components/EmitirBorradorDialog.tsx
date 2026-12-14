@@ -93,9 +93,12 @@ export default function EmitirBorradorDialog({ invoice, onClose, onEmitted }: { 
     } finally { setWorking(false); }
   }
 
+  // Teclado y lector de pantalla: el foco entra, Tab no se sale, Escape cierra
+  // y el foco vuelve al botón que la abrió (QA #1443).
+
   return (
     <div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
-      <div ref={ventana} role="dialog" aria-modal="true" aria-labelledby={tituloId}
+      <div ref={ventana} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={tituloId}
         className="bg-card rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="p-4 border-b border-border">
           <h3 id={tituloId} className="font-semibold text-base">{esBorrador ? 'Validar y emitir factura' : `Completar datos — Factura Nº ${invoice.codigo || ''}`}</h3>

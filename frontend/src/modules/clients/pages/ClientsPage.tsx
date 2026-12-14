@@ -28,7 +28,7 @@ import AccesosClave from '@/shared/components/ui/AccesosClave';
 import useCobrosClientes from '../hooks/useCobrosClientes';
 import {
   UserCheck, EnvelopeSimple, WhatsappLogo, ShoppingCart, DownloadSimple, Trash, Plus,
-  GraduationCap, Wallet, Receipt, ChartLineUp,
+  GraduationCap, Wallet, Receipt, ChartLineUp, Prohibit,
 } from '@phosphor-icons/react';
 
 const RegisterSaleDialog = lazy(() => import('@/modules/sales/components/RegisterSaleDialog'));
@@ -37,6 +37,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { ROLES_DE_GESTORA } from '@/shared/lib/roles';
 import usePermission from '@/shared/hooks/usePermission';
 import { etiquetaProducto, ofreceMatriculas } from '@/shared/lib/etiquetas';
+import { useSuspensionesMoodleEncendidas } from '@/shared/lib/suspensionesMoodle';
 
 function exportCSV(clients: Client[], filename: string, etiquetaPlural: string): void {
   const fmtNum = (n: number | string) => Number(n || 0).toFixed(2);
@@ -181,6 +182,16 @@ function QuickActions({ client: c, onUpsell, onDelete }: QuickActionsProps) {
   );
 }
 
+/** En la fila: sigue con una suspensión en Moodle (CRM#531), sin género (QA del 25/11/2026:
+ * «Suspendido en Moodle» lo decía en masculino a todas). El motivo, en su ficha. */
+function SuspendidoEnMoodle() {
+  return (
+    <span className="mt-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-destructive-soft px-1.5 py-0.5 text-[10px] font-semibold text-destructive-soft-foreground">
+      <Prohibit size={10} weight="bold" aria-hidden /> Suspensión en Moodle
+    </span>
+  );
+}
+
 export default function ClientsPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -205,14 +216,20 @@ export default function ClientsPage() {
     prod: '',
     estado_pago: '',
     cuotas: '',
+    // CRM#531: 'suspendidos' = solo los que siguen suspendidos en Moodle (en el servidor).
+    moodle: '',
     from: '',
     to: '',
     sort: 'recent',
     page: 1,
   });
-  const { q: search, resp: filterResp, prod: filterProducto, estado_pago: estadoPagoUrl, cuotas: cuotasUrl, from: fromUrl, to: toUrl, sort: sortBy, page } = urlFilters as {
-    q: string; resp: string; prod: string; estado_pago: string; cuotas: string; from: string; to: string; sort: string; page: number;
+  const { q: search, resp: filterResp, prod: filterProducto, estado_pago: estadoPagoUrl, cuotas: cuotasUrl, moodle: filtroMoodle, from: fromUrl, to: toUrl, sort: sortBy, page } = urlFilters as {
+    q: string; resp: string; prod: string; estado_pago: string; cuotas: string; moodle: string; from: string; to: string; sort: string; page: number;
   };
+  // Con SUSPENSIONES_MOODLE_EN_PRODUCCION apagado, el filtro ni sale ni se manda.
+  // Como los demás, un valor que no es del filtro (`?moodle=x`) se ignora.
+  const conSuspensiones = useSuspensionesMoodleEncendidas();
+  const filterMoodle = conSuspensiones && filtroMoodle === 'suspendidos' ? filtroMoodle : '';
   // Un enlace viejo o escrito a mano (`?cuotas=vencidas`) se mandaba tal cual: el
   // servidor respondía 400 y la lista se quedaba vacía con el error en inglés. Lo
   // que no es una de las opciones del filtro se ignora.
@@ -226,6 +243,7 @@ export default function ClientsPage() {
   const setFilterProducto = useCallback((v: string) => setUrlFilters({ prod: v, page: 1 }), [setUrlFilters]);
   const setFilterEstadoPago = useCallback((v: string) => setUrlFilters({ estado_pago: v, page: 1 }), [setUrlFilters]);
   const setFilterCuotas = useCallback((v: string) => setUrlFilters({ cuotas: v, page: 1 }), [setUrlFilters]);
+  const setFilterMoodle = useCallback((v: string) => setUrlFilters({ moodle: v, page: 1 }), [setUrlFilters]);
   const setDateFrom = useCallback((v: string) => setUrlFilters({ from: v, page: 1 }), [setUrlFilters]);
   const setDateTo = useCallback((v: string) => setUrlFilters({ to: v, page: 1 }), [setUrlFilters]);
   const setSortBy = useCallback((v: string) => setUrlFilters({ sort: v, page: 1 }), [setUrlFilters]);
@@ -311,6 +329,7 @@ export default function ClientsPage() {
       if (filterCuotas) params.set('installmentStatus', filterCuotas);
       if (dateFrom) params.set('dateFrom', dateFrom);
       if (dateTo) params.set('dateTo', dateTo);
+      if (filterMoodle === 'suspendidos') params.set('suspendidoMoodle', 'true');
       const res = await client.get(`/leads?${params.toString()}`, { signal: controller.signal });
       if (controller.signal.aborted) return;
       if (res.success) {
@@ -325,7 +344,7 @@ export default function ClientsPage() {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [activeProject?.id, isAllProjects, projects, page, debouncedSearch, filterResp, filterProducto, filterEstadoPago, filterCuotas, dateFrom, dateTo, reloadKey]);
+  }, [activeProject?.id, isAllProjects, projects, page, debouncedSearch, filterResp, filterProducto, filterEstadoPago, filterCuotas, filterMoodle, dateFrom, dateTo, reloadKey]);
 
   useEffect(() => { fetchClients(); }, [fetchClients]);
 
@@ -340,7 +359,7 @@ export default function ClientsPage() {
     return ub - ua;
   });
 
-  const hasActiveFilters = !!(search.trim() || filterResp || filterProducto || filterEstadoPago || filterCuotas || dateFrom || dateTo);
+  const hasActiveFilters = !!(search.trim() || filterResp || filterProducto || filterEstadoPago || filterCuotas || filterMoodle || dateFrom || dateTo);
   const clearAllFilters = useCallback(() => {
     (setUrlFilters as unknown as { reset: () => void }).reset();
   }, [setUrlFilters]);
@@ -505,6 +524,8 @@ export default function ClientsPage() {
           productos={productos}
           totalBackend={totalBackend}
           filteredCount={filtered.length}
+          filterMoodle={filterMoodle}
+          setFilterMoodle={conSuspensiones ? setFilterMoodle : undefined}
         />
         {filtered.length > 0 && can('clients.export') && (
           <button
@@ -562,6 +583,7 @@ export default function ClientsPage() {
                         {/* Ancho mínimo y correo cortado: un correo muy largo se llevaba
                             la tabla y el nombre bajaba a siete líneas (QA de la #1406). */}
                         <div className="font-semibold min-w-[10rem]">{c.nombre}</div>
+                        {c.suspendido_moodle && <SuspendidoEnMoodle />}
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">
                         {c.email && <div className="truncate max-w-[16rem]" title={c.email}>{c.email}</div>}
@@ -615,6 +637,7 @@ export default function ClientsPage() {
                 >
                   <div className="min-w-0">
                     <div className="font-semibold truncate">{c.nombre}</div>
+                    {c.suspendido_moodle && <SuspendidoEnMoodle />}
                     <div className="text-xs text-muted-foreground truncate">{c.email}</div>
                   </div>
                   {c.cursos && c.cursos.length > 0 && (

@@ -125,6 +125,8 @@ export const listLeadsSchema = z.object({
   // Estado de pago de un cliente (#1388): lo cobrado frente a lo facturado, sumando
   // sus ventas. Antes lo filtraba el navegador, solo en la página cargada.
   estadoPago: z.enum(['pagado', 'parcial', 'sin_pagar', 'sin_ventas']).optional(),
+  // Solo los que siguen suspendidos en Moodle (CRM#531). «true» o «1»; cualquier otra cosa, 400.
+  suspendidoMoodle: z.enum(['true', '1']).transform(() => true).optional(),
 }).refine(
   (d) => d.projectId || (d.projectIds && d.projectIds.length > 0),
   { message: 'projectId o projectIds requerido', path: ['projectId'] }

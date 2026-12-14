@@ -1,4 +1,5 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import { Receipt, Eye, PaperPlaneTilt, CheckCircle, X, MagnifyingGlass, Gear, ArrowCounterClockwise, FileText, DownloadSimple, Trash, LinkSimple, ArrowUUpLeft, Info, CalendarBlank } from '@phosphor-icons/react';
 // Los atajos de fecha. El mismo componente para todas las pantallas con
 // rango: Diego los pidio tres veces en cuatro dias, y eso no son tres tareas.
@@ -59,7 +60,7 @@ const ESTADO_BADGE: Record<string, string> = {
   cancelada: 'bg-destructive-soft text-destructive-soft-foreground',
 };
 
-type Stats = { total: number; emitidas: number; enviadas: number; pagadas: number; canceladas: number; total_facturado: number; total_cobrado: number; total_iva: number };
+type Stats = { total: number; borradores?: number; emitidas: number; enviadas: number; pagadas: number; canceladas: number; total_facturado: number; total_cobrado: number; total_iva: number };
 
 export default function InvoicesPage() {
   const { activeProject, projects, switchProject, activeIssuer } = useProjectContext() as {
@@ -231,6 +232,19 @@ export default function InvoicesPage() {
   // Las tarjetas y «Ventas sin factura» con las mismas fechas y estado que la
   // lista (#233): con septiembre puesto enseñaban el acumulado de siempre.
   const hayFechas = Boolean(filters.from || filters.to);
+  // Con un filtro puesto, la lista vacía no es «todavía no hay»: tras «Cobrada»
+  // la proforma buscada pasa a factura y la pestaña decía «Sin proformas todavía»
+  // (QA de CRM-ISEIE#859).
+  const hayFiltro = Boolean(filters.search.trim() || filters.estado || hayFechas);
+
+  // Las tres ventanas que pinta esta página, con teclado: el foco entra, Tab no
+  // se sale, Escape cierra y el foco vuelve al botón que la abrió (QA #1443).
+  const descargarRef = useRef<HTMLDivElement>(null);
+  const eliminarRef = useRef<HTMLDivElement>(null);
+  const sociedadRef = useRef<HTMLDivElement>(null);
+  useModalAccesible(descargarRef, { open: !!descargarInv, onClose: () => setDescargarInv(null) });
+  useModalAccesible(eliminarRef, { open: !!deletingInv, onClose: () => setDeletingInv(null), bloqueado: deleting });
+  useModalAccesible(sociedadRef, { open: !!socPrompt, onClose: () => setSocPrompt(null) });
 
   const load = useCallback(async () => {
     if (!pid) return;
@@ -252,9 +266,11 @@ export default function InvoicesPage() {
           : { projectId: pid, ...filtros, tipo: tipoTab, page, limit: PER_PAGE };
       const [r1, r2, r3, r4] = await Promise.all([
         invoicesApi.list(listParams),
-        porSociedad
+        (porSociedad
           ? invoicesApi.stats({ issuerId: Number(filterIssuer), projectId: filterProject ? Number(filterProject) : null, ...periodo })
-          : invoicesApi.stats({ projectId: todos ? null : pid, ...periodo }),
+          : invoicesApi.stats({ projectId: todos ? null : pid, ...periodo }))
+          // Sin los totales la lista sigue sirviendo: que no se la lleven por delante.
+          .catch(() => ({ success: false as const, data: null })),
         invoicesApi.listIssuers(todos ? undefined : pid).catch(() => ({ success: false, data: [] as Issuer[] })),
         // Con una sociedad elegida se piden las de TODOS sus campus: es la
         // pantalla que dice que falta por facturar, y acotarla a un proyecto
@@ -398,7 +414,6 @@ export default function InvoicesPage() {
           // CRM#917: sin `flex-wrap` los botones iban en una sola línea y, a
           // 375 px, la página medía 481. Ahora saltan de línea si no caben.
           <div className="flex flex-wrap gap-2">
-            <TutorialButton />
             {/* Anular una emitida, la rectificativa y los huecos (recorrido, 18/11). */}
             <VerRecorrido id="anular-factura" listo={!loading} />
             {/* Los abonos (rectificativas) los emite un admin o una gestora con
@@ -410,35 +425,30 @@ export default function InvoicesPage() {
                 {esAbonos ? 'Nuevo abono' : esProformas ? 'Nueva proforma' : 'Nueva factura'}
               </Link>
             )}
-            {/* Formularios, facturas que salieron solas y la auditoría (#764, 24/11). */}
-            {can('facturas.automatica') && (
-              <Link to="automatica" data-recorrido="facturas-automatica"
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">
-                <PaperPlaneTilt size={14} weight="bold" /> Facturación automática
-              </Link>
-            )}
-            <Link to="configuracion"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">
-              <Gear size={14} weight="bold" /> Configuración
-            </Link>
           </div>
         )}
       />
 
       {/* Probar lo nuevo de staging (CRM#856): un recorrido por función, solo al pulsarlo.
           Apagada en este servidor, el botón lo dice. */}
-      {(can('facturas.cola') || can('facturas.auditoria') || can('facturas.emitir')) && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>Ver cómo funciona:</span>
-          {interruptores.facturaAutomatica !== null && (
-            <VerComoFunciona id="factura-automatica" texto="Factura automática" apagada={!interruptores.facturaAutomatica} compacto />
-          )}
-          {interruptores.auditoria !== null && (
-            <VerComoFunciona id="auditoria-facturacion" texto="Auditoría y pausa" apagada={!interruptores.auditoria} compacto />
-          )}
-          <VerComoFunciona id="factura-duplicada" texto="Factura duplicada" compacto />
-        </div>
-      )}
+      {/* #1391: el vídeo del tutorial va aquí, con los recorridos, y no en la
+          cabecera: con cinco botones la cabecera caía en dos filas a 1280 px.
+          El vídeo es para todos; los recorridos, para quien factura. */}
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <span>Ver cómo funciona:</span>
+        <TutorialButton compacto />
+        {(can('facturas.cola') || can('facturas.auditoria') || can('facturas.emitir')) && (
+          <>
+            {interruptores.facturaAutomatica !== null && (
+              <VerComoFunciona id="factura-automatica" texto="Factura automática" apagada={!interruptores.facturaAutomatica} compacto />
+            )}
+            {interruptores.auditoria !== null && (
+              <VerComoFunciona id="auditoria-facturacion" texto="Auditoría y pausa" apagada={!interruptores.auditoria} compacto />
+            )}
+            <VerComoFunciona id="factura-duplicada" texto="Factura duplicada" compacto />
+          </>
+        )}
+      </div>
 
       {/* Si la serie tiene agujeros, se dice aqui: es donde se factura. */}
       <AvisoHuecosFacturas projectId={activeProject?.id} />
@@ -465,18 +475,42 @@ export default function InvoicesPage() {
         </>
       ) : <FacturacionAlDiaCard projectId={activeProject?.id} resaltar={cobroBuscado} />)}
 
-      {/* Pestañas: facturas fiscales vs proformas (presupuestos) */}
-      <div className="inline-flex rounded-lg border border-border bg-muted/30 p-1 text-sm font-semibold" data-recorrido="facturas-pestanas">
-        {([['facturas', 'Facturas', Receipt], ['proformas', 'Proformas', FileText], ['abonos', 'Abonos', ArrowCounterClockwise]] as const).map(([k, label, Icon]) => (
-          <button key={k} type="button" onClick={() => setTab(k)}
-            className={`inline-flex items-center gap-1.5 px-4 h-8 rounded-md transition ${tab === k ? 'bg-primary text-primary-foreground shadow' : 'text-muted-foreground hover:text-foreground'}`}>
-            <Icon size={14} weight="bold" /> {label}
-          </button>
-        ))}
+      {/* #1391: las pestañas y, a su derecha, las otras pantallas de Facturas.
+          «Facturación automática» y «Configuración» iban en la cabecera, que en
+          el 360 comparte la barra con el selector de campus: con cuatro botones
+          caía en dos filas y cortaba el título. Como «Otras vistas» de Ingresos. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Pestañas: facturas fiscales vs proformas (presupuestos) */}
+        <div role="group" aria-label="Tipo de documento" className="inline-flex max-w-full overflow-x-auto rounded-lg border border-border bg-muted/30 p-1 text-sm font-semibold" data-recorrido="facturas-pestanas">
+          {([['facturas', 'Facturas', Receipt], ['proformas', 'Proformas', FileText], ['abonos', 'Abonos', ArrowCounterClockwise]] as const).map(([k, label, Icon]) => (
+            <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={tab === k}
+              className={`inline-flex items-center gap-1.5 px-4 h-8 rounded-md transition ${tab === k ? 'bg-primary text-primary-foreground shadow' : 'text-muted-foreground hover:text-foreground'}`}>
+              <Icon size={14} weight="bold" /> {label}
+            </button>
+          ))}
+        </div>
+        {(can('facturas.automatica') || can('facturas.configurar')) && (
+          <nav aria-label="Otras pantallas de Facturas" className="ml-auto inline-flex items-center gap-4 text-sm font-semibold">
+            {/* Formularios, facturas que salieron solas y la auditoría (#764, 24/11). */}
+            {can('facturas.automatica') && (
+              <Link to="automatica" data-recorrido="facturas-automatica" className="inline-flex min-h-8 items-center gap-1.5 text-primary hover:underline">
+                <PaperPlaneTilt size={14} weight="bold" /> Facturación automática
+              </Link>
+            )}
+            {/* Solo a quien puede entrar: a la gestora le salía y la pantalla la echaba. */}
+            {can('facturas.configurar') && (
+              <Link to="configuracion" className="inline-flex min-h-8 items-center gap-1.5 text-primary hover:underline">
+                <Gear size={14} weight="bold" /> Configuración
+              </Link>
+            )}
+          </nav>
+        )}
       </div>
 
       {!esProformas && stats && puedeFacturar && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        // En el móvil cada tarjeta mide media pantalla: la cifra baja de tamaño y,
+        // si aun así no cabe, parte de línea en vez de salirse (QA #1443).
+        <div data-testid="facturas-totales" className="grid grid-cols-2 md:grid-cols-4 gap-3 max-sm:[&_h3]:text-lg max-sm:[&_h3]:leading-snug [&_h3]:[overflow-wrap:anywhere]">
           <KpiCard icon={Receipt} iconBg="bg-info-soft text-info-soft-foreground"
             label={hayFechas ? 'Facturas del periodo' : 'Total facturas'} numericValue={stats.total} />
           <KpiCard icon={Receipt} iconBg="bg-success-soft text-success-soft-foreground"
@@ -628,7 +662,7 @@ export default function InvoicesPage() {
         <div className="relative flex-1 min-w-[200px]">
           <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input value={filters.search} onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
-            placeholder="Buscar por nº de factura, cliente o NIF…" className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-background text-sm" />
+            placeholder="Buscar por nº de factura, cliente o NIF…" aria-label="Buscar factura" className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-background text-sm" />
         </div>
         {isAdmin && sociedadesVisibles.length > 1 && (
           <select value={filterIssuer}
@@ -643,6 +677,7 @@ export default function InvoicesPage() {
               }
               setFilterIssuer(e.target.value);
             }}
+            aria-label="Empresa emisora"
             title="La facturación se consulta dentro de su sociedad. Para ver otra, entra a uno de sus proyectos."
             className={`h-9 px-2 rounded-md border text-sm ${filterIssuer ? 'border-primary/50 bg-primary/5 text-primary font-semibold' : 'border-border bg-card'}`}>
             {sociedadesVisibles.map((i) => <option key={i.id} value={String(i.id)}>{nombreSociedad(i)}</option>)}
@@ -650,13 +685,14 @@ export default function InvoicesPage() {
         )}
         {porSociedad && sociedadProjects.length > 0 && (
           <select value={filterProject} onChange={(e) => setFilterProject(e.target.value)}
+            aria-label="Proyecto"
             title="Filtrar por un proyecto de esta sociedad"
             className={`h-9 px-2 rounded-md border text-sm ${filterProject ? 'border-primary/50 bg-primary/5 text-primary font-semibold' : 'border-border bg-card'}`}>
             <option value="">Todos los proyectos</option>
             {sociedadProjects.map((p) => <option key={p.id} value={String(p.id)}>{p.nombre}</option>)}
           </select>
         )}
-        <select value={filters.estado} onChange={(e) => setFilters(f => ({ ...f, estado: e.target.value }))}
+        <select aria-label="Estado" value={filters.estado} onChange={(e) => setFilters(f => ({ ...f, estado: e.target.value }))}
           className="h-9 px-2 rounded-md border border-border bg-card text-sm">
           <option value="">Todos los estados</option>
           <option value="emitida">Emitida</option>
@@ -671,13 +707,13 @@ export default function InvoicesPage() {
             empujaba la página 34 px de lado a 375 px (18/11). */}
         <div className="flex flex-wrap items-center gap-1 text-xs max-sm:w-full">
           <span className="flex min-w-0 items-center gap-1 max-sm:flex-1">
-            <label className="text-muted-foreground">Desde</label>
-            <input type="date" value={filters.from} onChange={(e) => setFilters(f => ({ ...f, from: e.target.value }))}
+            <label htmlFor="facturas-desde" className="text-muted-foreground">Desde</label>
+            <input id="facturas-desde" type="date" value={filters.from} onChange={(e) => setFilters(f => ({ ...f, from: e.target.value }))}
               className="h-9 min-w-0 px-2 rounded-md border border-border bg-card text-sm max-sm:flex-1" />
           </span>
           <span className="flex min-w-0 items-center gap-1 max-sm:flex-1">
-            <label className="text-muted-foreground ml-1">Hasta</label>
-            <input type="date" value={filters.to} onChange={(e) => setFilters(f => ({ ...f, to: e.target.value }))}
+            <label htmlFor="facturas-hasta" className="text-muted-foreground ml-1">Hasta</label>
+            <input id="facturas-hasta" type="date" value={filters.to} onChange={(e) => setFilters(f => ({ ...f, to: e.target.value }))}
               className="h-9 min-w-0 px-2 rounded-md border border-border bg-card text-sm max-sm:flex-1" />
           </span>
         </div>
@@ -705,6 +741,18 @@ export default function InvoicesPage() {
             <Receipt size={32} className="text-muted-foreground mx-auto" weight="duotone" />
             <p className="font-semibold text-sm">Ninguna factura con datos por completar</p>
             <p className="text-xs text-muted-foreground">Todas las de este filtro se pueden descargar y enviar.</p>
+          </div>
+        ) : invoices.length === 0 && hayFiltro ? (
+          <div className="p-12 text-center space-y-2">
+            <Receipt size={32} className="text-muted-foreground mx-auto" weight="duotone" />
+            <p className="font-semibold text-sm">{esAbonos ? 'Ningún abono' : esProformas ? 'Ninguna proforma' : 'Ninguna factura'} con este filtro</p>
+            <p className="text-xs text-muted-foreground">
+              {esProformas ? 'Una proforma cobrada pasa a ser factura: búscala en «Facturas». ' : ''}Prueba con otra búsqueda o quita el filtro.
+            </p>
+            <button type="button" onClick={() => setFilters({ search: '', estado: '', from: '', to: '' })}
+              className="h-8 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted">
+              Quitar el filtro
+            </button>
           </div>
         ) : invoices.length === 0 ? (
           <div className="p-12 text-center space-y-2">
@@ -863,7 +911,7 @@ export default function InvoicesPage() {
                         type="button"
                         onClick={() => marcarEntregada(inv)}
                         title={inv.sent_at ? `Entregada el ${fmtDate(inv.sent_at)} — pulsa para desmarcar` : 'Marcar como entregada al cliente (no manda nada)'}
-                        className={`mt-0.5 block text-[10px] font-semibold px-1.5 py-0.5 rounded transition-colors ${
+                        className={`mt-0.5 block min-h-7 text-[10px] font-semibold px-1.5 py-0.5 rounded transition-colors ${
                           inv.sent_at
                             ? 'bg-success-soft text-success-soft-foreground'
                             : 'border border-dashed border-border text-muted-foreground hover:text-foreground'
@@ -877,7 +925,11 @@ export default function InvoicesPage() {
                       <span className="mt-0.5 block text-[10px] text-warning-soft-foreground max-w-[14rem] whitespace-normal">{inv.envio_nota}</span>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-right">
+                  {/* El ancho mínimo es el que tienen a 1280 px. Sin él, en una
+                      pantalla estrecha la columna se quedaba en 100 px, los
+                      botones se apilaban de uno en uno y cada factura ocupaba
+                      270 px de alto: la tabla ya se desliza de lado. */}
+                  <td className="px-3 py-2 text-right min-w-[15rem]">
                     {/* Los botones bajan de línea cuando no caben. Con una fila que
                         llevaba «Email» y «Pagada», la tabla de Yolanda (ICTESS) se
                         salía por la derecha y la papelera quedaba fuera de la vista:
@@ -1034,7 +1086,7 @@ export default function InvoicesPage() {
                       {puedeDevolverACola && devolverAColaEstado(inv) === 'no_es_la_ultima' && (
                         <span data-recorrido="factura-devolver-no-ultima" title={NO_ES_LA_ULTIMA}
                           className="text-[11px] text-muted-foreground inline-flex items-center gap-1 max-w-[16rem]">
-                          <Info size={11} className="shrink-0" /> No es la última de su serie: pide a administración que la anule.
+                          <Info size={11} className="shrink-0" /> No se puede devolver a la cola: no es la última de su serie.
                         </span>
                       )}
                       {/* Eliminar: borradores y proformas con «Anular y abonar»; una emitida, solo
@@ -1071,8 +1123,12 @@ export default function InvoicesPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
           <span className="text-muted-foreground tabular-nums">
             {totalFacturas <= PER_PAGE
-              ? `${totalFacturas} ${totalFacturas === 1 ? 'factura' : 'facturas'}`
+              ? `${totalFacturas} en la lista`
               : `${(page - 1) * PER_PAGE + 1}–${Math.min(page * PER_PAGE, totalFacturas)} de ${totalFacturas}`}
+            {/* #1391: la tarjeta «Total facturas» no cuenta los borradores y la
+                lista sí (decía «6» arriba y «7 facturas» abajo). Se dice. */}
+            {(stats?.borradores ?? 0) > 0 && !esProformas && !esAbonos
+              && ` · ${stats!.borradores} ${stats!.borradores === 1 ? 'borrador sin numerar, fuera' : 'borradores sin numerar, fuera'} del total`}
           </span>
           {totalFacturas > PER_PAGE && (
             <div className="flex items-center gap-2">
@@ -1110,8 +1166,8 @@ export default function InvoicesPage() {
       {descargarInv && (
         <div className="fixed inset-0 z-[85] flex items-center justify-center p-4" onClick={() => setDescargarInv(null)}>
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
-          <div role="dialog" className="relative bg-card rounded-xl border border-border w-full max-w-md p-5" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-semibold text-base mb-1">Descargar {descargarInv.codigo}</h3>
+          <div ref={descargarRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="descargar-factura-titulo" className="relative bg-card rounded-xl border border-border w-full max-w-md p-5" onClick={(e) => e.stopPropagation()}>
+            <h3 id="descargar-factura-titulo" className="font-semibold text-base mb-1">Descargar {descargarInv.codigo}</h3>
             <p className="text-xs text-muted-foreground mb-4">Este cobro entró por Stripe: elige qué versión necesitas.</p>
             <div className="space-y-2">
               <button onClick={() => { descargar(descargarInv); setDescargarInv(null); }}
@@ -1161,8 +1217,8 @@ export default function InvoicesPage() {
       {deletingInv && (
         <div className="fixed inset-0 z-[85] flex items-center justify-center p-4" onClick={() => !deleting && setDeletingInv(null)}>
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
-          <div role="dialog" className="relative bg-card rounded-xl border border-border w-full max-w-md p-5" onClick={e => e.stopPropagation()}>
-            <h3 className="font-semibold text-base mb-1 flex items-center gap-2 text-destructive"><Trash size={18} weight="bold" /> Eliminar factura</h3>
+          <div ref={eliminarRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="eliminar-factura-titulo" className="relative bg-card rounded-xl border border-border w-full max-w-md p-5" onClick={e => e.stopPropagation()}>
+            <h3 id="eliminar-factura-titulo" className="font-semibold text-base mb-1 flex items-center gap-2 text-destructive"><Trash size={18} weight="bold" /> Eliminar factura</h3>
             <p className="text-sm text-muted-foreground mb-4">
               Vas a eliminar <b>{deletingInv.tipo === 'proforma' ? 'la proforma' : 'la factura'} {deletingInv.codigo}</b> ({fmt(Number(deletingInv.total))}).
               Es {deletingInv.tipo === 'proforma' ? 'una proforma' : 'un borrador'}: no es una factura emitida, así que se puede borrar.
@@ -1194,8 +1250,8 @@ export default function InvoicesPage() {
           entrar a uno de sus proyectos — con atajo directo para cambiar. */}
       {socPrompt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setSocPrompt(null)}>
-          <div className="bg-card border border-border rounded-lg shadow-xl max-w-md w-full p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-semibold text-base">Entra a un proyecto de {socPrompt.nombre}</h3>
+          <div ref={sociedadRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="sociedad-proyecto-titulo" className="bg-card border border-border rounded-lg shadow-xl max-w-md w-full p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+            <h3 id="sociedad-proyecto-titulo" className="font-semibold text-base">Entra a un proyecto de {socPrompt.nombre}</h3>
             <p className="text-sm text-muted-foreground">
               La facturación se consulta <strong>dentro de cada sociedad</strong>: no se mezclan facturas
               de sociedades distintas. Para ver la de <strong>{socPrompt.nombre}</strong>, entra a uno de sus proyectos:

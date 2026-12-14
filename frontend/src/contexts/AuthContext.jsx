@@ -134,6 +134,10 @@ export function AuthProvider({ children }) {
   // rol. Ana, Dayana y Yosbely tenian «venta sin gestora» dado en el panel de
   // permisos y el boton no les salia nunca. Ana, 28/09.
   const [permissions, setPermissions] = useState(null);
+  // «Mi vista» (CRM#1420): lo que `/auth/me` dice que el menú no pinta
+  // (`rutas_escondidas`) y los bloques del Dashboard que sí. Tambien se
+  // mandaba desde siempre y aqui no se guardaba, como los permisos.
+  const [view, setView] = useState(null);
   const initialized = useRef(false);
 
   // Al montar, intentar restaurar sesión con refresh token (cookie httpOnly)
@@ -165,6 +169,7 @@ export function AuthProvider({ children }) {
           if (meRes.success) {
             setUser(meRes.data.user);
             setPermissions(meRes.data.permissions || null);
+            setView(meRes.data.view || null);
             setProjects(meRes.data.projects || []);
             // Restaurar proyecto activo de localStorage o usar el primero.
             // La direccion manda sobre lo guardado: si vienes de un enlace del
@@ -193,6 +198,7 @@ export function AuthProvider({ children }) {
     setOnAuthFailure(() => {
       setUser(null);
       setPermissions(null);
+      setView(null);
       setProjects([]);
       setActiveProjectId(null);
       setAccessToken(null);
@@ -230,6 +236,7 @@ export function AuthProvider({ children }) {
       .then((me) => {
         if (!me.success) return;
         setPermissions(me.data.permissions || null);
+        setView(me.data.view || null);
         if (me.data.user) setUser((antes) => (antes ? { ...antes, ...me.data.user } : antes));
       })
       .catch(() => {});
@@ -246,6 +253,7 @@ export function AuthProvider({ children }) {
     setAccessToken(null);
     setUser(null);
     setPermissions(null);
+    setView(null);
     setProjects([]);
     setActiveProjectId(null);
     // La empresa también: si no, quien entra después en este navegador se
@@ -337,6 +345,7 @@ export function AuthProvider({ children }) {
       if (res.success) {
         setUser(res.data.user);
         setPermissions(res.data.permissions || null);
+        setView(res.data.view || null);
         setProjects(res.data.projects || []);
       }
     } catch { /* ignore */ }
@@ -346,6 +355,7 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider value={{
       user,
       permissions,
+      view,
       projects,
       activeProject,
       activeProjectId: activeProject?.id || null,

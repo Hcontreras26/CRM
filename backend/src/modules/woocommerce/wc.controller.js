@@ -338,10 +338,14 @@ async function syncAnnotatedTree(projectId, annotated, parentLocalId = null, pat
   return { cats, assigned };
 }
 
-// Limpia TODAS las categorías (cualquier source) sin productos directos ni descendientes con productos
-// Recursivo: tras borrar hojas vacías, padres pueden quedar también vacíos.
+// Limpia las categorías que trajo la tienda (wc, wp_menu) sin productos directos
+// ni descendientes. Recursivo: tras borrar hojas vacías, padres pueden quedar
+// también vacíos.
 // Una categoría que un producto lleva como SUBcategoría no está vacía: antes se
 // borraba y la clave ajena (ON DELETE SET NULL) le quitaba la subcategoría.
+// (#1507) Las creadas a mano en el CRM no se tocan, aunque aún no tengan
+// productos. Y cuenta cualquier producto, también uno desactivado: si se
+// borraba su categoría, al reactivarlo había que volver a ponérsela.
 export async function pruneEmptyCategories(projectId) {
   let total = 0;
   while (true) {
@@ -349,8 +353,9 @@ export async function pruneEmptyCategories(projectId) {
       `DELETE FROM product_categories WHERE project_id = $1 AND id IN (
          SELECT c.id FROM product_categories c
          WHERE c.project_id = $1 AND c.active = true
-           AND NOT EXISTS (SELECT 1 FROM products p WHERE p.categoria_id = c.id AND p.active = true)
-           AND NOT EXISTS (SELECT 1 FROM products p WHERE p.subcategoria_id = c.id AND p.active = true)
+           AND c.source IN ('wc', 'wp_menu')
+           AND NOT EXISTS (SELECT 1 FROM products p WHERE p.categoria_id = c.id)
+           AND NOT EXISTS (SELECT 1 FROM products p WHERE p.subcategoria_id = c.id)
            AND NOT EXISTS (SELECT 1 FROM product_categories cc WHERE cc.parent_id = c.id)
        )`,
       [projectId]
@@ -801,7 +806,7 @@ export async function runFullImport(creds, projectId, runId) {
           }
         }
 
-        // 5. Pasada final: borrar categorías huérfanas (cualquier source, sin productos ni descendientes)
+        // 5. Pasada final: borrar categorías de la tienda huérfanas (sin productos ni descendientes)
         try {
           const pruned = await pruneEmptyCategories(projectId);
           menuStats.pruned = pruned;
@@ -831,6 +836,9 @@ export const importNow = async (req, res, next) => {
     const creds = await model.getCreds(projectId);
     if (!creds || !creds.active) throw new AppError('Credenciales WC no configuradas', 400, 'NO_CREDS');
     const run = await model.startRun(projectId, req.user.userId);
+    if (!run) {
+      throw new AppError('Ya hay una importación en marcha en este campus. Espera a que termine para lanzar otra.', 409, 'IMPORT_RUNNING');
+    }
     res.json({ success: true, data: { run_id: run.id, status: 'running' } });
     setImmediate(() => runFullImport(creds, projectId, run.id));
   } catch (e) { next(e); }

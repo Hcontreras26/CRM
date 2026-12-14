@@ -13,7 +13,7 @@ import { resumenDeAcceso } from '../lib/accesos';
 import EstadoTicket from './EstadoTicket';
 import { TONE_BG, KIND_ICON, fechaCorta } from './ticketUi';
 import {
-  listTickets, deleteTicket,
+  cargarTickets, deleteTicket,
   type Ticket as TicketDato,
   TICKET_STATUS, TICKET_SEVERITY, TICKET_KIND,
 } from '../lib/tickets';
@@ -34,10 +34,12 @@ export default function TicketsLauncher() {
   // navegador, vienen del servidor (#38). El evento `crm:tickets-changed` que
   // ya existia sigue siendo lo que dispara la recarga.
   const [tickets, setTickets] = useState<TicketDato[]>([]);
+  // #1424: con el servidor caído el panel decía «Sin tickets aún».
+  const [errorLista, setErrorLista] = useState<string | null>(null);
 
   useEffect(() => {
     let vivo = true;
-    function onChange() { listTickets().then((t) => { if (vivo) setTickets(t); }); }
+    function onChange() { cargarTickets().then((r) => { if (vivo) { setTickets(r.tickets); setErrorLista(r.error); } }); }
     onChange();
     function onOpen() { setOpen(true); setView('list'); }
     function onOpenCreate() { setOpen(true); setView('create'); }
@@ -77,8 +79,9 @@ export default function TicketsLauncher() {
   }
 
   const titulo = view === 'list' ? 'Tickets de soporte' : view === 'create' ? 'Nuevo ticket' : `Ticket #${abierto}`;
+  // Sin la lista no se sabe cuántos hay: nada de «0 tickets» (#1424).
   const subtitulo = view === 'list'
-    ? `${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}`
+    ? (errorLista ? 'No se pudieron cargar' : `${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}`)
     : view === 'create' ? 'Cuéntanos lo que pasa: cuanto más detalle, mejor.' : 'Todo el ticket y su conversación';
 
   return (
@@ -144,7 +147,17 @@ export default function TicketsLauncher() {
               </div>
             </header>
 
-            {view === 'list' && <TicketsList tickets={tickets} onCreate={() => setView('create')} onOpen={abrir} />}
+            {view === 'list' && (errorLista
+              ? (
+                <div className="flex-1 p-6 text-sm space-y-3">
+                  <p role="alert" className="text-destructive">No se pudieron cargar tus tickets: {errorLista}.</p>
+                  <button type="button" onClick={() => window.dispatchEvent(new Event('crm:tickets-changed'))}
+                    className="h-8 px-3 rounded-lg border border-border text-sm font-semibold hover:bg-muted">
+                    Reintentar
+                  </button>
+                </div>
+              )
+              : <TicketsList tickets={tickets} onCreate={() => setView('create')} onOpen={abrir} />)}
             {view === 'create' && <Suspense fallback={null}><CreateTicketForm onSubmitted={() => setView('list')} /></Suspense>}
             {view === 'detail' && abierto && <Suspense fallback={null}><TicketDetail key={abierto} id={abierto} enPanel /></Suspense>}
           </aside>

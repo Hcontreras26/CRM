@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense } from 'react';
+import { useState, useRef, useId, lazy, Suspense } from 'react';
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
@@ -8,6 +8,9 @@ import Field from '@/shared/components/ui/Field';
 import { inputClass } from '@/shared/lib/ui';
 import { Plus, PencilSimple, Trash, ArrowUp, ArrowDown, ListChecks, Users, Package, UserCheck } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
+import usePermission from '@/shared/hooks/usePermission';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
+import Portal from '@/shared/components/ui/portal';
 import useFieldDefinitions from '../hooks/useFieldDefinitions';
 import * as api from '../api/fields.api';
 import type { FieldDefinition, FieldEntity, FieldType, FieldOptions } from '../api/fields.api';
@@ -59,9 +62,17 @@ function toSnake(label: string): string {
 
 export default function FieldDefinitionsPage() {
   const { activeProject } = useProjectContext();
+  // #1424: crear, ordenar y quitar es «Configurar campos» (field_defs.edit, admin
+  // y soporte). Sin él salían los botones y la gestora acababa en un 403.
+  const { can } = usePermission();
+  const puedeEditar = can('field_defs.edit');
   const [entity, setEntity] = useState<FieldEntity>('lead');
   const [editing, setEditing] = useState<EditingField | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FieldDefinition | null>(null);
+  // #1424: un doble clic en «Crear» mandaba dos altas. El ref para el segundo
+  // clic (llega antes de que se pinte el botón desactivado); el estado, para verlo.
+  const [guardando, setGuardando] = useState(false);
+  const guardandoAhora = useRef(false);
 
   const { fields, loading, refetch } = useFieldDefinitions(activeProject?.id, entity);
 
@@ -83,7 +94,7 @@ export default function FieldDefinitionsPage() {
   }
 
   async function save(): Promise<void> {
-    if (!editing) return;
+    if (!editing || guardandoAhora.current) return;
     if (!editing.label.trim()) {
       toast({ title: 'Falta la etiqueta', description: 'Escríbela en «Etiqueta visible»: es lo que se ve en el formulario.', variant: 'destructive' }); return;
     }
@@ -92,6 +103,8 @@ export default function FieldDefinitionsPage() {
       toast({ title: 'Clave no válida', description: 'En «Clave interna»: empieza por una letra minúscula y usa solo a-z, 0-9 y _.', variant: 'destructive' });
       return;
     }
+    guardandoAhora.current = true;
+    setGuardando(true);
     try {
       if (editing.id) {
         await api.updateField(editing.id, {
@@ -119,6 +132,9 @@ export default function FieldDefinitionsPage() {
       refetch();
     } catch (err: any) {
       toast({ title: 'No se pudo guardar el campo', description: err?.data?.error || err.message, variant: 'destructive' });
+    } finally {
+      guardandoAhora.current = false;
+      setGuardando(false);
     }
   }
 
@@ -161,7 +177,7 @@ export default function FieldDefinitionsPage() {
         backTo="/configuracion"
         backLabel="Configuración"
         subtitle={`Configura campos extra para ${tabMeta?.label.toLowerCase() || ''} de ${activeProject?.nombre || 'este proyecto'}`}
-        actions={
+        actions={puedeEditar && (
           <button
             onClick={startCreate}
             disabled={!activeProject?.id}
@@ -170,8 +186,14 @@ export default function FieldDefinitionsPage() {
           >
             <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Nuevo campo</span>
           </button>
-        }
+        )}
       />
+
+      {!puedeEditar && (
+        <p className="text-sm text-muted-foreground">
+          Los crea y los cambia quien administra el CRM. Aquí ves cuáles hay y cómo salen en los formularios.
+        </p>
+      )}
 
       <nav className="flex border-b border-border" role="tablist" aria-label="Entidad">
         {TABS.map((t) => (
@@ -197,12 +219,12 @@ export default function FieldDefinitionsPage() {
         <EmptyState
           icon={ListChecks}
           title={`Sin campos personalizados para ${tabMeta?.label.toLowerCase()}`}
-          description="Crea campos extra para capturar datos específicos del proyecto."
-          action={
+          description={puedeEditar ? 'Crea campos extra para capturar datos específicos del proyecto.' : 'Todavía no hay ninguno en este campus.'}
+          action={puedeEditar && (
             <button onClick={startCreate} className="flex items-center gap-1.5 h-9 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-bold">
               <Plus size={14} weight="bold" /> Crear primer campo
             </button>
-          }
+          )}
         />
       ) : (
         <ul className="grid gap-2">
@@ -211,6 +233,7 @@ export default function FieldDefinitionsPage() {
               key={f.id}
               className="flex items-center gap-3 p-3 rounded-xl border border-border bg-card"
             >
+              {puedeEditar && (
               <div className="flex flex-col gap-0.5">
                 <button
                   onClick={() => move(f, 'up')}
@@ -229,6 +252,7 @@ export default function FieldDefinitionsPage() {
                   <ArrowDown size={12} weight="bold" />
                 </button>
               </div>
+              )}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-sm">{f.label}</span>
@@ -242,6 +266,7 @@ export default function FieldDefinitionsPage() {
                   )}
                 </p>
               </div>
+              {puedeEditar && (<>
               <button
                 onClick={() => startEdit(f)}
                 className="h-9 w-9 inline-flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
@@ -255,6 +280,7 @@ export default function FieldDefinitionsPage() {
               >
                 <Trash size={14} />
               </button>
+              </>)}
             </li>
           ))}
         </ul>
@@ -280,6 +306,7 @@ export default function FieldDefinitionsPage() {
           onSave={save}
           onClose={() => setEditing(null)}
           isEdit={!!editing.id}
+          guardando={guardando}
         />
       )}
 
@@ -304,9 +331,10 @@ interface FieldEditorDialogProps {
   onSave: () => void | Promise<void>;
   onClose: () => void;
   isEdit: boolean;
+  guardando?: boolean;
 }
 
-function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit }: FieldEditorDialogProps) {
+function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit, guardando = false }: FieldEditorDialogProps) {
   function patch(diff: Partial<EditingField>): void {
     onChange({ ...field, ...diff });
   }
@@ -316,11 +344,21 @@ function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit }: FieldEd
     onChange({ ...field, options: choices.length ? { choices } : null });
   }
 
+  // #1424: un diálogo de verdad, como «Crear usuario». Antes no tenía nombre ni
+  // `role`, Escape no lo cerraba y el Tab salía a la página. Y va en un Portal:
+  // dentro de la página (que se anima con `transform`) el fondo oscuro se medía
+  // desde ella y dejaba 20 px sin tapar arriba.
+  const ventana = useRef<HTMLDivElement>(null);
+  const tituloId = useId();
+  useModalAccesible(ventana, { onClose, bloqueado: guardando });
+
   return (
+    <Portal>
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={onClose}>
-      <div className="bg-card rounded-2xl border border-border shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <div ref={ventana} role="dialog" aria-modal="true" aria-labelledby={tituloId} tabIndex={-1}
+        className="bg-card rounded-2xl border border-border shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto outline-none" onClick={(e) => e.stopPropagation()}>
         <header className="flex items-center justify-between p-5 border-b border-border">
-          <h3 className="font-extrabold">{isEdit ? 'Editar campo' : 'Nuevo campo'}</h3>
+          <h3 id={tituloId} className="font-extrabold">{isEdit ? 'Editar campo' : 'Nuevo campo'}</h3>
           <button onClick={onClose} className="p-1.5 rounded hover:bg-muted" aria-label="Cerrar">×</button>
         </header>
         {/* #106: el mismo formato que el resto de formularios. Antes cada campo
@@ -330,7 +368,9 @@ function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit }: FieldEd
           <Field label="Etiqueta visible" required htmlFor="campo-etiqueta">
             <input autoComplete="off"
               id="campo-etiqueta"
-              autoFocus
+              // data-autofocus y no autoFocus: con autoFocus el foco entraba antes de que
+              // useModalAccesible apuntara de dónde venía, y al cerrar no volvía (#1424).
+              data-autofocus
               value={field.label}
               onChange={(e) => patch({ label: e.target.value })}
               placeholder="Ej: Edad del prospecto"
@@ -389,11 +429,12 @@ function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit }: FieldEd
         </div>
         <footer className="p-4 border-t border-border flex gap-2 justify-end">
           <button onClick={onClose} className="h-9 px-4 rounded-lg text-sm font-bold">Cancelar</button>
-          <button onClick={onSave} className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-bold">
-            {isEdit ? 'Guardar' : 'Crear'}
+          <button onClick={onSave} disabled={guardando} className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-bold disabled:opacity-60">
+            {guardando ? 'Guardando…' : isEdit ? 'Guardar' : 'Crear'}
           </button>
         </footer>
       </div>
     </div>
+    </Portal>
   );
 }

@@ -41,7 +41,7 @@ interface Opcion { clave: string; titulo: string; abrir: () => void }
 type Usuario = { id?: number | string; nombre?: string | null; name?: string | null; role?: string | null; roles_extra?: string[] | null } | null;
 
 /** Los bloques del menú tal como los ve esa persona: el MISMO filtro que el menú lateral. */
-export function bloquesQueVe(user: Usuario, can: (p: string) => boolean, proyecto: { type?: string; modules?: unknown } | null): BloqueVisible[] {
+export function bloquesQueVe(user: Usuario, can: (p: string) => boolean, proyecto: { type?: string; modules?: unknown } | null, escondidas?: string[]): BloqueVisible[] {
   const projectType = tipoDelMenu(proyecto?.type);
   const soloColab = esSoloColaboraciones(user);
   const modules = proyecto?.modules;
@@ -49,7 +49,8 @@ export function bloquesQueVe(user: Usuario, can: (p: string) => boolean, proyect
   return (NAV_SECTIONS as Array<{ label: string; salvoTipo?: string[] }>)
     .filter((s) => !(Array.isArray(s.salvoTipo) && projectType && s.salvoTipo.includes(projectType)))
     .map((s) => {
-      const items = entradasDeSeccion(s, { user, can, modules, projectType, soloColab }) as Array<{ label: string; children?: unknown[] }>;
+      // Lo quitado en «Mi vista» tampoco se señala (#1420): no está en el menú.
+      const items = entradasDeSeccion(s, { user, can, modules, projectType, soloColab, escondidas }) as Array<{ label: string; children?: unknown[] }>;
       const entradas = items.flatMap((it) => {
         if (!it.children) return [it.label];
         const hijos = it.children.filter((c) => canSeeItem(c, roles, modules, projectType, soloColab, user, can));
@@ -64,7 +65,7 @@ const ES_PC = '(min-width: 1024px)';
 
 export default function BotonRecorrido({ className }: { className?: string }) {
   const { pathname } = useLocation();
-  const { user } = useAuth() as { user: Usuario };
+  const { user, view } = useAuth() as { user: Usuario; view?: { rutas_escondidas?: string[] } | null };
   const { can } = usePermission();
   const { activeProject } = useProjectContext() as { activeProject: { type?: string; modules?: unknown } | null };
   const apuntados = useRecorridosApuntados();
@@ -96,7 +97,7 @@ export default function BotonRecorrido({ className }: { className?: string }) {
   function lanzarGeneral() {
     const pasos = pasosDelRecorridoGeneral({
       roles,
-      bloques: bloquesQueVe(user, can, activeProject),
+      bloques: bloquesQueVe(user, can, activeProject, view?.rutas_escondidas),
       nombre: user?.nombre || user?.name || null,
     });
     const abrir = () => abrirRecorrido({ titulo: 'Recorrido general', pasos, clave: `recorrido-general-u${user?.id ?? ''}` });

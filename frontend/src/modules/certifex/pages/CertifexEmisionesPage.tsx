@@ -513,7 +513,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
       />
 
       {/* Certifex en una dirección local: sus enlaces no abrirían (Certifex#96). */}
-      <AvisoCasiListo />
+      <AvisoCasiListo fueraDeDiplomas />
       <AvisoDireccionPublica conexion={conexion} />
 
       {/* Resumen de todos los campus de este CRM. */}

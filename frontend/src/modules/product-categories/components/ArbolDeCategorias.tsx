@@ -46,26 +46,38 @@ function Rama({
   return (
     <div>
       <div
-        className={`flex items-center gap-1 py-1.5 px-2 rounded text-[13px] cursor-pointer transition-colors ${
-          isSelected ? 'bg-primary/15 text-primary font-medium' : 'hover:bg-muted/50'
+        className={`flex items-center gap-1 py-0.5 px-2 rounded text-[13px] transition-colors ${
+          isSelected ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50'
         }`}
         style={{ paddingLeft: `${depth * 12 + 8}px` }}
-        onClick={() => onSelect(isSelected ? null : node)}
       >
+        {hasChildren ? (
+          <button
+            type="button"
+            aria-label={open ? `Plegar ${node.nombre}` : `Desplegar ${node.nombre}`}
+            aria-expanded={open}
+            onClick={(e) => { e.stopPropagation(); setDesplegado((o) => !o); }}
+            className="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded hover:bg-muted"
+          >
+            {open ? <CaretDown size={12} /> : <CaretRight size={12} />}
+          </button>
+        ) : (
+          <span className="inline-block h-6 w-6 flex-shrink-0" aria-hidden="true" />
+        )}
+        {/* Un botón, no un div con clic: con el tabulador se llega (QA de la #1411, ronda 6). */}
         <button
           type="button"
-          aria-label={hasChildren ? (open ? `Plegar ${node.nombre}` : `Desplegar ${node.nombre}`) : undefined}
-          onClick={(e) => { e.stopPropagation(); if (hasChildren) setDesplegado((o) => !o); }}
-          className="flex-shrink-0 w-4 flex items-center justify-center"
+          aria-pressed={isSelected}
+          onClick={() => onSelect(isSelected ? null : node)}
+          className="flex min-h-8 min-w-0 flex-1 items-center gap-1 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {hasChildren ? (open ? <CaretDown size={11} /> : <CaretRight size={11} />) : null}
+          <span className="truncate flex-1">{node.nombre}</span>
+          {node.productos_count > 0 && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono">
+              {node.productos_count}
+            </span>
+          )}
         </button>
-        <span className="truncate flex-1">{node.nombre}</span>
-        {node.productos_count > 0 && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono">
-            {node.productos_count}
-          </span>
-        )}
       </div>
       {hasChildren && open && (
         <div>

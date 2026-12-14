@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { FloppyDisk, ArrowsClockwise } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
-import { useAuth } from '@/contexts/AuthContext';
+import usePermission from '@/shared/hooks/usePermission';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { invoicesApi } from '../api/invoices.api';
 import type { InvoiceSequence, Issuer } from '../api/invoices.api';
@@ -11,11 +11,13 @@ import PasoAPaso, { Ruta } from '@/shared/components/ui/PasoAPaso';
 
 export default function InvoicingConfigPage() {
   const { activeProject } = useProjectContext() as { activeProject: { id?: number | null; nombre?: string } };
-  const { user } = useAuth() as { user: { role?: string } | null };
+  const { can } = usePermission();
   const pid = activeProject?.id;
   // Base de facturación (/finanzas en ISEIH, /accounting en ISEIE).
   const invBase = useLocation().pathname.split('/facturas')[0];
-  const canEdit = ['admin', 'superadmin', 'soporte'].includes(user?.role || '');
+  // Por el PERMISO, no por el rol (norma #423): es lo que pide el servidor en
+  // cada ruta de esta pantalla (`facturas.configurar`).
+  const canEdit = can('facturas.configurar') === true;
 
   const [piePagoDefault, setPiePagoDefault] = useState('');
   const [serieDefault, setSerieDefault] = useState('A');
@@ -36,14 +38,25 @@ export default function InvoicingConfigPage() {
   const [resetUltimo, setResetUltimo] = useState(0);
   const [resetting, setResetting] = useState(false);
 
+  // Si la carga falla no se enseñan los campos: saldrían con la serie «A» y
+  // sin empresas, y guardar escribiría eso encima de lo de verdad (QA #1443).
+  const [falloCarga, setFalloCarga] = useState(false);
+
   const load = useCallback(async () => {
     if (!pid) return;
-    const [cfg, seqs, iss, regs] = await Promise.all([
-      invoicesApi.getConfig(pid),
-      invoicesApi.listSequences(pid),
-      invoicesApi.listIssuers(pid),
-      invoicesApi.listRegimenes(pid).catch(() => ({ success: false, data: [] as import('../api/invoices.api').FiscalRegimen[] })),
-    ]);
+    setFalloCarga(false);
+    let cfg, seqs, iss, regs;
+    try {
+      [cfg, seqs, iss, regs] = await Promise.all([
+        invoicesApi.getConfig(pid),
+        invoicesApi.listSequences(pid),
+        invoicesApi.listIssuers(pid),
+        invoicesApi.listRegimenes(pid).catch(() => ({ success: false, data: [] as import('../api/invoices.api').FiscalRegimen[] })),
+      ]);
+    } catch {
+      setFalloCarga(true);
+      return;
+    }
     if (cfg.success && cfg.data) {
       setPiePagoDefault(cfg.data.factura_pie_default || '');
       setSerieDefault(cfg.data.factura_serie_default || 'A');
@@ -162,7 +175,9 @@ export default function InvoicingConfigPage() {
   }
 
   if (!pid) return <div className="p-8 text-muted-foreground">Selecciona un proyecto.</div>;
-  if (!canEdit) return <div className="p-8 text-muted-foreground">Solo admin/superadmin/soporte puede ver esta página.</div>;
+  // Sin el permiso, la pantalla general de «No tienes acceso» (AppLayout, por la
+  // ruta) ya ha salido en su lugar, con el botón de pedirlo (#1391).
+  if (!canEdit) return null;
 
   return (
     <div className="space-y-5 pb-8">
@@ -189,23 +204,34 @@ export default function InvoicingConfigPage() {
             <>Si venís de otro programa de facturas, en <Ruta>Numeración correlativa</Ruta> pon el año, la serie y el <Ruta>último número usado</Ruta> allí, y pulsa <Ruta>Aplicar</Ruta>: la siguiente factura seguirá la numeración. Si empezáis de cero, no toques nada.</>,
           ]}
           alGuardar={<>Cada factura nueva lleva los datos de la empresa elegida (la «por defecto» sale ya puesta) y el siguiente número de su serie, sin huecos. Cambiar la empresa no toca las facturas ya emitidas.</>}
-          comprobar={<>Haz una proforma de prueba en <Ruta>Finanzas › Facturas › Nueva proforma</Ruta> (una factura de verdad gastaría un número de la serie), descarga el PDF y mira que salgan bien la empresa, el NIF, la dirección y el logo. En <Ruta>Secuencias activas</Ruta>, abajo, se ve el último número usado de cada serie.</>}
+          comprobar={<>Abre <Ruta>Finanzas › Facturas › Nueva factura</Ruta> y, sin guardar nada, mira que en <Ruta>Empresa que emite</Ruta> salga la empresa por defecto y que debajo ponga el número que toca. No hagas una factura ni una proforma de prueba: las dos gastan un número de la serie. El PDF (empresa, NIF, dirección y logo) se revisa en la primera factura de verdad. En <Ruta>Secuencias activas</Ruta>, abajo, se ve el último número usado de cada serie.</>}
         />
       </div>
 
+      {falloCarga && (
+        <div className="bg-card border border-border rounded-lg p-8 text-center text-sm" role="alert">
+          <p className="font-semibold">No se ha podido cargar la configuración.</p>
+          <p className="mt-1 text-muted-foreground">No se ha cambiado nada. Prueba otra vez en un momento.</p>
+          <button type="button" onClick={() => load()} className="mt-3 inline-flex min-h-9 items-center rounded-md border border-border bg-card px-3 font-semibold hover:bg-muted">
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {!falloCarga && (<>
       <div className="bg-card border border-border rounded-lg p-5 space-y-4">
         <h3 className="font-semibold text-sm">Defaults por proyecto</h3>
 
         <div>
-          <label className="text-xs font-semibold text-muted-foreground">Serie por defecto</label>
-          <input value={serieDefault} onChange={(e) => setSerieDefault(e.target.value)} maxLength={10}
+          <label htmlFor="cfg-serie" className="text-xs font-semibold text-muted-foreground">Serie por defecto</label>
+          <input id="cfg-serie" value={serieDefault} onChange={(e) => setSerieDefault(e.target.value)} maxLength={10}
             className="w-32 h-9 px-2 rounded-md border border-border bg-background text-sm mt-1" />
           <p className="text-[10px] text-muted-foreground mt-1">Ej: A, B, FAC, 2026...</p>
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-muted-foreground">Método de pago por defecto</label>
-          <select value={metodoDefault} onChange={(e) => setMetodoDefault(e.target.value)}
+          <label htmlFor="cfg-metodo" className="text-xs font-semibold text-muted-foreground">Método de pago por defecto</label>
+          <select id="cfg-metodo" value={metodoDefault} onChange={(e) => setMetodoDefault(e.target.value)}
             className="w-full h-9 px-2 rounded-md border border-border bg-background text-sm mt-1">
             <option value="transferencia">Transferencia bancaria</option>
             <option value="deposito">Depósito bancario</option>
@@ -220,8 +246,8 @@ export default function InvoicingConfigPage() {
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-muted-foreground">Pie de pago por defecto</label>
-          <textarea value={piePagoDefault} onChange={(e) => setPiePagoDefault(e.target.value)} rows={5}
+          <label htmlFor="cfg-pie" className="text-xs font-semibold text-muted-foreground">Pie de pago por defecto</label>
+          <textarea id="cfg-pie" value={piePagoDefault} onChange={(e) => setPiePagoDefault(e.target.value)} rows={5}
             placeholder="Ej:&#10;Datos de pago:&#10;Banco Santander&#10;IBAN ES12 3456 7890 1234 5678 9012&#10;Concepto: Factura N.º (codigo)&#10;Vencimiento: 30 días"
             className="w-full px-3 py-2 rounded-md border border-border bg-background text-sm mt-1 font-mono" />
           <p className="text-[10px] text-muted-foreground mt-1">Aparece al pie del PDF. Editable por factura.</p>
@@ -272,25 +298,25 @@ export default function InvoicingConfigPage() {
           <div className="border border-primary/40 rounded-md p-4 space-y-2 bg-primary/5">
             <h4 className="text-xs font-bold uppercase text-muted-foreground">{editingIssuer.id ? 'Editar empresa' : 'Nueva empresa'}</h4>
             <div className="grid grid-cols-2 gap-2">
-              <input placeholder="Razón social *" value={editingIssuer.razon_social || ''} onChange={e => setEditingIssuer({ ...editingIssuer, razon_social: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
-              <input placeholder="NIF / CIF *" value={editingIssuer.nif || ''} onChange={e => setEditingIssuer({ ...editingIssuer, nif: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
-              <input placeholder="Dirección" value={editingIssuer.direccion || ''} onChange={e => setEditingIssuer({ ...editingIssuer, direccion: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm col-span-2" />
-              <input placeholder="Ciudad" value={editingIssuer.ciudad || ''} onChange={e => setEditingIssuer({ ...editingIssuer, ciudad: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
-              <input placeholder="Código postal" value={editingIssuer.cp || ''} onChange={e => setEditingIssuer({ ...editingIssuer, cp: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
-              <input placeholder="País" value={editingIssuer.pais || ''} onChange={e => setEditingIssuer({ ...editingIssuer, pais: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
-              <input placeholder="Email" value={editingIssuer.email || ''} onChange={e => setEditingIssuer({ ...editingIssuer, email: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
-              <input placeholder="Teléfono" value={editingIssuer.telefono || ''} onChange={e => setEditingIssuer({ ...editingIssuer, telefono: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
-              <input placeholder="IBAN" value={editingIssuer.iban || ''} onChange={e => setEditingIssuer({ ...editingIssuer, iban: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
+              <input placeholder="Razón social *" aria-label="Razón social" value={editingIssuer.razon_social || ''} onChange={e => setEditingIssuer({ ...editingIssuer, razon_social: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
+              <input placeholder="NIF / CIF *" aria-label="NIF / CIF" value={editingIssuer.nif || ''} onChange={e => setEditingIssuer({ ...editingIssuer, nif: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
+              <input placeholder="Dirección" aria-label="Dirección" value={editingIssuer.direccion || ''} onChange={e => setEditingIssuer({ ...editingIssuer, direccion: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm col-span-2" />
+              <input placeholder="Ciudad" aria-label="Ciudad" value={editingIssuer.ciudad || ''} onChange={e => setEditingIssuer({ ...editingIssuer, ciudad: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
+              <input placeholder="Código postal" aria-label="Código postal" value={editingIssuer.cp || ''} onChange={e => setEditingIssuer({ ...editingIssuer, cp: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
+              <input placeholder="País" aria-label="País" value={editingIssuer.pais || ''} onChange={e => setEditingIssuer({ ...editingIssuer, pais: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
+              <input placeholder="Email" aria-label="Email" value={editingIssuer.email || ''} onChange={e => setEditingIssuer({ ...editingIssuer, email: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
+              <input placeholder="Teléfono" aria-label="Teléfono" value={editingIssuer.telefono || ''} onChange={e => setEditingIssuer({ ...editingIssuer, telefono: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
+              <input placeholder="IBAN" aria-label="IBAN" value={editingIssuer.iban || ''} onChange={e => setEditingIssuer({ ...editingIssuer, iban: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
               {/* Sale debajo del IBAN en las facturas por transferencia (Carlos, 30/09). */}
-              <input placeholder="BIC/SWIFT" value={editingIssuer.bic || ''} onChange={e => setEditingIssuer({ ...editingIssuer, bic: e.target.value.toUpperCase() })} className="h-9 px-2 rounded border border-border bg-background text-sm font-mono" />
-              <input placeholder="Logo (URL de la imagen)" value={editingIssuer.logo_url || ''} onChange={e => { setEditingIssuer({ ...editingIssuer, logo_url: e.target.value }); setLogoFile(null); }} className="h-9 px-2 rounded border border-border bg-background text-sm col-span-2" />
+              <input placeholder="BIC/SWIFT" aria-label="BIC/SWIFT" value={editingIssuer.bic || ''} onChange={e => setEditingIssuer({ ...editingIssuer, bic: e.target.value.toUpperCase() })} className="h-9 px-2 rounded border border-border bg-background text-sm font-mono" />
+              <input placeholder="Logo (URL de la imagen)" aria-label="Logo (URL de la imagen)" value={editingIssuer.logo_url || ''} onChange={e => { setEditingIssuer({ ...editingIssuer, logo_url: e.target.value }); setLogoFile(null); }} className="h-9 px-2 rounded border border-border bg-background text-sm col-span-2" />
             </div>
             {/* Numeración propia de esta empresa emisora */}
             <div className="border-t border-border/60 pt-2 mt-1">
               <p className="text-[11px] font-semibold text-muted-foreground mb-1">Numeración de facturas de esta empresa</p>
               <div className="grid grid-cols-2 gap-2">
-                <input placeholder="Serie (ej: A, FAC, 2026)" value={editingIssuer.serie || ''} maxLength={10} onChange={e => setEditingIssuer({ ...editingIssuer, serie: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
-                <input placeholder="Nº desde el que arranca (último emitido)" type="number" min={0} value={issuerNumInicial} onChange={e => setIssuerNumInicial(e.target.value)} className="h-9 px-2 rounded border border-border bg-background text-sm" />
+                <input placeholder="Serie (ej: A, FAC, 2026)" aria-label="Serie (ej: A, FAC, 2026)" value={editingIssuer.serie || ''} maxLength={10} onChange={e => setEditingIssuer({ ...editingIssuer, serie: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
+                <input placeholder="Nº desde el que arranca (último emitido)" aria-label="Nº desde el que arranca (último emitido)" type="number" min={0} value={issuerNumInicial} onChange={e => setIssuerNumInicial(e.target.value)} className="h-9 px-2 rounded border border-border bg-background text-sm" />
               </div>
               <p className="text-[10px] text-muted-foreground mt-1">
                 Cada empresa lleva su propia serie/correlativo. Ej: si en tu sistema anterior ibas por la <b>200</b>, poné serie <code className="px-1 bg-muted rounded">A</code> y número <code className="px-1 bg-muted rounded">200</code> → la próxima será <code className="px-1 bg-muted rounded">A 0201</code>. Los abonos usan serie <code className="px-1 bg-muted rounded">R{(editingIssuer.serie || 'A').trim() || 'A'}</code>.
@@ -312,7 +338,7 @@ export default function InvoicingConfigPage() {
                 />
               )}
             </div>
-            <textarea placeholder="Pie de página por defecto (instrucciones de pago, etc.)" value={editingIssuer.pie_default || ''} onChange={e => setEditingIssuer({ ...editingIssuer, pie_default: e.target.value })} rows={2} className="w-full px-2 py-1.5 rounded border border-border bg-background text-sm" />
+            <textarea placeholder="Pie de página por defecto (instrucciones de pago, etc.)" aria-label="Pie de página por defecto (instrucciones de pago, etc.)" value={editingIssuer.pie_default || ''} onChange={e => setEditingIssuer({ ...editingIssuer, pie_default: e.target.value })} rows={2} className="w-full px-2 py-1.5 rounded border border-border bg-background text-sm" />
             <label className="flex items-center gap-2 text-xs">
               <input type="checkbox" checked={!!editingIssuer.es_default} onChange={e => setEditingIssuer({ ...editingIssuer, es_default: e.target.checked })} />
               Empresa por defecto (se preselecciona al facturar)
@@ -338,12 +364,12 @@ export default function InvoicingConfigPage() {
             {regimenes.map((r) => (
               <div key={r.id} className="border border-border rounded-md p-3 space-y-2">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <input value={r.nombre} onChange={(e) => patchRegimen(r.id, { nombre: e.target.value })} disabled={!canEdit}
+                  <input aria-label="Nombre del régimen" value={r.nombre} onChange={(e) => patchRegimen(r.id, { nombre: e.target.value })} disabled={!canEdit}
                     className="flex-1 min-w-[180px] h-8 px-2 rounded border border-border bg-background text-sm font-medium" />
                   <label className="flex items-center gap-1 text-[11px]">
                     <input type="checkbox" checked={r.aplica_iva} onChange={(e) => patchRegimen(r.id, { aplica_iva: e.target.checked })} disabled={!canEdit} /> Lleva IVA
                   </label>
-                  <input type="number" min={0} max={21} value={Number(r.iva_pct)} onChange={(e) => patchRegimen(r.id, { iva_pct: Number(e.target.value) })} disabled={!canEdit}
+                  <input aria-label={`IVA de ${r.nombre}, en %`} type="number" min={0} max={21} value={Number(r.iva_pct)} onChange={(e) => patchRegimen(r.id, { iva_pct: Number(e.target.value) })} disabled={!canEdit}
                     className="w-16 h-8 px-2 rounded border border-border bg-background text-sm" title="% IVA" />
                   <span className="text-[10px] text-muted-foreground">% IVA</span>
                   {canEdit && (
@@ -353,7 +379,7 @@ export default function InvoicingConfigPage() {
                     </button>
                   )}
                 </div>
-                <textarea value={r.coletilla || ''} onChange={(e) => patchRegimen(r.id, { coletilla: e.target.value })} disabled={!canEdit}
+                <textarea aria-label={`Coletilla legal de ${r.nombre}`} value={r.coletilla || ''} onChange={(e) => patchRegimen(r.id, { coletilla: e.target.value })} disabled={!canEdit}
                   rows={2} placeholder="Coletilla legal (déjala vacía si no aplica, ej. 21% España)"
                   className="w-full px-2 py-1.5 rounded border border-border bg-background text-xs" />
               </div>
@@ -372,18 +398,18 @@ export default function InvoicingConfigPage() {
 
         <div className="grid grid-cols-4 gap-3 items-end">
           <div>
-            <label className="text-xs font-semibold text-muted-foreground">Año</label>
-            <input type="number" value={resetAno} onChange={(e) => setResetAno(Number(e.target.value))}
+            <label htmlFor="cfg-reset-ano" className="text-xs font-semibold text-muted-foreground">Año</label>
+            <input id="cfg-reset-ano" type="number" value={resetAno} onChange={(e) => setResetAno(Number(e.target.value))}
               className="w-full h-9 px-2 rounded-md border border-border bg-background text-sm mt-1" />
           </div>
           <div>
-            <label className="text-xs font-semibold text-muted-foreground">Serie</label>
-            <input value={resetSerie} onChange={(e) => setResetSerie(e.target.value)} maxLength={10}
+            <label htmlFor="cfg-reset-serie" className="text-xs font-semibold text-muted-foreground">Serie</label>
+            <input id="cfg-reset-serie" value={resetSerie} onChange={(e) => setResetSerie(e.target.value)} maxLength={10}
               className="w-full h-9 px-2 rounded-md border border-border bg-background text-sm mt-1" />
           </div>
           <div>
-            <label className="text-xs font-semibold text-muted-foreground">Último número usado</label>
-            <input type="number" min="0" value={resetUltimo} onChange={(e) => setResetUltimo(Number(e.target.value))}
+            <label htmlFor="cfg-reset-ultimo" className="text-xs font-semibold text-muted-foreground">Último número usado</label>
+            <input id="cfg-reset-ultimo" type="number" min="0" value={resetUltimo} onChange={(e) => setResetUltimo(Number(e.target.value))}
               className="w-full h-9 px-2 rounded-md border border-border bg-background text-sm mt-1" />
           </div>
           <button onClick={resetSequence} disabled={resetting}
@@ -420,6 +446,7 @@ export default function InvoicingConfigPage() {
           )}
         </div>
       </div>
+      </>)}
     </div>
   );
 }

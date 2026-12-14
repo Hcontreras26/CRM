@@ -119,7 +119,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
               <h2 className="text-base font-semibold">{c.nombre}</h2>
               <p className="text-xs text-muted-foreground">
                 {c.campus} · {TIPOS[c.tipo]} · <strong>{ESTADOS[c.estado]}</strong>
-                {c.retrasado && <span className="ml-2 inline-flex items-center gap-1 font-bold text-destructive"><Warning size={12} weight="fill" /> Retrasado</span>}
+                {c.retrasado && <span className="ml-2 inline-flex items-center gap-1 font-bold text-destructive-soft-foreground"><Warning size={12} weight="fill" /> Retrasado</span>}
               </p>
             </div>
             <button type="button" onClick={onCerrar} aria-label="Cerrar" className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><X size={16} /></button>
@@ -276,7 +276,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
             {supervisa && abierto && (
               <section className="rounded-md border border-border p-3">
                 {!cancelando ? (
-                  <button type="button" onClick={() => setCancelando(true)} className="text-xs font-bold text-destructive hover:underline">Cancelar este pendiente</button>
+                  <button type="button" onClick={() => setCancelando(true)} className="text-xs font-bold text-destructive-soft-foreground hover:underline">Cancelar este pendiente</button>
                 ) : (
                   <div className="space-y-2">
                     <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo de la cancelación (obligatorio)" className={inputClass} aria-label="Motivo de la cancelación" />
