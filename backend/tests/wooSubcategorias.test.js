@@ -4,8 +4,9 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
  * WooCommerce · la limpieza del final de cada importación no borra una
  * subcategoría en uso.
  *
- * `pruneEmptyCategories` borra las categorías sin productos (de cualquier
- * origen: WooCommerce, menú o a mano). Solo miraba `products.categoria_id`:
+ * `pruneEmptyCategories` borra las categorías de la tienda sin productos
+ * (desde la #1507, solo las de WooCommerce o del menú: las creadas a mano se
+ * quedan; ver wooQa1507.test.js). Solo miraba `products.categoria_id`:
  * una subcategoría que los productos llevan como `subcategoria_id` contaba
  * como vacía, se borraba, y la clave ajena (ON DELETE SET NULL) les quitaba la
  * subcategoría. Pasaba en cada importación, también con las subcategorías
@@ -23,7 +24,7 @@ const one = async (sql, p) => (await q(sql, p))[0];
 let ISSUER; let CAMPUS;
 const cat = async (nombre, parent = null) => (await one(
   'INSERT INTO product_categories (project_id, parent_id, nombre, source) VALUES ($1, $2, $3, $4) RETURNING id',
-  [CAMPUS, parent, `${MARCA} ${nombre}`, 'manual'])).id;
+  [CAMPUS, parent, `${MARCA} ${nombre}`, 'wc'])).id;
 const producto = async (nombre, categoria, subcategoria, active = true) => (await one(
   'INSERT INTO products (project_id, nombre, precio, categoria_id, subcategoria_id, active) VALUES ($1, $2, 100, $3, $4, $5) RETURNING id',
   [CAMPUS, `${MARCA} ${nombre}`, categoria, subcategoria, active])).id;
@@ -58,9 +59,9 @@ describe('WooCommerce · limpieza de categorías vacías', () => {
       .toEqual({ categoria_id: PSICO, subcategoria_id: INFANTIL });
   });
 
-  it('lo vacío se sigue borrando: sin productos, o solo con productos inactivos', async () => {
+  it('lo vacío se sigue borrando; la que usa un producto desactivado se queda (#1507)', async () => {
     expect(await existe(VACIA)).toBe(false);
-    expect(await existe(SOLO_INACTIVO)).toBe(false);
+    expect(await existe(SOLO_INACTIVO)).toBe(true);
     expect(await existe(PSICO)).toBe(true);
   });
 });

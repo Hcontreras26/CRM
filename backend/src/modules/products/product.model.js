@@ -75,7 +75,14 @@ export async function findByProject(projectId, { includeInactive = false, catego
 
 export async function findById(id) {
   const { rows } = await query(
-    `SELECT p.*, ${PLAZAS_COLS} FROM products p ${PLAZAS_JOIN} WHERE p.id = $1`,
+    // (#1507) Con los nombres de la categoría y la subcategoría, como el listado:
+    // la ficha los enseña y antes solo le llegaban los ids.
+    `SELECT p.*, ${PLAZAS_COLS},
+            c.nombre AS categoria_nombre, sc.nombre AS subcategoria_nombre
+     FROM products p ${PLAZAS_JOIN}
+     LEFT JOIN product_categories c ON c.id = p.categoria_id
+     LEFT JOIN product_categories sc ON sc.id = p.subcategoria_id
+     WHERE p.id = $1`,
     [id]
   );
   return rows[0] || null;
