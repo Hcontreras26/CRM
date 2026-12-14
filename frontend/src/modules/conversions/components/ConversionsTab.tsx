@@ -17,7 +17,7 @@ import { formatCurrency, formatDate } from '@/shared/lib/format';
 import AccionNoPermitida from '@/shared/components/ui/AccionNoPermitida';
 import BajaAlumnoCard from '@/modules/sales/components/BajaAlumnoCard';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
-import { motivoParaNoBorrar, avisoNuevo, COBRO_NO_SE_BORRA } from '../api/cobroBloqueo';
+import { motivoParaNoBorrar, avisoNuevo, COBRO_NO_SE_BORRA, VENTA_NO_SE_BORRA } from '../api/cobroBloqueo';
 
 // Un cobro con factura vigente no se borra (CRM#1228 + CRM#1230): la regla y el
 // texto son los del servidor, los mismos que en «Deshacer el pago».
@@ -166,9 +166,21 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
     }
     try {
       await conversionsApi.remove(pendingConversion, { reason: deleteReason, motivo: deleteMotivo.trim() || null });
+      // El diálogo se cierra en cuanto contesta el servidor, no al acabar de
+      // recargar: con la lista lenta se quedaba abierto encima del aviso.
+      setPendingConversion(null);
       toast({ title: 'Conversión eliminada', description: 'Queda registro en el historial del lead' });
       await load();
     } catch (err: any) {
+      if (VENTA_NO_SE_BORRA.includes(err?.data?.code)) {
+        // Con facturas sin anular o comisiones pagadas no se borra (CRM#1234): el
+        // servidor dice cuáles; se enseña tal cual y se recarga por si cambió.
+        // Dice qué facturas anular, con su número: se deja 10 s para poder leerlo.
+        setPendingConversion(null);
+        toast({ title: 'No se puede eliminar esta compra', description: err.data.error, variant: 'destructive', duration: 10000 });
+        await load();
+        return;
+      }
       toast({ title: 'Error', description: err?.data?.error || 'Error desconocido', variant: 'destructive' });
     } finally { setPendingConversion(null); }
   }
@@ -534,7 +546,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
           <div role="dialog" className="relative bg-card rounded-lg border border-border w-full max-w-md p-5" onClick={(e) => e.stopPropagation()}>
             <h4 className="font-semibold text-base mb-1">Eliminar compra</h4>
             <p className="text-xs text-muted-foreground mb-4">
-              Se eliminarán todos sus pagos. Esta acción no se puede deshacer, pero quedará un registro en el historial del lead con el motivo.
+              Se eliminarán todos sus pagos. Esta acción no se puede deshacer, pero quedará un registro en el historial del lead con el motivo. Si tiene facturas sin anular o comisiones ya pagadas, no se podrá eliminar.
             </p>
             <div className="space-y-3">
               <div>
