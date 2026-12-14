@@ -64,14 +64,17 @@ export default function FacturacionAutomaticaPage() {
   const ambito = useAmbito();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [cargando, setCargando] = useState(true);
+  // Si el panel no llega, se dice: «Nada: todo sale solo» era mentira (QA #1443).
+  const [fallo, setFallo] = useState(false);
   const [filtro, setFiltro] = useState<(typeof FILTROS)[number][0]>('todos');
 
   const cargar = useCallback(() => {
     if (!puede) { setCargando(false); return; }
     setCargando(true);
+    setFallo(false);
     facturaAutomaticaApi.panel(ambito)
-      .then((r) => { if (r?.success && r.data) setPanel(r.data); })
-      .catch((err) => toast({ title: 'No se pudo cargar', description: (err as Error)?.message, variant: 'destructive' }))
+      .then((r) => { if (r?.success && r.data) setPanel(r.data); else setFallo(true); })
+      .catch((err) => { setFallo(true); toast({ title: 'No se pudo cargar', description: (err as Error)?.message, variant: 'destructive' }); })
       .finally(() => setCargando(false));
   }, [puede, ambito]);
   useEffect(() => { cargar(); }, [cargar]);
@@ -81,23 +84,24 @@ export default function FacturacionAutomaticaPage() {
     [panel, filtro],
   );
 
-  if (!puede) {
-    return <div className="p-8 text-muted-foreground">No tienes acceso a la facturación automática.</div>;
-  }
+  // Sin el permiso, la pantalla general de «No tienes acceso» (AppLayout, por la
+  // ruta) ya ha salido en su lugar, con el botón de pedirlo (#1391).
+  if (!puede) return null;
   const r = panel?.resumen;
+  // Lo que dice una lista sin filas: no es lo mismo «no hay» que «no ha cargado».
+  const sinDatos = fallo && !panel;
+  const vacio = (texto: string) => (cargando ? 'Cargando…' : sinDatos ? 'No se ha podido cargar.' : texto);
 
   return (
     <div className="space-y-5 pb-8">
-      <Link to="/finanzas/facturas" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+      <Link to="/finanzas/facturas" className="inline-flex min-h-8 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft size={14} weight="bold" /> Facturas
       </Link>
       <PageHeader
         title="Facturación automática"
         subtitle={panel
-          ? (panel.activa
-            ? `Encendida · el alumno tiene ${panel.dias} días para dar sus datos · PDF al alumno: ${panel.enviar_pdf ? 'sí' : 'no (apagado en este servidor)'}`
-            : 'Apagada en este servidor: las facturas se emiten desde la cola, como siempre.')
-          : 'Cargando…'}
+          ? (panel.activa ? 'Encendida' : 'Apagada en este servidor')
+          : (cargando ? 'Cargando…' : 'No se ha podido cargar.')}
         actions={(
           <span className="flex flex-wrap gap-2">
             <VerRecorrido id="facturacion-automatica" listo={!cargando} />
@@ -109,6 +113,25 @@ export default function FacturacionAutomaticaPage() {
         )}
       />
 
+      {/* La frase entera va aquí: en la barra de arriba se cortaba a 1280 px (QA #1443). */}
+      {panel && (
+        <p className="text-sm text-muted-foreground" data-testid="fa-estado">
+          {panel.activa
+            ? `Encendida · el alumno tiene ${panel.dias} días para dar sus datos · PDF al alumno: ${panel.enviar_pdf ? 'sí' : 'no (apagado en este servidor)'}`
+            : 'Apagada en este servidor: las facturas se emiten desde la cola, como siempre.'}
+        </p>
+      )}
+
+      {sinDatos && !cargando && (
+        <div className="bg-card border border-border rounded-lg p-6 text-center text-sm" role="alert">
+          <p className="font-semibold">No se ha podido cargar la facturación automática.</p>
+          <p className="mt-1 text-muted-foreground">Prueba otra vez en un momento.</p>
+          <button type="button" onClick={cargar} className="mt-3 inline-flex min-h-9 items-center rounded-md border border-border bg-card px-3 font-semibold hover:bg-muted">
+            Reintentar
+          </button>
+        </div>
+      )}
+
       {r && (
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" data-recorrido="fa-resumen">
           <KpiCard icon={PaperPlaneTilt} iconBg="bg-info-soft text-info-soft-foreground" label="Formularios enviados" numericValue={r.enviados} />
@@ -116,9 +139,18 @@ export default function FacturacionAutomaticaPage() {
           <KpiCard icon={Clock} iconBg="bg-warning-soft text-warning-soft-foreground" label="Vencidos (sin respuesta)" numericValue={r.vencidos} />
           <KpiCard icon={Clock} iconBg="bg-muted text-muted-foreground" label="Esperando" numericValue={r.esperando} />
           <KpiCard icon={WarningCircle} iconBg="bg-destructive-soft text-destructive-soft-foreground" label="Necesitan a una persona" numericValue={r.atencion} />
-          <KpiCard icon={Receipt} iconBg="bg-primary/10 text-primary" label="Facturas solas" numericValue={r.facturas}
-            badge={`${r.pdf_enviados} PDF enviados · ${r.las_envia_la_gestora} los envía la gestora`} badgeColor="bg-muted text-muted-foreground" />
+          <KpiCard icon={Receipt} iconBg="bg-primary/10 text-primary" label="Facturas solas" numericValue={r.facturas} />
         </div>
+      )}
+      {/* #1391 · El reparto iba en la pastilla de la tarjeta, que ocupa un sexto
+          del ancho: «0 PDF enviados · 0 los envía la gestora» se partía en
+          cuatro líneas y descuadraba la fila. Va debajo, en una línea. */}
+      {r && r.facturas > 0 && (
+        <p className="-mt-2 px-1 text-secundario text-muted-foreground" data-testid="fa-reparto">
+          <b className="text-foreground tabular-nums">{r.facturas}</b> {r.facturas === 1 ? 'factura emitida sola' : 'facturas emitidas solas'}:{' '}
+          <b className="text-foreground tabular-nums">{r.pdf_enviados}</b> con el PDF enviado al alumno ·{' '}
+          <b className="text-foreground tabular-nums">{r.las_envia_la_gestora}</b> {r.las_envia_la_gestora === 1 ? 'la envía' : 'las envía'} la gestora.
+        </p>
       )}
 
       {/* «Por enviar» (25/11): con el modo de revisión, o si queda alguna de antes. */}
@@ -133,7 +165,7 @@ export default function FacturacionAutomaticaPage() {
           <span className="text-[11px] font-normal text-muted-foreground">· en revisión, posible duplicada, sin correo…</span>
         </h2>
         {!panel?.atencion.length ? (
-          <p className="px-4 py-3 text-sm text-muted-foreground">{cargando ? 'Cargando…' : 'Nada: todo sale solo o está esperando al alumno.'}</p>
+          <p className="px-4 py-3 text-sm text-muted-foreground">{vacio('Nada: todo sale solo o está esperando al alumno.')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="tabla-cifras w-full text-[13px]">
@@ -186,7 +218,7 @@ export default function FacturacionAutomaticaPage() {
           </div>
         </div>
         {!formularios.length ? (
-          <p className="px-4 py-3 text-sm text-muted-foreground">{cargando ? 'Cargando…' : 'Ninguno.'}</p>
+          <p className="px-4 py-3 text-sm text-muted-foreground">{vacio('Ninguno.')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="tabla-cifras w-full text-[13px]">
@@ -237,7 +269,7 @@ export default function FacturacionAutomaticaPage() {
       <section className="bg-card border border-border rounded-lg overflow-hidden" data-recorrido="fa-facturas">
         <h2 className="px-4 py-2.5 border-b border-border font-semibold text-sm flex items-center gap-2"><Receipt size={15} weight="bold" /> Facturas emitidas solas</h2>
         {!panel?.facturas.length ? (
-          <p className="px-4 py-3 text-sm text-muted-foreground">{cargando ? 'Cargando…' : 'Todavía ninguna.'}</p>
+          <p className="px-4 py-3 text-sm text-muted-foreground">{vacio('Todavía ninguna.')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="tabla-cifras w-full text-[13px]">
