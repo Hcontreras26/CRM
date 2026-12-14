@@ -209,9 +209,10 @@ export default function RolesPage() {
                 )}
               </header>
 
-              <nav className="-mt-1 flex items-center gap-1">
+              {/* Pestañas de verdad (#1424): la elegida solo se veía por el color. */}
+              <nav role="tablist" aria-label="Qué ver del rol" className="-mt-1 flex items-center gap-1">
                 {([['permisos', 'Permisos'], ['vista', 'Vista'], ...(puedeCambiar ? [['cambios', 'Cambios']] as const : [])] as const).map(([id, texto]) => (
-                  <button key={id} type="button" onClick={() => setPestana(id)}
+                  <button key={id} type="button" role="tab" aria-selected={pestana === id} onClick={() => setPestana(id)}
                     className={cn('h-8 rounded-lg px-3 text-normal font-semibold transition-colors',
                       pestana === id ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted')}>
                     {texto}
