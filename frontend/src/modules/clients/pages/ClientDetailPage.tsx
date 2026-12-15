@@ -4,6 +4,7 @@
 // que aún están en .jsx con tipos inferidos demasiado estrictos. La
 // migración completa de los componentes UI compartidos es follow-up.
 import { avatarColorFor } from '@/shared/lib/ui';
+import NombreGestora from '@/modules/users/components/NombreGestora';
 
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import type { Lead, Conversion } from '@/shared/types';
@@ -267,7 +268,7 @@ export default function ClientDetailPage() {
             {lead.telefono && <span>{lead.telefono}</span>}
             {lead.responsable_nombre && (
               <span className="flex items-center gap-1">
-                <User size={12} /> {lead.responsable_nombre}
+                <User size={12} /> {lead.responsable_id ? <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre} /> : lead.responsable_nombre}
               </span>
             )}
           </div>
@@ -503,7 +504,7 @@ export default function ClientDetailPage() {
               <div className="pt-3">
                 <InfoRow label="Responsable">
                   {lead.responsable_nombre
-                    ? <span className="flex items-center gap-1.5"><User size={13} className="text-muted-foreground" />{lead.responsable_nombre}</span>
+                    ? <span className="flex items-center gap-1.5"><User size={13} className="text-muted-foreground" />{lead.responsable_id ? <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre} /> : lead.responsable_nombre}</span>
                     : <span className="text-muted-foreground">Sin asignar</span>}
                 </InfoRow>
               </div>

@@ -265,6 +265,8 @@ async function _createLeadCore(project, leadData) {
     esPropuesto,
     propuestoDe,
     forcedResponsableId: skipAssign ? null : forcedResponsableId,
+    // Si ya tiene ficha aquí, para su gestora (14/12): ver createLeadWithRoundRobin.
+    preferirGestoraDelDuplicado: true,
     skipRoundRobin: skipAssign,
     idempotencyKey: leadData.idempotency_key || null,
     customFields: leadData.custom_fields || null,
@@ -693,8 +695,8 @@ export async function reassign(leadId, newResponsableId, userId) {
   // bandeja de alguien que no atiende prospectos no lo llama nadie.
   const { rows: destino } = await query(
     `SELECT nombre, role, COALESCE(gestor_colaboraciones, false) AS colaboraciones
-       FROM users WHERE id = $1 AND active = true`, [newResponsableId]);
-  if (!destino.length) throw new AppError('Esa persona no existe o está desactivada', 400, 'DESTINO_INVALIDO');
+       FROM users WHERE id = $1 AND active = true AND NOT ya_no_trabaja_aqui`, [newResponsableId]);
+  if (!destino.length) throw new AppError('Esa persona no existe, está desactivada o ya no trabaja aquí', 400, 'DESTINO_INVALIDO');
   const quien = destino[0];
   // El tutor redactor (CRM#708) tampoco lleva prospectos.
   if (ROLES_DE_TUTOR.includes(quien.role)) {
@@ -726,15 +728,19 @@ export async function reassign(leadId, newResponsableId, userId) {
     // llamando a alguien que ya no lleva.
     //
     // Dos avisos y no uno con los dos destinatarios: dicen cosas distintas.
-    notifyUsers({
-      targetUserIds: [newResponsableId],
-      type: 'lead_reasignado',
-      title: `Te han pasado un prospecto: ${lead.nombre || 'sin nombre'}`,
-      message: `${actorName} te lo asigno (antes lo llevaba ${prevName}).`,
-      link_path: `/prospectos/${leadId}`,
-      metadata: { lead_id: leadId },
-      triggered_by_user_id: userId,
-    }).catch(() => {});
+    // Si se la asigna a sí misma (CRM#1337, «Asignármela y registrar la
+    // venta»), avisarle «te la asignaste tú» no dice nada.
+    if (newResponsableId !== userId) {
+      notifyUsers({
+        targetUserIds: [newResponsableId],
+        type: 'lead_reasignado',
+        title: `Te han pasado un prospecto: ${lead.nombre || 'sin nombre'}`,
+        message: `${actorName} te lo asigno (antes lo llevaba ${prevName}).`,
+        link_path: `/prospectos/${leadId}`,
+        metadata: { lead_id: leadId },
+        triggered_by_user_id: userId,
+      }).catch(() => {});
+    }
 
     // A quien lo pierde, solo si habia alguien y no es quien hizo el cambio:
     // avisar a una persona de algo que acaba de hacer ella es ruido.

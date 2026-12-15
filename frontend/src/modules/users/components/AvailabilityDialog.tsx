@@ -7,7 +7,7 @@ import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import { inputClass } from '@/shared/lib/ui';
 import { toast } from '@/shared/hooks/useToast';
 import {
-  createBlock, deleteBlock, listBlocks, setAvailability,
+  createBlock, deleteBlock, listBlocks, setAvailability, setYaNoTrabaja,
   type AvailabilityBlock, type AvailabilityUser,
 } from '../api/availability.api';
 import { formatFecha, hoyISO } from '../lib/usersUi';
@@ -35,6 +35,9 @@ const BLOQUE_VACIO = { fecha_inicio: '', fecha_fin: '', motivo: '' };
 export default function AvailabilityDialog({ user, estadoInicial, onClose, onChange }: Props) {
   const [disponible, setDisponible] = useState(estadoInicial?.is_available ?? true);
   const [motivoActual, setMotivoActual] = useState(estadoInicial?.unavailable_reason ?? null);
+  const [yaNoTrabajaAqui, setYaNoTrabajaAqui] = useState(estadoInicial?.ya_no_trabaja_aqui ?? false);
+  const [confirmandoBaja, setConfirmandoBaja] = useState(false);
+  const [guardandoBaja, setGuardandoBaja] = useState(false);
   const [bloques, setBloques] = useState<AvailabilityBlock[]>([]);
   const [cargando, setCargando] = useState(true);
 
@@ -84,6 +87,25 @@ export default function AvailabilityDialog({ user, estadoInicial, onClose, onCha
   function alternarEstado() {
     if (disponible) setPidiendoMotivo(true);
     else aplicarEstado(true, null);
+  }
+
+  async function aplicarBaja(marcar: boolean) {
+    setGuardandoBaja(true);
+    try {
+      await setYaNoTrabaja(user.id, marcar);
+      setYaNoTrabajaAqui(marcar);
+      if (marcar) setDisponible(false);
+      setConfirmandoBaja(false);
+      toast({
+        title: marcar ? 'Marcado: ya no trabaja aquí' : 'Baja deshecha',
+        description: user.nombre,
+      });
+      onChange();
+    } catch (err: any) {
+      toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+    } finally {
+      setGuardandoBaja(false);
+    }
   }
 
   async function anadirBloque() {
@@ -179,7 +201,8 @@ export default function AvailabilityDialog({ user, estadoInicial, onClose, onCha
                 <button
                   type="button"
                   onClick={alternarEstado}
-                  disabled={guardandoEstado || pidiendoMotivo}
+                  disabled={guardandoEstado || pidiendoMotivo || yaNoTrabajaAqui}
+                  title={yaNoTrabajaAqui ? 'Deshaz la baja primero para poder reactivar la disponibilidad' : undefined}
                   className={`h-9 px-3 inline-flex items-center gap-1.5 rounded-md text-xs font-semibold border transition-colors disabled:opacity-50 ${
                     disponible
                       ? 'bg-success-soft text-success-soft-foreground border-success/30 hover:bg-success-soft/80'
@@ -229,6 +252,32 @@ export default function AvailabilityDialog({ user, estadoInicial, onClose, onCha
                   </div>
                 </div>
               )}
+            </section>
+
+            {/* Ya no trabaja aquí */}
+            <section className={`rounded-lg border p-3 mb-4 ${yaNoTrabajaAqui ? 'border-muted-foreground/30 bg-muted/30' : 'border-border'}`}>
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">Ya no trabaja aquí</p>
+                  <p className="text-muted-foreground text-xs mt-0.5">
+                    {yaNoTrabajaAqui
+                      ? 'No recibe prospectos, no sale en rankings ni en los filtros de gestora. La cuenta sigue activa.'
+                      : 'Para cuando alguien deja la empresa. La cuenta sigue activa (puede iniciar sesión) y sus ventas/prospectos ya asignados no se reasignan.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setConfirmandoBaja(true)}
+                  disabled={guardandoBaja}
+                  className={`h-9 px-3 inline-flex items-center gap-1.5 rounded-md text-xs font-semibold border transition-colors disabled:opacity-50 whitespace-nowrap ${
+                    yaNoTrabajaAqui
+                      ? 'bg-muted text-muted-foreground border-border hover:bg-muted/70'
+                      : 'border-border bg-card hover:bg-muted'
+                  }`}
+                >
+                  {yaNoTrabajaAqui ? 'Deshacer baja' : 'Marcar como baja'}
+                </button>
+              </div>
             </section>
 
             {/* Ausencias programadas */}
@@ -348,6 +397,19 @@ export default function AvailabilityDialog({ user, estadoInicial, onClose, onCha
         loading={borrando}
         onConfirm={confirmarBorrado}
         onCancel={() => setPorBorrar(null)}
+      />
+
+      <ConfirmDialog
+        open={confirmandoBaja}
+        tone={yaNoTrabajaAqui ? 'default' : 'destructive'}
+        title={yaNoTrabajaAqui ? '¿Deshacer la baja?' : '¿Marcar como que ya no trabaja aquí?'}
+        message={yaNoTrabajaAqui
+          ? `${user.nombre} volverá a aparecer en rankings y en los filtros de gestora. No recibirá prospectos nuevos hasta que también se le active la disponibilidad.`
+          : `${user.nombre} deja de recibir prospectos, sale de rankings y de los filtros de gestora. Su cuenta sigue activa y sus ventas/prospectos ya asignados no se reasignan.`}
+        confirmLabel={yaNoTrabajaAqui ? 'Deshacer' : 'Marcar'}
+        loading={guardandoBaja}
+        onConfirm={() => aplicarBaja(!yaNoTrabajaAqui)}
+        onCancel={() => setConfirmandoBaja(false)}
       />
     </>
   );

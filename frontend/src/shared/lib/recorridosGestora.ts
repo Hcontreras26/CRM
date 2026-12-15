@@ -70,7 +70,7 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
         donde: anclaje('clientes-nueva'),
         permiso: 'clients.create',
         titulo: 'Registrar venta',
-        texto: 'Para apuntar una venta nueva, con un campus elegido arriba. A un cliente que ya está en la lista, mejor con el carrito de su fila.',
+        texto: 'Para apuntar una venta nueva, con un campus elegido arriba. A un cliente que ya está en la lista, mejor con el carrito de su fila. Si el prospecto es de otra gestora (o de una que ya no está), se avisa antes de guardar y se puede «Asignármela».',
       },
       {
         donde: anclaje('como-voy'),
@@ -146,7 +146,7 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
       {
         donde: anclaje('ficha-ventas'),
         titulo: 'Historial de compras',
-        texto: 'Sus ventas, con lo cobrado y lo que falta de cada una. Si lo llevas tú, desde aquí se registran y se editan. Justo encima, sus links de pago.',
+        texto: 'Sus ventas, con lo cobrado y lo que falta de cada una. Si lo llevas tú, desde aquí se registran y se editan. Justo encima, sus links de pago. En cada venta se dice quién es la vendedora y si viene fijada en la venta o heredada del prospecto.',
       },
       {
         donde: anclaje('ficha-estado'),
