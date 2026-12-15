@@ -32,7 +32,7 @@ import {
 } from '../components/piezas';
 import EnviosBrevo, { fechaHoraMadrid } from '../components/EnviosBrevo';
 import { contarFuera, errorDeTanda, motivoSinEnviar, TANDA_ENVIO_LOTE, textoFuera, textoMotivos, TOPE_ENVIO_LOTE } from '../components/envioEnLote';
-import { dia, EtiquetaDiploma, leerConfirmacion } from '@/modules/diploma-confirmacion/components/EstadoDelDiploma';
+import { dia, EtiquetaDiploma, leerConfirmacion, textoRecordatorios } from '@/modules/diploma-confirmacion/components/EstadoDelDiploma';
 
 /**
  * Certifex · Diplomas (#272): lo que los alumnos piden desde Moodle y los diplomas ya
@@ -1797,6 +1797,10 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                                       {c.confirmacion?.estado === 'pendiente'
                                         ? `Datos pedidos. Hasta el ${dia(c.confirmacion.caducaEn)}.`
                                         : 'Corrigió sus datos: pásalos antes de emitir.'}
+                                      {/* #1260: el recordatorio al alumno, si ya salió. */}
+                                      {c.confirmacion?.estado === 'pendiente' && textoRecordatorios(c.confirmacion) && (
+                                        <span className="mt-0.5 block" data-recordatorio="">{textoRecordatorios(c.confirmacion)}</span>
+                                      )}
                                     </span>
                                   </div>
                                 ) : (
