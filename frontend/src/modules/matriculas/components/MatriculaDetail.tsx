@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import client, { API_BASE_URL } from '@/shared/api/client';
 import Portal from '@/shared/components/ui/portal';
+import NombreGestora from '@/modules/users/components/NombreGestora';
 import { toast } from '@/shared/hooks/useToast';
 import { CheckCircle, XCircle, Upload, X, Copy, FilePdf, ArrowSquareOut } from '@phosphor-icons/react';
 import { ESTADO_LABEL, ESTADO_COLOR, enHoraDeMadrid } from '../lib/estados';
@@ -454,7 +455,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
                   {/* El nombre, recortado en su línea; el botón, debajo: dentro del recorte quedaba tapado. */}
                   <dd className="min-w-0">
                     <span className="block truncate" title={m.gestora_nombre || undefined}>
-                      {m.gestora_nombre || <span className="text-muted-foreground">Sin gestora</span>}
+                      {m.gestora_id ? <NombreGestora id={m.gestora_id} nombre={m.gestora_nombre || ''} /> : (m.gestora_nombre || <span className="text-muted-foreground">Sin gestora</span>)}
                     </span>
                     {/* Sin ficha no hay a quién asignarla: primero se vincula al prospecto. */}
                     {puedeAsignar && m.lead_id && !eligiendo && (

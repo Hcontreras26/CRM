@@ -15,6 +15,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useProducts } from '@/modules/products/hooks/useProducts';
 import client from '@/shared/api/client';
+import NombreGestora from '@/modules/users/components/NombreGestora';
 import {
   MagnifyingGlass,
   Plus,
@@ -1215,7 +1216,7 @@ export default function LeadsPage() {
                       </span>
                     ) : <span className="text-muted-foreground/60">—</span>}
                   </td>
-                  <td className="px-5 py-3.5 text-muted-foreground">{lead.responsable_nombre || lead.gestor || 'Sin asignar'}</td>
+                  <td className="px-5 py-3.5 text-muted-foreground">{lead.responsable_id ? <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre || lead.gestor || 'Sin asignar'} /> : (lead.responsable_nombre || lead.gestor || 'Sin asignar')}</td>
                   <td className="px-5 py-3.5 text-right pr-3">
                     <div className="flex items-center justify-end gap-1.5">
                     <AtajosDeFicha leadId={lead.id} nombre={lead.nombre} onFichaRapida={() => setDrawerLeadId(lead.id)} />
@@ -1283,7 +1284,7 @@ export default function LeadsPage() {
                 )}
               </div>
               <div className="flex items-center justify-between pt-1 border-t border-border/60">
-                <span className="text-[11px] text-muted-foreground">{lead.responsable_nombre || 'Sin asignar'}</span>
+                <span className="text-[11px] text-muted-foreground">{lead.responsable_id ? <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre || 'Sin asignar'} /> : (lead.responsable_nombre || 'Sin asignar')}</span>
                 <span className="flex items-center gap-1.5">
                 <AtajosDeFicha leadId={lead.id} nombre={lead.nombre} onFichaRapida={() => setDrawerLeadId(lead.id)} />
                 <QuickActions lead={lead} onMarkContacted={handleMarkContacted} onConvert={handleConvert} onLogInteraction={handleLogInteraction} onCreateReminder={handleCreateReminder} onEnrollSequence={(l) => setEnrollLeadId(l.id)} onSoftDelete={puedeEliminar(lead) ? (l) => setDeletingLead(l) : undefined} motivoNoEliminar={puedeEliminar(lead) ? undefined : (lead.motivo_no_eliminar || porQueNo('leads.delete', 'borrar prospectos') || undefined)} onReportSpam={(user?.role === 'superadmin' || user?.role === 'admin') ? (l) => setReportingSpamLead(l) : undefined} templates={waTemplates} projectName={activeProject?.nombre} onEditTemplates={() => navigate('/whatsapp/plantillas')} />

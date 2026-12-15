@@ -14,6 +14,7 @@ import { avisoDeLoQueFalta, type Falta } from '@/shared/lib/loQueFalta';
 import FechaInicioCurso, { faltaFechaInicio } from '@/modules/conversions/components/FechaInicioCurso';
 import { useProductosConCurso, algunoConCurso } from '@/modules/conversions/hooks/useProductosConCurso';
 import Portal from '@/shared/components/ui/portal';
+import NombreGestora from '@/modules/users/components/NombreGestora';
 
 import FilaCampos from '@/shared/components/ui/FilaCampos';
 import Field from '@/shared/components/ui/Field';
@@ -734,7 +735,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                             <p className="font-medium truncate">{c.nombre || 'Sin nombre'}</p>
                             <p className="text-[11px] text-muted-foreground truncate">
                               {c.email || '—'} {c.telefono ? `· ${c.telefono}` : ''}
-                              {' · '}{c.responsable_nombre || 'sin gestora'}
+                              {' · '}{c.responsable_id ? <NombreGestora id={c.responsable_id} nombre={c.responsable_nombre || 'sin gestora'} /> : 'sin gestora'}
                             </p>
                           </button>
                         ))}
@@ -749,7 +750,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                       <p className="text-secundario text-muted-foreground truncate">{selectedClient.email || '—'} {selectedClient.telefono ? `· ${selectedClient.telefono}` : ''}</p>
                       {selectedClient.responsable_nombre ? (
                         <p className="text-secundario text-info-soft-foreground mt-0.5">
-                          Esta venta será de <strong>{selectedClient.responsable_nombre}</strong>, que es quien lleva el prospecto.
+                          Esta venta será de <strong>{selectedClient.responsable_id ? <NombreGestora id={selectedClient.responsable_id} nombre={selectedClient.responsable_nombre} /> : selectedClient.responsable_nombre}</strong>, que es quien lleva el prospecto.
                         </p>
                       ) : (
                         <p className="text-secundario text-warning-soft-foreground mt-0.5">

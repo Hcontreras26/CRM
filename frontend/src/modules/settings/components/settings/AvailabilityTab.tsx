@@ -50,7 +50,7 @@ export default function AvailabilityTab() {
           {usuarios.map((u) => {
             const bloqueado = !!u.bloque_activo;
             return (
-              <div key={u.id} className={`p-4 flex items-center gap-3 flex-wrap ${!u.active ? 'opacity-60' : ''}`}>
+                           <div key={u.id} className={`p-4 flex items-center gap-3 flex-wrap ${!u.active || u.ya_no_trabaja_aqui ? 'opacity-60' : ''}`}>
                 <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold ${avatarColorFor(u.id)}`}>
                   {getInitials(u.nombre)}
                 </div>
@@ -66,6 +66,11 @@ export default function AvailabilityTab() {
                         Inactivo
                       </span>
                     )}
+                    {u.ya_no_trabaja_aqui && (
+                      <span className="text-secundario px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                        Ya no trabaja aquí
+                      </span>
+                    )}
                     {bloqueado && (
                       <span className="text-secundario px-1.5 py-0.5 rounded bg-warning-soft text-warning-soft-foreground inline-flex items-center gap-1">
                         <Clock size={10} weight="bold" />
@@ -78,17 +83,21 @@ export default function AvailabilityTab() {
                     <p className="text-secundario text-warning-soft-foreground mt-0.5">Motivo: {u.unavailable_reason}</p>
                   )}
                 </div>
-
+                
                 <span
                   className={`h-8 px-2.5 inline-flex items-center gap-1.5 rounded-md text-xs font-semibold border ${
-                    u.is_available
-                      ? 'bg-success-soft text-success-soft-foreground border-success/30'
-                      : 'bg-destructive-soft text-destructive-soft-foreground border-destructive/30'
+                    u.ya_no_trabaja_aqui
+                      ? 'bg-muted text-muted-foreground border-border'
+                      : u.is_available
+                        ? 'bg-success-soft text-success-soft-foreground border-success/30'
+                        : 'bg-destructive-soft text-destructive-soft-foreground border-destructive/30'
                   }`}
                 >
-                  {u.is_available
-                    ? <><CheckCircle size={13} weight="duotone" /> Disponible</>
-                    : <><XCircle size={13} weight="duotone" /> No disponible</>}
+                  {u.ya_no_trabaja_aqui
+                    ? <>Ya no trabaja aquí</>
+                    : u.is_available
+                      ? <><CheckCircle size={13} weight="duotone" /> Disponible</>
+                      : <><XCircle size={13} weight="duotone" /> No disponible</>}
                 </span>
 
                 <button
