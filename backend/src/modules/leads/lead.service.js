@@ -728,15 +728,19 @@ export async function reassign(leadId, newResponsableId, userId) {
     // llamando a alguien que ya no lleva.
     //
     // Dos avisos y no uno con los dos destinatarios: dicen cosas distintas.
-    notifyUsers({
-      targetUserIds: [newResponsableId],
-      type: 'lead_reasignado',
-      title: `Te han pasado un prospecto: ${lead.nombre || 'sin nombre'}`,
-      message: `${actorName} te lo asigno (antes lo llevaba ${prevName}).`,
-      link_path: `/prospectos/${leadId}`,
-      metadata: { lead_id: leadId },
-      triggered_by_user_id: userId,
-    }).catch(() => {});
+    // Si se la asigna a sí misma (CRM#1337, «Asignármela y registrar la
+    // venta»), avisarle «te la asignaste tú» no dice nada.
+    if (newResponsableId !== userId) {
+      notifyUsers({
+        targetUserIds: [newResponsableId],
+        type: 'lead_reasignado',
+        title: `Te han pasado un prospecto: ${lead.nombre || 'sin nombre'}`,
+        message: `${actorName} te lo asigno (antes lo llevaba ${prevName}).`,
+        link_path: `/prospectos/${leadId}`,
+        metadata: { lead_id: leadId },
+        triggered_by_user_id: userId,
+      }).catch(() => {});
+    }
 
     // A quien lo pierde, solo si habia alguien y no es quien hizo el cambio:
     // avisar a una persona de algo que acaba de hacer ella es ruido.

@@ -1181,6 +1181,7 @@ export async function findAll({ projectId, projectIds, status, seguimiento, paso
             proj.nombre AS proyecto_nombre,
             proj.slug AS proyecto_slug,
             u.nombre as responsable_nombre,
+            u.active as responsable_activo,
             lu.canal_detectado, lu.utm_source, lu.utm_campaign,
             -- El clic de Google y el de TikTok, para la exportación a CSV (#1271).
             lu.gclid, lu.ttclid,
