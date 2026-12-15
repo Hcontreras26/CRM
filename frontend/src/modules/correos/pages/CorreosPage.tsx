@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   EnvelopeSimple, MagnifyingGlass, X, ArrowClockwise, Warning, PaperPlaneTilt, Prohibit,
   TrayArrowDown, GearSix,
@@ -186,6 +187,19 @@ export default function CorreosPage() {
   const [gestionando, setGestionando] = useState(false);
   const { can } = usePermission();
   const puedeConectar = can('correos.buzones');
+  // El aviso de un buzón que no se lee (CRM#1261) trae aquí con `?buzones=<id>`:
+  // se abre «Buzones» con ese buzón señalado, donde están «Probar» y «Cambiar».
+  const [params, setParams] = useSearchParams();
+  const pedido = params.get('buzones');
+  const senalado = Number(pedido) || null;
+  useEffect(() => { if (pedido !== null) setGestionando(true); }, [pedido]);
+  const cerrarBuzones = () => {
+    setGestionando(false);
+    if (pedido !== null) {
+      setParams((p) => { const n = new URLSearchParams(p); n.delete('buzones'); return n; }, { replace: true });
+    }
+  };
+  const fallando = buzones.filter((b) => b.ultimo_resultado === 'error').length;
 
   const cargarBuzones = useCallback(async () => {
     try {
@@ -331,6 +345,12 @@ export default function CorreosPage() {
             <Button variant="outline" size="sm" onClick={() => setGestionando(true)}>
               <GearSix size={13} weight="bold" className="mr-1.5" />
               Buzones{buzones.length ? ` (${buzones.length})` : ''}
+              {fallando > 0 && (
+                <span className="ml-1.5 inline-flex items-center gap-0.5 text-destructive font-semibold"
+                  title={fallando === 1 ? 'Un buzón no se puede leer' : `${fallando} buzones no se pueden leer`}>
+                  <Warning size={12} weight="fill" /> {fallando === 1 ? '1 falla' : `${fallando} fallan`}
+                </span>
+              )}
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={traerDelBuzon} disabled={trayendo}>
@@ -417,7 +437,8 @@ export default function CorreosPage() {
           oscurecía. `ConfirmDialog` y `PromptDialog` ya lo llevan por esto. */}
       {gestionando && (
         <BuzonesDialog
-          onCerrar={() => setGestionando(false)}
+          onCerrar={cerrarBuzones}
+          senalado={senalado}
           onCambio={() => { cargarBuzones(); cargar(); }}
         />
       )}
