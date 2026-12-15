@@ -374,6 +374,8 @@ export const invoicesApi = {
     // El numero se puede cambiar desde la pantalla de edicion: el servidor
     // comprueba que este libre y dice quien lo tiene si no lo esta.
     numero?: number;
+    // Con el número, la fecha: pasar una factura a un hueco de la serie (15/12/2026).
+    fechaEmision?: string;
     exento?: boolean; ivaPct?: number; ivaIncluido?: boolean;
     items?: InvoiceItem[];
     clienteNombre?: string; clienteNif?: string; clienteDireccion?: string;

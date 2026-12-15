@@ -335,6 +335,10 @@ export const SECCIONES_DE_ANTES = [
       // Subir a los módulos de un curso de Moodle lo que hace la tutora redactora (archivos,
       // vídeos, enlaces, páginas, tareas, H5P y SCORM; plugin local_crm 1.19.0). Diego, 11/12.
       { label: 'Subir al campus', to: '/moodle/subir', detail: 'Archivos, vídeos y tareas a cada módulo', icon: UploadSimple, roles: ['superadmin', 'admin', 'soporte', 'tutor_redactor'], statusTag: 'Pruebas', permiso: 'moodle.subir_contenido', oPermiso: 'moodle.subir_contenido', funcion: 'contenido_moodle' },
+      // Productos › Formaciones para la tutora redactora que crea cursos (Diego, 15/12):
+      // las demás la tienen en Productos; ella no ve Productos. Solo con el permiso
+      // dado a ella (crear o editar formaciones); sin él no sale.
+      { label: 'Formaciones', to: '/productos/formaciones', detail: 'Crear cursos y llevarlos a Moodle', icon: BookOpen, roles: ['tutor_redactor'], soloRedactora: true, permiso: ['products.edit', 'products.create'] },
       // Consultas de alumnos (#188): el tutor, su bandeja; administración, todas.
       { label: 'Consultas', to: '/consultas', detail: 'Las dudas de los alumnos', icon: ChatCircleText, roles: ['superadmin', 'admin', 'tutor', 'tutor_redactor'], module: 'tutores', statusTag: 'Pruebas', permiso: ['consultas.view', 'consultas.atender'], oPermiso: 'consultas.view' },
       { label: 'Sin tutor', to: '/tutores/sin-tutor', detail: 'Formaciones sin asignar', icon: Warning, roles: ['superadmin', 'admin'], module: 'tutores', permiso: 'tutores.gestionar', oPermiso: 'tutores.gestionar' },
@@ -787,6 +791,9 @@ export function canSeeItem(item, roles, modules, projectType, soloColaboraciones
   const porPermiso = Boolean(item.oPermiso && typeof can === 'function'
     && [].concat(item.oPermiso).some((p) => can(p) === true));
   if (item.apagable && moduloApagado(item.apagable)) return false;
+  // Una entrada solo para quien es SOLO tutora redactora (Formaciones, 15/12): los demás
+  // con ese permiso ya la tienen en Productos y la verían dos veces.
+  if (item.soloRedactora && !(suyos.length > 0 && suyos.every((r) => r === 'tutor_redactor'))) return false;
   if (item.previewOnly && !IS_REDESIGN_NAV_ENABLED) return false;
   // Una función que enciende el servidor (`/auth/me` → `funciones`): apagada, no sale.
   if (item.funcion === 'links_pago' && !linksPagoEncendidos(permisos)) return false;

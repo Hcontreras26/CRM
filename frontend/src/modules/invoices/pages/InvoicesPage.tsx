@@ -17,6 +17,7 @@ import { formatDateNumeric } from '@/shared/lib/format';
 import { fmtMoneda } from '../currencies';
 import { invoicesApi, invoiceFaltantes, esFacturaEmitida, faltaNifCliente, AVISO_FALTAN_DATOS_FISCALES } from '../api/invoices.api';
 import type { Invoice, Issuer, VentaSinFactura } from '../api/invoices.api';
+import { sociedadPorDefecto } from '../lib/sociedadPorDefecto';
 import InvoiceButton from '../components/InvoiceButton';
 import EmitirBorradorDialog from '../components/EmitirBorradorDialog';
 import AsociarVentaDialog from '../components/AsociarVentaDialog';
@@ -324,13 +325,11 @@ export default function InvoicesPage() {
   // cambiar de proyecto (los emisores del proyecto se recargan).
   useEffect(() => {
     if (!isAdmin || issuers.length === 0) return;
-    // La sociedad por defecto es la del proyecto que estamos consultando
-    // (projects.sociedad_emisora_id). Si no la encontramos, caemos a la default.
-    const soc = activeProject?.sociedad_emisora_id;
-    const match = soc != null ? issuers.find((i) => i.id === soc) : null;
-    const def = match || issuers.find((i) => (i as { es_default?: boolean }).es_default) || issuers[0];
-    if (def) setFilterIssuer(String(def.id));
-  }, [isAdmin, issuers, activeProject?.sociedad_emisora_id]);
+    // La empresa de la cabecera primero; si no, la del proyecto; si no, la de
+    // por defecto. Antes no miraba la cabecera y la pisaba (15/12/2026).
+    const id = sociedadPorDefecto(activeIssuer?.id, activeProject?.sociedad_emisora_id, issuers as Array<{ id: number; es_default?: boolean }>);
+    if (id != null) setFilterIssuer(String(id));
+  }, [isAdmin, issuers, activeProject?.sociedad_emisora_id, activeIssuer?.id]);
 
   async function send(inv: Invoice) {
     if (!inv.cliente_email) {
@@ -670,7 +669,9 @@ export default function InvoicesPage() {
               const id = Number(e.target.value);
               // No se cruza facturación entre sociedades: si piden otra, se avisa
               // y se ofrece el atajo para entrar a uno de sus proyectos.
-              if (id && String(id) !== String(activeProject?.sociedad_emisora_id)) {
+              // La de ahora: la empresa de la cabecera o, si no hay, la del proyecto.
+              const actual = activeIssuer ? activeIssuer.id : activeProject?.sociedad_emisora_id;
+              if (id && String(id) !== String(actual)) {
                 const soc = sociedadesVisibles.find((s) => s.id === id);
                 if (soc) setSocPrompt({ id, nombre: nombreSociedad(soc) });
                 return;
