@@ -76,6 +76,8 @@ router.get('/banco/numeros', bancoGuard, chat.bancoNumeros);
 // la gestora, no el estado del prospecto que filtra la lista.
 router.get('/etiquetas', usaOSupervisa, chat.etiquetasDeWhatsapp);
 
+// El seguimiento de hoy (CRM#1572): a quién contestar y a quién volver a escribir.
+router.get('/seguimiento', usaOSupervisa, chat.seguimiento);
 router.get('/chats', usaOSupervisa, chat.chats);
 router.post('/chats', usaOSupervisa, chat.abrirChat);
 router.get('/chats/:id', usaOSupervisa, chat.chat);

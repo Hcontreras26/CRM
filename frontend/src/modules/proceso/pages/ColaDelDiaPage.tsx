@@ -28,6 +28,8 @@ import { traerCola, traerResumen, type PasoEnCola, type ResumenCola, type Formac
 import { iconoDeCanal, nombreDeCanal } from '../lib/canales';
 import { contarPorPaso, trasSacar } from '../lib/cola';
 import PanelDeCola from '../components/PanelDeCola';
+// El seguimiento de WhatsApp de hoy (CRM#1572).
+import SeguimientoWhatsapp from '@/modules/whatsapp/components/SeguimientoWhatsapp';
 import StatusBadge, { STATUS_LABELS } from '@/shared/components/ui/StatusBadge';
 import { toast } from '@/shared/hooks/useToast';
 import { MagnifyingGlass, X } from '@phosphor-icons/react';
@@ -90,7 +92,7 @@ export default function ColaDelDiaPage() {
   const campus = useProyectosDelAmbito<{ id: number; nombre: string }>();
   // La cola del equipo y el filtro de gestora: por permiso y alcance, no por rol
   // (Diego, 25/11/2026: a la líder de equipo le salía «Tu día» sin filtro).
-  const { veGestoras: esAdmin } = usePermission();
+  const { veGestoras: esAdmin, can } = usePermission();
 
   const [cola, setCola] = useState<PasoEnCola[]>([]);
   const [resumen, setResumen] = useState<ResumenCola | null>(null);
@@ -370,6 +372,15 @@ export default function ColaDelDiaPage() {
           </div>
         )}
       />
+
+      {/* EL WHATSAPP DE HOY (CRM#1572): a quién contestar y a quién volver a
+          escribir. El suyo o, con una gestora elegida en el filtro, el de ella. */}
+      {(gestoraId ? can('whatsapp.supervisar') : can('whatsapp.usar')) && (
+        <SeguimientoWhatsapp
+          usuarioId={gestoraId}
+          abiertoAlEmpezar={params.get('seguimiento') === '1'}
+        />
+      )}
 
       {/* CÓMO VA EL DÍA. Diego, 15/09: «no hay gráficas de cómo va, ni la
           salud». Cuatro números sueltos obligan a compararlos de cabeza; la

@@ -128,6 +128,7 @@ import { startConsultasCampusScheduler } from './jobs/consultasCampusScheduler.j
 import { startMoodleSincronizacionScheduler } from './jobs/moodleSincronizacionScheduler.js';
 import { startConsultasAlumnosScheduler } from './jobs/consultasAlumnosScheduler.js';
 import { startConsultasResumenScheduler } from './jobs/consultasResumenScheduler.js';
+import { startWhatsappSeguimientoScheduler } from './jobs/whatsappSeguimientoScheduler.js';
 import { startConsultasPlazoScheduler } from './jobs/consultasPlazoScheduler.js';
 import { startConsultasCargaScheduler } from './jobs/consultasCargaScheduler.js';
 import { startCertifexReversionesScheduler } from './jobs/certifexReversionesScheduler.js';
@@ -630,6 +631,8 @@ if (process.env.NODE_ENV !== 'test') {
     startMoodleSincronizacionScheduler();
     startConsultasAlumnosScheduler();
     startConsultasResumenScheduler();
+    // El seguimiento de WhatsApp de cada mañana (CRM#1572).
+    startWhatsappSeguimientoScheduler();
     startConsultasPlazoScheduler();
     startConsultasCargaScheduler();
     // Diplomas revertidos que el CRM no llegó a apuntar (#624).
