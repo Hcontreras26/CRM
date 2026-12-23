@@ -76,6 +76,7 @@ export const ROUTE_TITLES = {
   '/configuracion/claves': 'Claves y variables',
   '/configuracion/tareas-programadas': 'Módulos y tareas programadas',
   '/conexion/mcp': 'Conexión MCP',
+  '/conexion/claude-diario': 'Claude diario',
   '/conexion/conectores': 'Conectores',
   '/conexion/webhooks': 'Webhooks',
   '/conexion/webhooks/prospectos': 'Webhooks de prospectos',

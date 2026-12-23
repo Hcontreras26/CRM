@@ -472,6 +472,7 @@ export const SECCIONES_DE_ANTES = [
     icon: PlugsConnected,
     items: [
       { label: 'MCP', to: '/conexion/mcp', detail: 'Consultar desde Claude', icon: Robot, accesoMcp: true },
+      { label: 'Claude diario', to: '/conexion/claude-diario', detail: 'Pendientes de WhatsApp con IA', icon: Robot, roles: ['superadmin', 'admin'], permiso: 'connectors.view' },
       // #335: los cursos, alumnos y recursos de los Moodle de cada campus. En el menú,
       // «Moodle › Cursos y alumnos» (apartado Moodle, Diego 25/11: `bloquesDelMenu.js`).
       { label: 'Moodle', to: '/conexion/moodle', detail: 'Cursos y alumnos de cada campus', icon: GraduationCap, roles: ['superadmin', 'admin'], permiso: 'moodle.view' },
