@@ -22,7 +22,7 @@ export const paisesPorSubdominio = z.record(
 
 export const createProjectSchema = z.object({
   nombre: z.string().min(1).max(200),
-  slug: z.string().regex(/^[a-z0-9-]+$/, 'Slug solo minusculas, numeros y guiones').min(1).max(100),
+  slug: z.string().regex(/^[a-z0-9-]+$/, 'Slug solo minúsculas, números y guiones').min(1).max(100),
   // Los tipos salen del catalogo, no de una lista escrita a mano aqui.
   //
   // Estaban en tres sitios —el enum de Postgres y estos dos `z.enum`— y anadir
