@@ -97,6 +97,8 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
   // rehacerlo. Daniela, 21/09.
   const [editDraft, setEditDraft] = useState<Record<number, { importe: string; fecha: string }>>({});
   const [savingInst, setSavingInst] = useState<number | null>(null);
+  const generandoRef = useRef(false);
+  const [generando, setGenerando] = useState(false);
 
   async function load() {
     if (!conversion) return;
@@ -182,6 +184,11 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
       return;
     }
 
+    // Un doble clic mandaba el plan dos veces (CRM#1570): el segundo no entra. La
+    // ref corta al momento; el estado solo pinta el botón.
+    if (generandoRef.current) return;
+    generandoRef.current = true;
+    setGenerando(true);
     try {
       // Si la suma de cuotas + pagado no es igual al total actual de la conversión,
       // ajustamos el total para que cuadre con lo que la gestora puso. NO redondeamos.
@@ -205,6 +212,9 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
       await load();
     } catch (err: any) {
       toast({ title: 'Error', description: err?.data?.error || err?.message, variant: 'destructive' });
+    } finally {
+      generandoRef.current = false;
+      setGenerando(false);
     }
   }
 
@@ -661,9 +671,9 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
             Cerrar
           </button>
           {mode === 'create' && (
-            <button onClick={handleGenerate}
-              className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 inline-flex items-center gap-2">
-              <CalendarBlank size={14} weight="bold" /> Guardar cuotas
+            <button onClick={handleGenerate} disabled={generando}
+              className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-2">
+              <CalendarBlank size={14} weight="bold" /> {generando ? 'Guardando…' : 'Guardar cuotas'}
             </button>
           )}
         </div>
