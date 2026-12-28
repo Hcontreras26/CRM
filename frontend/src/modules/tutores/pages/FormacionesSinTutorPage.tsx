@@ -21,6 +21,8 @@ import EmptyState from '@/shared/components/ui/EmptyState';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import { toast } from '@/shared/hooks/useToast';
+// El recorrido guiado de la pantalla (#941, tanda I).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 import { formatCurrency } from '@/shared/lib/format';
 const euros = (n: unknown) =>
@@ -199,7 +201,9 @@ export default function FormacionesSinTutorPage() {
              bien para el día a día —antes del corte no se paga nada— pero deja
              fuera formaciones que SIGUEN sin tutor. Aquí se puede mirar la
              lista entera sin cambiarle el criterio a nadie. */
-          <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+          <div className="flex items-center gap-3">
+          <VerRecorrido id="sin-tutor" listo={!cargando} />
+          <label data-recorrido="sintutor-corte" className="inline-flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
             <input
               type="checkbox"
               checked={conLasViejas}
@@ -208,12 +212,13 @@ export default function FormacionesSinTutorPage() {
             />
             <span>Incluir <span className="max-sm:hidden">ventas </span>anteriores<span className="max-sm:hidden"> al corte</span></span>
           </label>
+          </div>
         )}
       />
 
       {/* El titular, antes de la lista: es la cifra que decide si esto urge. */}
       {!cargando && filas.length > 0 && (
-        <div className="border-b border-border bg-warning-soft px-4 py-2.5 text-warning-soft-foreground lg:px-6">
+        <div data-recorrido="sintutor-total" className="border-b border-border bg-warning-soft px-4 py-2.5 text-warning-soft-foreground lg:px-6">
           <p className="flex items-center gap-1.5 text-sm font-semibold">
             <Warning size={16} weight="fill" />
             {euros(total.cobrado)} cobrados en {filas.length}{' '}
@@ -230,9 +235,9 @@ export default function FormacionesSinTutorPage() {
       )}
 
       <div className="border-b border-border bg-card">
-        <div className="flex flex-wrap items-center gap-3 px-4 py-2.5 lg:px-6">
+        <div data-recorrido="sintutor-buscar" className="flex flex-wrap items-center gap-3 px-4 py-2.5 lg:px-6">
           <span className="text-sm font-semibold">
-            {cargando ? 'cargando…' : `${vistas.length} ${vistas.length === 1 ? 'formación' : 'formaciones'}`}
+            {cargando ? 'Cargando…' : `${vistas.length} ${vistas.length === 1 ? 'formación' : 'formaciones'}`}
           </span>
           <div className="relative ml-auto min-w-[200px]">
             <MagnifyingGlass size={14} weight="bold"
@@ -248,6 +253,7 @@ export default function FormacionesSinTutorPage() {
         <EmptyState icon={GraduationCap} title="Todas tienen tutor"
           description="Ninguna formación con ventas se ha quedado sin tutor asignado. Cuando entre un cobro de una que no lo tenga, aparecerá aquí." />
       ) : (
+        <div data-recorrido="sintutor-lista">
         <Tabla>
           <thead>
             <tr>
@@ -299,7 +305,7 @@ export default function FormacionesSinTutorPage() {
                   {/* Se pulsaba la celda entera, pero nada decia que fuera
                       pulsable: parecia texto. Ahora es un boton con su
                       borde y su lapiz, que es lo que pidio Diego. */}
-                  <button type="button" onClick={() => abrirBusqueda(f)}
+                  <button type="button" data-recorrido="sintutor-meta" onClick={() => abrirBusqueda(f)}
                     className="inline-flex items-center gap-1.5 rounded-[7px] border border-border px-2 py-1 transition-colors hover:border-foreground/30 hover:bg-muted"
                     title="Decir si se busca tutor y con qué anuncio">
                     <Meta f={f} />
@@ -309,7 +315,7 @@ export default function FormacionesSinTutorPage() {
                 <Td className="pr-5 text-right">
                   {/* Lleva a Tutores, que es donde se asigna. La formación va
                       en la dirección para no tener que buscarla otra vez. */}
-                  <button type="button"
+                  <button type="button" data-recorrido="sintutor-asignar"
                     onClick={() => navigate(`/tutores?formacion=${f.id}`)}
                     className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-medium text-primary hover:underline">
                     Asignar tutor <ArrowRight size={12} weight="bold" />
@@ -319,6 +325,7 @@ export default function FormacionesSinTutorPage() {
             ))}
           </tbody>
         </Tabla>
+        </div>
       )}
 
       {editando && (
