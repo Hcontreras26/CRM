@@ -12,7 +12,7 @@ export async function previewAudience({ projectId, filters = {} }) {
     params.push(filters.statuses);
   }
   if (Array.isArray(filters.canales) && filters.canales.length) {
-    conditions.push(`EXISTS (SELECT 1 FROM lead_utms lu WHERE lu.lead_id = l.id AND lu.canal_detectado = ANY($${i++}::text[]))`);
+    conditions.push(`EXISTS (SELECT 1 FROM lead_utms lu WHERE lu.lead_id = l.id AND lu.canal_detectado::text = ANY($${i++}::text[]))`);
     params.push(filters.canales);
   }
   // País de entrada (#221): el retargeting de Meta, separado por país.
@@ -67,10 +67,10 @@ export async function exportAudience({ projectId, filters = {} }) {
   const params = [projectId];
   let i = 2;
   if (Array.isArray(filters.statuses) && filters.statuses.length) {
-    conditions.push(`l.status = ANY($${i++}::text[])`); params.push(filters.statuses);
+    conditions.push(`l.status::text = ANY($${i++}::text[])`); params.push(filters.statuses);
   }
   if (Array.isArray(filters.canales) && filters.canales.length) {
-    conditions.push(`EXISTS (SELECT 1 FROM lead_utms lu WHERE lu.lead_id = l.id AND lu.canal_detectado = ANY($${i++}::text[]))`);
+    conditions.push(`EXISTS (SELECT 1 FROM lead_utms lu WHERE lu.lead_id = l.id AND lu.canal_detectado::text = ANY($${i++}::text[]))`);
     params.push(filters.canales);
   }
   if (Array.isArray(filters.paises) && filters.paises.length) {
