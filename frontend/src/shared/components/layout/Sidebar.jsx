@@ -105,6 +105,7 @@ import { reagruparMenu } from './bloquesDelMenu';
 
 const ProjectSettingsDialog = lazy(() => import('@/modules/settings/components/ProjectSettingsDialog'));
 const NotificationsBell = lazy(() => import('./NotificationsBell'));
+const BotonTelefono = lazy(() => import('@/modules/zadarma/components/BotonTelefono'));
 const IS_REDESIGN_NAV_ENABLED = import.meta.env.DEV
   || (import.meta.env.BASE_URL || '').startsWith('/testeo/')
   || (import.meta.env.BASE_URL || '').startsWith('/testeo2/');
@@ -229,8 +230,8 @@ export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
           // la deja tocar el suyo. Estaba solo para administradores, asi que la
           // pantalla existia pero ninguna gestora podia llegar a ella.
           { label: 'Conexión', to: '/whatsapp/conexion', detail: 'Enlazar tu número', icon: QrCode, permiso: 'whatsapp.usar' },
-          // La app de Windows que manda los chats cada noche (CRM#1572): bajarla, su código y cómo va.
-          { label: 'App de escritorio', to: '/whatsapp/app-escritorio', detail: 'Tus chats, cada noche', icon: Desktop, permiso: 'whatsapp.usar' },
+          // La app de Windows para conectar el WhatsApp (CRM#1572): bajarla y ver cómo va.
+          { label: 'App de escritorio', to: '/whatsapp/app-escritorio', detail: 'Conecta tu WhatsApp', icon: Desktop, permiso: 'whatsapp.usar' },
           // La guia, en el menu y no escondida: si hay que preguntar donde esta,
           // ya se ha perdido a quien tenia que leerla.
           { label: 'Cómo se usa', to: '/whatsapp/ayuda', detail: 'La guía, paso a paso', icon: BookOpen },
@@ -270,7 +271,7 @@ export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
       // cuando el SERVIDOR lo tiene encendido (MONITASK_ACTIVO → `/auth/me` →
       // `funciones.monitask`), también en /crm. Antes iba detrás de SOLO_EN_PRUEBAS
       // y en producción no salía nunca, aunque se encendiera.
-      { label: 'Actividad', to: '/equipo/actividad', detail: 'Horas de Monitask y cotejo', icon: ChartBar, roles: ['superadmin', 'admin'], statusTag: 'Pruebas', permiso: 'monitask.view', funcion: 'monitask' },
+      { label: 'Actividad', to: '/equipo/actividad', detail: 'Horas de Monitask y cotejo', icon: ChartBar, roles: ['superadmin', 'admin'], permiso: 'monitask.view', funcion: 'monitask' },
     ],
   },
   {
@@ -477,6 +478,7 @@ export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
     icon: PlugsConnected,
     items: [
       { label: 'MCP', to: '/conexion/mcp', detail: 'Consultar desde Claude', icon: Robot, accesoMcp: true },
+      { label: 'Lectura de mensajes con IA', to: '/conexion/lectura-mensajes', detail: 'WhatsApp, una empresa por Claude', icon: Robot, roles: ['superadmin', 'admin'], permiso: 'connectors.view' },
       // #335: los cursos, alumnos y recursos de los Moodle de cada campus. En el menú,
       // «Moodle › Cursos y alumnos» (apartado Moodle, Diego 25/11: `bloquesDelMenu.js`).
       { label: 'Moodle', to: '/conexion/moodle', detail: 'Cursos y alumnos de cada campus', icon: GraduationCap, roles: ['superadmin', 'admin'], permiso: 'moodle.view' },
@@ -1735,6 +1737,11 @@ export default function Sidebar({ onNavigate, collapsed = false, onToggleCollaps
           {conRecorrido && <VerRecorrido id="menu-bloques" compacto />}
         </div>
       )}
+
+      {/* Llamar desde el CRM (Zadarma): solo lo ve quien tiene extensión. */}
+      <Suspense fallback={null}>
+        <BotonTelefono enMenu plegado={collapsed} onAbrir={onNavigate} />
+      </Suspense>
 
       {configOpen && activeProject && (
         <Suspense fallback={null}>

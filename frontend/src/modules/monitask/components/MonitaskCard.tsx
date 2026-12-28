@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import { useFuncionEncendida } from '@/shared/lib/funcionesDelServidor';
-import { EtiquetaEnPruebas } from '@/shared/components/ui/EnPruebas';
 import {
   Timer, Eye, EyeSlash, FloppyDisk, PlugsConnected, Trash, ArrowsClockwise, Question, CheckCircle, WarningCircle, Copy,
   Plus, PencilSimple, Buildings,
@@ -236,7 +235,13 @@ function BloqueConexion({ c, sincronizando, sociedades, usadas, onEstado, recarg
         </div>
       </div>
 
+      {c.cuenta_repetida_con && (
+        <p data-testid="monitask-cuenta-repetida" className="rounded-md border border-warning/30 bg-warning-soft p-2 text-xs text-warning-soft-foreground">
+          Es la misma cuenta de Monitask que «{c.cuenta_repetida_con}». Pulsa «Volver a conectar» y entra con la de {titulo}.
+        </p>
+      )}
       <div className="text-xs text-muted-foreground space-y-1">
+        {c.conectada && c.cuenta && <p>Cuenta de Monitask: <strong className="text-foreground">{c.cuenta}</strong></p>}
         {c.conectada && (
           <p>Conectado {c.conectada_at ? `el ${fmt(c.conectada_at)}` : ''}{c.conectada_por ? ` por ${c.conectada_por}` : ''}.
             {c.renueva_sola ? ' El acceso se renueva solo.' : ' Sin renovación: habrá que volver a conectar cuando caduque.'}</p>
@@ -370,7 +375,7 @@ export default function MonitaskCard() {
           <Timer size={22} weight="duotone" />
         </div>
         <div className="flex-1">
-          <h3 className="font-semibold text-base flex items-center gap-2">Monitask <EtiquetaEnPruebas /></h3>
+          <h3 className="font-semibold text-base flex items-center gap-2">Monitask</h3>
           <p className="text-xs text-muted-foreground">
             Una cuenta por sociedad. Cada noche trae las horas, el % de actividad, los proyectos y las tareas
             de cada persona (nunca las capturas) y las coteja con las facturas de colaboradores.

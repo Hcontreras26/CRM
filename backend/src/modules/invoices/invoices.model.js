@@ -339,7 +339,7 @@ export async function create(data, userId) {
     if (!isBorrador && data.tipo !== 'proforma' && nifSinRellenar(iss?.nif)) {
       throw new AppError(
         `${iss?.razon_social || 'Esta sociedad'} no tiene el CIF puesto: figura como «${iss.nif}». `
-        + 'Se rellena en Facturacion › Emisores. Emitir asi imprimiria ese texto en el PDF como si fuera el NIF.',
+        + 'Se rellena en Facturación › Emisores. Emitir así imprimiría ese texto en el PDF como si fuera el NIF.',
         409, 'EMISOR_SIN_CIF');
     }
 

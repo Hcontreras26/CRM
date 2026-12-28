@@ -49,10 +49,10 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('cada recorrido existe y tiene sus pasos', () => {
-  it('son los ocho de la tabla de #856', () => {
+  it('son los de la tabla de #856 y Zadarma', () => {
     expect(Object.keys(RECORRIDOS_DE_PRUEBA).sort()).toEqual([
       'auditoria-facturacion', 'brevo-bloqueados', 'cobros-paypal', 'extractos-banco',
-      'factura-automatica', 'factura-duplicada', 'informe-mensual', 'monitask',
+      'factura-automatica', 'factura-duplicada', 'informe-mensual', 'monitask', 'zadarma',
     ]);
   });
 

@@ -5,7 +5,8 @@ import { z } from 'zod';
 // es. MCP_AVISO_EMAIL no está en el enum a propósito: no se guarda aquí.
 export const avisosSchema = z.object({
   cambios: z.record(
-    z.enum(['SOPORTE_EMAIL', 'SUSCRIPCION_AVISO_PARA', 'EMAIL_LISTA_BLANCA']),
+    z.enum(['SOPORTE_EMAIL', 'SUSCRIPCION_AVISO_PARA', 'EMAIL_LISTA_BLANCA', 'SUPERVISION_RESUMEN_CORREOS_ACTIVOS']),
     z.union([z.string().max(2000), z.boolean(), z.null()])
   ),
 });
+

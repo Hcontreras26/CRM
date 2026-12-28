@@ -143,7 +143,7 @@ export async function getGasto(req, res, next) {
 function idDelProyecto(req) {
   const n = Number(req.params.projectId);
   if (!Number.isInteger(n) || n <= 0) {
-    throw new AppError('projectId invalido', 400, 'BAD_PROJECT_ID');
+    throw new AppError('projectId no válido', 400, 'BAD_PROJECT_ID');
   }
   return n;
 }
