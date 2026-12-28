@@ -104,7 +104,7 @@ export default function MakeWebhooksPage() {
                   <p className="font-semibold text-sm truncate">{w.label}</p>
                   <p className="text-xs text-muted-foreground font-mono truncate">/{w.slug}</p>
                 </div>
-                <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium ${
+                <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${
                   w.mode === 'active'
                     ? 'bg-success-soft text-success-soft-foreground'
                     : 'bg-warning-soft text-warning-soft-foreground'

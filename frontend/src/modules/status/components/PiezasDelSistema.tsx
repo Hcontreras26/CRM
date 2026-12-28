@@ -4,6 +4,7 @@ import {
   ArrowClockwise, CaretDown,
 } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * «¿Está todo funcionando?», tarea #26.
@@ -84,7 +85,7 @@ function Chapa({ estado }: { estado: Estado }) {
   const p = PINTA[estado] ?? PINTA.sin_datos;
   const Icono = p.icono;
   return (
-    <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium gap-1.5 shrink-0 ${p.clase}`}>
+    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium gap-1.5 shrink-0 ${p.clase}`}>
       <Icono size={13} weight="fill" aria-hidden="true" /> {p.texto}
     </span>
   );
@@ -174,15 +175,15 @@ export default function PiezasDelSistema() {
           <h2 className="text-sm font-semibold">Cómo está ahora mismo</h2>
           {datos && <Chapa estado={datos.global} />}
         </div>
-        <button
+        <Button
           type="button"
           onClick={cargar}
           disabled={cargando}
-          className="flex items-center gap-1.5 border border-border bg-card hover:bg-muted transition-colors text-muted-foreground disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
+          variant="outline"
         >
           <ArrowClockwise size={14} weight="bold" className={cargando ? 'animate-spin' : ''} aria-hidden="true" />
           Comprobar
-        </button>
+        </Button>
       </div>
 
       {error && (
@@ -196,7 +197,7 @@ export default function PiezasDelSistema() {
       {!datos && !error && (
         <div className="grid grid-cols-1 gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-3 lg:px-6" aria-busy="true">
           <span className="sr-only">Comprobando el sistema…</span>
-          {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-28 rounded-xl bg-muted animate-pulse" />)}
+          {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-28 rounded-lg bg-muted animate-pulse" />)}
         </div>
       )}
 

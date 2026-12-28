@@ -11,6 +11,7 @@ import {
   EnvelopeSimple, ChartBar, MagnifyingGlass, CreditCard, ShoppingBag,
 } from '@phosphor-icons/react';
 import { Pantalla } from '@/shared/components/ui/Seccion';
+import { Button } from '@/shared/components/ui/button';
 
 type ServiceKey = 'brevo' | 'meta' | 'google_ads' | 'gsc' | 'stripe' | 'woocommerce';
 type Status = 'ok' | 'missing' | 'loading';
@@ -42,17 +43,17 @@ const INTEGRATIONS: ReadonlyArray<Integration> = [
 
 function StatusBadge({ status }: { status: Status }) {
   if (status === 'ok') return (
-       <span className="inline-flex h-[22px] items-center gap-1.5 rounded-[6px] bg-success-soft px-2 text-xs font-medium text-success-soft-foreground">
+       <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium gap-1.5 bg-success-soft text-success-soft-foreground">
       <CheckCircle size={13} weight="fill" /> Configurado
     </span>
   );
   if (status === 'missing') return (
-    <span className="inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium flex gap-1.5 text-warning-soft-foreground bg-warning-soft border border-warning/30">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warning-soft px-2 py-px text-xs font-medium text-warning-soft-foreground">
       <WarningCircle size={13} weight="fill" /> Sin credenciales
     </span>
   );
   return (
-    <span className="inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium flex gap-1.5 text-muted-foreground bg-muted border border-border">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-muted px-2 py-px text-xs font-medium text-muted-foreground">
       <WarningCircle size={13} /> Comprobando…
     </span>
   );
@@ -105,14 +106,14 @@ export default function StatusPage() {
         title="Estado del sistema"
         subtitle={activeProject ? (integraciones.length ? `${activeProject.nombre} — ${configured}/${integraciones.length} integraciones configuradas` : activeProject.nombre) : 'Selecciona un proyecto'}
         actions={
-          <button
+          <Button
             onClick={load}
             disabled={loading}
-            className="flex items-center gap-1.5 border border-border bg-card hover:bg-muted transition-colors text-muted-foreground disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
+            variant="outline"
           >
             <ArrowClockwise size={14} weight="bold" className={loading ? 'animate-spin' : ''} />
             Actualizar
-          </button>
+          </Button>
         }
       />
 

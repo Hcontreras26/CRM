@@ -3,6 +3,7 @@ import {
   CheckCircle, XCircle, ShieldWarning, ArrowClockwise,
 } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Los correos que el CRM intento mandar, y los que no salieron.
@@ -95,15 +96,15 @@ export default function CorreosEnviados() {
             Lo que se intentó mandar en las últimas 24 horas, saliera o no.
           </p>
         </div>
-        <button
+        <Button
           type="button"
           onClick={cargar}
           disabled={cargando}
-          className="shrink-0 flex items-center gap-1.5 border border-border hover:bg-muted text-muted-foreground disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
+          variant="outline" className="shrink-0"
         >
           <ArrowClockwise size={14} weight="bold" className={cargando ? 'animate-spin' : ''} aria-hidden="true" />
           Actualizar
-        </button>
+        </Button>
       </div>
 
       {/* El resumen es filtro a la vez: se pulsa y se ve solo eso. Lo que uno
@@ -120,7 +121,7 @@ export default function CorreosEnviados() {
               aria-pressed={puesto}
               className={`p-3 text-center hover:bg-muted/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${puesto ? 'bg-muted' : ''}`}
             >
-              <span className={`block text-2xl font-semibold tabular-nums ${E.color}`}>
+              <span className={`block text-xl font-semibold tabular-nums ${E.color}`}>
                 {resumen[e]}
               </span>
               {/* El estado NO se dice solo con color: lleva su palabra debajo. */}
@@ -173,7 +174,7 @@ export default function CorreosEnviados() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2 flex-wrap">
                   <span className="text-sm font-medium text-foreground break-words">{e.asunto}</span>
-                  <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium ${E.fondo}`}>
+                  <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${E.fondo}`}>
                     {E.texto}
                   </span>
                   {e.intentos > 1 && (

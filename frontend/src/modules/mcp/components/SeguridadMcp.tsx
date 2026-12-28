@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ShieldCheck, CaretDown, CaretRight, ArrowCounterClockwise } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import { mcpApi, type McpAjuste, type McpGrupoAjustes, type McpSeguridad } from '../api/mcp.api';
-import { buttonVariants } from '@/shared/components/ui/button';
+import { Button, buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Conexión → MCP → Seguridad (#1277).
@@ -44,7 +44,7 @@ function Campo({ ajuste, valor, onCambio, onQuitar }: {
     <div className="border-t border-border/60 py-3 first:border-t-0">
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor={id} className="text-sm font-medium flex-1 min-w-[220px]">{ajuste.etiqueta}</label>
-        <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium ${ajuste.origen === 'pantalla'
+        <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${ajuste.origen === 'pantalla'
           ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}
         >{ORIGEN[ajuste.origen]}</span>
         {ajuste.tipo === 'siNo' ? (
@@ -60,10 +60,10 @@ function Campo({ ajuste, valor, onCambio, onQuitar }: {
             className="h-8 rounded-[7px] bg-card px-2.5 text-sm w-full sm:w-80 border border-border" />
         )}
         {ajuste.origen === 'pantalla' && (
-          <button type="button" onClick={onQuitar} title="Quitarlo del CRM: vuelve a mandar el servidor"
-            className="inline-flex items-center gap-1 border border-border hover:bg-muted justify-center h-7 px-2.5 rounded-[7px] text-sm font-medium">
+          <Button type="button" onClick={onQuitar} title="Quitarlo del CRM: vuelve a mandar el servidor"
+            variant="outline" size="sm">
             <ArrowCounterClockwise size={12} /> Devolver al servidor
-          </button>
+          </Button>
         )}
       </div>
       <p className="text-xs text-muted-foreground mt-1">{pie}</p>
@@ -183,8 +183,8 @@ export default function SeguridadMcp({ onCambio }: { onCambio?: () => void }) {
           {datos && (
             <div className="flex items-center gap-2">
               {cambiados.length > 0 && (
-                <button type="button" onClick={() => setBorrador({})} disabled={guardando}
-                  className="h-9 px-3 rounded-[7px] text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Descartar</button>
+                <Button type="button" onClick={() => setBorrador({})} disabled={guardando}
+                  variant="ghost">Descartar</Button>
               )}
               <button type="button" onClick={guardar} disabled={guardando || cambiados.length === 0}
                 className={buttonVariants()}>

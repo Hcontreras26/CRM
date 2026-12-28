@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle, Clock, Copy, LockKey, LockKeyOpen, Prohibit, XCircle } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import { mcpApi, type McpCodigo, type McpConexionClaude, type McpEstadoCodigo } from '../api/mcp.api';
-import { buttonVariants } from '@/shared/components/ui/button';
+import { Button, buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * El estado de una URL con el código para Claude, y cada Claude conectado con
@@ -87,26 +87,26 @@ export default function EstadoCodigoUrl({ codigo, tokenId, onCambio }: {
           <Icono size={12} weight="bold" className="mt-0.5 shrink-0" /> {codigo.texto}
         </span>
         {codigo.estado !== 'bloqueada' && hayAutorizadaCerrada && (
-          <button
+          <Button
             type="button"
             onClick={desbloquear}
             disabled={desbloqueando}
-            className="inline-flex shrink-0 items-center gap-1 border border-border bg-card hover:bg-muted disabled:opacity-50 justify-center h-7 px-2.5 rounded-[7px] text-sm font-medium"
-          ><LockKeyOpen size={12} weight="bold" /> Desbloquear desde aquí</button>
+            variant="outline" size="sm" className="shrink-0"
+          ><LockKeyOpen size={12} weight="bold" /> Desbloquear desde aquí</Button>
         )}
         {codigo.estado !== 'bloqueada' && (
-          <button
+          <Button
             type="button"
             onClick={sacarCodigo}
             disabled={pidiendo}
             title="El código solo vale para esta URL"
-            className="inline-flex shrink-0 items-center gap-1 border border-border bg-card hover:bg-muted disabled:opacity-50 justify-center h-7 px-2.5 rounded-[7px] text-sm font-medium"
-          ><LockKey size={12} weight="bold" /> {elCodigo ? 'Sacar otro' : 'Sacar código'}</button>
+            variant="outline" size="sm" className="shrink-0"
+          ><LockKey size={12} weight="bold" /> {elCodigo ? 'Sacar otro' : 'Sacar código'}</Button>
         )}
       </div>
       {elCodigo && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-muted px-3 py-2">
-          <code className="text-lg font-semibold tracking-[0.2em]">{elCodigo.codigo}</code>
+          <code className="text-base font-semibold tracking-[0.2em]">{elCodigo.codigo}</code>
           <button
             type="button"
             onClick={() => { navigator.clipboard?.writeText(elCodigo.codigo); toast({ title: 'Código copiado' }); }}
@@ -190,12 +190,12 @@ export function FilaConexion({ conexion: c, onCambio, deOtraPersona = false }: {
             className={buttonVariants({ className: 'h-6' })}
           ><CheckCircle size={12} weight="bold" /> Autorizar</button>
         )}
-        <button
+        <Button
           type="button"
           onClick={() => decidir('rechazar')}
           disabled={ocupado}
-          className="inline-flex items-center gap-1 border border-border bg-card text-destructive hover:bg-muted disabled:opacity-50 justify-center h-7 px-2.5 rounded-[7px] text-sm font-medium"
-        ><XCircle size={12} weight="bold" /> {pendiente ? 'Rechazar' : 'Quitar'}</button>
+          variant="outline" size="sm" className="text-destructive"
+        ><XCircle size={12} weight="bold" /> {pendiente ? 'Rechazar' : 'Quitar'}</Button>
       </span>
     </li>
   );

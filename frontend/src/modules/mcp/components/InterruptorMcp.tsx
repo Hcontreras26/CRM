@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Power, WarningOctagon } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import { mcpApi, type McpInterruptor } from '../api/mcp.api';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Interruptor de emergencia del MCP (#196).
@@ -61,10 +62,10 @@ export default function InterruptorMcp({ estado, puedeApagar, onCambio }: {
       {/* #1277: con MCP_DISABLED en el .env el botón no puede nada. Antes se escondía
           sin más y no se sabía por qué; ahora sale bloqueado y lo dice. */}
       {puedeApagar && estado.porEnv && (
-        <button type="button" disabled title="Para encenderlo hay que quitar MCP_DISABLED del .env del servidor y reiniciar"
-          className="inline-flex items-center gap-1.5 border border-border bg-muted text-muted-foreground cursor-not-allowed justify-center h-8 px-3 rounded-[7px] text-sm font-medium">
+        <Button type="button" disabled title="Para encenderlo hay que quitar MCP_DISABLED del .env del servidor y reiniciar"
+          variant="outline" className="bg-muted cursor-not-allowed">
           <Power size={14} weight="bold" /> Apagado desde el servidor
-        </button>
+        </Button>
       )}
       {puedeApagar && !estado.porEnv && (
         <button
