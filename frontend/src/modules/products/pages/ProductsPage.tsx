@@ -23,6 +23,8 @@ import {
 } from '@/modules/product-categories/api/categories.api';
 
 import ArbolDeCategorias from '@/modules/product-categories/components/ArbolDeCategorias';
+// El recorrido guiado de la pantalla (#941, tanda I).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { precioDe } from '../lib/precio';
 import { etiquetaCatalogo, pasaFiltroCatalogo, CATALOGO_GENERAL } from '@/shared/lib/catalogoPorPais';
 import { nombreDelPais } from '@/shared/lib/paises';
@@ -261,9 +263,11 @@ export default function ProductsPage() {
           ? `Catálogo de tus campus · ${filteredProducts.length} de ${products.length}. Para crear o sincronizar, elige un campus arriba.`
           : error ? activeProject.nombre : `${activeProject.nombre} · ${filteredProducts.length} de ${products.length}${selectedCat ? ` en «${selectedCat.nombre}»` : ''}`}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <VerRecorrido id="productos" listo={!loading} />
             {can('woocommerce.sync') && !general && (
             <button
+              data-recorrido="productos-sincronizar"
               onClick={handleSyncWc}
               disabled={syncStarting || syncStatus?.status === 'running'}
               aria-label={syncStatus?.status === 'running' ? 'Sincronizando…' : 'Sincronizar WC'}
@@ -278,6 +282,7 @@ export default function ProductsPage() {
             )}
             {can('products.create') && !general && (
             <button
+              data-recorrido="productos-nuevo"
               onClick={openCreate}
               // En el móvil es solo el «+»: así el lector de pantalla dice qué hace.
               aria-label="Nuevo producto"
@@ -312,7 +317,7 @@ export default function ProductsPage() {
       <div className={`grid border-b border-border bg-card ${sidebarOpen ? 'grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)]' : 'grid-cols-1'}`}>
         {/* Sidebar filtros */}
         {sidebarOpen && (
-          <aside className="h-fit border-b border-border px-3 py-3 lg:sticky lg:top-14 lg:border-b-0 lg:border-r lg:pl-5" aria-label="Filtros del catálogo">
+          <aside data-recorrido="productos-filtros" className="h-fit border-b border-border px-3 py-3 lg:sticky lg:top-14 lg:border-b-0 lg:border-r lg:pl-5" aria-label="Filtros del catálogo">
             <div className="flex items-center gap-2 px-1 pb-2 pt-1">
               <span className="font-medium text-sm flex-1">{general ? 'Campus' : 'Categorías'}</span>
               {hasFilters && (
@@ -415,7 +420,7 @@ export default function ProductsPage() {
 
         {/* Listado de productos */}
         <main className="min-w-0">
-          <div className="flex items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
+          <div data-recorrido="productos-buscar" className="flex items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
             <div className="flex-1 relative">
               <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
@@ -509,7 +514,7 @@ export default function ProductsPage() {
               ) : null}
             />
           ) : view === 'list' ? (
-            <div className="divide-y divide-border" role="list" aria-label="Productos">
+            <div data-recorrido="productos-lista" className="divide-y divide-border" role="list" aria-label="Productos">
               {filteredProducts.map((product: any) => (
                 <div key={product.id} role="listitem" className={`flex items-center gap-2 pr-3 hover:bg-muted/40 transition-colors lg:pr-5 ${!product.active ? 'opacity-60' : ''}`}>
                   <Link to={`/productos/${product.id}`} className="flex flex-1 min-w-0 items-center gap-3 px-4 py-3 lg:px-6">
@@ -544,6 +549,7 @@ export default function ProductsPage() {
                   </Link>
                   {can('products.edit') && (
                     <button
+                      data-recorrido="productos-acciones"
                       type="button"
                       onClick={() => openEdit(product)}
                       aria-label={`Editar ${product.nombre}`}
@@ -568,7 +574,7 @@ export default function ProductsPage() {
               ))}
             </div>
           ) : (
-            <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 px-4 py-4 lg:px-6 ${sidebarOpen ? 'xl:grid-cols-3' : 'lg:grid-cols-3 xl:grid-cols-4'}`}>
+            <div data-recorrido="productos-lista" className={`grid grid-cols-1 sm:grid-cols-2 gap-4 px-4 py-4 lg:px-6 ${sidebarOpen ? 'xl:grid-cols-3' : 'lg:grid-cols-3 xl:grid-cols-4'}`}>
               {filteredProducts.map((product: any) => (
                 <div
                   key={product.id}
@@ -627,7 +633,7 @@ export default function ProductsPage() {
                   </Link>
 
                   {(can('products.edit') || (can('products.delete') && product.active)) && (
-                    <div className="flex gap-2 pt-2 border-t border-border">
+                    <div data-recorrido="productos-acciones" className="flex gap-2 pt-2 border-t border-border">
                       {can('products.edit') && (
                         <button
                           type="button"

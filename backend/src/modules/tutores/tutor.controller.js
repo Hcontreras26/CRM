@@ -357,7 +357,7 @@ export async function crearColaboracion(req, res, next) {
     if (choques.length) {
       const c = choques[0];
       throw new AppError(
-        `Ya hay una colaboracion suya en esa formacion del ${String(c.vigente_desde).slice(0, 10)}`
+        `Ya hay una colaboración suya en esa formación del ${String(c.vigente_desde).slice(0, 10)}`
         + `${c.vigente_hasta ? ' al ' + String(c.vigente_hasta).slice(0, 10) : ' en adelante'}.`
         + ' Ciérrala antes de abrir otra.',
         409, 'SOLAPE'
@@ -406,7 +406,7 @@ export async function editarColaboracion(req, res, next) {
           : (actual.vigente_hasta && String(actual.vigente_hasta).slice(0, 10)),
         excluirId: id,
       });
-      if (choques.length) throw new AppError('Esas fechas se solapan con otra colaboracion suya', 409, 'SOLAPE');
+      if (choques.length) throw new AppError('Esas fechas se solapan con otra colaboración suya', 409, 'SOLAPE');
     }
 
     res.json({ success: true, data: await model.actualizarColaboracion(id, d) });
@@ -428,7 +428,7 @@ export async function cambiarCobraDesde(req, res, next) {
   try {
     await exigirGestion(req);
     const id = parseInt(req.params.id);
-    if (!Number.isInteger(id)) throw new AppError('Tutor no valido', 400, 'VALIDATION_ERROR');
+    if (!Number.isInteger(id)) throw new AppError('Tutor no válido', 400, 'VALIDATION_ERROR');
     await exigirTutorDeMisCampus(req, id);
     const d = valida(cobraDesdeSchema, req.body);
     res.json({ success: true, data: await model.cambiarCobraDesde(id, d.desde) });
@@ -651,7 +651,7 @@ export async function marcarBusqueda(req, res, next) {
   try {
     await exigirGestion(req);
     const productId = parseInt(req.params.productId, 10);
-    if (!Number.isInteger(productId)) throw new AppError('Formacion no valida', 400, 'VALIDATION_ERROR');
+    if (!Number.isInteger(productId)) throw new AppError('Formación no válida', 400, 'VALIDATION_ERROR');
     await exigirFormacionMia(req, productId);
     const d = valida(busquedaDeTutorSchema, req.body || {});
     const b = await model.marcarBusquedaDeTutor({
@@ -662,7 +662,7 @@ export async function marcarBusqueda(req, res, next) {
       nota: d.nota || null,
       userId: req.user.userId,
     });
-    if (!b) throw new AppError('Esa formacion no existe', 404, 'NOT_FOUND');
+    if (!b) throw new AppError('Esa formación no existe', 404, 'NOT_FOUND');
     res.json({ success: true, data: b });
   } catch (err) { next(err); }
 }

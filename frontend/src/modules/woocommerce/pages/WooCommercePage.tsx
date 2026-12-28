@@ -9,6 +9,8 @@ import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { ShoppingBag, FloppyDisk, ArrowsClockwise, Eye } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
+// El recorrido guiado de la pantalla (#941, tanda I).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import PasoAPaso, { Ruta } from '@/shared/components/ui/PasoAPaso';
 import WebsDelCatalogo from '../components/WebsDelCatalogo';
 import CampoLista from '../components/CampoLista';
@@ -356,17 +358,30 @@ export default function WooCommercePage() {
   if (general) {
     return (
       <Pantalla>
-        <PageHeader title="WooCommerce" subtitle="La tienda de cada campus, solo para ver. Para conectarla o importar, entra en el campus." />
-        <EstadoDeWooCommerce ambito={ambito} />
+        <PageHeader
+          title="WooCommerce"
+          subtitle="La tienda de cada campus, solo para ver. Para conectarla o importar, entra en el campus."
+          actions={<VerRecorrido id="woocommerce" />}
+        />
+        <div data-recorrido="woo-estado">
+          <EstadoDeWooCommerce ambito={ambito} />
+        </div>
       </Pantalla>
     );
   }
 
   return (
     <Pantalla>
-      <PageHeader title="WooCommerce" subtitle="Importar productos desde tu tienda" />
+      <PageHeader
+        title="WooCommerce"
+        subtitle="Importar productos desde tu tienda"
+        actions={<VerRecorrido id="woocommerce" listo={!loading} />}
+      />
 
       <div className="w-full space-y-3 border-b border-border bg-card px-4 py-5 lg:px-6">
+        {/* Los anclajes del recorrido (#941, tanda I): la conexión con la tienda, y
+            WordPress con el scraper, cada uno en su caja. */}
+        <div data-recorrido="woo-credenciales" className="space-y-3">
         <h3 className="text-sm font-semibold">Credenciales</h3>
         {cargaFallida && (
           <div role="alert" className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground">
@@ -431,6 +446,9 @@ export default function WooCommercePage() {
           <p className="text-xs text-muted-foreground">{form.auto_sync_enabled ? `El servidor revisa cada ${form.sync_interval_minutes} min y solo importa si cambia la cantidad de productos en WC.` : 'Sin auto-sync: deberás pulsar "Importar ahora" manualmente.'}</p>
         </div>
 
+        </div>
+
+        <div data-recorrido="woo-wordpress" className="space-y-3">
         <div className="pt-3 border-t border-border space-y-2">
           <h4 className="text-xs font-medium text-muted-foreground">WordPress REST API (para ACF / CPTs)</h4>
           <label className="block text-xs">
@@ -542,14 +560,14 @@ export default function WooCommercePage() {
                 <summary className="cursor-pointer font-semibold">Keywords por sección (clic para editar)</summary>
                 <div className="mt-2 space-y-2 max-h-80 overflow-auto p-2 bg-muted/30 rounded">
                   {Object.keys(form.section_keywords).map((key) => (
-                    <div key={key} className="grid grid-cols-[140px_1fr] gap-2 items-start">
-                      <label className="text-[11px] font-mono">{key}</label>
+                    <div key={key} className="grid grid-cols-[minmax(0,140px)_minmax(0,1fr)] gap-2 items-start">
+                      <label className="text-[11px] font-mono break-words">{key}</label>
                       <CampoLista
                         separa="coma"
                         aria-label={key}
                         valores={form.section_keywords[key]}
                         alCambiar={(lista) => setForm({ ...form, section_keywords: { ...form.section_keywords, [key]: lista } })}
-                        className="h-8 px-2 rounded border border-border bg-card text-[11px] font-mono"
+                        className="min-w-0 h-8 px-2 rounded border border-border bg-card text-[11px] font-mono"
                       />
                     </div>
                   ))}
@@ -567,7 +585,7 @@ export default function WooCommercePage() {
                     value={testUrl}
                     onChange={(e) => setTestUrl(e.target.value)}
                     placeholder="https://psikoaprende.com/master-en-..."
-                    className="flex-1 h-9 px-2 rounded border border-border bg-card text-xs font-mono"
+                    className="flex-1 min-w-0 h-9 px-2 rounded border border-border bg-card text-xs font-mono"
                   />
                   <button
                     onClick={async () => {
@@ -622,6 +640,8 @@ export default function WooCommercePage() {
           )}
         </div>
 
+        </div>
+
         <div className="flex gap-2 justify-end pt-3 border-t border-border">
           <button onClick={saveCreds} disabled={saving || !!cargaFallida} className={buttonVariants()}><FloppyDisk size={14} /> {saving ? 'Guardando…' : 'Guardar'}</button>
         </div>
@@ -631,10 +651,10 @@ export default function WooCommercePage() {
       {activeProject?.id && <WebsDelCatalogo key={activeProject.id} projectId={activeProject.id} />}
 
       {creds && (
-        <div className="space-y-3 border-b border-border bg-card px-4 py-5 lg:px-6">
+        <div data-recorrido="woo-importar" className="space-y-3 border-b border-border bg-card px-4 py-5 lg:px-6">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h3 className="text-sm font-semibold">Importar productos</h3>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button onClick={() => preview()} className="flex items-center gap-1 h-8 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"><Eye size={14} /> Preview primer producto</button>
               <button onClick={importNow} disabled={importing} className={buttonVariants()}><ArrowsClockwise size={14} /> {importing ? 'Iniciando...' : 'Importar ahora'}</button>
             </div>
@@ -646,13 +666,13 @@ export default function WooCommercePage() {
           {currentRun && <UltimaImportacion run={currentRun} />}
 
           {/* Input URL para previsualizar un producto específico */}
-          <div className="flex gap-2 items-center pt-2 border-t border-border">
+          <div className="flex flex-wrap gap-2 items-center pt-2 border-t border-border">
             <input
               value={previewUrl}
               onChange={(e) => setPreviewUrl(e.target.value)}
               placeholder="O pega la URL de un producto/máster concreto para previsualizar ese..."
               aria-label="URL de un producto para previsualizar"
-              className="flex-1 h-9 px-3 rounded-md border border-border bg-muted/30 text-xs"
+              className="flex-1 min-w-[12rem] h-9 px-3 rounded-md border border-border bg-muted/30 text-xs"
             />
             <button
               onClick={() => preview(previewUrl)}
@@ -733,7 +753,7 @@ export default function WooCommercePage() {
                             if (isMulti) { addMappingSource(target.key, v); }
                             else { updateMapping(target.key, v); }
                           }}
-                          className="h-9 px-2 rounded-md border border-border bg-muted/30 text-xs"
+                          className="w-full max-w-full h-9 px-2 rounded-md border border-border bg-muted/30 text-xs"
                         >
                           <option value="">— No mapear —</option>
                           <optgroup label="Producto WC (JSON)">
@@ -838,7 +858,7 @@ export default function WooCommercePage() {
         </div>
       )}
 
-      <div className="border-b border-border bg-card">
+      <div data-recorrido="woo-historial" className="border-b border-border bg-card">
         <div className="px-4 pt-5 pb-2 lg:px-6"><h3 className="text-sm font-semibold">Historial de importaciones</h3></div>
         {loading ? <SkeletonTable rows={4} columns={6} className="border-0" /> : cargaFallida ? (
           <p className="p-6 text-center text-sm text-muted-foreground">No se ha podido cargar el historial.</p>

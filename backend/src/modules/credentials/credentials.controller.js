@@ -99,7 +99,7 @@ const NO_SE_REVELAN = new Set(['google_ads']);
 export async function revelar(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const cred = await model.revelar(id);
     if (!cred) throw new AppError('Credencial no encontrada', 404, 'NOT_FOUND');
     // Google Ads (#1145, Diego): el refresh token no vuelve nunca a la pantalla
@@ -138,7 +138,7 @@ export async function registro(req, res, next) {
 export async function remove(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     // Se lee antes de borrar: despues ya no se sabe que era.
     const cred = await model.revelar(id);
     await model.remove(id);
@@ -154,7 +154,7 @@ export async function remove(req, res, next) {
 export async function test(req, res, next) {
   const id = parseInt(req.params.id);
   try {
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
 
     // Carga la fila completa para conocer el `service`. Necesario para decidir
     // si hacemos validacion real (google_ads) o stub.

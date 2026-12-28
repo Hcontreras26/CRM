@@ -4,6 +4,8 @@ import { useEffect, useState, useMemo } from 'react';
 import { useProject } from '@/shared/hooks/useProject';
 import { useVistaGeneral } from '@/shared/hooks/useVistaGeneral';
 import ArbolesDeLosCampus from '../components/ArbolesDeLosCampus';
+// El recorrido guiado de la pantalla (#941, tanda I).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import {
   getTree,
   createCategory,
@@ -110,7 +112,7 @@ function NodeRow({
           </span>
         )}
         <Badge variant={node.source === 'manual' ? 'secondary' : 'default'}>{ORIGEN[node.source] || node.source}</Badge>
-        <div className="ml-auto flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+        <div className="ml-auto flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
           <button
             type="button"
             title="Crear subcategoría"
@@ -373,8 +375,11 @@ export default function CategoriesTreePage() {
         <PageHeader
           title="Árbol de categorías"
           subtitle="El de cada campus, solo para ver. Para crear, cambiar o sincronizar categorías, entra en el campus."
+          actions={<VerRecorrido id="arbol-categorias" />}
         />
-        <ArbolesDeLosCampus ambito={ambito} />
+        <div data-recorrido="arbol-campus">
+          <ArbolesDeLosCampus ambito={ambito} />
+        </div>
       </Pantalla>
     );
   }
@@ -387,6 +392,8 @@ export default function CategoriesTreePage() {
         detalle={stats.total > 0 ? `${stats.total} categorías · ${stats.productos} productos asignados` : null}
         actions={(
           <>
+          <VerRecorrido id="arbol-categorias" listo={!loading} />
+          <div data-recorrido="arbol-acciones" className="flex items-center gap-2">
             <Button
               variant="ghost"
               onClick={handleStartSync}
@@ -401,6 +408,7 @@ export default function CategoriesTreePage() {
             <Button onClick={openCreateRoot}>
               <Plus size={16} aria-hidden="true" /> Categoría raíz
             </Button>
+          </div>
           </>
         )}
       />
@@ -425,6 +433,7 @@ export default function CategoriesTreePage() {
         </p>
       )}
 
+      <div data-recorrido="arbol-filtros">
       <FilaFiltros
         etiqueta="Filtros de las categorías"
         buscador={(
@@ -461,6 +470,7 @@ export default function CategoriesTreePage() {
           Ocultar vacías
         </label>
       </FilaFiltros>
+      </div>
 
       {loading && <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando árbol…</p>}
 
@@ -480,7 +490,7 @@ export default function CategoriesTreePage() {
       )}
 
       {!loading && tree.length > 0 && (
-          <div className="bg-card">
+          <div data-recorrido="arbol-lista" className="bg-card">
             {tree
               .filter((n) => nodeMatchesRecursive(n, search, hideEmpty, sourceFilter))
               .map((node) => (

@@ -1,4 +1,6 @@
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#941, tanda I).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { useEffect, useState, useMemo } from 'react';
 import { useProject } from '@/shared/hooks/useProject';
 import { useVistaGeneral } from '@/shared/hooks/useVistaGeneral';
@@ -186,11 +188,14 @@ export default function ProductsTreePage() {
 
   return (
     <Pantalla>
-      <PageHeader title="Productos por categoría" />
+      <PageHeader
+        title="Productos por categoría"
+        actions={<VerRecorrido id="productos-por-categoria" listo={!loadingTree && !loadingProducts} />}
+      />
 
       <div className="grid grid-cols-1 border-b border-border bg-card lg:grid-cols-[272px_minmax(0,1fr)]">
         {/* El árbol: columna en el PC, plegado en el móvil. */}
-        <aside aria-label="Categorías" className="border-b border-border lg:sticky lg:top-14 lg:h-fit lg:max-h-[calc(100vh-3.5rem)] lg:overflow-y-auto lg:border-b-0">
+        <aside data-recorrido="porcat-arbol" aria-label="Categorías" className="border-b border-border lg:sticky lg:top-14 lg:h-fit lg:max-h-[calc(100vh-3.5rem)] lg:overflow-y-auto lg:border-b-0">
           <div className="flex min-h-12 items-center gap-2 px-4 lg:min-h-11 lg:pl-6 lg:pr-4">
             <h2 className="text-sm font-semibold max-lg:hidden">Categorías</h2>
             <button
@@ -272,7 +277,9 @@ export default function ProductsTreePage() {
                   ` · ${filteredProducts.length} coinciden con "${productSearch}"`}
               </p>
             </div>
-            <Buscador valor={productSearch} onCambiar={setProductSearch} texto="Buscar producto/SKU…" className="w-full sm:w-64" />
+            <div data-recorrido="porcat-buscar" className="w-full sm:w-64">
+              <Buscador valor={productSearch} onCambiar={setProductSearch} texto="Buscar producto/SKU…" className="w-full" />
+            </div>
           </div>
 
           {loadingProducts && (
@@ -284,6 +291,7 @@ export default function ProductsTreePage() {
           )}
 
           {!loadingProducts && filteredProducts.length > 0 && (
+            <div data-recorrido="porcat-lista">
             <Tabla className="[&_tr:last-child>td]:border-b-0">
               <thead>
                 <tr>
@@ -316,6 +324,7 @@ export default function ProductsTreePage() {
                 })}
               </tbody>
             </Tabla>
+            </div>
           )}
         </section>
       </div>
