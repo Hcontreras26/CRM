@@ -12,7 +12,8 @@ export default function CaptacionLayout() {
   return (
     <div className="flex flex-col h-full">
       <SubNav tabs={TABS} sectionLabel="Captación" sectionIcon={Globe} />
-      <div className="-mx-4 -mt-4 -mb-4 flex-1 overflow-y-auto px-4 pb-4 pt-4 lg:-mx-6 lg:-mt-5 lg:-mb-6 lg:px-6 lg:pb-6 lg:pt-5">
+      {/* Sin desplazamiento propio: recortaba la pantalla por los lados y los paneles que se abren. */}
+      <div className="min-w-0 flex-1">
         <Outlet />
       </div>
     </div>
