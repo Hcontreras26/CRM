@@ -23,25 +23,25 @@ export const TIPOS = [
   {
     key: 'ia',
     label: 'Plataforma de IA',
-    descripcion: 'Producto de suscripcion, sin matriculas ni catalogo de cursos.',
+    descripcion: 'Producto de suscripción, sin matrículas ni catálogo de cursos.',
     features: ['suscripciones'],
   },
   {
     key: 'educacion',
     label: 'Centro educativo',
-    descripcion: 'Convocatorias, matriculas y tutores por delante.',
+    descripcion: 'Convocatorias, matrículas y tutores por delante.',
     features: ['matriculas_prominent', 'tutores'],
   },
   {
     key: 'ecommerce',
     label: 'E-commerce',
-    descripcion: 'Catalogo y pedidos, con la importacion de WooCommerce.',
+    descripcion: 'Catálogo y pedidos, con la importación de WooCommerce.',
     features: ['woocommerce', 'pedidos'],
   },
   {
     key: 'servicios',
     label: 'Servicios',
-    descripcion: 'Presupuestos y trabajos, sin catalogo cerrado.',
+    descripcion: 'Presupuestos y trabajos, sin catálogo cerrado.',
     features: ['presupuestos'],
   },
   {
