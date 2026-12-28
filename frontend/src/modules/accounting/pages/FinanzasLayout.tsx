@@ -1,3 +1,4 @@
+import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { Outlet, useLocation } from 'react-router-dom';
 import {
@@ -6,7 +7,10 @@ import {
 } from '@phosphor-icons/react';
 import SubNav from '@/shared/components/ui/SubNav';
 import BetaDisclaimer from '@/shared/components/ui/BetaDisclaimer';
+import usePermission from '@/shared/hooks/usePermission';
 import { esProyectoIA } from '@/shared/lib/proyectosIA';
+import { SOLO_EN_PRUEBAS } from '@/shared/lib/soloEnPruebas';
+import { sinFacturasYCobros } from './ConciliacionLayout';
 
 export const TABS = [
   { label: 'Dashboard', to: '/finanzas', icon: ChartBar },
@@ -63,20 +67,53 @@ const EN_IA = new Set([
   '/finanzas/integraciones',
 ]);
 
+/**
+ * COBROS (rediseño #1441): lo que se cobra y lo que no, en una sola fila de
+ * pestañas. En cualquiera de estas pantallas la barra enseña solo estas, sin
+ * iconos. Las rutas no cambian: cada pestaña es la pantalla de siempre, y el
+ * resto de Finanzas sigue en el menú. «PayPal y banco», solo donde sale en el
+ * menú (#766, en pruebas).
+ */
+export const PESTANAS_COBROS = [
+  { label: 'Cuotas', to: '/finanzas/por-cobrar' },
+  { label: 'Impagos', to: '/finanzas/impagos' },
+  { label: 'Disputas', to: '/finanzas/disputas' },
+  { label: 'Conciliación', to: '/finanzas/conciliacion', end: false },
+  ...(SOLO_EN_PRUEBAS ? [{ label: 'PayPal y banco', to: '/finanzas/cobros-externos' }] : []),
+  { label: 'Pagos Stripe', to: '/finanzas/pagos-stripe' },
+];
+
+/** ¿Es una pantalla de Cobros? También las pestañas de dentro de Conciliación. */
+export function esDeCobros(pathname: string) {
+  const ruta = pathname.replace(/\/$/, '');
+  return PESTANAS_COBROS.some((t) => ruta === t.to || ruta.startsWith(`${t.to}/`));
+}
+
 export default function FinanzasLayout() {
   const { pathname } = useLocation();
   const conSubmenu = !SIN_SUBMENU.includes(pathname.replace(/\/$/, ''));
   const { activeProject } = useProjectContext() as { activeProject: { type?: string } | null };
   // Solo en pruebas (`shared/lib/proyectosIA`): en /crm, las pestañas de siempre.
-  const tabs = esProyectoIA(activeProject)
+  const enIA = esProyectoIA(activeProject);
+  const enCobros = !enIA && esDeCobros(pathname);
+  // Quien solo ve lo suyo únicamente podría entrar a los cargos de Stripe (`stripe.edit`).
+  const { can } = usePermission();
+  const { user } = useAuth() as { user?: unknown };
+  const veConciliacion = !sinFacturasYCobros(user) || can('stripe.edit');
+  const tabs = enIA
     // En IA los cobros no entran por Stripe: la pestaña se llama como lo que enseña.
     ? TABS.filter((t) => EN_IA.has(t.to)).map((t) => (t.to === '/finanzas/pagos-stripe' ? { ...t, label: 'Cobros' } : t))
-    : TABS;
+    : (enCobros ? PESTANAS_COBROS : TABS).filter((t) => t.to !== '/finanzas/conciliacion' || veConciliacion);
 
   return (
     <div className="flex flex-col h-full">
-      {conSubmenu && <SubNav tabs={tabs} sectionLabel="Finanzas" sectionIcon={Calculator} />}
-      <div className="flex-1 overflow-y-auto">
+      {/* Rediseño (#1441): solo las pestañas de la entrada del menú en la que se está (Resumen,
+          Cobros, Facturación, Pagos y equipo), no las quince de antes en una fila con scroll.
+          Los proyectos IA siguen con las suyas. */}
+      {conSubmenu && <SubNav conMenu={!esProyectoIA(activeProject)} tabs={tabs} sectionLabel="Finanzas" sectionIcon={Calculator} />}
+      {/* Rediseño (#1441): las pantallas de dentro sangran hasta el borde con -mx/-mt (Seccion);
+          esta caja con scroll las recortaba. Mismo patrón que ProspectosLayout. */}
+      <div className="-mx-4 -mt-4 -mb-4 flex-1 overflow-y-auto px-4 pb-4 pt-4 lg:-mx-6 lg:-mt-5 lg:-mb-6 lg:px-6 lg:pb-6 lg:pt-5">
         <Outlet />
       </div>
     </div>
