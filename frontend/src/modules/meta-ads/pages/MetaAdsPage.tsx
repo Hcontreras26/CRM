@@ -13,6 +13,8 @@ import { ErrorDeCarga, datosDe, mensajeDe } from '../components/EstadoDeCarga';
 import { estadoMeta, objetivoMeta, optimizacionMeta } from '../lib/textosMeta';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
 import EntreFechas from '@/shared/components/ui/EntreFechas';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
 
 /** Lo que se pide a la vez para el rango: cada uno puede fallar por su cuenta. */
 type Bloque = 'dashboard' | 'campaigns' | 'roi' | 'products';
@@ -199,7 +201,7 @@ export default function MetaAdsPage() {
     );
   }
   if (loading) {
-    return <Pantalla><div className="mx-4 my-5 h-40 rounded-lg bg-muted/40 animate-pulse lg:mx-6" /></Pantalla>;
+    return <Pantalla><div className="mx-4 my-4 h-40 rounded-lg bg-muted/40 animate-pulse lg:mx-6" /></Pantalla>;
   }
   // No se sabe si tiene cuenta: se dice así, y no se ofrece conectar una que
   // a lo mejor ya está (#1155).
@@ -207,7 +209,7 @@ export default function MetaAdsPage() {
     return (
       <Pantalla>
         {selector}
-        <div className="px-4 py-5 lg:px-6">
+        <div className="px-4 py-4 lg:px-6">
           <ErrorDeCarga que="las cuentas de Meta de este campus" motivo={errorCuentas} onReintentar={loadAccounts} />
         </div>
       </Pantalla>
@@ -219,7 +221,7 @@ export default function MetaAdsPage() {
     return (
       <Pantalla>
         {selector}
-        <div className="border-b border-border bg-card px-4 py-5 text-sm lg:px-6">
+        <div className="border-b border-border bg-card px-4 py-4 text-sm lg:px-6">
           <p className="font-semibold flex items-center gap-1.5">
             <PlugsConnected size={16} /> {campus.nombre || 'Este campus'} no tiene ninguna cuenta de Meta conectada.
           </p>
@@ -232,7 +234,7 @@ export default function MetaAdsPage() {
     return (
       <Pantalla>
         {selector}
-        <div className="space-y-4 px-4 py-5 lg:px-6">
+        <div className="space-y-4 px-4 py-4 lg:px-6">
         {showAddAccount && (
           <button onClick={() => setShowAddAccount(false)}
             className="text-xs text-muted-foreground hover:text-foreground">
@@ -288,7 +290,7 @@ export default function MetaAdsPage() {
                 <CaretUpDown size={12} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" />
               </div>
             ) : (
-              <h2 className="text-lg font-semibold tracking-tight truncate">{account.ad_account_nombre || account.ad_account_id}</h2>
+              <h2 className="text-base font-semibold tracking-tight truncate">{account.ad_account_nombre || account.ad_account_id}</h2>
             )}
             <p className="text-xs text-muted-foreground">
               {filterAccountId == null && accounts.length > 1 ? (
@@ -317,23 +319,23 @@ export default function MetaAdsPage() {
           <VerRecorrido id="meta-ads" listo={!loading} />
           {!soloVer && (
           <div data-recorrido="meta-acciones" className="flex flex-wrap items-center gap-2">
-            <button onClick={handleSync}
+            <Button onClick={handleSync}
               disabled={syncing || account.last_sync_status === 'in_progress' || (filterAccountId == null && accounts.length > 1)}
               title={filterAccountId == null && accounts.length > 1 ? 'Selecciona una cuenta concreta para sincronizar' : 'Sincronizar (último día)'}
-              className="h-8 px-2.5 rounded-[7px] text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
+              variant="ghost">
               <ArrowsClockwise size={14} className={syncing ? 'animate-spin' : ''} />
               {syncing ? 'Sincronizando…' : 'Sincronizar ahora'}
-            </button>
-            <button onClick={handleBackfill}
+            </Button>
+            <Button onClick={handleBackfill}
               disabled={filterAccountId == null && accounts.length > 1}
               title={filterAccountId == null && accounts.length > 1 ? 'Elige una cuenta concreta para traer su histórico' : 'Traer el histórico de los últimos 90 días, en segundo plano'}
-              className="h-8 px-2.5 rounded-[7px] text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
+              variant="ghost">
               Traer el histórico
-            </button>
-            <button onClick={() => setShowAddAccount(true)} title="Conectar otra cuenta publicitaria al mismo proyecto"
-              className="h-8 px-2.5 rounded-[7px] text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground flex items-center gap-1.5">
+            </Button>
+            <Button onClick={() => setShowAddAccount(true)} title="Conectar otra cuenta publicitaria al mismo proyecto"
+              variant="ghost">
               <Plus size={14} /> Cuenta
-            </button>
+            </Button>
             <button onClick={() => setTab('config')} title="Configuración (clave de acceso, cuenta, desconectar)"
               className={`h-8 px-2.5 rounded-[7px] text-sm font-medium flex items-center gap-1.5 ${tab === 'config' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}>
               Configuración
@@ -352,10 +354,10 @@ export default function MetaAdsPage() {
           onHasta={setDateTo} />
         <div className="flex gap-1 ml-2">
           {[{ d: 7, l: '7d' }, { d: 30, l: '30d' }, { d: 90, l: '90d' }].map(({ d, l }) => (
-            <button key={l} onClick={() => { setDateFrom(new Date(Date.now() - d * 86400000).toISOString().slice(0, 10)); setDateTo(today); }}
-              className="h-8 px-2 text-xs font-medium rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Button key={l} onClick={() => { setDateFrom(new Date(Date.now() - d * 86400000).toISOString().slice(0, 10)); setDateTo(today); }}
+              variant="ghost">
               {l}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -380,7 +382,7 @@ export default function MetaAdsPage() {
 
       {/* Gráfica daily simple */}
       {tab !== 'config' && tab !== 'manual' && dashboard && dashboard.daily.length > 0 && (
-        <div className="border-b border-border bg-card px-4 py-5 lg:px-6">
+        <div className="border-b border-border bg-card px-4 py-4 lg:px-6">
           <h3 className="text-sm font-semibold mb-3">Evolución diaria</h3>
           <DailyChart daily={dashboard.daily} currency={currency} />
         </div>
@@ -416,7 +418,7 @@ export default function MetaAdsPage() {
         {tab === 'campaigns' && (
           <div className="overflow-x-auto">
             {errores.campaigns ? (
-              <div className="px-4 py-5 lg:px-6"><ErrorDeCarga que="las campañas" motivo={errores.campaigns} onReintentar={loadData} /></div>
+              <div className="px-4 py-4 lg:px-6"><ErrorDeCarga que="las campañas" motivo={errores.campaigns} onReintentar={loadData} /></div>
             ) : cargandoDatos && campaigns.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">Cargando campañas…</p>
             ) : campaigns.length === 0 ? (
@@ -425,22 +427,22 @@ export default function MetaAdsPage() {
                 Todavía no hay datos de campañas {periodo(dateFrom, dateTo)}. Prueba con un periodo más amplio.
               </p>
             ) : (
-              <table className="w-full text-sm">
-                <thead className="border-b border-border text-xs text-muted-foreground">
+              <Tabla envolver={false}>
+                <thead>
                   <tr>
-                    <th className="text-left px-4 py-2 font-medium">Campaña</th>
-                    <th className="text-left px-3 py-2 font-medium">Estado</th>
-                    <th className="text-right px-3 py-2 font-medium">Gasto</th>
-                    <th className="text-right px-3 py-2 font-medium">Impr.</th>
-                    <th className="text-right px-3 py-2 font-medium">Clics · CTR</th>
-                    <th className="text-right px-3 py-2 font-medium">Prospectos (Meta)</th>
+                    <Th>Campaña</Th>
+                    <Th>Estado</Th>
+                    <Th numero>Gasto</Th>
+                    <Th numero>Impr.</Th>
+                    <Th numero>Clics · CTR</Th>
+                    <Th numero>Prospectos (Meta)</Th>
                     {/* Los del CRM van aparte y NO sustituyen a los de Meta: son
                         dos cuentas distintas, y verlas juntas es lo que explica
                         la diferencia. Meta solo cuenta su formulario; el CRM
                         cuenta a quien entro de verdad, por la UTM de campaña. */}
-                    <th className="text-right px-3 py-2 font-medium">Prospectos (CRM) · coste</th>
-                    <th className="text-right px-3 py-2 font-medium">Ventas</th>
-                    <th className="text-right px-3 py-2 font-medium w-24">Productos</th>
+                    <Th numero>Prospectos (CRM) · coste</Th>
+                    <Th numero>Ventas</Th>
+                    <Th numero className="w-24">Productos</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -457,14 +459,14 @@ export default function MetaAdsPage() {
                     />
                   ))}
                 </tbody>
-              </table>
+              </Tabla>
             )}
           </div>
         )}
 
         {tab === 'products' && (
           errores.products
-            ? <div className="px-4 py-5 lg:px-6"><ErrorDeCarga que="la vista por producto" motivo={errores.products} onReintentar={loadData} /></div>
+            ? <div className="px-4 py-4 lg:px-6"><ErrorDeCarga que="la vista por producto" motivo={errores.products} onReintentar={loadData} /></div>
             : cargandoDatos && productsView.length === 0
               ? <p className="p-6 text-center text-sm text-muted-foreground">Cargando la vista por producto…</p>
               : <ProductsViewTable rows={productsView} currency={currency} />
@@ -472,7 +474,7 @@ export default function MetaAdsPage() {
 
         {tab === 'roi' && (
           errores.roi
-            ? <div className="px-4 py-5 lg:px-6"><ErrorDeCarga que="los datos del gasto a la venta" motivo={errores.roi} onReintentar={loadData} /></div>
+            ? <div className="px-4 py-4 lg:px-6"><ErrorDeCarga que="los datos del gasto a la venta" motivo={errores.roi} onReintentar={loadData} /></div>
             : cargandoDatos && roi.length === 0
               ? <p className="p-6 text-center text-sm text-muted-foreground">Cargando del gasto a la venta…</p>
               : <RoiTable rows={roi} currency={currency} periodoTexto={periodo(dateFrom, dateTo)} />
@@ -485,7 +487,7 @@ export default function MetaAdsPage() {
         )}
 
         {tab === 'config' && !soloVer && (
-          <div className="space-y-4 px-4 py-5 lg:px-6">
+          <div className="space-y-4 px-4 py-4 lg:px-6">
             <Suspense fallback={<div className="h-40 bg-muted/40 rounded animate-pulse" />}>
               {veLaApp && <MetaAppCard />}
               <MetaSettingsPanel
@@ -538,7 +540,7 @@ function DailyChart({ daily, currency }: { daily: MetaDashboard['daily']; curren
               <div className="w-2.5 bg-success rounded-t" style={{ height: `${hLeads}%` }} title={`Leads: ${d.leads}`} />
             </div>
             <span className="text-xs text-muted-foreground rotate-45 origin-left">{d.date.slice(5)}</span>
-            <div className="absolute bottom-full mb-1 hidden group-hover:block bg-popover border border-border rounded p-2 text-[11px] shadow-lg z-10 whitespace-nowrap">
+            <div className="absolute bottom-full mb-1 hidden group-hover:block bg-popover border border-border rounded p-2 text-[11px] shadow-popover z-10 whitespace-nowrap">
               <p className="font-semibold">{d.date}</p>
               <p>Gasto: {fmtMoney(d.spend, currency)}</p>
               <p>Prospectos: {d.leads}</p>
@@ -583,8 +585,8 @@ function CampaignRow({ c, projectId, currency, dateFrom, dateTo, onAssociate, on
 
   return (
     <>
-      <tr className="border-t border-border hover:bg-muted/30">
-        <td className="px-2 py-2.5">
+      <Fila>
+        <Td className="py-1.5">
           <div className="flex items-center gap-1">
             <button onClick={() => setOpen(!open)} title={open ? 'Cerrar' : 'Ver conjuntos'}
               className="w-5 h-5 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded">
@@ -595,43 +597,43 @@ function CampaignRow({ c, projectId, currency, dateFrom, dateTo, onAssociate, on
               <p className="text-xs text-muted-foreground truncate" title={c.objective || undefined}>{objetivoMeta(c.objective)}</p>
             </div>
           </div>
-        </td>
-        <td className="px-3 py-2.5">
-          <span className={`text-[11px] px-1.5 py-0.5 rounded-full font-medium ${STATUS_TONE[c.effective_status || c.status || ''] || 'bg-muted text-muted-foreground'}`}>
+        </Td>
+        <Td>
+          <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${STATUS_TONE[c.effective_status || c.status || ''] || 'bg-muted text-muted-foreground'}`}>
             {estadoMeta(c.effective_status || c.status)}
           </span>
-        </td>
-        <td className="px-3 py-2.5 text-right tabular-nums font-semibold">{fmtMoney(c.total_spend, currency)}</td>
-        <td className="px-3 py-2.5 text-right tabular-nums">{fmtNum(c.total_impressions)}</td>
-        <td className="px-3 py-2.5 text-right tabular-nums text-xs">
+        </Td>
+        <Td numero className="py-1.5 font-semibold">{fmtMoney(c.total_spend, currency)}</Td>
+        <Td numero className="py-1.5">{fmtNum(c.total_impressions)}</Td>
+        <Td numero className="py-1.5 text-xs">
           {fmtNum(c.total_clicks)}<br />
           <span className="text-muted-foreground">{c.ctr != null ? c.ctr.toFixed(2) + '%' : '—'}</span>
-        </td>
-        <td className="px-3 py-2.5 text-right tabular-nums text-xs">
+        </Td>
+        <Td numero className="py-1.5 text-xs">
           <span className={c.total_leads ? 'font-semibold' : 'text-muted-foreground'}>{fmtNum(c.total_leads)}</span><br />
           <span className="text-muted-foreground">{c.cpl != null ? fmtMoney(c.cpl, currency) : '—'}</span>
-        </td>
-        <td className="px-3 py-2.5 text-right tabular-nums text-xs"
+        </Td>
+        <Td numero className="py-1.5 text-xs"
           title="Leads que entraron al CRM con la UTM de esta campaña. Meta solo cuenta los de su propio formulario.">
           <span className={c.leads_crm ? 'font-semibold text-success' : 'text-muted-foreground'}>
             {fmtNum(c.leads_crm || 0)}
           </span><br />
           <span className="text-muted-foreground">{c.cpl_crm != null ? fmtMoney(c.cpl_crm, currency) : '—'}</span>
-        </td>
-        <td className="px-3 py-2.5 text-right tabular-nums text-xs">
+        </Td>
+        <Td numero className="py-1.5 text-xs">
           <span className={c.ventas_crm ? 'font-semibold' : 'text-muted-foreground'}>{fmtNum(c.ventas_crm || 0)}</span>
-        </td>
-        <td className="px-3 py-2.5 text-right">
+        </Td>
+        <Td numero className="py-1.5">
           {onAssociate && (
           <button onClick={onAssociate} className="text-xs text-primary hover:underline font-medium">
             Asociar
           </button>
           )}
-        </td>
-      </tr>
+        </Td>
+      </Fila>
       {open && (
         <tr className="bg-muted/20">
-          <td colSpan={9} className="px-0 py-0">
+          <td colSpan={9} className="p-0">
             {loading ? (
               <div className="px-8 py-3 text-xs text-muted-foreground">Cargando conjuntos…</div>
             ) : error ? (
@@ -647,14 +649,14 @@ function CampaignRow({ c, projectId, currency, dateFrom, dateTo, onAssociate, on
                 aparecerán tras la próxima sincronización.
               </div>
             ) : (
-              <table className="w-full text-xs">
+              <Tabla>
                 <tbody>
                   {(adsets || []).map((a) => (
                     <AdSetRow key={a.adset_id} a={a} projectId={projectId} currency={currency} dateFrom={dateFrom} dateTo={dateTo}
                       onAssociate={onAssociateAdSet ? () => onAssociateAdSet(a) : undefined} />
                   ))}
                 </tbody>
-              </table>
+              </Tabla>
             )}
           </td>
         </tr>
@@ -689,8 +691,8 @@ function AdSetRow({ a, projectId, currency, dateFrom, dateTo, onAssociate }:
 
   return (
     <>
-      <tr className="border-t border-border/50 hover:bg-muted/30">
-        <td className="pl-8 pr-2 py-2">
+      <Fila>
+        <Td className="py-1.5 first:pl-10">
           <div className="flex items-center gap-1">
             <button onClick={() => setOpen(!open)} title={open ? 'Cerrar' : 'Ver anuncios'}
               className="w-4 h-4 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded">
@@ -701,48 +703,48 @@ function AdSetRow({ a, projectId, currency, dateFrom, dateTo, onAssociate }:
               <p className="text-xs text-muted-foreground truncate" title={a.optimization_goal || a.billing_event || undefined}>{optimizacionMeta(a.optimization_goal || a.billing_event)}</p>
             </div>
           </div>
-        </td>
-        <td className="px-3 py-2">
-          <span className={`text-[11px] px-1.5 py-0.5 rounded-full font-medium ${STATUS_TONE[a.effective_status || a.status || ''] || 'bg-muted text-muted-foreground'}`}>
+        </Td>
+        <Td>
+          <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${STATUS_TONE[a.effective_status || a.status || ''] || 'bg-muted text-muted-foreground'}`}>
             {estadoMeta(a.effective_status || a.status)}
           </span>
-        </td>
-        <td className="px-3 py-2 text-right tabular-nums">{fmtMoney(a.total_spend, currency)}</td>
-        <td className="px-3 py-2 text-right tabular-nums">{fmtNum(a.total_impressions)}</td>
-        <td className="px-3 py-2 text-right tabular-nums">
+        </Td>
+        <Td numero className="py-1.5">{fmtMoney(a.total_spend, currency)}</Td>
+        <Td numero className="py-1.5">{fmtNum(a.total_impressions)}</Td>
+        <Td numero className="py-1.5">
           {fmtNum(a.total_clicks)} <span className="text-muted-foreground">· {a.ctr != null ? a.ctr.toFixed(2) + '%' : '—'}</span>
-        </td>
-        <td className="px-3 py-2 text-right tabular-nums">
+        </Td>
+        <Td numero className="py-1.5">
           {fmtNum(a.total_leads)} <span className="text-muted-foreground">· {a.cpl != null ? fmtMoney(a.cpl, currency) : '—'}</span>
-        </td>
-        <td className="px-3 py-2 text-right">
+        </Td>
+        <Td numero className="py-1.5">
           {onAssociate && (
           <button onClick={(e) => { e.stopPropagation(); onAssociate(); }}
             className="text-xs text-primary hover:underline font-medium">
             Asociar
           </button>
           )}
-        </td>
-      </tr>
+        </Td>
+      </Fila>
       {open && (
         <tr className="bg-muted/30">
-          <td colSpan={9} className="px-0 py-0">
+          <td colSpan={9} className="p-0">
             {loading ? (
-              <div className="pl-14 py-2 text-xs text-muted-foreground">Cargando anuncios…</div>
+              <div className="pl-16 py-2 text-xs text-muted-foreground">Cargando anuncios…</div>
             ) : error ? (
-              <div className="pl-14 py-2">
+              <div className="pl-16 py-2">
                 <ErrorDeCarga compacto que="los anuncios de este conjunto" motivo={error} onReintentar={() => setIntento((n) => n + 1)} />
               </div>
             ) : ads && ads.length === 0 ? (
-              <div className="pl-14 py-2 text-xs text-muted-foreground italic">Todavía no hay datos de anuncios de este conjunto {periodo(dateFrom, dateTo)}.</div>
+              <div className="pl-16 py-2 text-xs text-muted-foreground italic">Todavía no hay datos de anuncios de este conjunto {periodo(dateFrom, dateTo)}.</div>
             ) : (
-              <table className="w-full text-xs">
+              <Tabla>
                 <tbody>
                   {(ads || []).map((ad) => (
                     <AdRow key={ad.ad_id} ad={ad} currency={currency} />
                   ))}
                 </tbody>
-              </table>
+              </Tabla>
             )}
           </td>
         </tr>
@@ -753,26 +755,26 @@ function AdSetRow({ a, projectId, currency, dateFrom, dateTo, onAssociate }:
 
 function AdRow({ ad, currency }: { ad: MetaAd; currency: string }) {
   return (
-    <tr className="border-t border-border/30 hover:bg-muted/40">
-      <td className="pl-14 pr-2 py-1.5">
+    <Fila>
+      <Td className="py-1.5 first:pl-16">
         <p className="text-xs truncate max-w-md" title={ad.nombre}>{ad.nombre}</p>
         <p className="text-[11px] text-muted-foreground truncate font-mono">{ad.ad_id}</p>
-      </td>
-      <td className="px-3 py-1.5">
-        <span className={`text-[11px] px-1.5 py-0.5 rounded-full font-medium ${STATUS_TONE[ad.effective_status || ad.status || ''] || 'bg-muted text-muted-foreground'}`}>
+      </Td>
+      <Td>
+        <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${STATUS_TONE[ad.effective_status || ad.status || ''] || 'bg-muted text-muted-foreground'}`}>
           {estadoMeta(ad.effective_status || ad.status)}
         </span>
-      </td>
-      <td className="px-3 py-1.5 text-right tabular-nums">{fmtMoney(ad.total_spend, currency)}</td>
-      <td className="px-3 py-1.5 text-right tabular-nums">{fmtNum(ad.total_impressions)}</td>
-      <td className="px-3 py-1.5 text-right tabular-nums">
+      </Td>
+      <Td numero className="py-1.5">{fmtMoney(ad.total_spend, currency)}</Td>
+      <Td numero className="py-1.5">{fmtNum(ad.total_impressions)}</Td>
+      <Td numero className="py-1.5">
         {fmtNum(ad.total_clicks)} <span className="text-muted-foreground">· {ad.ctr != null ? ad.ctr.toFixed(2) + '%' : '—'}</span>
-      </td>
-      <td className="px-3 py-1.5 text-right tabular-nums">
+      </Td>
+      <Td numero className="py-1.5">
         {fmtNum(ad.total_leads)} <span className="text-muted-foreground">· {ad.cpl != null ? fmtMoney(ad.cpl, currency) : '—'}</span>
-      </td>
-      <td />
-    </tr>
+      </Td>
+      <Td />
+    </Fila>
   );
 }
 
@@ -788,49 +790,49 @@ function ProductsViewTable({ rows, currency }: { rows: any[]; currency: string }
   }
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead className="border-b border-border text-xs text-muted-foreground">
+      <Tabla envolver={false}>
+        <thead>
           <tr>
-            <th className="text-left px-4 py-2 font-medium">Producto</th>
-            <th className="text-left px-3 py-2 font-medium">Campañas / Conjuntos activos</th>
-            <th className="text-right px-3 py-2 font-medium">Gasto</th>
-            <th className="text-right px-3 py-2 font-medium">Prospectos · coste</th>
-            <th className="text-right px-3 py-2 font-medium">Ventas · Facturado</th>
-            <th className="text-right px-3 py-2 font-medium">ROI</th>
+            <Th>Producto</Th>
+            <Th>Campañas / Conjuntos activos</Th>
+            <Th numero>Gasto</Th>
+            <Th numero>Prospectos · coste</Th>
+            <Th numero>Ventas · Facturado</Th>
+            <Th numero>ROI</Th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => {
             const roiTone = r.roi_pct == null ? '' : r.roi_pct >= 0 ? 'text-success' : 'text-destructive';
             return (
-              <tr key={r.product_id} className="border-t border-border hover:bg-muted/30 align-top">
-                <td className="px-4 py-2.5">
+              <Fila key={r.product_id}>
+                <Td className="py-1.5">
                   <p className="font-medium truncate max-w-xs" title={r.producto_nombre}>{r.producto_nombre}</p>
                   <p className="text-xs text-muted-foreground">
                     {r.producto_precio != null && `${fmtMoney(r.producto_precio, currency)} · `}
                     {r.producto_activo ? <span className="text-success">Activo</span> : <span>Inactivo</span>}
                   </p>
-                </td>
-                <td className="px-3 py-2.5 text-xs">
+                </Td>
+                <Td className="text-xs">
                   <ProductLinks links={r.links || []} />
-                </td>
-                <td className="px-3 py-2.5 text-right tabular-nums font-semibold">{fmtMoney(r.spend, currency)}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums text-xs">
+                </Td>
+                <Td numero className="font-semibold">{fmtMoney(r.spend, currency)}</Td>
+                <Td numero className="text-xs">
                   <span className="font-semibold">{fmtNum(r.leads_meta)}</span><br />
                   <span className="text-muted-foreground">{r.cpl != null ? fmtMoney(r.cpl, currency) : '—'}</span>
-                </td>
-                <td className="px-3 py-2.5 text-right tabular-nums text-xs">
+                </Td>
+                <Td numero className="text-xs">
                   <span className="font-semibold">{r.ventas}</span> · <span>{fmtMoney(r.facturado, currency)}</span><br />
                   <span className="text-muted-foreground">Cobrado: {fmtMoney(r.cobrado, currency)}</span>
-                </td>
-                <td className={`px-3 py-2.5 text-right tabular-nums font-semibold ${roiTone}`}>
+                </Td>
+                <Td numero className={`font-semibold ${roiTone}`}>
                   {r.roi_pct == null ? '—' : `${r.roi_pct >= 0 ? '+' : ''}${r.roi_pct.toFixed(1)}%`}
-                </td>
-              </tr>
+                </Td>
+              </Fila>
             );
           })}
         </tbody>
-      </table>
+      </Tabla>
     </div>
   );
 }
@@ -843,16 +845,16 @@ function ProductLinks({ links }: { links: Array<{ scope: string; id: string; nam
     <div className="space-y-1">
       {camp.map((l) => (
         <div key={l.id} className="flex items-center gap-1.5">
-          <span className="text-[11px] px-1 py-0.5 rounded-full bg-info-soft text-info-soft-foreground font-medium">Campaña</span>
+          <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-info-soft text-info-soft-foreground">Campaña</span>
           <span className="truncate max-w-xs" title={l.name}>{l.name}</span>
-          {l.status && <span className={`text-[11px] px-1 py-0.5 rounded ${STATUS_TONE[l.status] || 'bg-muted'}`}>{estadoMeta(l.status)}</span>}
+          {l.status && <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${STATUS_TONE[l.status] || 'bg-muted'}`}>{estadoMeta(l.status)}</span>}
         </div>
       ))}
       {ads.map((l) => (
         <div key={l.id} className="flex items-center gap-1.5">
-          <span className="text-[11px] px-1 py-0.5 rounded-full bg-info-soft text-info-soft-foreground font-medium">Conjunto</span>
+          <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-info-soft text-info-soft-foreground">Conjunto</span>
           <span className="truncate max-w-xs" title={l.name}>{l.name}</span>
-          {l.status && <span className={`text-[11px] px-1 py-0.5 rounded ${STATUS_TONE[l.status] || 'bg-muted'}`}>{estadoMeta(l.status)}</span>}
+          {l.status && <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${STATUS_TONE[l.status] || 'bg-muted'}`}>{estadoMeta(l.status)}</span>}
         </div>
       ))}
     </div>
@@ -886,55 +888,55 @@ function RoiTable({ rows, currency, periodoTexto }: { rows: MetaRoiRow[]; curren
         «Retorno» compara el gasto del rango con lo que han cobrado hasta hoy los prospectos captados en ese rango;
         «Entró en el periodo» es lo que se ha cobrado dentro del rango, de prospectos de cualquier fecha.
       </p>
-      <table className="w-full text-sm">
-        <thead className="border-b border-border text-xs text-muted-foreground">
+      <Tabla envolver={false}>
+        <thead>
           <tr>
-            <th className="text-left px-4 py-2 font-medium">Campaña</th>
-            <th className="text-right px-3 py-2 font-medium">Gasto</th>
-            <th className="text-right px-3 py-2 font-medium">Prospectos · coste</th>
-            <th className="text-right px-3 py-2 font-medium">Ventas · coste por venta</th>
-            <th className="text-right px-3 py-2 font-medium">Vendido · Cobrado</th>
-            <th className="text-right px-3 py-2 font-medium">Retorno</th>
-            <th className="text-right px-3 py-2 font-medium">Entró en el periodo</th>
+            <Th>Campaña</Th>
+            <Th numero>Gasto</Th>
+            <Th numero>Prospectos · coste</Th>
+            <Th numero>Ventas · coste por venta</Th>
+            <Th numero>Vendido · Cobrado</Th>
+            <Th numero>Retorno</Th>
+            <Th numero>Entró en el periodo</Th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.campaign_id} className="border-t border-border hover:bg-muted/30">
-              <td className="px-4 py-2.5">
+            <Fila key={r.campaign_id}>
+              <Td className="py-1.5">
                 <p className="font-medium truncate max-w-xs" title={r.nombre}>{r.nombre}</p>
                 <p className="text-xs text-muted-foreground">{r.status}</p>
-              </td>
-              <td className="px-3 py-2.5 text-right tabular-nums font-semibold">{fmtMoney(r.spend, currency)}</td>
-              <td className="px-3 py-2.5 text-right tabular-nums text-xs">
+              </Td>
+              <Td numero className="font-semibold">{fmtMoney(r.spend, currency)}</Td>
+              <Td numero className="text-xs">
                 <span className="font-semibold">{fmtNum(r.leads_crm)}</span>
                 <br />
                 <span className="text-muted-foreground">{r.coste_por_lead != null ? fmtMoney(r.coste_por_lead, currency) : '—'}</span>
-              </td>
-              <td className="px-3 py-2.5 text-right tabular-nums text-xs">
+              </Td>
+              <Td numero className="text-xs">
                 <span className="font-semibold">{fmtNum(r.ventas)}</span>
                 <br />
                 <span className="text-muted-foreground">{r.coste_por_venta != null ? fmtMoney(r.coste_por_venta, currency) : '—'}</span>
-              </td>
-              <td className="px-3 py-2.5 text-right tabular-nums text-xs">
+              </Td>
+              <Td numero className="text-xs">
                 <span>{fmtMoney(r.vendido, currency)}</span>
                 <br />
                 <span className="font-semibold">{fmtMoney(r.cobrado, currency)}</span>
-              </td>
-              <td className={`px-3 py-2.5 text-right tabular-nums font-semibold ${tono(r.roi_pct)}`}>
+              </Td>
+              <Td numero className={`font-semibold ${tono(r.roi_pct)}`}>
                 {fmtMoney(r.retorno, currency)}
                 <br />
                 <span className="text-xs">{pct(r.roi_pct)}</span>
-              </td>
-              <td className={`px-3 py-2.5 text-right tabular-nums text-xs ${tono(r.roi_en_periodo_pct)}`}>
+              </Td>
+              <Td numero className={`text-xs ${tono(r.roi_en_periodo_pct)}`}>
                 {fmtMoney(r.cobrado_en_periodo, currency)}
                 <br />
                 <span>{fmtMoney(r.retorno_en_periodo, currency)} · {pct(r.roi_en_periodo_pct)}</span>
-              </td>
-            </tr>
+              </Td>
+            </Fila>
           ))}
         </tbody>
-      </table>
+      </Tabla>
     </div>
   );
 }

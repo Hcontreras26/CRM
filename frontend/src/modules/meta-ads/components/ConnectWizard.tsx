@@ -3,6 +3,8 @@ import { CheckCircle, Warning, ArrowSquareOut } from '@phosphor-icons/react';
 import { metaApi } from '../api/metaAds.api';
 import { toast } from '@/shared/hooks/useToast';
 import { buttonVariants } from '@/shared/components/ui/button';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 
 interface Props {
   projectId: number;
@@ -41,7 +43,7 @@ export default function ConnectWizard({ projectId, projectName, onConnected }: P
   }
 
   return (
-    <div className="max-w-3xl space-y-5">
+    <div className="max-w-3xl space-y-4">
       <div>
         <h2 className="text-sm font-semibold">Conectar Meta Ads</h2>
         <p className="text-sm text-muted-foreground mt-1">
@@ -61,12 +63,12 @@ export default function ConnectWizard({ projectId, projectName, onConnected }: P
           </div>
           <div>
             <p className="font-semibold mb-1">2. Genera un Token de Usuario del Sistema (no caduca)</p>
-            <ol className="list-decimal ml-5 space-y-1">
+            <ol className="list-decimal ml-6 space-y-1">
               <li>Entra a <a href="https://business.facebook.com/settings/system-users" target="_blank" rel="noreferrer" className="text-primary hover:underline">Business Manager → Usuarios del sistema <ArrowSquareOut size={11} className="inline" /></a>.</li>
               <li>Pulsa <strong>Añadir</strong>, crea uno con rol <strong>Administrador</strong> o <strong>Empleado</strong>.</li>
               <li>Asigna la cuenta de anuncios (la del paso 1) al usuario del sistema con permisos <strong>Gestionar cuenta de anuncios</strong>.</li>
               <li>Pulsa <strong>Generar token nuevo</strong>. Selecciona tu app (o usa la app por defecto del Business Manager). Marca los permisos:
-                <ul className="list-disc ml-5 mt-1">
+                <ul className="list-disc ml-6 mt-1">
                   <li><code className="bg-muted px-1 rounded">ads_read</code></li>
                   <li><code className="bg-muted px-1 rounded">read_insights</code></li>
                   <li><code className="bg-muted px-1 rounded">business_management</code></li>
@@ -90,7 +92,7 @@ export default function ConnectWizard({ projectId, projectName, onConnected }: P
             value={adAccountId}
             onChange={(e) => setAdAccountId(e.target.value.trim())}
             placeholder="act_1234567890"
-            className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm font-mono"
+            className={cn(inputClass, 'h-9 px-3 font-mono')}
           />
         </div>
         <div>
@@ -101,7 +103,7 @@ export default function ConnectWizard({ projectId, projectName, onConnected }: P
             onChange={(e) => setToken(e.target.value)}
             rows={3}
             placeholder="EAAxxxxxxxxxxxxxxxxxxxxxx..."
-            className="w-full px-3 py-2 rounded-md border border-border bg-card text-sm font-mono resize-none"
+            className={cn(inputClass, 'h-auto py-2 font-mono resize-none')}
           />
         </div>
       </div>

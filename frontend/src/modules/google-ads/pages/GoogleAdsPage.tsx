@@ -15,6 +15,8 @@ import {
   googleAdsApi, type Campana, type Campanas, type Dia, type EstadoCampus, type Grupo,
 } from '../api/googleAds.api';
 import EntreFechas from '@/shared/components/ui/EntreFechas';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Google Ads: campañas y gasto en el CRM (CRM#54).
@@ -53,7 +55,7 @@ function TooltipDia({ active, payload, dinero }: { active?: boolean; payload?: A
   if (!active || !payload?.length) return null;
   const d = payload[0].payload;
   return (
-    <div className="rounded-md border border-border bg-popover px-3 py-2 text-xs shadow-md">
+    <div className="rounded-md border border-border bg-popover px-3 py-2 text-xs shadow-popover">
       <p className="font-semibold mb-1">{diaCorto(d.fecha)}</p>
       <p>Gasto: <span className="tabular-nums font-semibold">{dinero(d.coste)}</span></p>
       <p>Clics: <span className="tabular-nums font-semibold">{num(d.clics)}</span></p>
@@ -187,17 +189,17 @@ export default function GoogleAdsPage() {
   );
 
   if (!projectId) {
-    return <Pantalla>{selector}<p className="px-4 py-5 text-sm text-muted-foreground lg:px-6">Elige un campus para ver su Google Ads.</p></Pantalla>;
+    return <Pantalla>{selector}<p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Elige un campus para ver su Google Ads.</p></Pantalla>;
   }
-  if (estados === null) return <Pantalla>{selector}<div className="mx-4 my-5 h-40 rounded-lg bg-muted/40 animate-pulse lg:mx-6" /></Pantalla>;
+  if (estados === null) return <Pantalla>{selector}<div className="mx-4 my-4 h-40 rounded-lg bg-muted/40 animate-pulse lg:mx-6" /></Pantalla>;
 
   if (!conectado) {
     return (
       <Pantalla>
         {selector}
-        <section className="border-b border-border bg-card px-4 py-5 lg:px-6">
+        <section className="border-b border-border bg-card px-4 py-4 lg:px-6">
           <h2 className="text-sm font-semibold flex items-center gap-2">{campus.nombre || 'Este campus'} no tiene Google Ads conectado</h2>
-          <ol className="mt-3 space-y-1.5 text-sm text-muted-foreground list-decimal pl-5">
+          <ol className="mt-3 space-y-1.5 text-sm text-muted-foreground list-decimal pl-6">
             <li>Autoriza con la cuenta de Google que gestiona los anuncios y consigue el <strong>refresh token</strong> (cliente OAuth de la app).</li>
             <li>Apunta el id de la cuenta de Google Ads del campus (<code className="text-xs">123-456-7890</code>, arriba a la derecha en Google Ads) y, si entras por una cuenta de administrador, el de esa también.</li>
             <li>Guárdalo en <Link to="/configuracion/claves" className="text-primary underline">Configuración › Claves</Link> como <strong>Google Ads</strong> de este campus:
@@ -232,11 +234,11 @@ export default function GoogleAdsPage() {
             onDesde={setDesde}
             onHasta={setHasta} />
           {puedeEditar && (
-            <button type="button" onClick={sincronizar} disabled={sincronizando}
-              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50">
+            <Button type="button" onClick={sincronizar} disabled={sincronizando}
+              variant="ghost">
               <ArrowsClockwise size={14} className={sincronizando ? 'animate-spin' : ''} />
               {sincronizando ? 'Sincronizando…' : 'Sincronizar ahora'}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -244,7 +246,7 @@ export default function GoogleAdsPage() {
       {error ? (
         <p className="border-b border-border bg-destructive-soft px-4 py-2.5 text-sm text-destructive-soft-foreground lg:px-6">{error}</p>
       ) : cargando && !datos ? (
-        <div className="mx-4 my-5 h-64 rounded-lg bg-muted/40 animate-pulse lg:mx-6" />
+        <div className="mx-4 my-4 h-64 rounded-lg bg-muted/40 animate-pulse lg:mx-6" />
       ) : datos && t ? (
         <>
           <FranjaCifras etiqueta="Resumen de Google Ads">
@@ -254,7 +256,7 @@ export default function GoogleAdsPage() {
             <Cifra titulo="Cobrado" valor={dinero(t.cobrado)} detalle={`Retorno ${dinero(t.retorno)}`} />
           </FranjaCifras>
 
-          <section className="border-b border-border bg-card px-4 py-5 lg:px-6">
+          <section className="border-b border-border bg-card px-4 py-4 lg:px-6">
             <h2 className="text-sm font-semibold mb-1">Gasto por día</h2>
             <p className="text-xs text-muted-foreground mb-2">Pasa el ratón por un día para ver clics e impresiones. Un hueco es un día sin dato de Google.</p>
             {dias.length === 0 ? (
@@ -275,7 +277,7 @@ export default function GoogleAdsPage() {
             )}
           </section>
 
-          <section className="min-w-0 border-b border-border bg-card pt-5">
+          <section className="min-w-0 border-b border-border bg-card pt-4">
             <div className="flex flex-wrap items-start justify-between gap-2 mb-2 px-4 lg:px-6">
               <div>
                 <h2 className="text-sm font-semibold">Campañas</h2>
@@ -284,27 +286,27 @@ export default function GoogleAdsPage() {
                   llegaron con la campaña en <code>utm_campaign</code> (su id o su nombre).
                 </p>
               </div>
-              <button type="button" onClick={descargar} disabled={!datos.campanas.length}
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40">
+              <Button type="button" onClick={descargar} disabled={!datos.campanas.length}
+                variant="ghost">
                 <FileCsv size={14} /> CSV
-              </button>
+              </Button>
             </div>
             {datos.campanas.length === 0 ? (
               <p className="px-4 py-3 text-sm text-muted-foreground lg:px-6">No hay campañas con gasto ni activas en el periodo.</p>
             ) : (
               <div className="overflow-x-auto border-t border-border [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
-                <table className="w-full text-xs whitespace-nowrap">
-                  <thead className="border-b border-border text-muted-foreground">
+                <Tabla envolver={false} className="whitespace-nowrap">
+                  <thead>
                     <tr>
-                      <th className="px-3 py-2 text-left font-medium">Campaña</th>
-                      <th className="px-3 py-2 text-right font-medium">Gasto</th>
-                      <th className="px-3 py-2 text-right font-medium">Clics</th>
-                      <th className="px-3 py-2 text-right font-medium">CPC</th>
-                      <th className="px-3 py-2 text-right font-medium">Prospectos</th>
-                      <th className="px-3 py-2 text-right font-medium">Ventas</th>
-                      <th className="px-3 py-2 text-right font-medium">Coste por venta</th>
-                      <th className="px-3 py-2 text-right font-medium">Cobrado</th>
-                      {puedeEditar && <th className="px-3 py-2 text-left font-medium">Campus</th>}
+                      <Th>Campaña</Th>
+                      <Th numero>Gasto</Th>
+                      <Th numero>Clics</Th>
+                      <Th numero>CPC</Th>
+                      <Th numero>Prospectos</Th>
+                      <Th numero>Ventas</Th>
+                      <Th numero>Coste por venta</Th>
+                      <Th numero>Cobrado</Th>
+                      {puedeEditar && <Th>Campus</Th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -313,39 +315,39 @@ export default function GoogleAdsPage() {
                       const abiertaEsta = abierta === c.campaign_id;
                       return (
                         <Fragment key={c.campaign_id}>
-                          <tr className="border-b border-border/50 hover:bg-muted/40">
-                            <td className="px-3 py-1.5 max-w-[320px]">
+                          <Fila>
+                            <Td className="max-w-[320px]">
                               <button type="button" onClick={() => abrir(c)} aria-expanded={abiertaEsta}
                                 className="flex items-center gap-1.5 text-left min-w-0 w-full">
                                 {abiertaEsta ? <CaretDown size={12} /> : <CaretRight size={12} />}
                                 <span className="truncate font-medium" title={c.nombre}>{c.nombre}</span>
                               </button>
-                              <span className="ml-5 inline-flex gap-1.5 text-xs text-muted-foreground">
-                                {c.estado && <span className={`rounded-full px-1.5 ${ESTADO[c.estado]?.clase || ''}`}>{ESTADO[c.estado]?.texto || c.estado}</span>}
+                              <span className="ml-6 inline-flex gap-1.5 text-xs text-muted-foreground">
+                                {c.estado && <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${ESTADO[c.estado]?.clase || ''}`}>{ESTADO[c.estado]?.texto || c.estado}</span>}
                                 {c.tipo && <span>{TIPO[c.tipo] || c.tipo}</span>}
                                 {c.presupuesto_diario != null && <span>{dinero(c.presupuesto_diario)}/día</span>}
                               </span>
-                            </td>
-                            <td className="px-3 py-1.5 text-right tabular-nums">{dinero(c.coste)}</td>
-                            <td className="px-3 py-1.5 text-right tabular-nums">{num(c.clics)}</td>
-                            <td className="px-3 py-1.5 text-right tabular-nums">{dinero(c.cpc)}</td>
-                            <td className="px-3 py-1.5 text-right tabular-nums">{num(c.leads)}</td>
-                            <td className="px-3 py-1.5 text-right tabular-nums">{num(c.ventas)}</td>
-                            <td className="px-3 py-1.5 text-right tabular-nums font-medium">{dinero(c.coste_por_venta)}</td>
-                            <td className="px-3 py-1.5 text-right tabular-nums">{dinero(c.cobrado)}</td>
+                            </Td>
+                            <Td numero>{dinero(c.coste)}</Td>
+                            <Td numero>{num(c.clics)}</Td>
+                            <Td numero>{dinero(c.cpc)}</Td>
+                            <Td numero>{num(c.leads)}</Td>
+                            <Td numero>{num(c.ventas)}</Td>
+                            <Td numero className="font-medium">{dinero(c.coste_por_venta)}</Td>
+                            <Td numero>{dinero(c.cobrado)}</Td>
                             {puedeEditar && (
-                              <td className="px-3 py-1.5">
+                              <Td>
                                 <label className="sr-only" htmlFor={`campus-${c.campaign_id}`}>Campus de {c.nombre}</label>
                                 <select id={`campus-${c.campaign_id}`} value={projectId} onChange={(e) => asignar(c, Number(e.target.value))}
                                   className="h-7 max-w-[160px] rounded border border-border bg-card px-1 text-[11px]">
                                   {projects.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
                                 </select>
-                              </td>
+                              </Td>
                             )}
-                          </tr>
+                          </Fila>
                           {abiertaEsta && (
                             <tr className="bg-muted/20">
-                              <td colSpan={puedeEditar ? 9 : 8} className="px-6 py-2">
+                              <Td colSpan={puedeEditar ? 9 : 8} className="px-6 py-2 whitespace-normal">
                                 {g === 'cargando' || g === undefined ? (
                                   <p className="text-muted-foreground">Cargando grupos…</p>
                                 ) : !Array.isArray(g) ? (
@@ -381,14 +383,14 @@ export default function GoogleAdsPage() {
                                     ))}
                                   </ul>
                                 )}
-                              </td>
+                              </Td>
                             </tr>
                           )}
                         </Fragment>
                       );
                     })}
                   </tbody>
-                </table>
+                </Tabla>
               </div>
             )}
             <p className="flex items-start gap-1.5 px-4 py-3 text-xs text-muted-foreground lg:px-6">
