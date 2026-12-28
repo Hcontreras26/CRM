@@ -6,7 +6,6 @@ import { Button } from '@/shared/components/ui/button';
 import Chip from '@/shared/components/ui/Chip';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { preguntar, FalloIA, type RespuestaIA, type Desglose } from '../api/preguntar.api';
-import { buttonVariants } from '@/shared/components/ui/button';
 import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
 import { inputClass } from '@/shared/lib/ui';
 import { cn } from '@/shared/lib/utils';

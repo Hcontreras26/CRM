@@ -7,7 +7,6 @@ import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import { tareasProgramadasApi, type TareaProgramada, type CambiosTarea, type Origen, type Modulo } from '../api/tareasProgramadas.api';
 import ModulosSeccion from '../components/ModulosSeccion';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Configuración › Módulos y tareas programadas (#1276). Arriba, los módulos

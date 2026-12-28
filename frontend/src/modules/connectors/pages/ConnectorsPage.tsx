@@ -22,7 +22,6 @@ import ParaQuien from '../components/ParaQuien';
 import { lista } from '@/shared/lib/lista';
 import PanelMapeo from '../components/PanelMapeo';
 import usePermission from '@/shared/hooks/usePermission';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Conectores (#6). Desde el 29/09 en Conexión → Conectores, no en Captación:

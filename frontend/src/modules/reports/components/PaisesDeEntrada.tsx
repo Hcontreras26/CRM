@@ -20,7 +20,7 @@ import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
 
 type Vista = 'entrada' | 'pais';
 
-interface Fila {
+interface FilaDatos {
   project_id: number;
   campus: string | null;
   pais?: string | null;
@@ -58,7 +58,7 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
   from: string; to: string; issuerId?: number | null; project?: { id?: number | null } | null;
 }) {
   const [vista, setVista] = useState<Vista>('entrada');
-  const [filas, setFilas] = useState<Fila[] | null>(null);
+  const [filas, setFilas] = useState<FilaDatos[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -69,12 +69,12 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
     if (vista === 'entrada') p.set('por', 'entrada');
     ponerAmbito(p, { activeIssuerId: issuerId, activeProject: project });
     client.get(`/informes/paises-entrada?${p.toString()}`)
-      .then((r: { success?: boolean; data?: Fila[] }) => { if (vivo) setFilas(r?.success ? (r.data || []) : []); })
+      .then((r: { success?: boolean; data?: FilaDatos[] }) => { if (vivo) setFilas(r?.success ? (r.data || []) : []); })
       .catch((e: { message?: string }) => { if (vivo) { setFilas([]); setError(e?.message || 'No se pudo cargar'); } });
     return () => { vivo = false; };
   }, [from, to, issuerId, project?.id, vista]);
 
-  const clave = (f: Fila) => (vista === 'entrada' ? f.entrada : f.pais) || null;
+  const clave = (f: FilaDatos) => (vista === 'entrada' ? f.entrada : f.pais) || null;
   const t = TEXTO[vista];
 
   // Mientras carga la otra vista, el bloque se queda (no salta la página).

@@ -39,7 +39,7 @@ import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
 
 interface Campus { id: number; nombre: string }
 
-interface Fila {
+interface FilaDatos {
   id: number;
   nombre: string;
   prospectos: number;
@@ -63,7 +63,7 @@ export default function DesglosePorCampus({
   to: string;
   cobradoDeLaSociedad?: number | null;
 }) {
-  const [filas, setFilas] = useState<Fila[]>([]);
+  const [filas, setFilas] = useState<FilaDatos[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(false);
 
@@ -85,11 +85,11 @@ export default function DesglosePorCampus({
           ventas: Number(d.conversions?.total) || 0,
           brutas: Number(d.conversions?.ventas_brutas) || 0,
           cobrado: Number(d.conversions?.cobrado) || 0,
-        } as Fila;
+        } as FilaDatos;
       } catch {
         // Un campus que falla no puede tumbar el reparto entero: sale a cero y
         // el aviso de descuadre lo delata.
-        return { id: c.id, nombre: c.nombre, prospectos: 0, ventas: 0, brutas: 0, cobrado: 0 } as Fila;
+        return { id: c.id, nombre: c.nombre, prospectos: 0, ventas: 0, brutas: 0, cobrado: 0 } as FilaDatos;
       }
     }))
       .then((rs) => { if (vivo) setFilas(rs); })

@@ -22,18 +22,18 @@ import { Button } from '@/shared/components/ui/button';
  * servidor (admin y project manager de serie): lleva el gasto.
  */
 
-interface Fila {
+interface FilaDatos {
   leads: number; ventas: number; vendido: number; cobrado: number;
   gasto: number | null; coste_por_lead: number | null; coste_por_venta: number | null; retorno: number | null;
 }
-interface Campana extends Fila { campana: string; nombre: string }
-interface Canal extends Fila { canal: string; tiene_gasto: boolean; es_de_pago: boolean; anterior: Fila; campanas: Campana[] }
+interface Campana extends FilaDatos { campana: string; nombre: string }
+interface Canal extends FilaDatos { canal: string; tiene_gasto: boolean; es_de_pago: boolean; anterior: FilaDatos; campanas: Campana[] }
 interface Respuesta {
   periodo: { from: string; to: string };
   anterior: { from: string; to: string };
   gasto_completo: boolean;
-  total: Fila & { gasto: number; coste_mezclado: number | null };
-  total_anterior: Fila & { gasto: number };
+  total: FilaDatos & { gasto: number; coste_mezclado: number | null };
+  total_anterior: FilaDatos & { gasto: number };
   canales: Canal[];
 }
 
