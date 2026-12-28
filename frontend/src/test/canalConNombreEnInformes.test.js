@@ -1,7 +1,10 @@
+import { createElement as h } from 'react';
 import { describe, it, expect } from 'vitest';
+import { render } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { conNombreDeCanal } from '../modules/reports/lib/canales';
+import { BreakdownCard, SampleTable } from '../modules/leads/components/AudienceResults';
 
 describe('los canales de Informes salen con su nombre', () => {
   it('traduce las claves y deja lo que no conoce', () => {
@@ -15,5 +18,15 @@ describe('los canales de Informes salen con su nombre', () => {
   });
   it('la página lo aplica al recibir los datos', () => {
     expect(readFileSync(resolve(__dirname, '../modules/reports/pages/ReportsPage.tsx'), 'utf8')).toMatch(/setData\(conNombreDeCanal\(/);
+  });
+});
+
+describe('y en Audiencias', () => {
+  it('en «Por canal» y en la muestra', () => {
+    const { container } = render(h('div', null,
+      h(BreakdownCard, { title: 'Por canal', data: { meta_whatsapp: 2 }, colors: null }),
+      h(SampleTable, { sample: [{ id: 1, nombre: 'Persona Ejemplo', email: 'a@ejemplo.test', telefono: '+34600000000', estado: 'nuevo', canal: 'meta_whatsapp' }], totalCount: 1 })));
+    expect(container.textContent).toContain('Meta · WhatsApp');
+    expect(container.textContent).not.toMatch(/meta[_ ]whatsapp/);
   });
 });
