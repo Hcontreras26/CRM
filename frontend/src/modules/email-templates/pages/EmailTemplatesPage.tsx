@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCampusDeLaPantalla } from '@/shared/hooks/useCampusDeLaPantalla';
 import ElegirCampus from '@/shared/components/ui/ElegirCampus';
 import { toast } from '@/shared/hooks/useToast';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { avisoDeLoQueFalta, type Falta } from '@/shared/lib/loQueFalta';
 import { emailTemplatesApi, type EmailTemplate, type TemplateVariable } from '../api/templates.api';
 import Field from '@/shared/components/ui/Field';
@@ -30,6 +31,8 @@ export default function EmailTemplatesPage() {
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [variables, setVariables] = useState<TemplateVariable[]>([]);
   const [loading, setLoading] = useState(true);
+  // Sin esto, con la red cortada decía «No hay plantillas».
+  const [fallo, setFallo] = useState(false);
   const [editing, setEditing] = useState<EmailTemplate | 'new' | null>(null);
   const [previewHtml, setPreviewHtml] = useState<{ subject: string; body_html: string } | null>(null);
   // Borrar se pregunta con la ventana del CRM, no con la del navegador (CRM#1421).
@@ -39,6 +42,7 @@ export default function EmailTemplatesPage() {
   const refresh = useCallback(async () => {
     if (!activeProject?.id) return;
     setLoading(true);
+    setFallo(false);
     try {
       const [listRes, varsRes] = await Promise.all([
         emailTemplatesApi.list(activeProject.id, true),
@@ -46,6 +50,8 @@ export default function EmailTemplatesPage() {
       ]);
       if (listRes.success && listRes.data) setTemplates(listRes.data);
       if (varsRes.success && varsRes.data) setVariables(varsRes.data);
+    } catch {
+      setFallo(true);
     } finally { setLoading(false); }
   }, [activeProject?.id]);
 
@@ -125,6 +131,8 @@ export default function EmailTemplatesPage() {
         <div className="divide-y divide-border border-b border-border bg-card">
           {[1, 2].map(i => <div key={i} className="h-16 mx-4 my-3 bg-muted/30 rounded-md animate-pulse lg:mx-6" />)}
         </div>
+      ) : fallo ? (
+        <NoSeHaPodidoLeer que="las plantillas" onReintentar={refresh} />
       ) : templates.length === 0 ? (
         <div className="border-b border-border bg-card px-4 py-10 text-center lg:px-6">
           <EnvelopeSimple size={28} className="mx-auto mb-2 text-muted-foreground/60" />
