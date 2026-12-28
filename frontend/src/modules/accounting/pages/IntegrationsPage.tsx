@@ -5,6 +5,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import CorteDeFacturacion from '../components/CorteDeFacturacion';
 import ProyectosIAConectados from '../components/ProyectosIAConectados';
 import PanelDeConexiones, { type Seccion } from '../components/PanelDeConexiones';
+import { bajarHasta } from '@/shared/lib/bajarHasta';
 import { agruparPorEmpresa, type ProyectoConEmpresa } from '@/shared/lib/campusPorEmpresa';
 import SaludDeLasConexiones from '../components/SaludDeLasConexiones';
 import { TODOS_LOS_PROYECTOS, ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
@@ -143,16 +144,14 @@ export default function IntegrationsPage() {
   }, [campusPedido, projects, activeProject?.id, vistaGeneral, switchProject]);
   useEffect(() => {
     if (!irALinks) return undefined;
-    const t = setTimeout(() => document.getElementById('integracion-links-pago')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 80);
-    return () => clearTimeout(t);
+    return bajarHasta('integracion-links-pago');
   }, [irALinks]);
   // «Moodle › Conexión del campus» (apartado Moodle, Diego 25/11) trae aquí con
   // `?seccion=moodle`: con un campus elegido, baja hasta su tarjeta Moodle, marcada.
   const irAMoodle = params.get('seccion') === 'moodle' && !!pid && (!campusPedido || pid === campusPedido);
   useEffect(() => {
     if (!irAMoodle) return undefined;
-    const t = setTimeout(() => document.getElementById('integracion-moodle')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 80);
-    return () => clearTimeout(t);
+    return bajarHasta('integracion-moodle');
   }, [irAMoodle]);
   /*
     PANEL DE CONEXIONES (Diego, 04/12): «Conectar» lleva a la tarjeta de esa
@@ -170,8 +169,7 @@ export default function IntegrationsPage() {
   };
   useEffect(() => {
     if (!marcada || (!['monitask', 'zadarma'].includes(marcada) && !pid)) return undefined;
-    const t = setTimeout(() => document.getElementById(`integracion-${marcada}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 150);
-    return () => clearTimeout(t);
+    return bajarHasta(`integracion-${marcada}`, { espera: 150 });
   }, [marcada, pid]);
   const anillo = (s: Seccion, tambien = false) => `scroll-mt-4 rounded-lg ${marcada === s || tambien ? 'ring-2 ring-primary' : ''}`;
   const paramsDelPanel = ambitoComoObjeto({ activeIssuerId, activeProject: { id: vistaGeneral ? (activeProject?.id ?? null) : (pid ?? null) } });
