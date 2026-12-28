@@ -35,7 +35,7 @@ export default function ProjectsTab() {
   useEffect(() => { load(); }, []);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-base font-semibold leading-tight">Proyectos</h2>
@@ -53,7 +53,7 @@ export default function ProjectsTab() {
       ) : (
         <div className="-mx-4 grid grid-cols-1 border-y border-border md:grid-cols-2 lg:-mx-6 [&>*]:border-border/60 [&>*+*]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(odd):not(:last-child)]:border-r">
           {projects.map((p) => (
-            <div key={p.id} className="flex min-w-0 items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40 lg:px-6">
+            <div key={p.id} className="flex min-w-0 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40 lg:px-6">
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 <ProjectAvatar project={p} size="md" soloIniciales />
                 <div className="flex-1 min-w-0">

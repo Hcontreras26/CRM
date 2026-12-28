@@ -75,7 +75,7 @@ export default function ChangeRequestsPage() {
       />
 
       {/* Crear nueva */}
-      <div className="bg-card border border-border rounded-lg p-4 space-y-3">
+      <div className="border-b border-border bg-card px-4 py-4 space-y-2 lg:px-6">
         <label className="text-xs font-medium text-muted-foreground block">
           Nueva solicitud de cambio
         </label>
@@ -126,7 +126,7 @@ export default function ChangeRequestsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por código, título o solicitante…"
-            className="h-8 rounded-[7px] bg-card px-2.5 text-sm w-full pl-9 pr-3 border border-border"
+            className="h-8 rounded-[7px] bg-card px-2.5 text-sm w-full pl-8 pr-3 border border-border"
           />
         </div>
         <select
@@ -163,7 +163,7 @@ export default function ChangeRequestsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-xs font-mono font-semibold text-muted-foreground">{it.codigo_rfc}</span>
-                    <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium ${ESTADO_COLORS[it.estado] || 'bg-muted'}`}>
+                    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${ESTADO_COLORS[it.estado] || 'bg-muted'}`}>
                       {ESTADO_LABELS[it.estado] || it.estado}
                     </span>
                     {it.n_attachments > 0 && (

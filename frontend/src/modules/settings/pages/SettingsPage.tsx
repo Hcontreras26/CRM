@@ -106,7 +106,7 @@ export default function SettingsPage() {
           })}
         </div>
 
-        <div className="min-w-0 px-4 py-4 pb-8 lg:px-6 lg:py-5">
+        <div className="min-w-0 px-4 py-4 pb-8 lg:px-6 lg:py-4">
           <TabContent />
         </div>
       </div>

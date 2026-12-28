@@ -5,6 +5,7 @@ import useAvailabilityMap from '@/modules/users/hooks/useAvailabilityMap';
 import AvailabilityDialog from '@/modules/users/components/AvailabilityDialog';
 import { formatFecha, ROLE_LABELS } from '@/modules/users/lib/usersUi';
 import type { AvailabilityUser } from '@/modules/users/api/availability.api';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Vista de conjunto: quién está fuera hoy, de un vistazo.
@@ -56,21 +57,21 @@ export default function AvailabilityTab() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-medium">{u.nombre}</span>
-                    <span className="text-secundario px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                    <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-muted text-muted-foreground">
                       {ROLE_LABELS[u.role] || u.role}
                     </span>
                     {!u.active && (
-                      <span className="text-secundario px-1.5 py-0.5 rounded bg-destructive-soft text-destructive-soft-foreground">
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-destructive-soft text-destructive-soft-foreground">
                         Inactivo
                       </span>
                     )}
                     {u.ya_no_trabaja_aqui && (
-                      <span className="text-secundario px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-muted text-muted-foreground">
                         Ya no trabaja aquí
                       </span>
                     )}
                     {bloqueado && (
-                      <span className="text-secundario px-1.5 py-0.5 rounded bg-warning-soft text-warning-soft-foreground inline-flex items-center gap-1">
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-warning-soft text-warning-soft-foreground gap-1">
                         <Clock size={10} weight="bold" />
                         Ausente hasta {formatFecha(u.bloque_activo!.fecha_fin)}
                       </span>
@@ -98,19 +99,19 @@ export default function AvailabilityTab() {
                       : <><XCircle size={13} weight="duotone" /> No disponible</>}
                 </span>
 
-                <button
+                <Button
                   type="button"
                   onClick={() => setSeleccionado(u)}
-                  className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md text-xs font-medium border border-border bg-card hover:bg-muted"
+                  variant="outline"
                 >
                   <CalendarBlank size={13} />
                   Gestionar
                   {u.bloques_futuros > 0 && (
-                    <span className="text-secundario font-semibold bg-primary/15 text-primary rounded-full px-1.5">
+                    <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-info-soft text-info-soft-foreground">
                       {u.bloques_futuros}
                     </span>
                   )}
-                </button>
+                </Button>
               </div>
             );
           })}

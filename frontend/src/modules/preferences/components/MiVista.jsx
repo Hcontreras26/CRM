@@ -83,10 +83,10 @@ export default function MiVista({ preferences, update }) {
   return (
     <>
       {!sinMenu && (
-      <div className="bg-card border border-border rounded-2xl p-5 space-y-3">
+      <div className="space-y-3 border-b border-border px-4 py-4 lg:px-6">
         <div className="flex items-center gap-2">
-          <EyeSlash size={18} weight="duotone" className="text-primary" />
-          <h3 className="font-semibold">Lo que no quiero en el menú</h3>
+          <EyeSlash size={16} className="text-muted-foreground" aria-hidden="true" />
+          <h3 className="text-sm font-semibold">Lo que no quiero en el menú</h3>
         </div>
         <p className="text-xs text-muted-foreground">
           Marca lo que prefieres no ver. Lo que ya te recorta tu rol sale con candado y no se puede recuperar desde aquí.
@@ -133,10 +133,10 @@ export default function MiVista({ preferences, update }) {
       )}
 
       {itemsBloques.length > 0 && (
-        <div className="bg-card border border-border rounded-2xl p-5 space-y-3">
+        <div className="space-y-3 border-b border-border px-4 py-4 lg:px-6">
           <div className="flex items-center gap-2">
-            <SquaresFour size={18} weight="duotone" className="text-primary" />
-            <h3 className="font-semibold">Bloques de mi dashboard</h3>
+            <SquaresFour size={16} className="text-muted-foreground" aria-hidden="true" />
+            <h3 className="text-sm font-semibold">Bloques de mi dashboard</h3>
           </div>
           <p className="text-xs text-muted-foreground">
             De los que trae tu rol, quédate con los que uses. Si los apagas todos, vuelven todos.
@@ -152,7 +152,7 @@ export default function MiVista({ preferences, update }) {
                   onClick={() => alternaBloque(w.id)}
                   className={`inline-flex items-center px-2.5 py-1 min-h-9 sm:min-h-0 rounded-md border text-xs font-medium transition-colors ${
                     activo
-                      ? 'border-primary bg-primary/10 text-primary'
+                      ? 'border-foreground/30 bg-muted text-foreground'
                       : 'border-border bg-card text-muted-foreground hover:bg-muted'
                   }`}
                 >

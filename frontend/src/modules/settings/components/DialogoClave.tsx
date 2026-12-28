@@ -6,6 +6,9 @@ import { toast } from '@/shared/hooks/useToast';
 import { credencialesApi, type Credencial } from '../api/credenciales.api';
 import type { ReactNode } from 'react';
 import PasoAPaso, { EnlaceFuera, Ruta } from '@/shared/components/ui/PasoAPaso';
+import { Button } from '@/shared/components/ui/button';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 
 /**
  * Poner o cambiar una clave. Tarea #80.
@@ -91,23 +94,22 @@ export default function DialogoClave({ clave, onCerrar, onGuardada }: Props) {
       >
         <form
           onSubmit={guardar} onClick={(e) => e.stopPropagation()}
-          className="bg-card rounded-2xl border border-border shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto"
+          className="bg-card rounded-2xl border border-border max-w-md w-full max-h-[90vh] overflow-y-auto"
         >
-          <header className="flex items-center justify-between p-5 border-b border-border">
+          <header className="flex items-center justify-between p-4 border-b border-border">
             <h3 className="font-semibold">{cambio ? 'Cambiar la clave' : 'Añadir una clave'}</h3>
-            <button type="button" onClick={onCerrar} aria-label="Cerrar"
-              className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
+            <Button type="button" onClick={onCerrar} aria-label="Cerrar"
+              variant="ghost" size="icon" className="h-7 w-7">
               <X size={16} weight="bold" />
-            </button>
+            </Button>
           </header>
 
-          <div className="p-5 space-y-4">
+          <div className="p-4 space-y-4">
             <label className="block">
               <span className="text-xs font-medium text-muted-foreground">Servicio *</span>
               <select
                 value={service} onChange={(e) => setService(e.target.value)} disabled={cambio}
-                className="mt-1 w-full h-9 px-3 rounded-md border border-border bg-muted/30 text-sm
-                           focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60"
+                className={cn(inputClass, 'h-9 px-3 mt-1 disabled:opacity-60')}
               >
                 {SERVICIOS.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
               </select>
@@ -117,8 +119,7 @@ export default function DialogoClave({ clave, onCerrar, onGuardada }: Props) {
               <span className="text-xs font-medium text-muted-foreground">Proyecto</span>
               <select
                 value={projectId} onChange={(e) => setProjectId(e.target.value)} disabled={cambio}
-                className="mt-1 w-full h-9 px-3 rounded-md border border-border bg-muted/30 text-sm
-                           focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60"
+                className={cn(inputClass, 'h-9 px-3 mt-1 disabled:opacity-60')}
               >
                 <option value="">— Global (vale para todos)</option>
                 {(projects || []).map((p: { id: number; nombre: string }) => (
@@ -134,7 +135,7 @@ export default function DialogoClave({ clave, onCerrar, onGuardada }: Props) {
                   <button
                     key={e} type="button" onClick={() => !cambio && setEntorno(e)} disabled={cambio}
                     className={`flex-1 h-8 rounded-md text-sm font-semibold transition-colors ${
-                      entorno === e ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'
+                      entorno === e ? 'bg-card text-foreground' : 'text-muted-foreground'
                     } ${cambio ? 'cursor-not-allowed' : ''}`}
                   >
                     {e === 'produccion' ? 'Producción' : 'Pruebas'}
@@ -153,8 +154,7 @@ export default function DialogoClave({ clave, onCerrar, onGuardada }: Props) {
                 type="password" value={valor} onChange={(e) => setValor(e.target.value)}
                 autoComplete="off" autoFocus
                 placeholder={elegido?.pista || 'Pega aquí la clave'}
-                className="mt-1 w-full h-9 px-3 rounded-md border border-border bg-muted/30 text-sm font-mono
-                           focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(inputClass, 'h-9 px-3 mt-1 font-mono')}
               />
               {cambio && (
                 <span className="flex gap-1.5 text-xs text-muted-foreground mt-1.5 leading-relaxed">
@@ -168,15 +168,13 @@ export default function DialogoClave({ clave, onCerrar, onGuardada }: Props) {
           </div>
 
           <footer className="p-4 border-t border-border flex gap-2 justify-end">
-            <button type="button" onClick={onCerrar}
-              className="h-9 px-4 rounded-lg text-sm font-semibold hover:bg-muted transition-colors">
+            <Button type="button" onClick={onCerrar}
+              variant="ghost">
               Cancelar
-            </button>
-            <button type="submit" disabled={guardando}
-              className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold
-                         hover:bg-primary/90 disabled:opacity-50 transition-colors">
+            </Button>
+            <Button type="submit" disabled={guardando}>
               {guardando ? 'Guardando…' : cambio ? 'Cambiar' : 'Guardar'}
-            </button>
+            </Button>
           </footer>
         </form>
       </div>

@@ -3,6 +3,7 @@ import { X, Eye, Plus, PencilSimple, Trash, Flask } from '@phosphor-icons/react'
 import Portal from '@/shared/components/ui/portal';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { credencialesApi, type LineaRegistro } from '../api/credenciales.api';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Quién ha tocado qué credencial. Tarea #80.
@@ -50,22 +51,22 @@ export default function RegistroClaves({ onCerrar }: { onCerrar: () => void }) {
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="bg-card rounded-2xl border border-border shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col"
+          className="bg-card rounded-2xl border border-border max-w-2xl w-full max-h-[90vh] flex flex-col"
         >
-          <header className="flex items-center justify-between p-5 border-b border-border flex-shrink-0">
+          <header className="flex items-center justify-between p-4 border-b border-border flex-shrink-0">
             <div>
               <h3 className="font-semibold">Quién ha tocado qué</h3>
               <p className="text-sm text-muted-foreground mt-0.5">
                 Aquí no hay ningún valor, y no lo habrá: solo quién, qué y cuándo.
               </p>
             </div>
-            <button onClick={onCerrar} aria-label="Cerrar"
-              className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
+            <Button onClick={onCerrar} aria-label="Cerrar"
+              variant="ghost" size="icon" className="h-7 w-7">
               <X size={16} weight="bold" />
-            </button>
+            </Button>
           </header>
 
-          <div className="overflow-y-auto p-5">
+          <div className="overflow-y-auto p-4">
             {cargando ? (
               <p className="text-center text-sm text-muted-foreground py-8">Cargando…</p>
             ) : !lineas.length ? (

@@ -11,7 +11,7 @@ const ITEMS = [
 
 export default function SecurityTab() {
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div>
         <h2 className="text-base font-semibold leading-tight">Seguridad</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">Configuración de seguridad del sistema</p>
@@ -23,7 +23,7 @@ export default function SecurityTab() {
                 <p className="text-sm font-medium">{s.label}</p>
                 <p className="text-secundario text-muted-foreground">{s.value}</p>
               </div>
-            <span className="bg-success-soft text-success-soft-foreground rounded-full px-2 py-0.5 text-xs font-medium">OK</span>
+            <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-success-soft text-success-soft-foreground">OK</span>
           </div>
         ))}
       </div>

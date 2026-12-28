@@ -3,12 +3,13 @@ import { inputClass } from '@/shared/lib/ui';import { useState, useEffect, lazy,
 import { X } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import client from '@/shared/api/client';
-import { buttonVariants } from '@/shared/components/ui/button';
+import { Button, buttonVariants } from '@/shared/components/ui/button';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { toast } from '@/shared/hooks/useToast';
 import { SERVICES_CATALOG } from './shared';
 import { lista } from '@/shared/lib/lista';
 import PasoAPaso, { EnlaceFuera, Ruta } from '@/shared/components/ui/PasoAPaso';
+import { cn } from '@/shared/lib/utils';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 
@@ -66,7 +67,7 @@ export default function ApisTab() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div>
         <h2 className="text-base font-semibold leading-tight">APIs globales</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">Credenciales compartidas por todos los proyectos (ej: Claude AI para reportes). Las APIs por proyecto se configuran en Proyectos &gt; Configurar &gt; APIs.</p>
@@ -79,7 +80,7 @@ export default function ApisTab() {
           {SERVICES_CATALOG.filter(s => s.global).map((svc) => {
             const cred = getCredFor(svc.service, null);
             return (
-              <div key={svc.service} className="space-y-2 px-4 py-3.5 lg:px-6">
+              <div key={svc.service} className="space-y-2 px-4 py-3 lg:px-6">
                 <CredentialCard
                   service={svc}
                   projectName="Global (todos los proyectos)"
@@ -128,18 +129,18 @@ function CredentialCard({ service, projectName, credential, onConfigure, onTest,
       </div>
       {credential ? (
         <>
-          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+          <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${
             credential.last_test_result === 'ok'
               ? 'bg-success-soft text-success-soft-foreground'
               : 'bg-warning-soft text-warning-soft-foreground'
           }`}>{credential.last_test_result || 'Sin probar'}</span>
           <button onClick={onTest} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Test</button>
           <button onClick={onConfigure} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Editar</button>
-          <button onClick={onDelete} aria-label="Eliminar credencial" className="p-2 rounded-lg hover:bg-destructive-soft text-destructive focus:outline-none focus:ring-2 focus:ring-destructive/40"><X size={14} /></button>
+          <Button onClick={onDelete} aria-label="Eliminar credencial" variant="ghost" size="icon" className="h-7 w-7 hover:bg-destructive-soft text-destructive"><X size={14} /></Button>
         </>
       ) : (
         <>
-          <span className="rounded-full px-2 py-0.5 text-xs font-medium bg-warning-soft text-warning-soft-foreground">Sin configurar</span>
+          <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-warning-soft text-warning-soft-foreground">Sin configurar</span>
           <button onClick={onConfigure} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Configurar</button>
         </>
       )}
@@ -189,31 +190,31 @@ function CredentialDialog({ open, onClose, service, projectId, existing, onSaved
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+        <div className="fixed inset-0 !m-0 bg-black/40" onClick={onClose} />
         <div className="relative bg-card rounded-lg border border-border w-full max-w-md p-6">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-lg font-semibold">{existing ? 'Editar' : 'Configurar'} {service.name}</h2>
+              <h2 className="text-base font-semibold">{existing ? 'Editar' : 'Configurar'} {service.name}</h2>
               <p className="text-xs text-muted-foreground mt-0.5">{service.description}</p>
             </div>
-            <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-lg hover:bg-muted"><X size={18} /></button>
+            <Button onClick={onClose} aria-label="Cerrar" variant="ghost" size="icon" className="h-7 w-7"><X size={18} /></Button>
           </div>
 
           <form onSubmit={handleSave} className="space-y-3">
             <div>
               <label className="text-secundario font-medium text-muted-foreground mb-1 block">API Key / Token *</label>
-              <input type="password" value={value} onChange={e => setValue(e.target.value)} placeholder={service.placeholder} className={inputClass + ' font-mono'} required autoFocus />
+              <input type="password" value={value} onChange={e => setValue(e.target.value)} placeholder={service.placeholder} className={cn(inputClass, 'h-9 font-mono')} required autoFocus />
               <p className="text-secundario text-muted-foreground mt-1">Se cifra con AES-256-GCM antes de guardar</p>
             </div>
             <div>
               <label className="text-secundario font-medium text-muted-foreground mb-1 block">Metadata (JSON opcional)</label>
-              <textarea value={metadata} onChange={e => setMetadata(e.target.value)} placeholder='{"account_id": "12345", "refresh_token": "..."}' rows={3} className="w-full px-3 py-2 rounded-lg border border-border bg-muted/50 text-xs outline-none font-mono resize-none focus:border-primary" />
+              <textarea value={metadata} onChange={e => setMetadata(e.target.value)} placeholder='{"account_id": "12345", "refresh_token": "..."}' rows={3} className={cn(inputClass, 'h-auto py-2 font-mono resize-none text-xs')} />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted">Cancelar</button>
-              <button type="submit" disabled={saving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
-                {saving ? 'Guardando...' : 'Guardar'}
-              </button>
+              <Button type="button" onClick={onClose} variant="outline">Cancelar</Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? 'Guardando…' : 'Guardar'}
+              </Button>
             </div>
           </form>
         </div>
