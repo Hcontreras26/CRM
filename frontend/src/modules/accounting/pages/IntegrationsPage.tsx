@@ -247,7 +247,9 @@ export default function IntegrationsPage() {
         </div>
       ) : (
         <div className="space-y-5">
-          <div id="integracion-stripe" className={anillo('stripe')}><StripeCard projectId={pid} /></div>
+          {/* Cada tarjeta lleva el campus en su `key`: al cambiarlo se monta otra, y una respuesta que
+              llega tarde del anterior ya no pisa los datos ni el formulario del elegido. */}
+          <div id="integracion-stripe" className={anillo('stripe')}><StripeCard key={`stripe-${pid}`} projectId={pid} /></div>
           {/* Links de pago (#680): la clave de escritura, aparte de la de
               lectura de arriba. Sale si el servidor los tiene encendidos: en
               producción, con LINKS_PAGO_EN_PRODUCCION=1. */}
@@ -261,12 +263,12 @@ export default function IntegrationsPage() {
           )}
           {/* Supabase solo en los proyectos IA: es donde vive su app. En un
               proyecto CRM la tarjeta no diría nada. */}
-          {esIA && <div id="integracion-supabase" className={anillo('supabase')}><SupabaseCard projectId={pid} /></div>}
+          {esIA && <div id="integracion-supabase" className={anillo('supabase')}><SupabaseCard key={`supabase-${pid}`} projectId={pid} /></div>}
           {/* PayPal (#766): solo si el servidor tiene encendido PAYPAL_COBROS_ACTIVO. */}
           <div id="integracion-paypal" className={anillo('paypal')}><PaypalSiEstaEncendido key={`paypal-${pid}`} projectId={pid} /></div>
-          <div id="integracion-brevo" className={anillo('brevo')}><BrevoCard projectId={pid} /></div>
+          <div id="integracion-brevo" className={anillo('brevo')}><BrevoCard key={`brevo-${pid}`} projectId={pid} /></div>
           <div id="integracion-moodle" data-testid="integracion-moodle" className={anillo('moodle', irAMoodle)}>
-            <MoodleCard projectId={pid} alCambiar={alCambiar} />
+            <MoodleCard key={`moodle-${pid}`} projectId={pid} alCambiar={alCambiar} />
           </div>
           <div id="integracion-moodle-ritmo"><RitmoDeLlamadasMoodle /></div>
           {/* Google Analytics 4 y Search Console del campus (CRM#1099): la cuenta de
