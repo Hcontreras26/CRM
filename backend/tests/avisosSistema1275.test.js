@@ -131,7 +131,7 @@ describe('se valida lo que se guarda', () => {
   });
 });
 
-describe('tipo "booleano", preparado para futuros interruptores (Diego, 16/12)', () => {
+describe('tipo "booleano" (el primer ajuste real es SUPERVISION_RESUMEN_CORREOS_ACTIVOS, #1576, probado en supervisionResumen1259.test.js)', () => {
   it('interpretar: "true"/"false" se entienden, cualquier otra cosa no', () => {
     expect(ajustes.interpretar({ tipo: 'booleano' }, 'true')).toBe('true');
     expect(ajustes.interpretar({ tipo: 'booleano' }, 'false')).toBe('false');

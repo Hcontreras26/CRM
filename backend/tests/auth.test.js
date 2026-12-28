@@ -236,7 +236,7 @@ describe('POST /api/auth/logout', () => {
       .set('Cookie', refreshCookie);
 
     expect(res.status).toBe(200);
-    expect(res.body.data.message).toBe('Sesion cerrada');
+    expect(res.body.data.message).toBe('Sesión cerrada');
 
     // Refresh con el token revocado falla
     const refreshRes = await request

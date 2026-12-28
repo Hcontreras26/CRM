@@ -28,7 +28,7 @@ vi.mock('@/contexts/ThemeContext', () => ({
   useTheme: () => ({ theme: 'dark', toggleTheme: vi.fn() }),
   useOptionalTheme: () => 'dark',
 }));
-vi.mock('@/shared/api/client', () => ({ default: { get, post: vi.fn() } }));
+vi.mock('@/shared/api/client', () => ({ default: { get, post: vi.fn() }, getAccessToken: () => null }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
 
 const { default: Sidebar, rutaPermitida } = await import('@/shared/components/layout/Sidebar');

@@ -521,7 +521,7 @@ describe('avisos: el correo al alumno solo sale si alguien lo aprueba', () => {
     const r = await sa(request.post('/api/certifex/diplomas/avisos')).send({ nexpedientes: ['ctf-2026-000001-aaaa'], aprobadoPor: 'otra@persona.test' });
     expect(r.status).toBe(200);
     expect(pedidas[0].ruta).toBe('/avisos');
-    expect(pedidas[0].cuerpo).toEqual({ nexpedientes: ['CTF-2026-000001-AAAA'], aprobadoPor: 'manuel@empresa.com' });
+    expect(pedidas[0].cuerpo).toEqual({ nexpedientes: ['CTF-2026-000001-AAAA'], aprobadoPor: 'manuel@empresa.com', soloSinEnviar: true });
     // Con el correo apagado en Certifex, la pantalla tiene que poder decirlo.
     expect(r.body.data.correoActivo).toBe(false);
   });
@@ -608,7 +608,7 @@ describe('sin Certifex configurado', () => {
         await sa(request.post('/api/certifex/diplomas/aprobar-emitir')).send({ matriculaIds: [7] }),
       ]) {
         expect(r.status).toBe(503);
-        expect(r.body.error).toMatch(/Certifex no esta conectado/);
+        expect(r.body.error).toMatch(/Certifex no está conectado/);
       }
       expect(pedidas).toHaveLength(0);
     } finally {
@@ -1350,7 +1350,7 @@ describe('cada admin, solo sus campus', () => {
     ];
     for (const r of await Promise.all(acciones)) {
       expect(r.status).toBe(404);
-      expect(r.body.error).toMatch(/no encontrad|no esta en Certifex/i);
+      expect(r.body.error).toMatch(/no encontrad|no está en Certifex/i);
     }
     const prohibidas = ['/decisiones', '/emitir', '/avisos', '/avisos-rechazo', '/revocar', '/corregir', '/solicitudes/nombre'];
     expect(pedidas.some((p) => prohibidas.includes(p.ruta))).toBe(false);
