@@ -11,7 +11,7 @@ import FilaFiltros from '@/shared/components/ui/FilaFiltros';
 import Iniciales from '@/shared/components/ui/Iniciales';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
-import RangoRapido from '@/shared/components/ui/RangoRapido';
+import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
 import usePermission from '@/shared/hooks/usePermission';
 // El recorrido guiado de la pantalla (#941, tanda E).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
@@ -64,7 +64,7 @@ const COLOR: Record<string, string> = {
 };
 
 const ROTULO: Record<string, string> = {
-  enviado: 'enviado', recibido: 'recibido', bloqueado: 'frenado', fallido: 'falló',
+  enviado: 'Enviado', recibido: 'Recibido', bloqueado: 'Frenado', fallido: 'Falló',
 };
 
 /** «María Eugenia · admisiones@academiaia.ai», o la dirección sola si no es de nadie del CRM. */
@@ -357,7 +357,7 @@ export default function CorreosPage() {
           )}
         </div>
 
-        <RangoRapido valor={rango} alElegir={setRango} />
+        <SelectorPeriodo id="correos" valor={rango} alElegir={setRango} />
 
         {/* El buzón (#1032): uno, o todos juntos con su etiqueta. Solo si hay
             más de uno que elegir; con uno o ninguno, no hay nada que decidir. */}

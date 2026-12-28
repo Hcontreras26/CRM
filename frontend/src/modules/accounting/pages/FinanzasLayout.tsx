@@ -76,7 +76,8 @@ export default function FinanzasLayout() {
   return (
     <div className="flex flex-col h-full">
       {conSubmenu && <SubNav tabs={tabs} sectionLabel="Finanzas" sectionIcon={Calculator} />}
-      <div className="flex-1 overflow-y-auto">
+      {/* Sin desplazamiento propio: recortaba la pantalla por los lados y los paneles que se abren. */}
+      <div className="min-w-0 flex-1">
         <Outlet />
       </div>
     </div>

@@ -21,7 +21,7 @@ import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import { inputClass } from '@/shared/lib/ui';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { ambitoComoObjeto, TODOS_LOS_PROYECTOS } from '@/shared/lib/ambitoInforme';
-import EntreFechas from '@/shared/components/ui/EntreFechas';
+import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
 
 /**
  * El registro del sistema (#111).
@@ -208,9 +208,8 @@ export default function RegistroPage() {
         )}
       >
         <Segmentado etiqueta="Qué se ve" opciones={VISTAS} valor={vista} onCambiar={cambiarVista} />
-        <EntreFechas desde={desde} hasta={hasta}
-          onDesde={setDesde}
-          onHasta={setHasta} />
+        <SelectorPeriodo id="registro" valor={{ from: desde, to: hasta }}
+          alElegir={(r) => { setDesde(r.from); setHasta(r.to); }} />
         <select value={usuarioId} aria-label="Usuario" onChange={(e) => setUsuarioId(e.target.value ? Number(e.target.value) : '')}
             className={`${inputClass} w-auto max-w-44 text-foreground`}>
             <option value="">Cualquier usuario</option>

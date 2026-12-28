@@ -32,7 +32,7 @@ import {
 // desglose por curso vive dentro.
 
 const euros = (n: number | string) =>
-  Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' as unknown as boolean }) + ' €';
 
 const soloFecha = (f: string | null) => (f ? String(f).slice(0, 10) : null);
 /** «01/08/2026»: para leerla dentro de una frase. */
@@ -299,8 +299,7 @@ export default function ComisionesTutoresPage() {
             {euros(total.sinAtribuir)} cobrados sin saber de qué formación son
           </p>
           <p className="text-xs text-warning-soft-foreground mt-1 leading-relaxed">
-            {sinFormacion.length} {sinFormacion.length === 1 ? 'cobro' : 'cobros'} de ventas que no están atadas
-            al catálogo. Nadie cobra comisión por ellos. Se arregla eligiendo la formación en cada venta:
+            {sinFormacion.length} {sinFormacion.length === 1 ? 'cobro' : 'cobros'}. Nadie cobra comisión por ellos hasta que se elija la formación en cada venta:
             {' '}{sinFormacion.slice(0, 3).map((p) => `#${p.venta} ${p.alumno}`).join(' · ')}
             {sinFormacion.length > 3 ? ` y ${sinFormacion.length - 3} más` : ''}.
           </p>
@@ -343,7 +342,7 @@ export default function ComisionesTutoresPage() {
                         vertical. Con un minimo, la fila prefiere partirse
                         (`flex-wrap`) antes que aplastar al tutor. */}
                     <button type="button" onClick={() => setAbierto(desplegado ? null : r.tutor_id)}
-                      className="flex items-center gap-2 min-w-[13rem] flex-1 text-left">
+                      className="flex items-center gap-2 min-w-[12rem] flex-1 text-left">
                       <CaretRight size={14} weight="bold"
                         className={`shrink-0 text-muted-foreground transition-transform ${desplegado ? 'rotate-90' : ''}`} />
                       <span className="min-w-0">
@@ -359,7 +358,7 @@ export default function ComisionesTutoresPage() {
                     {/* El correo y la cuenta, en su propio hueco de la fila.
                         Van FUERA del boton que despliega: dentro, copiar el IBAN
                         abriria y cerraria el detalle de paso. */}
-                    <span className="hidden md:flex items-center gap-1.5 min-w-0 basis-64 text-xs text-muted-foreground">
+                    <span className="hidden md:flex items-center gap-1.5 min-w-0 basis-44 text-xs text-muted-foreground">
                       {r.tutor_email
                         ? <>
                             <Envelope size={13} weight="bold" className="shrink-0 opacity-70" />
@@ -368,7 +367,7 @@ export default function ComisionesTutoresPage() {
                         : <span className="italic opacity-60">Sin correo</span>}
                     </span>
 
-                    <span className="hidden md:flex items-center gap-1.5 min-w-0 basis-56 text-xs text-muted-foreground">
+                    <span className="hidden md:flex items-center gap-1.5 min-w-0 basis-40 text-xs text-muted-foreground">
                       {r.tutor_iban
                         ? <button type="button" title="Copiar el IBAN"
                             onClick={(e) => { e.stopPropagation(); copiarIban(r.tutor_iban!); }}
@@ -397,7 +396,7 @@ export default function ComisionesTutoresPage() {
                         title={r.tutor_email ? `Escribir a ${r.tutor_email}` : 'Este tutor no tiene correo en su ficha'}
                         onClick={() => setAvisando(r)}>
                         <PaperPlaneTilt size={14} weight="bold" className="mr-1.5" />
-                        Avisar al tutor
+                        <span>Avisar<span className="lg:max-2xl:sr-only"> al tutor</span></span>
                       </Button>
                     )}
 
