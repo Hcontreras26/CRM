@@ -249,8 +249,8 @@ export async function upsert({ project_id, service, value, metadata, userId = nu
   // que no se puede todavia, y por que.
   if (!porEntorno && entorno && entorno !== 'produccion') {
     const err = new Error(
-      'Todavia no se pueden guardar claves de pruebas: falta aplicar la migracion de claves por entorno. '
-      + 'La de produccion si se puede.'
+      'Todavía no se pueden guardar claves de pruebas: falta aplicar la migración de claves por entorno. '
+      + 'La de producción sí se puede.'
     );
     err.statusCode = 409;
     err.code = 'FALTA_MIGRACION_ENTORNO';
