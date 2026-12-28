@@ -11,6 +11,7 @@ import { paisDeEntrada, sqlPaisDelLead, paisDelFormulario } from './pais.js';
 import { deducirFormacion, notaDeLaFormacion } from './formacion-deducida.js';
 import { telefonoParaGuardar } from '../../shared/utils/normalizePhone.js';
 import { SUSPENDIDO_EN_MOODLE, suspensionesListas } from './suspensiones-moodle.js';
+import { VENTA_VENCIDA } from '../conversions/venta-vencida.js';
 
 // ============================================================
 // WEBHOOK + ROUND-ROBIN
@@ -1754,8 +1755,8 @@ export async function getTodaySummary({ userId, role, soloSuyo, alcanceIds, proj
      FROM conversions c
      LEFT JOIN leads l ON l.id = c.lead_id
      WHERE c.importe_pagado < c.importe_total
-       AND c.fecha_compromiso_pago IS NOT NULL
-       AND c.fecha_compromiso_pago < CURRENT_DATE
+       -- Con plan, por sus cuotas; sin plan, por el compromiso, salvo suscripción activa (CRM#1570).
+       AND ${VENTA_VENCIDA('c')}
        AND ($1::int[] IS NULL OR l.responsable_id = ANY($1::int[]))
        AND ($2::int[] IS NULL OR c.project_id = ANY($2::int[]))`,
     [userIdParam, pidParam]
