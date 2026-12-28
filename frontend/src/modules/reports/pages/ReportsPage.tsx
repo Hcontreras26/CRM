@@ -16,6 +16,7 @@ import {
 } from '@phosphor-icons/react';
 import ReportsIAView from '@/modules/reports-ia/components/ReportsIAView';
 import { exportReportPDF } from '../lib/exportPdf';
+import { conNombreDeCanal } from '../lib/canales';
 import ReportsDownloadSection from '../components/ReportsDownloadSection';
 import AsesorasPanel from '../components/AsesorasPanel';
 import RankingsPanel from '@/shared/components/RankingsPanel';
@@ -264,7 +265,7 @@ function PantallaDeReportes() {
         ponerAmbito(p, { activeIssuerId: issuerEfectivo, activeProject: proyectoEfectivo });
         const qs = p.toString();
         const res = await client.get(`/informes/overview?${qs}`);
-        if (res.success) setData(res.data);
+        if (res.success) setData(conNombreDeCanal(res.data));
       } catch (err) {
         toast({ title: 'Error cargando reportes', description: err?.data?.error || err.message, variant: 'destructive' });
       } finally { setLoading(false); }
