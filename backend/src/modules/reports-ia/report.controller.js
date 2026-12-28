@@ -190,7 +190,7 @@ export async function generate(req, res, next) {
           fallo: String(err.message).slice(0, 300),
         });
         content = fallbackReport(data);
-        warning = `Claude no respondio: ${err.message?.slice(0, 200)}. Reporte basico.`;
+        warning = `Claude no respondió: ${err.message?.slice(0, 200)}. Reporte básico.`;
       }
     } else if (apiKey) {
       content = fallbackReport(data);
