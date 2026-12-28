@@ -6,6 +6,8 @@ import { useProjectContext } from '@/contexts/ProjectContext';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 
 import { formatCurrencyShort } from '@/shared/lib/format';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
 /**
  * «¿Dónde ponemos el dinero el mes que viene?» (#56).
  *
@@ -131,10 +133,10 @@ export default function DondePonerElDinero({ from, to }: { from: string; to: str
             —orgánico, ChatGPT, referidos, WhatsApp— salen igual: suelen ser los que mejor convierten.
           </p>
         </div>
-        <button
+        <Button
           type="button" onClick={descargar} disabled={!datos?.canales.length}
-          className="inline-flex items-center gap-1.5 border border-border hover:bg-muted disabled:opacity-40 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
-        ><FileCsv size={14} weight="bold" /> Descargar CSV</button>
+          variant="outline"
+        ><FileCsv size={14} weight="bold" /> Descargar CSV</Button>
       </div>
 
       {cargando ? (
@@ -160,18 +162,18 @@ export default function DondePonerElDinero({ from, to }: { from: string; to: str
             </p>
           )}
           <div className="-mx-4 overflow-x-auto lg:-mx-6">
-            <table className="w-full border-collapse text-sm">
+            <Tabla envolver={false}>
               <thead>
                 <tr>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Canal</th>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Gasto</th>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Prospectos</th>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Ventas</th>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Cobrado</th>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Coste por venta</th>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Retorno</th>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right" title="Cobrado de este periodo frente al anterior">Cobrado vs anterior</th>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left w-24">Peso</th>
+                  <Th>Canal</Th>
+                  <Th numero>Gasto</Th>
+                  <Th numero>Prospectos</Th>
+                  <Th numero>Ventas</Th>
+                  <Th numero>Cobrado</Th>
+                  <Th numero>Coste por venta</Th>
+                  <Th numero>Retorno</Th>
+                  <Th numero title="Cobrado de este periodo frente al anterior">Cobrado vs anterior</Th>
+                  <Th className="w-24">Peso</Th>
                 </tr>
               </thead>
               <tbody>
@@ -184,61 +186,61 @@ export default function DondePonerElDinero({ from, to }: { from: string; to: str
                         className={`transition-colors hover:bg-muted/40 ${puedeAbrir ? 'cursor-pointer' : ''}`}
                         onClick={puedeAbrir ? () => alternar(c.canal) : undefined}
                       >
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 font-semibold">
+                        <Td className="font-semibold">
                           <span className="inline-flex items-center gap-1">
                             {puedeAbrir ? (abierto ? <CaretDown size={11} weight="bold" /> : <CaretRight size={11} weight="bold" />) : <span className="w-[11px]" />}
                             {etiqueta(c.canal)}
                             {c.es_de_pago && !c.tiene_gasto && (
-                              <span className="ml-1 rounded bg-warning-soft px-1 py-px text-[11px] font-semibold text-warning-soft-foreground"
+                              <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ml-1 bg-warning-soft text-warning-soft-foreground"
                                 title="Es un canal de pago, pero el CRM aún no tiene su gasto">Gasto sin conectar</span>
                             )}
                             {!c.es_de_pago && c.canal !== 'sin_origen' && (
-                              <span className="ml-1 rounded bg-muted px-1 py-px text-[11px] font-semibold text-muted-foreground">Sin gasto</span>
+                              <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ml-1 bg-muted text-muted-foreground">Sin gasto</span>
                             )}
                           </span>
-                        </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums" title={c.gasto == null ? 'El CRM no tiene el gasto de este canal' : undefined}>{eur(c.gasto)}</td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{num(c.leads)}</td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{num(c.ventas)}</td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums font-semibold">{eur(c.cobrado)}</td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{eur(c.coste_por_venta)}</td>
-                        <td className={`h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums font-semibold ${c.retorno == null ? '' : c.retorno >= 0 ? 'text-success' : 'text-destructive'}`}>{eur(c.retorno)}</td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right"><Delta ahora={c.cobrado} antes={c.anterior.cobrado} /></td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">
+                        </Td>
+                        <Td numero title={c.gasto == null ? 'El CRM no tiene el gasto de este canal' : undefined}>{eur(c.gasto)}</Td>
+                        <Td numero>{num(c.leads)}</Td>
+                        <Td numero>{num(c.ventas)}</Td>
+                        <Td numero className="font-semibold">{eur(c.cobrado)}</Td>
+                        <Td numero>{eur(c.coste_por_venta)}</Td>
+                        <Td numero className={`font-semibold ${c.retorno == null ? '' : c.retorno >= 0 ? 'text-success' : 'text-destructive'}`}>{eur(c.retorno)}</Td>
+                        <Td numero><Delta ahora={c.cobrado} antes={c.anterior.cobrado} /></Td>
+                        <Td className="py-1.5">
                           <span className="block h-1.5 rounded-full bg-primary/70" style={{ width: `${Math.max(3, (c.cobrado / mejorCobrado) * 100)}%` }} />
-                        </td>
+                        </Td>
                       </tr>
                       {abierto && c.campanas.map((k) => (
-                        <tr key={`${c.canal}-${k.campana}`} className="border-border/30 bg-muted/20 transition-colors hover:bg-muted/40">
-                          <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 pl-9 text-muted-foreground truncate max-w-[260px]" title={k.nombre}>{k.nombre}</td>
-                          <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{eur(k.gasto)}</td>
-                          <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{num(k.leads)}</td>
-                          <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{num(k.ventas)}</td>
-                          <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{eur(k.cobrado)}</td>
-                          <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{eur(k.coste_por_venta)}</td>
-                          <td className={`h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums ${k.retorno == null ? '' : k.retorno >= 0 ? 'text-success' : 'text-destructive'}`}>{eur(k.retorno)}</td>
-                          <td /><td />
-                        </tr>
+                        <Fila key={`${c.canal}-${k.campana}`} className="bg-muted/20">
+                          <Td className="text-muted-foreground truncate max-w-[260px]" title={k.nombre}>{k.nombre}</Td>
+                          <Td numero>{eur(k.gasto)}</Td>
+                          <Td numero>{num(k.leads)}</Td>
+                          <Td numero>{num(k.ventas)}</Td>
+                          <Td numero>{eur(k.cobrado)}</Td>
+                          <Td numero>{eur(k.coste_por_venta)}</Td>
+                          <Td numero className={`${k.retorno == null ? '' : k.retorno >= 0 ? 'text-success' : 'text-destructive'}`}>{eur(k.retorno)}</Td>
+                          <Td /><Td />
+                        </Fila>
                       ))}
                     </Fragment>
                   );
                 })}
-                <tr className="bg-muted/40 font-semibold">
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">Total</td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{eur(datos.total.gasto)}</td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{num(datos.total.leads)}</td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{num(datos.total.ventas)}</td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{eur(datos.total.cobrado)}</td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums"
+                <Fila className="bg-muted/40 font-semibold">
+                  <Td>Total</Td>
+                  <Td numero>{eur(datos.total.gasto)}</Td>
+                  <Td numero>{num(datos.total.leads)}</Td>
+                  <Td numero>{num(datos.total.ventas)}</Td>
+                  <Td numero>{eur(datos.total.cobrado)}</Td>
+                  <Td numero
                     title={`Gasto conocido entre las ventas de los canales con gasto. Entre todas las ventas saldría ${eur(datos.total.coste_mezclado)}.`}>
                     {eur(datos.total.coste_por_venta)}
-                  </td>
-                  <td />
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right"><Delta ahora={datos.total.cobrado} antes={datos.total_anterior.cobrado} /></td>
-                  <td />
-                </tr>
+                  </Td>
+                  <Td />
+                  <Td numero><Delta ahora={datos.total.cobrado} antes={datos.total_anterior.cobrado} /></Td>
+                  <Td />
+                </Fila>
               </tbody>
-            </table>
+            </Tabla>
           </div>
         </>
       )}

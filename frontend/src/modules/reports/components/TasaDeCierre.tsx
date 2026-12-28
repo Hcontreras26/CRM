@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { CaretDown, Info } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
+import { formatDate } from '@/shared/lib/format';
 import BaremoDeLaTasa, { CLASE_DEL_TONO } from './BaremoDeLaTasa';
 import {
   traerTasaDeCierre, traerDesglose,
   type TasaDeCierre as Tasa, type PersonaDelDesglose, type AmbitoDeLaTasa,
 } from '../api/tasaCierre.api';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
 
 // Los porcentajes en español y con un decimal como mucho («8,2 %», no «8.16%»).
 const pct = (v: unknown) => `${Number(v || 0).toLocaleString('es-ES', { maximumFractionDigits: 1 })}%`;
@@ -88,11 +90,11 @@ export default function TasaDeCierre({
           <p className="text-xs text-muted-foreground mt-0.5 max-w-xl">{tasa.definicion}</p>
         </div>
         <div className="text-right">
-          <div className="text-3xl font-semibold tabular-nums">{pct(tasa.tasa)}</div>
+          <div className="text-xl font-semibold tabular-nums">{pct(tasa.tasa)}</div>
           <p className="text-xs text-muted-foreground">Del periodo</p>
           {/* Qué significa (#39): el tramo del baremo, si lo hay; y, para una gestora, frente al equipo. */}
           {tasa.lectura && (
-            <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-xs font-semibold ${CLASE_DEL_TONO[tasa.lectura.tono]}`}>
+            <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium mt-1 ${CLASE_DEL_TONO[tasa.lectura.tono]}`}>
               {tasa.lectura.etiqueta}
             </span>
           )}
@@ -124,7 +126,7 @@ export default function TasaDeCierre({
               {rotulo}
               <CaretDown size={11} weight="bold" className={abierto === lado ? 'rotate-180' : ''} />
             </div>
-            <div className="text-2xl font-semibold tabular-nums">{valor}</div>
+            <div className="text-xl font-semibold tabular-nums">{valor}</div>
             <div className="text-xs text-muted-foreground">¿de dónde sale?</div>
           </button>
         ))}
@@ -138,30 +140,30 @@ export default function TasaDeCierre({
             <p className="text-xs text-muted-foreground p-3">Nadie en este tramo.</p>
           ) : (
             <div className="max-h-72 overflow-y-auto">
-              <table className="w-full border-collapse text-sm">
-                <thead className="sticky top-0 bg-card">
+              <Tabla>
+                <thead className="sticky top-0">
                   <tr>
-                    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Nombre</th>
-                    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Entró</th>
-                    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Gestora</th>
+                    <Th>Nombre</Th>
+                    <Th>Entró</Th>
+                    <Th>Gestora</Th>
                     {abierto === 'cerrados' && (
-                      <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Compró</th>
+                      <Th>Compró</Th>
                     )}
                   </tr>
                 </thead>
                 <tbody>
                   {gente.map((p) => (
-                    <tr key={p.id} className="transition-colors hover:bg-muted/40">
-                      <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">{p.nombre || <span className="text-muted-foreground">Sin nombre</span>}</td>
-                      <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-muted-foreground tabular-nums">{(p.entrada || '').slice(0, 10)}</td>
-                      <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-muted-foreground">{p.gestora || '—'}</td>
+                    <Fila key={p.id}>
+                      <Td>{p.nombre || <span className="text-muted-foreground">Sin nombre</span>}</Td>
+                      <Td className="text-muted-foreground tabular-nums">{p.entrada ? formatDate(p.entrada.slice(0, 10)) : '—'}</Td>
+                      <Td className="text-muted-foreground">{p.gestora || '—'}</Td>
                       {abierto === 'cerrados' && (
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 tabular-nums">{(p.fecha_venta || '').slice(0, 10) || '—'}</td>
+                        <Td className="tabular-nums">{p.fecha_venta ? formatDate(p.fecha_venta.slice(0, 10)) : '—'}</Td>
                       )}
-                    </tr>
+                    </Fila>
                   ))}
                 </tbody>
-              </table>
+              </Tabla>
             </div>
           )}
         </div>

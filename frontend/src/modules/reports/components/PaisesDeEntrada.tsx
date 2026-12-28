@@ -4,6 +4,7 @@ import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 import { etiquetaCampusPais } from '@/shared/lib/paises';
 
 import { formatCurrencyShort } from '@/shared/lib/format';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
 /**
  * Prospectos y ventas por campus y POR DÓNDE ENTRARON, en dos vistas:
  *
@@ -79,7 +80,7 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
   // Mientras carga la otra vista, el bloque se queda (no salta la página).
   if (!filas) {
     return vista === 'entrada' ? null : (
-      <section className="rounded-xl border border-border bg-card p-4 sm:p-5 text-sm text-muted-foreground" data-testid="paises-de-entrada">Cargando…</section>
+      <section className="text-sm text-muted-foreground" data-testid="paises-de-entrada">Cargando…</section>
     );
   }
   // Sin nada que separar en la vista de entrada, ni siquiera se ofrece el bloque.
@@ -102,7 +103,7 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
   );
 
   return (
-    <section className="rounded-xl border border-border bg-card p-4 sm:p-5" data-testid="paises-de-entrada">
+    <section data-testid="paises-de-entrada">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-semibold text-sm flex items-center gap-2">
@@ -126,16 +127,16 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
         <p className="text-sm text-muted-foreground">Ningún campus de este ámbito separa por país en estas fechas.</p>
       ) : (
         <div className="-mx-4 overflow-x-auto lg:-mx-6">
-          <table className="w-full border-collapse text-sm">
+          <Tabla envolver={false}>
             <thead>
-              <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                <th className="py-2 pr-3 font-medium">{t.columna}</th>
-                <th className="py-2 px-3 font-medium text-right">Prospectos</th>
-                <th className="py-2 px-3 font-medium text-right">Convertidos</th>
-                <th className="py-2 px-3 font-medium text-right">Tasa</th>
-                <th className="py-2 px-3 font-medium text-right">Ventas</th>
-                <th className="py-2 px-3 font-medium text-right">Vendido</th>
-                <th className="py-2 pl-3 font-medium text-right">Cobrado</th>
+              <tr>
+                <Th>{t.columna}</Th>
+                <Th numero>Prospectos</Th>
+                <Th numero>Convertidos</Th>
+                <Th numero>Tasa</Th>
+                <Th numero>Ventas</Th>
+                <Th numero>Vendido</Th>
+                <Th numero>Cobrado</Th>
               </tr>
             </thead>
             <tbody>
@@ -145,19 +146,19 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
                   ? `${f.campus || '—'} · ${t.sin}`
                   : vista === 'pais' ? etiquetaCampusPais(f.campus, k) : `${f.campus || '—'} · ${k}`;
                 return (
-                  <tr key={`${f.project_id}-${k || 'sin'}`} className="border-b border-border/60 last:border-0">
-                    <td className={`py-2 pr-3 ${k ? '' : 'text-muted-foreground'}`}>{etiqueta}</td>
-                    <td className="py-2 px-3 text-right tabular-nums">{num(f.leads)}</td>
-                    <td className="py-2 px-3 text-right tabular-nums">{num(f.leads_convertidos)}</td>
-                    <td className="py-2 px-3 text-right tabular-nums">{f.leads ? `${f.tasa_conversion}%` : '—'}</td>
-                    <td className="py-2 px-3 text-right tabular-nums">{num(f.ventas)}</td>
-                    <td className="py-2 px-3 text-right tabular-nums">{eur(f.vendido)}</td>
-                    <td className="py-2 pl-3 text-right tabular-nums">{eur(f.cobrado)}</td>
-                  </tr>
+                  <Fila key={`${f.project_id}-${k || 'sin'}`}>
+                    <Td className={`${k ? '' : 'text-muted-foreground'}`}>{etiqueta}</Td>
+                    <Td numero>{num(f.leads)}</Td>
+                    <Td numero>{num(f.leads_convertidos)}</Td>
+                    <Td numero>{f.leads ? `${f.tasa_conversion}%` : '—'}</Td>
+                    <Td numero>{num(f.ventas)}</Td>
+                    <Td numero>{eur(f.vendido)}</Td>
+                    <Td numero>{eur(f.cobrado)}</Td>
+                  </Fila>
                 );
               })}
             </tbody>
-          </table>
+          </Tabla>
         </div>
       )}
     </section>

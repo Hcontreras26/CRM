@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChatCircleText, DownloadSimple, EnvelopeSimple, Percent, Star, ArrowRight } from '@phosphor-icons/react';
-import KpiCard from '@/shared/components/ui/KpiCard';
+import { DownloadSimple, ArrowRight } from '@phosphor-icons/react';
+import { CifraFranja, FranjaCifras } from '@/shared/components/ui/FranjaCifras';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 import { toast } from '@/shared/hooks/useToast';
 import { celdaCsv, diaDeMadrid, rangoEnNombre } from '@/shared/lib/csv';
 import { traerPanel, traerLista, type PanelFeedback, type FilaFeedback } from '../api/feedback.api';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * El feedback, también en Reportes (Diego, 28/09: «esas métricas, y también
@@ -182,21 +183,21 @@ export default function FeedbackEnReportes({ from, to, issuerId, project, onDato
           Feedback · por qué no compran
         </h3>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={descargarRespuestas} disabled={bajando || t.respondidos === 0}
-            className="flex items-center gap-1.5 border border-border hover:bg-muted disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-sm font-medium">
+          <Button type="button" onClick={descargarRespuestas} disabled={bajando || t.respondidos === 0}
+            variant="outline">
             <DownloadSimple size={14} weight="bold" /> {bajando ? 'Preparando…' : 'Respuestas (CSV)'}
-          </button>
+          </Button>
           <Link to="/informes/feedback" className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
             Ver el panel <ArrowRight size={12} weight="bold" />
           </Link>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard icon={EnvelopeSimple} label="Enviados" value={t.enviados} />
-        <KpiCard icon={ChatCircleText} label="Respondidos" value={t.respondidos} tone="success" />
-        <KpiCard icon={Percent} label="Tasa de respuesta" value={`${Number(t.tasa).toLocaleString('es-ES')} %`} />
-        <KpiCard icon={Star} label="Nota de atención" value={nota?.media != null ? `${nota.media.toLocaleString('es-ES')} / 5` : '—'} />
-      </div>
+      <FranjaCifras etiqueta="Las encuestas" className="-mx-4 border-t lg:-mx-6">
+        <CifraFranja titulo="Enviados" cifra={t.enviados} />
+        <CifraFranja titulo="Respondidos" cifra={t.respondidos} />
+        <CifraFranja titulo="Tasa de respuesta" cifra={`${Number(t.tasa).toLocaleString('es-ES')} %`} />
+        <CifraFranja titulo="Nota de atención" cifra={nota?.media != null ? `${nota.media.toLocaleString('es-ES')} / 5` : '—'} />
+      </FranjaCifras>
       <p className="mt-3 text-xs text-muted-foreground">
         {textoMotivo
           ? <>El motivo que más se repite: <strong className="text-foreground">{textoMotivo}</strong> ({motivoTop!.n} de {t.respondidos}).</>

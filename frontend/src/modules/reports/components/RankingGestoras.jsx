@@ -110,7 +110,7 @@ export default function RankingGestoras({ asesoras = [], mes }) {
               type="button"
               onClick={() => setMedida(x.clave)}
               aria-pressed={medida === x.clave}
-              className={`inline-flex transition-colors items-center justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-sm font-medium ${
+              className={`inline-flex transition-colors items-center justify-center gap-2 h-7 px-2.5 rounded-[7px] text-sm font-medium ${
                 medida === x.clave
                   ? 'bg-muted text-foreground font-semibold'
                   : 'bg-muted text-muted-foreground hover:text-foreground'

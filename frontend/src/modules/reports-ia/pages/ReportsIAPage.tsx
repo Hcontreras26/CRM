@@ -5,7 +5,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { Button } from '@/shared/components/ui/button';
-import { Sparkle, ChartBar } from '@phosphor-icons/react';
+import { FileText, ChartBar } from '@phosphor-icons/react';
 import ReportsIAView from '../components/ReportsIAView';
 import { ambitoComoObjeto, TODOS_LOS_PROYECTOS } from '@/shared/lib/ambitoInforme';
 
@@ -49,7 +49,7 @@ export default function ReportsIAPage() {
 
       {!activeProject ? (
         <EmptyState
-          icon={Sparkle}
+          icon={FileText}
           title="Elige un campus"
           description="El informe se hace con los datos de un campus. Elígelo en la barra superior."
           action={

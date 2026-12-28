@@ -34,6 +34,7 @@ import { hoyEnMadrid } from '@/shared/lib/fechas';
 import ComoSeCuenta from '@/shared/components/ui/ComoSeCuenta';
 
 import { formatCurrency } from '@/shared/lib/format';
+import { Fila, Tabla, Td } from '@/shared/components/ui/Tabla';
 
 // Los porcentajes en español y con un decimal como mucho.
 const pct = (v) => `${Number(v || 0).toLocaleString('es-ES', { maximumFractionDigits: 1 })}%`;
@@ -189,14 +190,14 @@ export default function AsesorasPanel({ from, to }) {
 
   if (cargando) {
     return (
-      <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
+      <section className="rounded-lg border border-border bg-card p-4 sm:p-4">
         <p className="text-sm text-muted-foreground">Cargando datos de asesoras…</p>
       </section>
     );
   }
   if (!meses.length) {
     return (
-      <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
+      <section className="rounded-lg border border-border bg-card p-4 sm:p-4">
         <h2 className="text-base font-semibold">Asesoras</h2>
         <p className="text-xs text-muted-foreground mt-1">No hay datos en el rango seleccionado.</p>
       </section>
@@ -204,7 +205,7 @@ export default function AsesorasPanel({ from, to }) {
   }
 
   return (
-    <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
+    <section className="rounded-lg border border-border bg-card p-4 sm:p-4">
       <div className="mb-4">
         <h2 className="text-base font-semibold flex items-center gap-2">
           Asesoras, mes a mes
@@ -325,8 +326,8 @@ export default function AsesorasPanel({ from, to }) {
 
               {open && (
                 <div className="overflow-x-auto border-t border-border">
-                  <table className="w-full text-sm tabular-nums">
-                    <thead className="text-muted-foreground border-b border-border">
+                  <Tabla envolver={false} className="tabular-nums">
+                    <thead>
                       <tr>
                         <Th left>Asesora</Th>
                         <Th fecha="por fecha de entrada" title="Los leads, por su fecha de solicitud.">Leads recibidos</Th>
@@ -348,87 +349,87 @@ export default function AsesorasPanel({ from, to }) {
                         const sin = a.asesora_id == null;
                         const grandes = Array.isArray(a.anteriores_grandes) ? a.anteriores_grandes : [];
                         return (
-                          <tr key={`${m.mes}-${a.asesora_id ?? 'sin'}`} className={`border-b border-border/50 last:border-0 ${sin ? 'text-muted-foreground' : ''}`}>
-                            <td className={`h-10 pl-0 pr-3 font-medium whitespace-nowrap ${sin ? 'italic' : ''}`}
+                          <Fila key={`${m.mes}-${a.asesora_id ?? 'sin'}`} className={`${sin ? 'text-muted-foreground' : ''}`}>
+                            <Td className={`font-medium whitespace-nowrap ${sin ? 'italic' : ''}`}
                               title={sin ? 'Ventas sin vendedora de prospectos sin responsable: no compiten, pero cuentan en el total.' : undefined}>
                               {nombreDe(a)}
-                            </td>
-                            <td className="px-3 py-2 text-right">
+                            </Td>
+                            <Td numero>
                               <Num tipo="leads" mes={m.mes} asesora={a}>{Number(a.leads).toLocaleString('es-ES')}</Num>
-                            </td>
-                            <td className="px-3 py-2 text-right">
+                            </Td>
+                            <Td numero>
                               <Num tipo="leads-convertidos" mes={m.mes} asesora={a}>{Number(a.leads_convertidos || 0).toLocaleString('es-ES')}</Num>
-                            </td>
-                            <td className="px-3 py-2 text-right font-semibold">
+                            </Td>
+                            <Td numero className="font-semibold">
                               <Num tipo="ventas" mes={m.mes} asesora={a}>{Number(a.ventas || 0).toLocaleString('es-ES')}</Num>
-                            </td>
-                            <td className="px-3 py-2 text-right tabular-nums">{pct(a.tasa_conversion)}</td>
-                            <td className="px-3 py-2 text-right">
+                            </Td>
+                            <Td numero>{pct(a.tasa_conversion)}</Td>
+                            <Td numero>
                               <Num tipo="ventas" mes={m.mes} asesora={a}>{fmtMoney(a.vendido)}</Num>
-                            </td>
-                            <td className="px-3 py-2 text-right tabular-nums">{fmtMoney(a.facturado)}</td>
-                            <td className="px-3 py-2 text-right font-semibold">
+                            </Td>
+                            <Td numero>{fmtMoney(a.facturado)}</Td>
+                            <Td numero className="font-semibold">
                               <Num tipo="cobros" mes={m.mes} asesora={a}>{fmtMoney(a.cobrado)}</Num>
-                            </td>
-                            <td className="px-3 py-2 text-right">
+                            </Td>
+                            <Td numero>
                               <Num tipo="cobros-periodo" mes={m.mes} asesora={a}>{fmtMoney(a.cobrado_del_periodo)}</Num>
-                            </td>
-                            <td className="px-3 py-2 text-right text-warning-soft-foreground">
+                            </Td>
+                            <Td numero className="py-1.5 text-warning-soft-foreground">
                               <Num tipo="cobros-anteriores" mes={m.mes} asesora={a}>{fmtMoney(a.cobrado_anteriores)}</Num>
                               {grandes.map((g) => (
                                 <span key={g.venta_id} className="block whitespace-nowrap text-xs text-muted-foreground">
                                   {fmtMoney(g.importe)} · venta #{g.venta_id} del {diaMes(g.fecha_venta)}
                                 </span>
                               ))}
-                            </td>
-                            <td className="px-3 py-2 text-right text-info">
+                            </Td>
+                            <Td numero className="text-info">
                               <Num tipo="cobros-cuotas" mes={m.mes} asesora={a}>{fmtMoney(a.cobrado_en_cuotas)}</Num>
-                            </td>
-                            <td className="px-3 py-2 text-right">
+                            </Td>
+                            <Td numero>
                               <Num tipo="ventas" mes={m.mes} asesora={a} title="Las ventas del mes, con lo cobrado de cada una">{fmtMoney(a.pendiente)}</Num>
-                            </td>
-                            <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{fmtMoney(a.ticket_medio)}</td>
-                          </tr>
+                            </Td>
+                            <Td numero className="text-muted-foreground">{fmtMoney(a.ticket_medio)}</Td>
+                          </Fila>
                         );
                       })}
-                      <tr className="border-t border-border font-semibold">
-                        <td className="h-10 pl-0 pr-3 whitespace-nowrap"
+                      <Fila className="font-semibold">
+                        <Td
                           title="Suma de todas las filas, «Sin gestora» incluida. Con «Por cobro» y «Solo el rango de arriba», los meses suman la tarjeta «Ingresos» de «Resumen del periodo» (no «Ventas cobradas», que es lo cobrado de las ventas del periodo, por fecha de venta); con «Por factura» un mismo cobro puede caer en otro mes. Con ventas compartidas puede haber un céntimo de redondeo.">
                           Total del mes
-                        </td>
-                        <td className="px-3 py-2 text-right">
+                        </Td>
+                        <Td numero>
                           <Num tipo="leads" mes={m.mes}>{m.leads.toLocaleString('es-ES')}</Num>
-                        </td>
-                        <td className="px-3 py-2 text-right">
+                        </Td>
+                        <Td numero>
                           <Num tipo="leads-convertidos" mes={m.mes}>{m.convertidos.toLocaleString('es-ES')}</Num>
-                        </td>
-                        <td className="px-3 py-2 text-right">
+                        </Td>
+                        <Td numero>
                           <Num tipo="ventas" mes={m.mes}>{m.ventas.toLocaleString('es-ES')}</Num>
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">{pct(tasa)}</td>
-                        <td className="px-3 py-2 text-right">
+                        </Td>
+                        <Td numero>{pct(tasa)}</Td>
+                        <Td numero>
                           <Num tipo="ventas" mes={m.mes}>{fmtMoney(m.vendido)}</Num>
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">{fmtMoney(m.facturado)}</td>
-                        <td className="px-3 py-2 text-right">
+                        </Td>
+                        <Td numero>{fmtMoney(m.facturado)}</Td>
+                        <Td numero>
                           <Num tipo="cobros" mes={m.mes}>{fmtMoney(m.cobrado)}</Num>
-                        </td>
-                        <td className="px-3 py-2 text-right">
+                        </Td>
+                        <Td numero>
                           <Num tipo="cobros-periodo" mes={m.mes}>{fmtMoney(m.cobradoPeriodo)}</Num>
-                        </td>
-                        <td className="px-3 py-2 text-right text-warning-soft-foreground">
+                        </Td>
+                        <Td numero className="text-warning-soft-foreground">
                           <Num tipo="cobros-anteriores" mes={m.mes}>{fmtMoney(m.cobradoAnteriores)}</Num>
-                        </td>
-                        <td className="px-3 py-2 text-right text-info">
+                        </Td>
+                        <Td numero className="text-info">
                           <Num tipo="cobros-cuotas" mes={m.mes}>{fmtMoney(m.cobradoEnCuotas)}</Num>
-                        </td>
-                        <td className="px-3 py-2 text-right">
+                        </Td>
+                        <Td numero>
                           <Num tipo="ventas" mes={m.mes}>{fmtMoney(m.pendiente)}</Num>
-                        </td>
-                        <td className="px-3 py-2"></td>
-                      </tr>
+                        </Td>
+                        <Td></Td>
+                      </Fila>
                     </tbody>
-                  </table>
+                  </Tabla>
                 </div>
               )}
             </div>

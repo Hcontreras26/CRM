@@ -7,6 +7,8 @@ import VerComoFunciona from '@/shared/components/ui/VerComoFunciona';
 import { informeMensualApi, type InformeMensual as Datos, type CifrasDelMes } from '../api/informeMensual.api';
 
 import { formatCurrency } from '@/shared/lib/format';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
 /**
  * El informe mensual para la gestoría (#772).
  *
@@ -35,20 +37,20 @@ type Campus = { sociedad_emisora_id?: number | null; sociedad_nombre?: string | 
 function Cifras({ c }: { c: CifrasDelMes }) {
   return (
     <>
-      <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{num(c.ventas)}</td>
-      <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{eur(c.cobrado)}</td>
-      <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums hidden sm:table-cell">{eur(c.facturado)}</td>
-      <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums hidden md:table-cell">{eur(c.vendido)}</td>
+      <Td numero>{num(c.ventas)}</Td>
+      <Td numero>{eur(c.cobrado)}</Td>
+      <Td numero className="hidden sm:table-cell">{eur(c.facturado)}</Td>
+      <Td numero className="hidden md:table-cell">{eur(c.vendido)}</Td>
     </>
   );
 }
 
 const CABECERA = (
   <>
-    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Ventas</th>
-    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Cobrado</th>
-    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right hidden sm:table-cell">Facturado</th>
-    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right hidden md:table-cell">Vendido</th>
+    <Th numero>Ventas</Th>
+    <Th numero>Cobrado</Th>
+    <Th numero className="hidden sm:table-cell">Facturado</Th>
+    <Th numero className="hidden md:table-cell">Vendido</Th>
   </>
 );
 
@@ -136,27 +138,27 @@ function Panel({ issuerInicial }: { issuerInicial: number | null }) {
             <option value="">Todas mis empresas</option>
             {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
           </select>
-          <button
+          <Button
             type="button"
             onClick={() => bajar('excel')}
             disabled={!!bajando}
             data-recorrido="informe-excel"
-            className="inline-flex items-center gap-1.5 border border-border hover:bg-muted disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
+            variant="outline"
           >
             <FileXls size={15} /> {bajando === 'excel' ? 'Preparando…' : 'Excel'}
-          </button>
+          </Button>
           {/* El ZIP de facturas es de la empresa: quien lleva un equipo (la líder de
               equipo, CRM#1105) tiene el informe de su equipo y el servidor le niega el ZIP. */}
-          {!llevaEquipo && <button
+          {!llevaEquipo && <Button
             type="button"
             onClick={() => bajar('zip')}
             disabled={!!bajando || !issuerId}
             data-recorrido="informe-zip"
             title={issuerId ? 'Los PDF de las facturas emitidas del mes, el listado y el informe' : 'Elige una empresa: el ZIP es de una'}
-            className="inline-flex items-center gap-1.5 border border-border hover:bg-muted disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
+            variant="outline"
           >
             <FileZip size={15} /> {bajando === 'zip' ? 'Preparando…' : 'ZIP de facturas'}
-          </button>}
+          </Button>}
         </div>
       </div>
 
@@ -172,43 +174,43 @@ function Panel({ issuerInicial }: { issuerInicial: number | null }) {
       {cargando && !datos ? (
         <div className="h-24 bg-muted/50 rounded-md animate-pulse" />
       ) : datos && (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4" data-recorrido="informe-tablas">
-          <div className="-mx-4 overflow-x-auto lg:-mx-6">
+        <div className="-mx-4 grid grid-cols-1 gap-y-4 lg:-mx-6 xl:grid-cols-2" data-recorrido="informe-tablas">
+          <div className="min-w-0 overflow-x-auto">
             <h4 className="mb-1 flex items-center gap-1.5 px-4 text-xs font-medium text-muted-foreground lg:px-6">Por equipo</h4>
-            <table className="w-full border-collapse text-sm">
+            <Tabla envolver={false}>
               <thead>
-                <tr><th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Equipo</th>{CABECERA}</tr>
+                <tr><Th>Equipo</Th>{CABECERA}</tr>
               </thead>
               <tbody>
                 {datos.equipos.map((e) => (
-                  <tr key={e.equipo} className="border-border/60 transition-colors hover:bg-muted/40">
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">{e.equipo} <span className="text-xs text-muted-foreground">({e.comerciales})</span></td>
+                  <Fila key={e.equipo}>
+                    <Td>{e.equipo} <span className="text-xs text-muted-foreground">({e.comerciales})</span></Td>
                     <Cifras c={e} />
-                  </tr>
+                  </Fila>
                 ))}
-                <tr className="font-semibold"><td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">Total</td><Cifras c={datos.total} /></tr>
+                <Fila className="font-semibold"><Td>Total</Td><Cifras c={datos.total} /></Fila>
               </tbody>
-            </table>
+            </Tabla>
             {datos.equipos.length === 0 && <p className="text-sm text-muted-foreground py-2">Sin ventas ni cobros en {datos.mes}.</p>}
           </div>
-          <div className="-mx-4 overflow-x-auto lg:-mx-6">
+          <div className="min-w-0 overflow-x-auto">
             <h4 className="mb-1 px-4 text-xs font-medium text-muted-foreground lg:px-6">Por comercial</h4>
-            <table className="w-full border-collapse text-sm">
+            <Tabla envolver={false}>
               <thead>
-                <tr><th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Comercial</th>{CABECERA}</tr>
+                <tr><Th>Comercial</Th>{CABECERA}</tr>
               </thead>
               <tbody>
                 {datos.comerciales.map((c) => (
-                  <tr key={`${c.id ?? 'sin'}`} className="border-border/60 transition-colors hover:bg-muted/40">
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">
+                  <Fila key={`${c.id ?? 'sin'}`}>
+                    <Td className="py-1.5">
                       {c.nombre}
                       <div className="text-xs text-muted-foreground">{c.equipo}</div>
-                    </td>
+                    </Td>
                     <Cifras c={c} />
-                  </tr>
+                  </Fila>
                 ))}
               </tbody>
-            </table>
+            </Tabla>
           </div>
         </div>
       )}

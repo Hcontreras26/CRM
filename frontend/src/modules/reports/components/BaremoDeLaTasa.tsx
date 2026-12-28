@@ -4,6 +4,7 @@ import { toast } from '@/shared/hooks/useToast';
 import {
   guardarBaremo, quitarBaremo, type BaremoAplicado, type TonoDeTramo, type TramoDelBaremo,
 } from '../api/tasaCierre.api';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * El baremo de la tasa de cierre (#39): qué significa «un 8,2 %».
@@ -100,28 +101,28 @@ export default function BaremoDeLaTasa({ baremo, projectId, esSuperadmin, onCamb
                   className="h-7 rounded-[7px] border border-border bg-card px-1.5 text-sm">
                   {TONOS.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
                 </select>
-                <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${CLASE_DEL_TONO[t.tono]}`}>{t.etiqueta || '—'}</span>
+                <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${CLASE_DEL_TONO[t.tono]}`}>{t.etiqueta || '—'}</span>
                 {tramos.length > 1 && (
-                  <button type="button" aria-label={`Quitar el tramo ${i + 1}`} onClick={() => setTramos((x) => x.filter((_, j) => j !== i))}
-                    className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-destructive"><Trash size={13} /></button>
+                  <Button type="button" aria-label={`Quitar el tramo ${i + 1}`} onClick={() => setTramos((x) => x.filter((_, j) => j !== i))}
+                    variant="ghost" size="icon" className="h-7 w-7 hover:text-destructive"><Trash size={13} /></Button>
                 )}
               </li>
             ))}
           </ul>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {tramos.length < 6 && (
-              <button type="button" onClick={() => setTramos((t) => [...t, { desde_pct: Math.min(99, (t[t.length - 1]?.desde_pct ?? 0) + 5), etiqueta: '', tono: 'normal' }])}
-                className="inline-flex items-center gap-1 border border-border hover:bg-muted justify-center h-7 px-2.5 rounded-[7px] text-sm font-medium"><Plus size={11} weight="bold" /> Añadir tramo</button>
+              <Button type="button" onClick={() => setTramos((t) => [...t, { desde_pct: Math.min(99, (t[t.length - 1]?.desde_pct ?? 0) + 5), etiqueta: '', tono: 'normal' }])}
+                variant="outline" size="sm"><Plus size={11} weight="bold" /> Añadir tramo</Button>
             )}
             <span className="flex-1" />
             {baremo && baremo.ambito !== 'ninguno' && (
-              <button type="button" disabled={guardando || !puedeGuardar} onClick={quitar}
-                className="inline-flex items-center border border-border text-destructive hover:bg-muted disabled:opacity-50 justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-sm font-medium">Quitar el baremo</button>
+              <Button type="button" disabled={guardando || !puedeGuardar} onClick={quitar}
+                variant="outline" size="sm" className="text-destructive">Quitar el baremo</Button>
             )}
-            <button type="button" disabled={guardando || !puedeGuardar} onClick={guardar}
-              className="inline-flex items-center bg-primary text-primary-foreground disabled:opacity-50 justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-sm font-medium">
+            <Button type="button" disabled={guardando || !puedeGuardar} onClick={guardar}
+              size="sm">
               {guardando ? 'Guardando…' : 'Guardar baremo'}
-            </button>
+            </Button>
           </div>
         </div>
       )}

@@ -13,7 +13,7 @@ import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { toast } from '@/shared/hooks/useToast';
 import {
-  Users, CurrencyEur, Package, Megaphone, DownloadSimple, FilePdf, ChartLineUp, Sparkle, Buildings,
+  Users, CurrencyEur, Package, Megaphone, DownloadSimple, FilePdf, ChartLineUp, FileText, Buildings,
 } from '@phosphor-icons/react';
 import ReportsIAView from '@/modules/reports-ia/components/ReportsIAView';
 import { exportReportPDF } from '../lib/exportPdf';
@@ -189,6 +189,8 @@ import { ATAJOS, rangoPorDefecto, atajoDe } from '@/shared/lib/rangosDeFecha';
 
 import { formatCurrencyShort } from '@/shared/lib/format';
 import EntreFechas from '@/shared/components/ui/EntreFechas';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
 function fmt(n) {
   return formatCurrencyShort(Number(n || 0));
 }
@@ -280,7 +282,7 @@ function PantallaDeReportes() {
   // buscando el fallo donde no esta.
   if (sociedadSinCampus(activeIssuer)) {
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         <PageHeader title="Reportes" subtitle={activeIssuer.nombre} />
         <EmptyState
           icon={Buildings}
@@ -300,7 +302,7 @@ function PantallaDeReportes() {
 
   if (loading && !data) {
     return (
-      <div className="space-y-5">
+      <div className="space-y-4">
         <PageHeader title="Reportes" subtitle="Cargando…" />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[1, 2, 3, 4].map(i => <div key={i} className="h-24 bg-muted/50 rounded-md animate-pulse" />)}
@@ -341,16 +343,16 @@ function PantallaDeReportes() {
           tab === 'crm' && data ? (
             <div className="flex items-center gap-1" data-recorrido="reportes-exportar">
               <VerRecorrido id="reportes" listo={!!data} />
-              <button
+              <Button
                 type="button"
                 onClick={() => exportReportCSV(data, nombreAmbito, range, panelResumen, panelSeguimiento, panelFeedback)}
                 aria-label="Exportar reporte a CSV"
                 title="Exportar CSV"
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
+                variant="ghost"
               >
                 <DownloadSimple size={14} weight="bold" /> <span className="hidden sm:inline">CSV</span>
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={async () => {
                   try {
@@ -361,10 +363,10 @@ function PantallaDeReportes() {
                 }}
                 aria-label="Exportar reporte a PDF"
                 title="Exportar PDF"
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
+                variant="ghost"
               >
                 <FilePdf size={14} weight="bold" /> <span className="hidden sm:inline">PDF</span>
-              </button>
+              </Button>
             </div>
           ) : null
         }
@@ -387,12 +389,12 @@ function PantallaDeReportes() {
             onClick={() => setTab('ia')}
             className={`flex items-center gap-2 px-3 py-2 text-sm font-medium border-b-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ${tab === 'ia' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
           >
-            <Sparkle size={14} /> Análisis IA
+            <FileText size={14} /> Análisis IA
           </button>
         </div>
       )}
 
-      {tab === 'ia' && isIaProject && <div className="px-4 py-5 lg:px-6"><ReportsIAView project={activeProject} /></div>}
+      {tab === 'ia' && isIaProject && <div className="px-4 py-4 lg:px-6"><ReportsIAView project={activeProject} /></div>}
 
       {tab === 'crm' && <>
       {/* Pasada 3: UNA fila de filtros bajo la cabecera, como en Ventas y Cobros.
@@ -474,48 +476,48 @@ function PantallaDeReportes() {
           aparece cuando el ambito abarca mas de un proyecto: con uno solo, la
           tabla seria una fila repitiendo el KPI de arriba. */}
       {(data.por_proyecto || []).length > 1 && (
-        <div className="bg-card border border-border rounded-lg p-4">
+        <div>
           <h3 className="font-semibold text-sm mb-3 flex items-center gap-2">
             Cuánto pone cada proyecto
           </h3>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
           <div className="lg:col-span-2 overflow-x-auto">
-            <table className="w-full text-sm">
+            <Tabla envolver={false}>
               <thead>
-                <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="py-2 pr-3 font-medium">Proyecto</th>
-                  <th className="py-2 px-3 font-medium text-right">Prospectos</th>
-                  <th className="py-2 px-3 font-medium text-right">Ventas</th>
-                  <th className="py-2 px-3 font-medium text-right">Facturado</th>
-                  <th className="py-2 pl-3 font-medium text-right">Cobrado</th>
+                <tr>
+                  <Th>Proyecto</Th>
+                  <Th numero>Prospectos</Th>
+                  <Th numero>Ventas</Th>
+                  <Th numero>Facturado</Th>
+                  <Th numero>Cobrado</Th>
                 </tr>
               </thead>
               <tbody className="tabular-nums">
                 {data.por_proyecto.map((f) => (
-                  <tr key={f.project_id} className="border-b border-border/50 last:border-0">
+                  <Fila key={f.project_id}>
                     {/* Un campus sin ventas sale igual, con ceros y apagado: si
                         no apareciera se leeria como que no existe, y lo que
                         pasa es que no vendio. */}
-                    <td className={'py-2 pr-3' + (Number(f.ventas) === 0 ? ' text-muted-foreground' : '')}>{f.nombre}</td>
-                    <td className="py-2 px-3 text-right text-muted-foreground">{Number(f.leads).toLocaleString('es-ES')}</td>
-                    <td className="py-2 px-3 text-right">{Number(f.ventas).toLocaleString('es-ES')}</td>
-                    <td className="py-2 px-3 text-right text-muted-foreground">{fmt(f.facturado)}</td>
-                    <td className="py-2 pl-3 text-right font-semibold">{fmt(f.cobrado)}</td>
-                  </tr>
+                    <Td className={Number(f.ventas) === 0 ? 'text-muted-foreground' : ''}>{f.nombre}</Td>
+                    <Td numero className="text-muted-foreground">{Number(f.leads).toLocaleString('es-ES')}</Td>
+                    <Td numero>{Number(f.ventas).toLocaleString('es-ES')}</Td>
+                    <Td numero className="text-muted-foreground">{fmt(f.facturado)}</Td>
+                    <Td numero className="font-semibold">{fmt(f.cobrado)}</Td>
+                  </Fila>
                 ))}
               </tbody>
               <tfoot>
                 {/* El total va escrito para que se pueda comprobar contra los
                     KPI de arriba: si no cuadra, no se cree ninguno de los dos. */}
                 <tr className="border-t-2 border-border font-semibold tabular-nums">
-                  <td className="py-2 pr-3">Total</td>
-                  <td className="py-2 px-3 text-right">{data.por_proyecto.reduce((a, f) => a + Number(f.leads || 0), 0).toLocaleString('es-ES')}</td>
-                  <td className="py-2 px-3 text-right">{data.por_proyecto.reduce((a, f) => a + Number(f.ventas || 0), 0).toLocaleString('es-ES')}</td>
-                  <td className="py-2 px-3 text-right">{fmt(data.por_proyecto.reduce((a, f) => a + Number(f.facturado || 0), 0))}</td>
-                  <td className="py-2 pl-3 text-right">{fmt(data.por_proyecto.reduce((a, f) => a + Number(f.cobrado || 0), 0))}</td>
+                  <Td>Total</Td>
+                  <Td numero>{data.por_proyecto.reduce((a, f) => a + Number(f.leads || 0), 0).toLocaleString('es-ES')}</Td>
+                  <Td numero>{data.por_proyecto.reduce((a, f) => a + Number(f.ventas || 0), 0).toLocaleString('es-ES')}</Td>
+                  <Td numero>{fmt(data.por_proyecto.reduce((a, f) => a + Number(f.facturado || 0), 0))}</Td>
+                  <Td numero>{fmt(data.por_proyecto.reduce((a, f) => a + Number(f.cobrado || 0), 0))}</Td>
                 </tr>
               </tfoot>
-            </table>
+            </Tabla>
           </div>
           {/* La tarta solo con los que han cobrado algo: un trozo de 0 EUR no
               se ve y solo ensucia la leyenda. Si no ha cobrado nadie, no hay

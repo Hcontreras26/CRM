@@ -39,19 +39,6 @@ interface Comentario {
   comentario: string | null;
 }
 
-/** Un color por motivo, estable: el mismo motivo, el mismo color cada mes. */
-const COLOR: Record<string, string> = {
-  unused: 'bg-success',
-  missing_features: 'bg-info',
-  switched_service: 'bg-pink-500',
-  too_expensive: 'bg-warning',
-  too_complex: 'bg-warning',
-  low_quality: 'bg-destructive',
-  customer_service: 'bg-violet-500',
-  other: 'bg-purple-500',
-  sin_motivo: 'bg-muted-foreground/40',
-};
-
 export default function PorQueSeVan({
   datos,
   comentarios = [],
@@ -67,7 +54,7 @@ export default function PorQueSeVan({
   const callaronCasiTodos = sinMotivo ? sinMotivo.pct >= 60 : false;
 
   return (
-    <div className="bg-card border border-border rounded-lg p-4">
+    <div>
       <div className="flex items-baseline justify-between gap-3 mb-3">
         <h3 className="text-sm font-semibold">Por qué se van</h3>
         <span className="text-xs text-muted-foreground">
@@ -95,7 +82,7 @@ export default function PorQueSeVan({
             </div>
             <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted">
               <div
-                className={`h-full rounded-full ${COLOR[m.clave] || 'bg-primary'}`}
+                className={`h-full rounded-full ${m.clave === 'sin_motivo' ? 'bg-muted-foreground/40' : 'bg-primary'}`}
                 style={{ width: `${Math.max(m.pct, 2)}%` }}
               />
             </div>

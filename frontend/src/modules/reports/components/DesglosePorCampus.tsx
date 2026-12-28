@@ -17,6 +17,7 @@ import client from '@/shared/api/client';
 import { cn } from '@/shared/lib/utils';
 
 import { formatCurrencyShort } from '@/shared/lib/format';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
 /**
  * De dónde salen las cifras de una sociedad, campus a campus.
  *
@@ -119,7 +120,7 @@ export default function DesglosePorCampus({
   if (campus.length === 0) return null;
 
   return (
-    <section className="rounded-lg border border-border bg-card p-5 shadow-sm">
+    <section className="rounded-lg border border-border bg-card p-4">
       <div className="flex items-start gap-2.5">
         <Buildings size={17} weight="regular" className="mt-0.5 shrink-0 text-muted-foreground" />
         <div className="min-w-0">
@@ -140,37 +141,37 @@ export default function DesglosePorCampus({
         </p>
       ) : (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-normal">
+          <Tabla envolver={false} className="text-normal">
             <thead>
-              <tr className="border-b border-border text-tabla text-muted-foreground">
-                <th className="py-2 pr-3 text-left font-semibold">Campus</th>
-                <th className="py-2 px-3 text-right font-semibold">Prospectos</th>
-                <th className="py-2 px-3 text-right font-semibold">Ventas</th>
-                <th className="py-2 px-3 text-right font-semibold">Facturado</th>
-                <th className="py-2 pl-3 text-right font-semibold">Cobrado</th>
+              <tr>
+                <Th>Campus</Th>
+                <Th numero>Prospectos</Th>
+                <Th numero>Ventas</Th>
+                <Th numero>Facturado</Th>
+                <Th numero>Cobrado</Th>
               </tr>
             </thead>
             <tbody>
               {ordenadas.map((f) => (
-                <tr key={f.id} className="border-b border-border/60 last:border-0">
-                  <td className="py-2 pr-3 truncate">{f.nombre}</td>
-                  <td className="py-2 px-3 text-right tabular-nums text-muted-foreground">{f.prospectos}</td>
-                  <td className="py-2 px-3 text-right tabular-nums">{f.ventas}</td>
-                  <td className="py-2 px-3 text-right tabular-nums text-muted-foreground">{euros(f.brutas)}</td>
-                  <td className="py-2 pl-3 text-right tabular-nums font-semibold">{euros(f.cobrado)}</td>
-                </tr>
+                <Fila key={f.id}>
+                  <Td className="truncate">{f.nombre}</Td>
+                  <Td numero className="text-muted-foreground">{f.prospectos}</Td>
+                  <Td numero>{f.ventas}</Td>
+                  <Td numero className="text-muted-foreground">{euros(f.brutas)}</Td>
+                  <Td numero className="font-semibold">{euros(f.cobrado)}</Td>
+                </Fila>
               ))}
             </tbody>
             <tfoot>
               <tr className="border-t-2 border-border font-semibold">
-                <td className="py-2 pr-3">Total</td>
-                <td className="py-2 px-3 text-right tabular-nums">{totales.prospectos}</td>
-                <td className="py-2 px-3 text-right tabular-nums">{totales.ventas}</td>
-                <td className="py-2 px-3 text-right tabular-nums">{euros(totales.brutas)}</td>
-                <td className="py-2 pl-3 text-right tabular-nums">{euros(totales.cobrado)}</td>
+                <Td>Total</Td>
+                <Td numero>{totales.prospectos}</Td>
+                <Td numero>{totales.ventas}</Td>
+                <Td numero>{euros(totales.brutas)}</Td>
+                <Td numero>{euros(totales.cobrado)}</Td>
               </tr>
             </tfoot>
-          </table>
+          </Tabla>
         </div>
       )}
 
