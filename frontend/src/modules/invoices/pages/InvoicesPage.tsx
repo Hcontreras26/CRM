@@ -1,5 +1,5 @@
 import Iniciales from '@/shared/components/ui/Iniciales';
-import { useEffect, useState, useCallback, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import Dialogo from '@/shared/components/ui/Dialogo';
 import { Receipt, Eye, PaperPlaneTilt, CheckCircle, X, MagnifyingGlass, Gear, ArrowCounterClockwise, FileText, DownloadSimple, Trash, LinkSimple, ArrowUUpLeft, PencilSimple, CalendarBlank, CaretRight } from '@phosphor-icons/react';
 import FilaFiltros from '@/shared/components/ui/FilaFiltros';
@@ -299,8 +299,12 @@ export default function InvoicesPage() {
   // Las tres ventanas que pinta esta página, con teclado: el foco entra, Tab no
   // se sale, Escape cierra y el foco vuelve al botón que la abrió (QA #1443).
 
+  // Solo pinta la última petición: al pasar de «Facturas» a «Proformas», la respuesta
+  // vieja podía llegar después y dejaba la pestaña con lo de la otra (QA #1443).
+  const peticion = useRef(0);
   const load = useCallback(async () => {
     if (!pid) return;
+    const esta = ++peticion.current;
     setErrorCarga(null);
     // «Faltan datos» (CRM#1396) no es un estado: va aparte y las tarjetas
     // siguen con todos los estados.
@@ -332,6 +336,7 @@ export default function InvoicesPage() {
           ? { issuerId: Number(filterIssuer) }
           : (todos ? {} : { projectId: pid }), periodo).catch(() => ({ success: false, data: [] as VentaSinFactura[] })),
       ]);
+      if (esta !== peticion.current) return;
       if (r1.success) {
         setInvoices(r1.data || []);
         const pg = (r1 as { pagination?: { total?: number } }).pagination;
@@ -349,14 +354,15 @@ export default function InvoicesPage() {
       // Con «Todos», no: es la cola de UN campus, y la de todos ya está en Pagos Stripe.
       if (todos) { setStripeSinAsociar([]); return; }
       client.get<typeof stripeSinAsociar>(`/stripe-payments?projectId=${pid}&linked=no&status=succeeded&facturables=1&sinEquivalente=1&limit=50`)
-        .then((r) => { if (r.success) setStripeSinAsociar(r.data || []); })
-        .catch(() => setStripeSinAsociar([]));
+        .then((r) => { if (r.success && esta === peticion.current) setStripeSinAsociar(r.data || []); })
+        .catch(() => { if (esta === peticion.current) setStripeSinAsociar([]); });
     } catch {
+      if (esta !== peticion.current) return;
       // Sin esto, con el servidor caído la lista se quedaba vacía, como si no
       // hubiera facturas, y el error se escapaba (QA de la CRM#1396).
       setInvoices([]);
       setErrorCarga('El servidor no ha respondido.');
-    } finally { setLoading(false); }
+    } finally { if (esta === peticion.current) setLoading(false); }
   }, [pid, filters, tipoTab, porSociedad, filterIssuer, filterProject, page]);
   useEffect(() => { load(); }, [load]);
   // Cualquier cambio de filtro o de pestaña devuelve a la primera pagina.
