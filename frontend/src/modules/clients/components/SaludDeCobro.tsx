@@ -1,6 +1,5 @@
 import RepartoEnBarras from '@/shared/components/ui/RepartoEnBarras';
 
-import { formatCurrency } from '@/shared/lib/format';
 /**
  * Cómo se reparte el dinero pendiente según lo cerca que esté de vencer.
  *
@@ -14,7 +13,10 @@ import { formatCurrency } from '@/shared/lib/format';
 
 function euros(n: number): string {
   // Con centimos: son tramos de dinero pendiente de cobro.
-  return formatCurrency(n || 0);
+  return new Intl.NumberFormat('es-ES', {
+    style: 'currency', currency: 'EUR',
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
+  }).format(n || 0);
 }
 
 export interface Tramos {

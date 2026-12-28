@@ -21,7 +21,6 @@ import { motivoNoAsignable, porRol } from '../lib/rolesAsignables';
 import ProjectSelector from './ProjectSelector';
 import PermisosDePersona from '@/modules/permissions/components/PermisosDePersona';
 import PermisosDelAlta from '@/modules/permissions/components/PermisosDelAlta';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 export interface UserFormValues {
   nombre: string;
@@ -572,7 +571,7 @@ export default function UserFormDialog({
               <button
                 type="submit"
                 disabled={loading}
-                className={buttonVariants()}
+                className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
               >
                 {loading ? 'Guardando…' : esEdicion ? 'Guardar cambios' : 'Crear usuario'}
               </button>

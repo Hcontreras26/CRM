@@ -119,7 +119,7 @@ export default function EditorDePermisos({
               <div id={idCuerpo} className="space-y-4 border-t border-border px-3 py-3">
                 {s.recursos.map((r) => (
                   <div key={r.clave}>
-                    <h4 className="mb-2 text-secundario font-semibold text-muted-foreground">{r.nombre}</h4>
+                    <h4 className="mb-2 text-secundario font-semibold uppercase tracking-wide text-muted-foreground">{r.nombre}</h4>
                     <div className="grid grid-cols-1 gap-x-6 gap-y-2.5 md:grid-cols-2">
                       {r.acciones.map((a) => {
                         const bloqueada = bloqueadas.includes(a.clave);

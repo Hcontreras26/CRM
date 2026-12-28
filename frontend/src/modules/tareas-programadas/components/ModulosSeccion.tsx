@@ -81,7 +81,7 @@ export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio
       <h2 id="titulo-modulos" className="text-sm font-semibold">Módulos</h2>
       {claves.map((g) => (
         <div key={g} className="bg-card border border-border rounded-lg px-4" data-grupo={g}>
-          <p className="pt-3 text-[11px] font-semibold text-muted-foreground">{grupos[g]}</p>
+          <p className="pt-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{grupos[g]}</p>
           <ul>
             {modulos.filter((m) => m.grupo === g).map((m) => {
               const falta = m.requiere ? porClave.get(m.requiere.clave) : null;

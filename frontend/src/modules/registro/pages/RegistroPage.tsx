@@ -11,7 +11,6 @@ import { lista } from '@/shared/lib/lista';
 import { registroApi, type SucesoDelRegistro, type Fuente } from '../api/registro.api';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { ambitoComoObjeto, TODOS_LOS_PROYECTOS } from '@/shared/lib/ambitoInforme';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * El registro del sistema (#111).
@@ -166,7 +165,7 @@ export default function RegistroPage() {
               <ArrowClockwise size={15} className={cargando ? 'animate-spin' : ''} /> Actualizar
             </button>
             <button type="button" onClick={descargar} disabled={bajando || !filas.length}
-              className={buttonVariants()}>
+              className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50">
               <DownloadSimple size={15} /> {bajando ? 'Preparando…' : 'Descargar CSV'}
             </button>
           </div>

@@ -15,9 +15,7 @@ import {
 import PageHeader from '@/shared/components/ui/PageHeader';
 import PreviewFilterBar, { PreviewMetricsRow } from '../components/PreviewFilterBar';
 import { cn } from '@/shared/lib/utils';
-import { buttonVariants } from '@/shared/components/ui/button';
 
-import { formatCurrencyShort } from '@/shared/lib/format';
 const SORT_OPTIONS = [
   { value: 'priority', label: 'Prioridad' },
   { value: 'recent', label: 'Mas reciente' },
@@ -145,7 +143,11 @@ const AREA_CONFIG = {
 function money(value) {
   if (typeof value !== 'number') return value || '-';
   if (value > 1000) {
-    return formatCurrencyShort(value);
+    return new Intl.NumberFormat('es-ES', {
+      style: 'currency',
+      currency: 'EUR',
+      maximumFractionDigits: 0,
+    }).format(value);
   }
   return value.toLocaleString('es-ES');
 }
@@ -280,7 +282,7 @@ export default function GenericUiPreviewPage({ area }) {
             <button
               type="button"
               onClick={() => navigate(config.currentPath)}
-              className={buttonVariants()}
+              className="h-9 inline-flex items-center gap-2 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               Vista actual
               <ArrowRight size={14} weight="bold" />
@@ -324,7 +326,7 @@ export default function GenericUiPreviewPage({ area }) {
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] text-sm">
-              <thead className="bg-muted/40 text-xs text-muted-foreground">
+              <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 text-left font-semibold">Registro</th>
                   <th className="px-4 py-3 text-left font-semibold">Estado</th>

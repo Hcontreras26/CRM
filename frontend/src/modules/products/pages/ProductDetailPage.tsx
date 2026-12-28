@@ -103,7 +103,7 @@ function ConvocatoriaCard({ product }: { product: Product }) {
     <div className={`rounded-lg border p-3 text-xs space-y-1.5 ${tono}`}>
       <div className="flex items-center gap-2 flex-wrap">
         <Users size={14} weight="bold" className="text-muted-foreground" />
-        <span className="font-semibold text-[11px] text-muted-foreground">
+        <span className="font-semibold uppercase tracking-wide text-[11px] text-muted-foreground">
           Convocatoria
         </span>
         {(alerta || aviso) && <Warning size={14} weight="fill" className={alerta ? 'text-destructive' : 'text-warning'} />}  

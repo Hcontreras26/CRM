@@ -134,7 +134,7 @@ async function intercambiar<T extends { id: number; sort_order: number }>(
 }
 
 function Archivada() {
-  return <span className="text-secundario font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Archivada</span>;
+  return <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Archivada</span>;
 }
 
 /** Fila editable: nombre y color, guardar o cancelar. */

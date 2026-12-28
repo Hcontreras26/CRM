@@ -672,7 +672,7 @@ function DesgloseDeLaFactura({ d }: { d: DesgloseDeFactura }) {
       </dl>
       {conLineas && (<>
       <table className="w-full text-tabla">
-        <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+        <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
           <tr>
             <th className="px-3 py-1.5">Encargo</th><th className="px-3 py-1.5">Campus</th>
             <th className="px-3 py-1.5 text-right">Horas</th><th className="px-3 py-1.5 text-right">Tarifa</th><th className="px-3 py-1.5 text-right">Importe</th>

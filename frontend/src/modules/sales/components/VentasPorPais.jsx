@@ -3,7 +3,6 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Toolti
 import { GlobeHemisphereWest, Warning } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
-import { formatCurrencyShort } from '@/shared/lib/format';
 // De dónde compran. El país sale del prefijo del teléfono, no de pais_fiscal:
 // ese campo tiene 'España' por defecto en casi todos los registros y daría un
 // 99% España con teléfonos latinoamericanos.
@@ -26,7 +25,9 @@ function usaTemaOscuro() {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
 }
 
-const eur = (n) => formatCurrencyShort(Number(n) || 0);
+const eur = (n) => new Intl.NumberFormat('es-ES', {
+  style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
+}).format(Number(n) || 0);
 const num = (n) => new Intl.NumberFormat('es-ES').format(Number(n) || 0);
 
 function Aviso({ activo, payload }) {

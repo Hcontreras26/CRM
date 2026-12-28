@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Users, PencilSimple, X, Check } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
-import { formatDate, formatCurrency } from '@/shared/lib/format';
+import { formatDate } from '@/shared/lib/format';
 
 interface GestorRow {
   user_id: number;
@@ -41,7 +41,7 @@ interface Props {
 }
 
 function fmt(n: number) {
-  return formatCurrency(n || 0);
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
 }
 
 /**
@@ -121,7 +121,7 @@ export default function GestoresStatsTable({ projectId, issuerId = null, classNa
   }
 
   return (
-    <div className={`py-4 ${className}`}>
+    <div className={`bg-card border border-border rounded-lg p-4 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Users size={16} weight="duotone" className="text-info" />

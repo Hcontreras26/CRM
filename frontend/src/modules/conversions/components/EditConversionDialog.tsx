@@ -118,7 +118,7 @@ export default function EditConversionDialog({ conversion, onClose, onSaved }: P
 
   return (
     <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-      <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="fixed inset-0 !m-0 bg-black/40" onClick={onClose} />
       <div role="dialog" className="relative bg-card sm:rounded-lg border border-border w-full max-w-lg flex flex-col max-h-[90vh]">
         <div className="px-5 py-4 border-b border-border flex items-start gap-3">
           <div className="w-9 h-9 rounded-md bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
@@ -153,7 +153,7 @@ export default function EditConversionDialog({ conversion, onClose, onSaved }: P
                 onChange={(e) => setImporteTotal(e.target.value)}
                 className="w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm tabular-nums"
               />
-              <p className="text-[10px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Pagado: {formatCurrency(pagado)} · Pendiente actual: {formatCurrency((Number(importeTotal) || 0) - pagado)}
               </p>
             </div>
@@ -205,11 +205,11 @@ export default function EditConversionDialog({ conversion, onClose, onSaved }: P
 
         <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
           <button onClick={onClose} disabled={saving}
-            className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+            className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
             Cancelar
           </button>
           <button onClick={handleSave} disabled={saving}
-            className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+            className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
             {saving ? 'Guardando…' : 'Guardar cambios'}
           </button>
         </div>

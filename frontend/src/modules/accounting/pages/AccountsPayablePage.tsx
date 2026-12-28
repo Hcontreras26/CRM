@@ -8,7 +8,7 @@ import KpiCard from '@/shared/components/ui/KpiCard';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { toast } from '@/shared/hooks/useToast';
-import { formatDate, formatCurrency } from '@/shared/lib/format';
+import { formatDate } from '@/shared/lib/format';
 import {
   CurrencyEur,
   Wallet,
@@ -33,7 +33,7 @@ const ESTADOS = [
 ];
 
 function fmt(n) {
-  return formatCurrency(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n || 0));
 }
 
 export default function AccountsPayablePage() {

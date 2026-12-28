@@ -9,11 +9,10 @@ import KpiCard from '@/shared/components/ui/KpiCard';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
-import { formatDateNumeric, formatCurrency } from '@/shared/lib/format';
+import { formatDateNumeric } from '@/shared/lib/format';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { facturaAutomaticaApi, type Panel, type Formulario } from '../api/facturaAutomatica.api';
 import PorEnviar from '../components/PorEnviar';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /*
   FACTURACIÓN AUTOMÁTICA (#764) Y AUDITORÍA (#765), EN UN SITIO (24/11).
@@ -32,7 +31,7 @@ import { buttonVariants } from '@/shared/components/ui/button';
       incidencias, las pausas y la pasada en seco.
 */
 
-const euros = (n: unknown) => formatCurrency(Number(n || 0));
+const euros = (n: unknown) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
 const cuando = (t: string | null | undefined) => (t
   ? new Date(t).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
   : '—');
@@ -461,7 +460,7 @@ function AuditoriaFacturacion() {
                 className="h-9 px-2 rounded-md border border-border bg-background text-sm" />
             </label>
             <button type="button" onClick={simular} disabled={simulando}
-              className={buttonVariants()}>
+              className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
               {simulando ? 'Mirando…' : 'Hacer la pasada en seco'}
             </button>
           </div>
@@ -671,7 +670,7 @@ function AjustesFacturacionAutomatica() {
           </label>
 
           <button type="button" onClick={guardar} disabled={guardando}
-            className={buttonVariants()}>
+            className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
             {guardando ? 'Guardando…' : 'Guardar ajustes'}
           </button>
         </div>

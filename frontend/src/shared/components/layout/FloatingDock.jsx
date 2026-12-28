@@ -38,7 +38,7 @@ export function setFloatingDockHidden(hidden, mode = 'persist') {
  * El toggle de visibilidad vive en el menu de avatar (sidebar).
  * Cuando estan ocultas se muestra una pildora pequena en la esquina para restaurar.
  */
-export default function FloatingDock() {
+export default function FloatingDock({ enSoporte = false }) {
   const [hidden, setHidden] = useState(() => isFloatingDockHidden());
 
   useEffect(() => {
@@ -53,6 +53,16 @@ export default function FloatingDock() {
       window.removeEventListener('storage', onStorage);
     };
   }, []);
+
+  // En Soporte el panel lo abre la propia pantalla («Nuevo ticket», las filas): tiene que
+  // estar aunque las herramientas flotantes estén ocultas, y sin su botón.
+  if (enSoporte) {
+    return (
+      <Suspense fallback={null}>
+        <TicketsLauncher sinBoton />
+      </Suspense>
+    );
+  }
 
   if (hidden) {
     return (

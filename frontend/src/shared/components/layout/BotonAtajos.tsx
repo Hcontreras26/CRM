@@ -201,7 +201,7 @@ export default function BotonAtajos() {
                   role="menuitem"
                   tabIndex={-1}
                   onClick={() => { setOpen(false); ejecutar(s); }}
-                  className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] font-medium text-foreground transition-colors hover:bg-muted focus:bg-muted focus:outline-none"
+                  className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted focus:bg-muted focus:outline-none"
                 >
                   <Icono size={16} weight="regular" aria-hidden="true" className="flex-shrink-0 text-muted-foreground" />
                   <span className="min-w-0 truncate">{s.label}</span>

@@ -5,7 +5,6 @@ import {
   CreditCard, ArrowCounterClockwise, MagnifyingGlass, Receipt, TrendUp, X, CaretLeft, CaretRight,
 } from '@phosphor-icons/react';
 
-import { formatCurrency } from '@/shared/lib/format';
 /*
   LOS COBROS DE UN PROYECTO IA, ORDENADOS (#44).
 
@@ -36,7 +35,7 @@ const PLANES = [
   { id: 'anual', etiqueta: 'Anual' },
 ] as const;
 
-const eur = (n: number) => formatCurrency(n || 0);
+const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n || 0);
 const dia = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -164,11 +163,11 @@ export default function CobrosDeIA({ projectId, nombre }: { projectId: number; n
       <div className="bg-card border border-border rounded-xl p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <div className="space-y-1">
-            <div className="text-[11px] font-semibold text-muted-foreground">Tipo de cobro</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Tipo de cobro</div>
             <Pastillas valor={tipo} opciones={TIPOS as any} onChange={(v) => { setTipo(v); setPage(1); }} cuenta={(id) => cuentas[id]} />
           </div>
           <div className="space-y-1">
-            <div className="text-[11px] font-semibold text-muted-foreground">Plan</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Plan</div>
             <Pastillas valor={plan} opciones={PLANES as any} onChange={(v) => { setPlan(v); setPage(1); }} />
           </div>
         </div>
@@ -226,7 +225,7 @@ export default function CobrosDeIA({ projectId, nombre }: { projectId: number; n
         ) : (
           <table className="tabla-cifras w-full text-[13px]">
             <thead className="bg-muted/50 border-b">
-              <tr className="text-left text-[11px] text-muted-foreground">
+              <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground">
                 <th className="px-4 py-2.5 font-semibold">Fecha</th>
                 <th className="px-4 py-2.5 font-semibold">Cliente</th>
                 <th className="px-4 py-2.5 font-semibold">Tipo</th>

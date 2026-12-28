@@ -15,7 +15,6 @@ import useFieldDefinitions from '../hooks/useFieldDefinitions';
 import * as api from '../api/fields.api';
 import type { FieldDefinition, FieldEntity, FieldType, FieldOptions } from '../api/fields.api';
 import CustomFieldRenderer from '../components/CustomFieldRenderer';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 
@@ -183,7 +182,7 @@ export default function FieldDefinitionsPage() {
             onClick={startCreate}
             disabled={!activeProject?.id}
             aria-label="Nuevo campo"
-            className={buttonVariants()}
+            className="flex items-center gap-1.5 h-9 px-3 sm:px-4 rounded-xl bg-primary text-primary-foreground text-sm font-bold disabled:opacity-50 hover:opacity-90 transition-opacity"
           >
             <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Nuevo campo</span>
           </button>
@@ -222,7 +221,7 @@ export default function FieldDefinitionsPage() {
           title={`Sin campos personalizados para ${tabMeta?.label.toLowerCase()}`}
           description={puedeEditar ? 'Crea campos extra para capturar datos específicos del proyecto.' : 'Todavía no hay ninguno en este campus.'}
           action={puedeEditar && (
-            <button onClick={startCreate} className={buttonVariants()}>
+            <button onClick={startCreate} className="flex items-center gap-1.5 h-9 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-bold">
               <Plus size={14} weight="bold" /> Crear primer campo
             </button>
           )}
@@ -430,7 +429,7 @@ function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit, guardando
         </div>
         <footer className="p-4 border-t border-border flex gap-2 justify-end">
           <button onClick={onClose} className="h-9 px-4 rounded-lg text-sm font-bold">Cancelar</button>
-          <button onClick={onSave} disabled={guardando} className={buttonVariants()}>
+          <button onClick={onSave} disabled={guardando} className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-bold disabled:opacity-60">
             {guardando ? 'Guardando…' : isEdit ? 'Guardar' : 'Crear'}
           </button>
         </footer>

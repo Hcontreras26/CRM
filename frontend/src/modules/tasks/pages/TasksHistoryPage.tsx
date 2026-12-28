@@ -237,7 +237,7 @@ export default function TasksHistoryPage() {
 
       {!error && porPersona.length > 0 && (
         <section aria-label="Por integrante" className="space-y-1.5">
-          <h2 className="text-xs font-semibold text-muted-foreground">Por integrante</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Por integrante</h2>
           <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" data-testid="fichas-por-integrante">
             {fichas.map((f) => {
               const elegida = personaId === f.id;

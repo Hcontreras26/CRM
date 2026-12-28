@@ -18,7 +18,6 @@ import { textoDatosFiscales, necesitaPersona, type DatosFiscalesEnCola } from '.
 import EnvioFacturaDialog from '@/modules/factura-automatica/components/EnvioFacturaDialog';
 import { NUMERO_LO_DA_EL_CRM, avisoHuecoAntes, huecoQueRellenar, type SerieConHuecos } from '../lib/numeroLoDaElCrm';
 
-import { formatCurrency } from '@/shared/lib/format';
 type ColaItem = {
   payment_id: number; conversion_id: number; fecha: string; importe: number;
   cliente: string | null; producto: string | null; gestora: string | null;
@@ -120,7 +119,7 @@ type Estado = {
 };
 
 function fmt(n: unknown) {
-  return formatCurrency(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
 }
 // Con `soloFecha` (CRM#1450): `new Date('2026-12-05')` es medianoche UTC, y en
 // Latinoamérica (UTC−4/−5) la cola enseñaba cada cobro con el día anterior.
@@ -321,7 +320,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
         {avisoHuecoAntes(pidiendoNumero.serie, pidiendoNumero.texto) && (
           <div className="mt-2 rounded-md border border-warning/40 bg-warning-soft px-2.5 py-2 text-[11px] font-semibold text-warning-soft-foreground"
             data-testid="hueco-antes">
-            <p>{avisoHuecoAntes(pidiendoNumero.serie, pidiendoNumero.texto)}</p>
+            <p>⚠ {avisoHuecoAntes(pidiendoNumero.serie, pidiendoNumero.texto)}</p>
             <button type="button"
               onClick={() => setPidiendoNumero({ ...pidiendoNumero, texto: String(huecoQueRellenar(pidiendoNumero.serie, pidiendoNumero.texto)) })}
               className="mt-1.5 h-7 rounded border border-warning/40 px-2.5 text-[11px] font-semibold hover:bg-warning/10">
@@ -332,6 +331,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
         {/* Diego, 14/09: que antes de emitir se recuerde el Excel. Desde el 07/12
             (CRM#1451) al revés: el número lo da el CRM y la hoja lo copia. */}
         <p className="mt-2 flex items-start gap-1.5 rounded-md border border-warning/30 bg-warning-soft px-2.5 py-2 text-[11px] font-medium text-warning-soft-foreground">
+          <span aria-hidden="true">⚠</span>
           <span>
             {NUMERO_LO_DA_EL_CRM}
           </span>

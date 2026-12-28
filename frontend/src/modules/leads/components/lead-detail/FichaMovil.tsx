@@ -14,6 +14,7 @@ import type { TimelineItem } from '../../hooks/useLeads';
 import { cuotaCobrada, cuotaVencida, type ResumenDeLaFicha } from '../../hooks/useResumenDeLaFicha';
 import { useContactarDesdeLaFicha } from '../../hooks/useContactarDesdeLaFicha';
 import LlamarConZadarma from '@/modules/zadarma/components/LlamarConZadarma';
+import { useZadarma } from '@/modules/zadarma/hooks/useZadarma';
 import { ActividadEnMovil, loQuePende, quePosponer, type QuePosponer } from './FichaActividad';
 import { DiplomasDeLaFicha, SeccionDuplicados } from './FichaColumnaDatos';
 import { getInitials } from './InfoField';
@@ -42,8 +43,8 @@ export type PestanaMovil = 'resumen' | 'actividad' | 'cuotas' | 'campus';
 // Las medidas de la propuesta: bloques de 16 × 22 con su línea fina debajo y un
 // título de 12 en gris.
 const BLOQUE = 'border-b border-border/60 px-[22px] py-4';
-const TITULO = 'mb-2.5 text-[12px] font-semibold text-tenue';
-const BOTON = 'inline-flex h-8 items-center justify-center gap-[7px] whitespace-nowrap rounded-[7px] border px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const TITULO = 'mb-2.5 text-xs font-semibold text-tenue';
+const BOTON = 'inline-flex h-8 items-center justify-center gap-[7px] whitespace-nowrap rounded-[7px] border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const BOTON_NORMAL = cn(BOTON, 'border-border bg-card text-foreground hover:bg-muted');
 
 interface Fila { nombre: string; valor: string; pendiente?: boolean }
@@ -94,7 +95,7 @@ function Redondo({ icono, texto, onClick, disabled, primario, etiqueta, title }:
 }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-label={etiqueta || texto} title={title}
-      className="group grid justify-items-center gap-1 text-[11.5px] text-muted-foreground focus-visible:outline-none disabled:opacity-50">
+      className="group grid justify-items-center gap-1 text-xs text-muted-foreground focus-visible:outline-none disabled:opacity-50">
       <span className={cn(
         'grid h-11 w-11 place-items-center rounded-full border transition-colors group-focus-visible:ring-2 group-focus-visible:ring-ring',
         primario ? 'border-primary bg-primary text-primary-foreground group-hover:bg-primary/90' : 'border-border text-foreground group-hover:bg-muted',
@@ -135,7 +136,7 @@ function PendienteMovil({ resumen, reminders, onIrACobrar, onPosponer: posponer,
     <section aria-label="Pendiente" className={BLOQUE} role="status">
       <h3 className={TITULO}>Pendiente</h3>
       <div className="font-semibold">{titulo}</div>
-      <div className="truncate text-[13px] text-muted-foreground">{detalle}</div>
+      <div className="truncate text-sm text-muted-foreground">{detalle}</div>
       <div className="mt-2.5 flex gap-2">
         {principal}
         <button type="button" onClick={onPosponer} className={BOTON_NORMAL} title="Programar un recordatorio para otro día">Posponer</button>
@@ -158,7 +159,7 @@ function Hoja({ titulo, onCerrar, children }: { titulo: string; onCerrar: () => 
         <div role="dialog" aria-modal="true" aria-label={titulo}
           className="relative max-h-[85vh] w-full overflow-y-auto rounded-t-xl border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
           <div className="sticky top-0 z-10 flex h-14 items-center gap-2.5 border-b border-border bg-card px-4">
-            <h2 className="flex-1 text-[15px] font-semibold">{titulo}</h2>
+            <h2 className="flex-1 text-base font-semibold">{titulo}</h2>
             <button type="button" onClick={onCerrar} aria-label="Cerrar" title="Cerrar"
               className="-mr-2 grid h-8 w-8 place-items-center rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <X size={16} aria-hidden="true" />
@@ -209,6 +210,7 @@ export default function FichaMovil({
   const { can } = usePermission();
   const linksEncendidos = useLinksPagoEncendidos();
   const contactar = useContactarDesdeLaFicha(lead, { onLlamada, onWhatsapp });
+  const zadarma = useZadarma(lead.project_id);
   const [cobrar, setCobrar] = useState(false);
 
   const venta = resumen.ventas[0];
@@ -225,6 +227,11 @@ export default function FichaMovil({
     contactar.puedeLlamar && (
       <Redondo key="llamar" icono={<Phone size={16} aria-hidden="true" />} texto="Llamar" onClick={contactar.llamar} disabled={contactar.llamando}
         title="Llamar desde el móvil y apuntarlo" />
+    ),
+    // Por la centralita (#137): solo si el campus tiene Zadarma, para no dejar una
+    // columna vacía entre los botones.
+    contactar.puedeLlamar && zadarma && (
+      <LlamarConZadarma key="zadarma" leadId={lead.id} projectId={lead.project_id} nombre={lead.nombre} variante="redondo" />
     ),
     contactar.puedeWhatsapp && (
       <Redondo key="whatsapp" icono={<ChatCircle size={16} aria-hidden="true" />} texto="WhatsApp" onClick={contactar.abrirWhatsapp} disabled={contactar.abriendoWa}
@@ -245,16 +252,16 @@ export default function FichaMovil({
   ];
 
   return (
-    <div className="bg-card text-[14px] leading-[1.45]">
+    <div className="bg-card text-sm leading-[1.45]">
       {/* La persona: el paso «La cabecera» del recorrido (#941). */}
       <div data-recorrido="ficha-cabecera">
         <div className="flex items-center gap-3 p-4">
-          <span aria-hidden="true" className="grid h-12 w-12 flex-none place-items-center rounded-full bg-muted text-[16px] font-semibold text-muted-foreground">
+          <span aria-hidden="true" className="grid h-12 w-12 flex-none place-items-center rounded-full bg-muted text-base font-semibold text-muted-foreground">
             {getInitials(lead.nombre)}
           </span>
           <div className="min-w-0">
-            <h1 className="truncate text-[17px] font-semibold">{lead.nombre}</h1>
-            {programa && <div className="truncate text-[13px] text-muted-foreground">{programa}</div>}
+            <h1 className="truncate text-base font-semibold">{lead.nombre}</h1>
+            {programa && <div className="truncate text-sm text-muted-foreground">{programa}</div>}
             {/* El estado se cambia aquí mismo: el paso «Cambiar estado» del recorrido (#941). */}
             <div data-recorrido="ficha-estado" className="mt-1 [&_button]:leading-[1.45]">
               <QuickStatusChange leadId={lead.id} currentStatus={lead.estado} responsableId={lead.responsable_id} onChanged={onEstadoCambiado} alConvertir={onConvertir} aviso={aviso} />
@@ -265,8 +272,6 @@ export default function FichaMovil({
         <div className="grid gap-2 border-b border-border px-4 py-3" style={{ gridTemplateColumns: `repeat(${Math.max(botones.length, 1)}, minmax(0, 1fr))` }}>
           {botones}
         </div>
-        {/* Por la centralita (#137): solo si el campus tiene Zadarma (si no, no se pinta nada). */}
-        {lead.telefono && <div className="flex justify-end border-b border-border px-4 py-2 empty:hidden"><LlamarConZadarma leadId={lead.id} projectId={lead.project_id} /></div>}
       </div>
 
       {/* Pasada 2: las pestañas de la ficha son pestañas (subrayadas), no chips de filtro. */}
@@ -290,7 +295,7 @@ export default function FichaMovil({
           <PendienteMovil resumen={resumen} reminders={reminders} onIrACobrar={() => onPestana('cuotas')} onPosponer={onPosponer} onHecho={onRecordatorioHecho} />
           <section aria-label="Recorrido" className={BLOQUE}>
             <h3 className={TITULO}>Recorrido</h3>
-            <dl className="grid grid-cols-[104px_1fr] gap-y-2 text-[13px]">
+            <dl className="grid grid-cols-[104px_1fr] gap-y-2 text-sm">
               {recorridoEnCorto(lead, resumen).map((f) => (
                 <div key={f.nombre} className="contents">
                   <dt className="text-tenue">{f.nombre}</dt>

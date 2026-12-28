@@ -4,7 +4,6 @@ import { toast } from '@/shared/hooks/useToast';
 import {
   leerPreferencias, guardarPreferencias, type Preferencias, type TipoDeAviso,
 } from '../api/avisos.api';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Apagar avisos por tipo (#111).
@@ -90,7 +89,7 @@ function Seccion({
         onClick={() => setAbierta((v) => !v)}
         className="w-full px-4 h-10 flex items-center justify-between gap-3 bg-muted/30 hover:bg-muted/50 transition-colors text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
       >
-        <span className="text-xs font-boldr text-muted-foreground">{titulo}</span>
+        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{titulo}</span>
         <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
           <span className={n > 0 ? 'font-semibold text-foreground' : ''}>{resumen}</span>
           <CaretDown size={12} weight="bold" className={`transition-transform ${abierta ? 'rotate-180' : ''}`} />
@@ -223,7 +222,7 @@ export default function QueAvisosQuiero() {
           <button
             onClick={guardar}
             disabled={guardando || !prefs.guardable}
-            className={buttonVariants()}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50"
           >
             <FloppyDisk size={13} weight="bold" /> {guardando ? 'Guardando…' : 'Guardar'}
           </button>

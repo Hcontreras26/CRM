@@ -89,11 +89,11 @@ export default function Markdown({ children }: { children: string }) {
             const enBloque = /language-/.test(className || '');
             if (enBloque) return <code className="block">{c}</code>;
             return (
-              <code className="rounded bg-muted px-1 py-0.5 text-[12px] font-mono">{c}</code>
+              <code className="rounded bg-muted px-1 py-0.5 text-xs font-mono">{c}</code>
             );
           },
           pre: ({ children: c }) => (
-            <pre className="overflow-x-auto rounded-md border border-border bg-muted/50 p-3 text-[12px] font-mono">{c}</pre>
+            <pre className="overflow-x-auto rounded-md border border-border bg-muted/50 p-3 text-xs font-mono">{c}</pre>
           ),
 
           a: ({ href, children: c }) => (

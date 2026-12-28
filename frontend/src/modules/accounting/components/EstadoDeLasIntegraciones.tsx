@@ -166,7 +166,7 @@ export default function EstadoDeLasIntegraciones() {
           {conEmpresas ? grupos.map((g) => (
             <tbody key={g.id ?? 'sin'} data-testid="grupo-empresa">
               <tr className="bg-muted/40 border-b border-border">
-                <th scope="colgroup" colSpan={columnas.length + 2} className="px-5 py-1.5 text-left text-[11px] font-bold text-muted-foreground">
+                <th scope="colgroup" colSpan={columnas.length + 2} className="px-5 py-1.5 text-left text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                   {g.nombre}
                 </th>
               </tr>

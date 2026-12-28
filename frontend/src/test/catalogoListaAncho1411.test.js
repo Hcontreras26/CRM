@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 const catalogo = readFileSync('src/modules/products/pages/ProductsPage.tsx', 'utf8');
 describe('Catálogo en lista con nombres largos', () => {
   it('la columna de los productos puede encoger', () => {
-    expect(catalogo).toContain("lg:grid-cols-[240px_minmax(0,1fr)]");
-    expect(catalogo).not.toContain("lg:grid-cols-[240px_1fr]");
+    expect(catalogo).toContain("lg:grid-cols-[260px_minmax(0,1fr)]");
+    expect(catalogo).not.toContain("lg:grid-cols-[260px_1fr]");
   });
 });

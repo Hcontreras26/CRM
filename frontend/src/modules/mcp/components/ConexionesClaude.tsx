@@ -11,7 +11,6 @@ import ParaQuien from '@/modules/connectors/components/ParaQuien';
 import DialogoConexionClaude from './DialogoConexionClaude';
 import UrlParaClaude from './UrlParaClaude';
 import EstadoCodigoUrl from './EstadoCodigoUrl';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Las conexiones de Claude, en Conexión → MCP.
@@ -132,7 +131,7 @@ export default function ConexionesClaude({ onCambio, todasSusUrls, urlsSueltas =
           <ArrowClockwise size={14} className={cargando ? 'animate-spin' : ''} />
         </button>
         <button type="button" onClick={() => setEditando(null)}
-          className={buttonVariants()}>
+          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90">
           <Plus size={14} weight="bold" /> Nueva conexión con Claude
         </button>
       </div>
@@ -189,7 +188,7 @@ export default function ConexionesClaude({ onCambio, todasSusUrls, urlsSueltas =
                     <div className="flex items-center gap-2">
                       {c.mcp_mio && <code className="text-[12px] text-muted-foreground">{c.mcp_mio.prefijo}…</code>}
                       <button type="button" onClick={() => urlNueva(c)} disabled={!c.active}
-                        className={buttonVariants({ size: 'sm', className: 'shrink-0' })}>
+                        className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-primary px-2 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
                         <Robot size={12} /> {c.mcp_mio ? 'URL nueva' : 'Sacar mi URL'}
                       </button>
                     </div>

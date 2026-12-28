@@ -22,6 +22,8 @@ import {
 } from '@/modules/product-categories/api/categories.api';
 
 import ArbolDeCategorias from '@/modules/product-categories/components/ArbolDeCategorias';
+// El recorrido guiado de la pantalla (#941, tanda I).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { precioDe } from '../lib/precio';
 import { etiquetaCatalogo, pasaFiltroCatalogo, CATALOGO_GENERAL } from '@/shared/lib/catalogoPorPais';
 import { nombreDelPais } from '@/shared/lib/paises';
@@ -82,7 +84,7 @@ export default function ProductsPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('active');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   // Cuadrícula o lista, como en ISEIE (#1389).
-  const [view, setView] = useState<'grid' | 'list'>('list');
+  const [view, setView] = useState<'grid' | 'list'>('grid');
 
   // Sync WC status (polling)
   const [syncStatus, setSyncStatus] = useState<WcRunStatus | null>(null);
@@ -236,7 +238,9 @@ export default function ProductsPage() {
   const hasFilters = !!selectedCat || !!campusFiltro || !!productSearch || statusFilter !== 'active';
 
   return (
-    <div className="space-y-4">
+    /* El margen de scroll de lo que señala el recorrido (#941, tanda I): que la
+       barra fija de arriba no tape el principio de lo señalado. */
+    <div className="space-y-4 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <ProductFormDialog open={formOpen} onClose={() => setFormOpen(false)} product={editingProduct} onSubmit={handleSubmit} />
 
       <Suspense fallback={null}>
@@ -258,9 +262,11 @@ export default function ProductsPage() {
           ? `Catálogo de tus campus · ${filteredProducts.length} de ${products.length}. Para crear o sincronizar, elige un campus arriba.`
           : error ? activeProject.nombre : `${activeProject.nombre} · ${filteredProducts.length} de ${products.length}${selectedCat ? ` en «${selectedCat.nombre}»` : ''}`}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <VerRecorrido id="productos" listo={!loading} />
             {can('woocommerce.sync') && !general && (
             <button
+              data-recorrido="productos-sincronizar"
               onClick={handleSyncWc}
               disabled={syncStarting || syncStatus?.status === 'running'}
               aria-label={syncStatus?.status === 'running' ? 'Sincronizando…' : 'Sincronizar WC'}
@@ -275,10 +281,11 @@ export default function ProductsPage() {
             )}
             {can('products.create') && !general && (
             <button
+              data-recorrido="productos-nuevo"
               onClick={openCreate}
               // En el móvil es solo el «+»: así el lector de pantalla dice qué hace.
               aria-label="Nuevo producto"
-              className="flex items-center gap-2 h-8 px-3 rounded-md bg-primary text-primary-foreground text-[13px] font-medium whitespace-nowrap hover:bg-primary/90"
+              className="flex items-center gap-2 h-9 px-3 sm:px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold whitespace-nowrap hover:bg-primary/90"
             >
               <Plus size={16} weight="bold" /> <span className="hidden sm:inline">Nuevo producto</span>
             </button>
@@ -299,18 +306,18 @@ export default function ProductsPage() {
       )}
       {syncStatus?.status === 'success' && syncStatus.finished_at && Date.now() - new Date(syncStatus.finished_at).getTime() < 60000 && (
         <div className="p-3 rounded-lg border bg-success/10 border-success/30 text-sm">
-          Sync OK · <strong>{syncStatus.total_fetched}</strong> productos
+          ✅ Sync OK · <strong>{syncStatus.total_fetched}</strong> productos
           ({syncStatus.total_created} nuevos, {syncStatus.total_updated} actualizados)
           en {syncStatus.elapsed_seconds}s
         </div>
       )}
 
 
-      <div className={`grid gap-6 ${sidebarOpen ? 'grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)]' : 'grid-cols-1'}`}>
+      <div className={`grid gap-4 ${sidebarOpen ? 'grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)]' : 'grid-cols-1'}`}>
         {/* Sidebar filtros */}
         {sidebarOpen && (
-          <aside className="h-fit border-b border-border pb-3 lg:sticky lg:top-4 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-4" aria-label="Filtros del catálogo">
-            <div className="flex items-center gap-2 px-1 pb-2 pt-1">
+          <aside data-recorrido="productos-filtros" className="border rounded-lg bg-card h-fit lg:sticky lg:top-4" aria-label="Filtros del catálogo">
+            <div className="flex items-center gap-2 p-3 border-b">
               <Tree size={14} className="text-primary" />
               <span className="font-medium text-sm flex-1">{general ? 'Campus' : 'Categorías'}</span>
               {hasFilters && (
@@ -334,7 +341,7 @@ export default function ProductsPage() {
                     role="listitem"
                     onClick={() => setCampusFiltro(c.id)}
                     className={`flex items-center gap-1 py-1.5 px-3 rounded text-[13px] cursor-pointer ${
-                      campusFiltro === c.id ? 'bg-muted text-foreground font-medium' : 'hover:bg-muted/50'
+                      campusFiltro === c.id ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50'
                     }`}
                   >
                     <span className="flex-1 truncate">{c.nombre}</span>
@@ -362,7 +369,7 @@ export default function ProductsPage() {
                 type="button"
                 aria-pressed={!selectedCat}
                 className={`flex w-full min-h-8 items-center gap-1 py-1.5 px-3 rounded text-left text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                  !selectedCat ? 'bg-muted text-foreground font-medium' : 'hover:bg-muted/50'
+                  !selectedCat ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50'
                 }`}
                 onClick={() => setSelectedCat(null)}
               >
@@ -395,13 +402,13 @@ export default function ProductsPage() {
             </>)}
 
             <div className="p-3 border-t space-y-2">
-              <div className="text-[11px] text-muted-foreground">Estado</div>
+              <div className="text-[11px] text-muted-foreground uppercase tracking-wide">Estado</div>
               <div className="flex gap-1">
                 {(['all', 'active', 'inactive'] as const).map((s) => (
                   <button
                     key={s}
                     onClick={() => setStatusFilter(s)}
-                    className={`flex-1 text-xs py-1 rounded ${statusFilter === s ? 'bg-muted text-foreground font-medium' : 'hover:bg-muted text-muted-foreground'}`}
+                    className={`flex-1 text-xs py-1 rounded ${statusFilter === s ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted text-muted-foreground'}`}
                   >
                     {s === 'all' ? 'Todos' : s === 'active' ? 'Activos' : 'Inactivos'}
                   </button>
@@ -413,7 +420,7 @@ export default function ProductsPage() {
 
         {/* Listado de productos */}
         <main>
-          <div className="mb-3 flex items-center gap-2">
+          <div data-recorrido="productos-buscar" className="mb-3 flex items-center gap-2">
             <div className="flex-1 relative">
               <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
@@ -455,7 +462,7 @@ export default function ProductsPage() {
                 title="Vista de cuadrícula"
                 aria-label="Vista de cuadrícula"
                 aria-pressed={view === 'grid'}
-                className={`p-1.5 rounded transition-colors ${view === 'grid' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`p-1.5 rounded transition-colors ${view === 'grid' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 <SquaresFour size={14} weight={view === 'grid' ? 'fill' : 'regular'} />
               </button>
@@ -465,7 +472,7 @@ export default function ProductsPage() {
                 title="Vista de lista"
                 aria-label="Vista de lista"
                 aria-pressed={view === 'list'}
-                className={`p-1.5 rounded transition-colors ${view === 'list' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`p-1.5 rounded transition-colors ${view === 'list' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 <ListIcon size={14} />
               </button>
@@ -500,14 +507,14 @@ export default function ProductsPage() {
               ) : can('products.create') && !general ? (
                 <button
                   onClick={openCreate}
-                  className="flex items-center gap-2 h-8 px-3 rounded-md bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90"
+                  className="flex items-center gap-2 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
                 >
                   <Plus size={16} weight="bold" /> Crear primer producto
                 </button>
               ) : null}
             />
           ) : view === 'list' ? (
-            <div className="divide-y divide-border border-y border-border" role="list" aria-label="Productos">
+            <div data-recorrido="productos-lista" className="rounded-lg border bg-card overflow-hidden divide-y" role="list" aria-label="Productos">
               {filteredProducts.map((product: any) => (
                 <div key={product.id} role="listitem" className={`flex items-center gap-2 pr-3 hover:bg-muted/40 transition-colors ${!product.active ? 'opacity-60' : ''}`}>
                   <Link to={`/productos/${product.id}`} className="flex flex-1 min-w-0 items-center gap-3 px-4 py-3">
@@ -518,30 +525,31 @@ export default function ProductsPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                        <h3 className="truncate text-sm font-medium" title={product.nombre}>{product.nombre}</h3>
+                        <span className="truncate" title={product.nombre}>{product.nombre}</span>
                         {etiquetaCatalogo(product.pais_catalogo) && (
                           <span className="flex-shrink-0 text-[10px] font-bold text-sky-800 bg-sky-100 dark:bg-sky-950/40 dark:text-sky-300 px-1.5 py-0.5 rounded">
                             {etiquetaCatalogo(product.pais_catalogo)}
                           </span>
                         )}
                         {!product.active && (
-                          <span className="flex-shrink-0 text-[11px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Inactivo</span>
+                          <span className="flex-shrink-0 text-[10px] uppercase font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Inactivo</span>
                         )}
                       </div>
-                      <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                        {[product.sku, product.subcategoria_nombre || product.categoria_nombre, product.modalidad].filter(Boolean).map((t) => `${t} · `).join('')}
-                        {general && product.proyecto_nombre && (
-                          <span aria-label={`Campus: ${product.proyecto_nombre}`}>{product.proyecto_nombre} · </span>
-                        )}
-                        <span className={product.has_dossier ? 'text-primary' : undefined}>
-                          {product.has_dossier ? `Dossier v${product.dossier_version}` : 'Sin dossier'}
-                        </span>
+                      <div className="text-[11px] text-muted-foreground truncate">
+                        {[
+                          product.sku,
+                          general ? product.proyecto_nombre : null,
+                          product.subcategoria_nombre || product.categoria_nombre,
+                          product.modalidad,
+                          product.has_dossier ? `Dossier v${product.dossier_version}` : 'Sin dossier',
+                        ].filter(Boolean).join(' · ')}
                       </div>
                     </div>
-                    <div className={`text-sm tabular-nums whitespace-nowrap ${precioDe(product) === '—' ? 'text-muted-foreground' : 'font-semibold'}`}>{precioDe(product) === '—' ? 'Sin precio' : precioDe(product)}</div>
+                    <div className="text-sm font-semibold tabular-nums whitespace-nowrap">{precioDe(product)}</div>
                   </Link>
                   {can('products.edit') && (
                     <button
+                      data-recorrido="productos-acciones"
                       type="button"
                       onClick={() => openEdit(product)}
                       aria-label={`Editar ${product.nombre}`}
@@ -566,7 +574,7 @@ export default function ProductsPage() {
               ))}
             </div>
           ) : (
-            <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${sidebarOpen ? 'xl:grid-cols-3' : 'lg:grid-cols-3 xl:grid-cols-4'}`}>
+            <div data-recorrido="productos-lista" className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${sidebarOpen ? 'xl:grid-cols-3' : 'lg:grid-cols-3 xl:grid-cols-4'}`}>
               {filteredProducts.map((product: any) => (
                 <div
                   key={product.id}
@@ -594,7 +602,7 @@ export default function ProductsPage() {
                         </span>
                       )}
                       {!product.active && (
-                        <span className="flex-shrink-0 text-[11px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Inactivo</span>
+                        <span className="flex-shrink-0 text-[10px] uppercase font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Inactivo</span>
                       )}
                     </div>
                     {general && product.proyecto_nombre && (
@@ -619,13 +627,13 @@ export default function ProductsPage() {
                     <div className="flex items-center justify-between text-xs mt-auto pt-2 border-t border-border">
                       <span className="font-semibold text-foreground tabular-nums text-sm">{precioDe(product)}</span>
                       {product.modalidad && (
-                        <span className="text-xs text-muted-foreground">{product.modalidad}</span>
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{product.modalidad}</span>
                       )}
                     </div>
                   </Link>
 
                   {(can('products.edit') || (can('products.delete') && product.active)) && (
-                    <div className="flex gap-2 pt-2 border-t border-border">
+                    <div data-recorrido="productos-acciones" className="flex gap-2 pt-2 border-t border-border">
                       {can('products.edit') && (
                         <button
                           type="button"

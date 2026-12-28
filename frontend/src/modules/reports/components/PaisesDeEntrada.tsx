@@ -4,7 +4,6 @@ import client from '@/shared/api/client';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 import { etiquetaCampusPais } from '@/shared/lib/paises';
 
-import { formatCurrencyShort } from '@/shared/lib/format';
 /**
  * Prospectos y ventas por campus y POR DÓNDE ENTRARON, en dos vistas:
  *
@@ -34,7 +33,7 @@ interface Fila {
   cobrado: number;
 }
 
-const eur = (n: number) => formatCurrencyShort(n || 0);
+const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n || 0);
 const num = (n: number) => new Intl.NumberFormat('es-ES').format(n || 0);
 
 const TEXTO: Record<Vista, { titulo: string; columna: string; explica: string; sin: string; porQue: string }> = {

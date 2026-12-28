@@ -4,7 +4,6 @@ import { ArrowRight, Compass, DownloadSimple, PaperPlaneTilt, Sparkle, Wrench } 
 import { RECORRIDOS_DE_PANTALLA, rutaConRecorrido } from '@/shared/components/layout/RecorridoDeLaDireccion';
 import { RECORRIDOS_COBROS, tienePermiso, type RecorridoCobros } from '@/shared/lib/recorridosCobros';
 import usePermission from '@/shared/hooks/usePermission';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /** La pantalla del recorrido (la suya, sin «:id»); si no tiene, la de la novedad. */
 const recorridoDe = (id: string) => (RECORRIDOS_COBROS as Record<string, RecorridoCobros | undefined>)[id];
@@ -190,7 +189,7 @@ export default function NovedadesPage() {
                 </p>
               ) : (
                 <button type="button" onClick={() => mandar('equipo')} disabled={!!yendo}
-                  className={buttonVariants()}>
+                  className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
                   <PaperPlaneTilt size={15} weight="bold" /> {yendo === 'equipo' ? 'Mandando…' : 'Enviar a todo el equipo'}
                 </button>
               )}
@@ -242,7 +241,7 @@ export default function NovedadesPage() {
                         </Link>
                         {it.recorrido && puedeVerRecorrido(it.recorrido) && (
                           <Link to={rutaConRecorrido(pantallaDelRecorrido(it.recorrido, it.ruta), it.recorrido)}
-                            className={buttonVariants()}>
+                            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90">
                             <Compass size={12} weight="bold" /> Ver recorrido
                           </Link>
                         )}

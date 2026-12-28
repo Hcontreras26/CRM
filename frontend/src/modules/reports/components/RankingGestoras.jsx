@@ -19,7 +19,6 @@ import {
 } from 'recharts';
 import { Trophy } from '@phosphor-icons/react';
 
-import { formatCurrencyShort } from '@/shared/lib/format';
 // La misma paleta de gráficas que el resto del CRM. No se inventa una nueva:
 // el azul de «Evolución de ventas» ya está en producción y en las dos webs.
 const BARRA = { claro: '#2a78d6', oscuro: '#3987e5' };
@@ -38,7 +37,9 @@ function usaTemaOscuro() {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
 }
 
-const eur = (n) => formatCurrencyShort(Number(n) || 0);
+const eur = (n) => new Intl.NumberFormat('es-ES', {
+  style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
+}).format(Number(n) || 0);
 const num = (n) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(Number(n) || 0);
 const pct = (n) => `${new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(Number(n) || 0)} %`;
 

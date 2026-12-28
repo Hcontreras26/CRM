@@ -136,7 +136,7 @@ export default function SetPasswordPage() {
               </div>
 
               <div className="bg-muted/40 border border-border rounded-lg p-4 space-y-2">
-                <p className="text-secundario font-boldr text-muted-foreground mb-1">Requisitos</p>
+                <p className="text-secundario font-medium text-muted-foreground mb-1">Requisitos</p>
                 {checks.map((check) => (
                   <div key={check.id} className="flex items-center gap-2.5 text-xs">
                     <div className={`w-5 h-5 rounded-full flex items-center justify-center transition-all flex-shrink-0 ${

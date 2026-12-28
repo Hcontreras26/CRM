@@ -1,7 +1,6 @@
 import { UserCheck, Receipt, CheckCircle, Wallet } from '@phosphor-icons/react';
 import { Cifra, FilaDeCifras } from '@/shared/components/ui/Cifra';
 
-import { euros as importe } from '@/shared/lib/format';
 /**
  * Las cuatro cifras de la pantalla de Clientes.
  *
@@ -20,8 +19,10 @@ import { euros as importe } from '@/shared/lib/format';
 
 function euros(n: number): string {
   // Con centimos: facturado, cobrado y pendiente tienen que cuadrar al centimo.
-  // Cifras grandes: «19.550 €», con céntimos solo si los hay (rediseño #1441).
-  return importe(n || 0);
+  return new Intl.NumberFormat('es-ES', {
+    style: 'currency', currency: 'EUR',
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
+  }).format(n || 0);
 }
 
 export default function CifrasClientes({
@@ -58,13 +59,14 @@ export default function CifrasClientes({
         etiqueta="Cobrado"
         valor={euros(cobrado)}
         detalle={facturado > 0 ? `${pctCobrado}% de lo facturado` : 'todavía nada'}
+        tono="bien"
       />
       <Cifra
         icon={Wallet}
         etiqueta="Pendiente"
         valor={euros(pendiente)}
         detalle={pendiente > 0 ? `${100 - pctCobrado}% sin cobrar` : 'todo al día'}
-
+        tono={pendiente > 0 ? 'aviso' : 'bien'}
       />
     </FilaDeCifras>
     </div>

@@ -24,6 +24,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import { inputClass } from '@/shared/lib/ui';
 import { buttonVariants } from '@/shared/components/ui/button';
 import Field from '@/shared/components/ui/Field';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 // Proyectos ahora vienen del AuthContext via ProjectContext
 
@@ -237,7 +238,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="space-y-5 max-w-5xl mx-auto">
+    <Pantalla className="max-w-5xl mx-auto">
       <PageHeader
         title="Mi cuenta"
         subtitle="Tus datos, tu contraseña y el aspecto."
@@ -265,7 +266,7 @@ export default function ProfilePage() {
               document.getElementById(`cuenta-pestana-${PESTANAS[a].id}`)?.focus();
             }}
             onClick={() => setPestana(t.id)}
-            className={`-mb-px px-4 py-2.5 text-sm font-medium border-b-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-t ${
+            className={`inline-flex -mb-px border-b-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-sm font-medium ${
               pestana === t.id
                 ? 'border-primary text-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -277,12 +278,12 @@ export default function ProfilePage() {
       </div>
 
       {pestana === 'perfil' && (
-        <div role="tabpanel" id="cuenta-panel-perfil" aria-labelledby="cuenta-pestana-perfil" className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+        <div role="tabpanel" id="cuenta-panel-perfil" aria-labelledby="cuenta-pestana-perfil" className="grid grid-cols-1 lg:grid-cols-3 items-start border-b border-border md:[&>*:nth-child(odd)]:border-r [&>*]:border-border/60">
           {/* En el móvil la columna se deshace (`contents`) para que el orden sea
               foto, datos y aspecto: el tema no va antes que el nombre. */}
           <div className="contents lg:block lg:space-y-4">
             {/* La foto, y quién eres */}
-            <section aria-label="Tu foto y tu rol" className="order-1 bg-card p-5 rounded-lg border border-border flex flex-col items-center text-center">
+            <section aria-label="Tu foto y tu rol" className="order-1 flex flex-col items-center text-center border-b border-border py-4 px-4 lg:px-6">
               <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center text-primary text-3xl font-semibold overflow-hidden">
                 {avatarSrc ? (
                   <img src={avatarSrc} alt="" width={96} height={96} loading="lazy" decoding="async" className="w-full h-full object-cover" />
@@ -291,7 +292,7 @@ export default function ProfilePage() {
               <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleAvatarUpload} className="hidden" />
               <h2 className="text-base font-semibold mt-3 max-w-full truncate">{user?.nombre}</h2>
               <p className="text-sm text-muted-foreground max-w-full truncate">{user?.email}</p>
-              <span className="mt-2 px-2.5 py-1 rounded-full text-[11px] font-medium bg-primary/10 text-primary inline-flex items-center gap-1">
+              <span className="inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium mt-2 bg-primary/10 text-primary gap-1">
                 <ShieldCheck size={12} weight="regular" /> {ROLE_LABELS[user?.role] || user?.role}
               </span>
               <div className="flex flex-wrap justify-center gap-2 mt-4">
@@ -315,7 +316,7 @@ export default function ProfilePage() {
                   </button>
                 )}
               </div>
-              <p className="text-[11px] text-muted-foreground mt-2">PNG, JPG o WebP, hasta 2 MB.</p>
+              <p className="text-xs text-muted-foreground mt-2">PNG, JPG o WebP, hasta 2 MB.</p>
 
               {userProjects.length > 0 && (
                 <div className="w-full mt-4 pt-4 border-t border-border text-left">
@@ -335,7 +336,7 @@ export default function ProfilePage() {
                   {verCampus && (
                     <ul id="cuenta-campus" role="list" aria-label="Tus campus" className="mt-2 max-h-56 overflow-y-auto space-y-1">
                       {userProjects.map((p) => (
-                        <li key={p.id} className="px-2.5 py-1.5 rounded-md bg-muted text-[12px] font-medium truncate">{p.nombre}</li>
+                        <li key={p.id} className="px-2.5 py-1.5 rounded-md bg-muted text-xs font-medium truncate">{p.nombre}</li>
                       ))}
                     </ul>
                   )}
@@ -344,7 +345,7 @@ export default function ProfilePage() {
             </section>
 
             {/* El aspecto */}
-            <section aria-label="Aspecto" className="order-3 bg-card p-5 rounded-lg border border-border">
+            <section aria-label="Aspecto" className="order-3 border-b border-border py-4 px-4 lg:px-6">
               <div className="flex items-center gap-2 mb-3">
                 {theme === 'dark' ? <Moon size={16} className="text-muted-foreground" /> : <Sun size={16} className="text-muted-foreground" />}
                 <h3 className="text-base font-semibold">Aspecto</h3>
@@ -363,7 +364,7 @@ export default function ProfilePage() {
           </div>
 
           {/* Los datos y el correo */}
-          <section className="order-2 lg:order-none lg:col-span-2 bg-card p-5 rounded-lg border border-border">
+          <section className="order-2 lg:order-none lg:col-span-2 border-b border-border py-4 px-4 lg:px-6">
             <div className="flex items-center gap-2 mb-4">
               <User size={16} className="text-muted-foreground" />
               <h3 className="text-base font-semibold">Información básica</h3>
@@ -433,7 +434,7 @@ export default function ProfilePage() {
                   Caduca a los 15 minutos y admite 5 intentos. Al confirmarlo se cierra tu sesión y entras con el correo nuevo.
                 </p>
                 <div className="flex flex-wrap justify-end gap-2">
-                  <button type="button" className="inline-flex items-center h-9 px-3 rounded-md border border-border text-sm hover:bg-muted disabled:opacity-50"
+                  <button type="button" className="inline-flex items-center border border-border hover:bg-muted disabled:opacity-50 justify-center gap-[7px] h-8 px-3 rounded-[7px] text-sm font-medium"
                     onClick={() => { setCodigoEnviadoA(null); setCodigo(''); }} disabled={cambiandoCorreo}>
                     Pedir otro
                   </button>
@@ -496,6 +497,6 @@ export default function ProfilePage() {
           onCancel={() => setConfirmDeleteAvatar(false)}
         />
       </Suspense>
-    </div>
+    </Pantalla>
   );
 }

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { UserList, Warning, CaretDown, CaretUp } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
-import { formatCurrency } from '@/shared/lib/format';
 // Quién compra y quién debe, del mismo periodo que el resto de la pantalla.
 //
 // Dos pestañas sobre la misma lista, no dos consultas: «Quién más compra»
@@ -13,7 +12,9 @@ import { formatCurrency } from '@/shared/lib/format';
 // ese campo viene inflado de la carga de junio y aquí habría dicho que un
 // cliente está al día cuando no lo está.
 
-const eur = (n) => formatCurrency(Number(n) || 0);
+const eur = (n) => new Intl.NumberFormat('es-ES', {
+  style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2,
+}).format(Number(n) || 0);
 const num = (n) => new Intl.NumberFormat('es-ES').format(Number(n) || 0);
 
 const VISTAS = [

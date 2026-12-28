@@ -23,7 +23,7 @@ const BotonCrearLink = lazy(() => import('@/modules/links-pago/components/BotonC
 const CompartirVentaBoton = lazy(() => import('@/modules/sales/components/CompartirVentaBoton'));
 
 // Los botones de la cabecera: 32 px, borde fino, letra de 13. Sin azul: «Crear link de pago» va en el menú «⋮».
-const BOTON = 'inline-flex h-8 items-center gap-[7px] whitespace-nowrap rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
+const BOTON = 'inline-flex h-8 items-center gap-[7px] whitespace-nowrap rounded-[7px] border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 
 /**
  * La cabecera de la ficha, en la barra de arriba: volver, la persona, su estado (que
@@ -77,11 +77,11 @@ export default function FichaCabecera({
   // El campus y la web por la que entró, no el país: ese ya lo dice el teléfono (Diego, 15/12/2026, #1564).
   const campus = lead.proyecto_nombre || null;
   const entrada = hostDeEntrada(lead.landing_url, lead.utms?.landing_url);
-  const responsable = lead.responsable_nombre ? `asignado a ${lead.responsable_nombre}` : 'sin asignar';
+  const responsable = lead.responsable_nombre ? `Asignado a ${lead.responsable_nombre}` : 'Sin asignar';
   // En gris y con «Ya no trabaja aquí» al pasar el ratón si ya no está (#1502).
   const responsableVisible = lead.responsable_nombre ? (
-    <>asignado a <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre} /></>
-  ) : 'sin asignar';
+    <>Asignado a <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre} /></>
+  ) : 'Sin asignar';
 
   const volver = (
     <button
@@ -123,7 +123,7 @@ export default function FichaCabecera({
       {/* Sin `leads.edit` el servidor no deja fusionar: apagado y dice qué falta (CRM#1341). */}
       {porQueNoFusionar ? (
         <AccionNoPermitida porque={porQueNoFusionar} ariaLabel="Fusionar duplicado (no disponible)" testId="fusionar-cabecera-no-permitido"
-          className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-[13px] opacity-50">
+          className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm opacity-50">
           <GitMerge size={16} aria-hidden="true" /> Fusionar duplicado
         </AccionNoPermitida>
       ) : (
@@ -149,12 +149,12 @@ export default function FichaCabecera({
       {/* El nombre no se corta para dejar sitio al campus y la gestora: se corta antes lo de la
           derecha (shrink-[999]). Pero sí encoge si no caben las acciones: con un nombre largo y
           «flex-none», «Link de pago» se salía 115 px a 1280. */}
-      <h1 className="min-w-0 max-w-[45%] shrink truncate text-[15px] font-semibold">{lead.nombre}</h1>
+      <h1 className="min-w-0 max-w-[45%] shrink truncate text-base font-semibold">{lead.nombre}</h1>
       {/* El estado se cambia aquí mismo: el paso «Cambiar estado» del recorrido (#941). */}
       <span data-recorrido="ficha-estado" className="flex-none">
         <QuickStatusChange leadId={lead.id} currentStatus={lead.estado} responsableId={lead.responsable_id} onChanged={onEstadoCambiado} alConvertir={onConvertir} aviso={aviso} />
       </span>
-      <span className="hidden min-w-0 shrink-[999] truncate text-[13px] text-tenue md:inline">
+      <span className="hidden min-w-0 shrink-[999] truncate text-sm text-tenue md:inline">
         {campus}{campus && ' · '}
         {entrada && <>entró por <span className="font-medium text-muted-foreground" data-testid="entrada-del-prospecto">{entrada}</span> · </>}
         {reasigna ? (
@@ -180,7 +180,7 @@ export default function FichaCabecera({
           </button>
         )}
         {/* Por la centralita (#137): solo si el campus tiene Zadarma; la llamada se apunta sola al colgar. */}
-        {lead.telefono && <LlamarConZadarma leadId={lead.id} projectId={lead.project_id} />}
+        {lead.telefono && <LlamarConZadarma leadId={lead.id} projectId={lead.project_id} nombre={lead.nombre} variante="cabecera" />}
         {menu}
       </div>
     </div>

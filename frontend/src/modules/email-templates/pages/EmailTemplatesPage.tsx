@@ -13,7 +13,6 @@ import { inputClass } from '@/shared/lib/ui';
 import usePermission from '@/shared/hooks/usePermission';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 export default function EmailTemplatesPage() {
   const { user } = useAuth();
@@ -105,7 +104,7 @@ export default function EmailTemplatesPage() {
         actions={isAdmin && can('email_templates.create') ? (
           <button
             onClick={() => setEditing('new')}
-            className={buttonVariants()}
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
           >
             <Plus size={14} weight="bold" /> Nueva plantilla
           </button>
@@ -141,7 +140,7 @@ export default function EmailTemplatesPage() {
                         creyendo que toca solo el suyo. */}
                     {t.project_id === null && (
                       <span title="Común a todos los proyectos"
-                        className="shrink-0 text-secundario font-semibold px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                        className="shrink-0 text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-primary/10 text-primary">
                         De la casa
                       </span>
                     )}
@@ -322,7 +321,7 @@ function TemplateEditorDialog({ template, variables, onClose, onSave }: {
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/20">
           <button onClick={onClose} disabled={saving} className="h-9 px-4 rounded-md border border-border bg-card text-sm hover:bg-muted">Cancelar</button>
-          <button onClick={submit} disabled={saving} className={buttonVariants()}>
+          <button onClick={submit} disabled={saving} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
             <FloppyDisk size={14} weight="bold" /> {saving ? 'Guardando…' : 'Guardar'}
           </button>
         </div>

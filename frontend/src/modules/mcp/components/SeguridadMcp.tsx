@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ShieldCheck, CaretDown, CaretRight, ArrowCounterClockwise } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import { mcpApi, type McpAjuste, type McpGrupoAjustes, type McpSeguridad } from '../api/mcp.api';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Conexión → MCP → Seguridad (#1277).
@@ -187,7 +186,7 @@ export default function SeguridadMcp({ onCambio }: { onCambio?: () => void }) {
                   className="h-9 px-3 rounded-md border border-border text-sm hover:bg-muted">Descartar</button>
               )}
               <button type="button" onClick={guardar} disabled={guardando || cambiados.length === 0}
-                className={buttonVariants()}>
+                className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
                 {guardando ? 'Guardando…' : cambiados.length ? `Guardar (${cambiados.length})` : 'Guardar'}
               </button>
             </div>

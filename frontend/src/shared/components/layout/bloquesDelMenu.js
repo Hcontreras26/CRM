@@ -215,7 +215,7 @@ export const ORDEN_DENTRO_DEL_BLOQUE = {
   'Comercial › Clientes': ['Clientes', 'Solicitud de admisión', 'Apostillas', 'Revisión duplicados', 'Buscar duplicados'],
   'Más › Productos': ['Productos', 'Productos por categoría', 'Árbol de categorías', 'WooCommerce'],
   'Más › Informes': ['Reportes', 'Feedback', 'Google Analytics', 'Actividad de WhatsApp'],
-  'Ajustes › Conexiones': ['MCP', 'Conectores', 'Webhooks', 'Integraciones'],
+  'Ajustes › Conexiones': ['MCP', 'Lectura de mensajes con IA', 'Conectores', 'Webhooks', 'Integraciones'],
   'Ajustes › Sistema': ['Claves y variables', 'Correos', 'Registro', 'Status', 'Módulos y tareas programadas', 'Solicitudes de cambio'],
   'Avisos y ayuda › Avisos': ['Notificaciones', 'Mensajes', 'Novedades'],
 };

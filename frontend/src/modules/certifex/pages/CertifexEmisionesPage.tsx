@@ -650,7 +650,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[820px] text-sm">
-                  <thead className="bg-muted/40 text-[11px] text-muted-foreground">
+                  <thead className="bg-muted/40 text-[11px] uppercase tracking-wide text-muted-foreground">
                     <tr className="border-b border-border">
                       <th className="w-10 px-4 py-2 text-left">
                         <input id="certifex-elegir-todas" type="checkbox" aria-label="Elegir toda la página" checked={todasElegidas}
@@ -956,7 +956,7 @@ function Ficha({ c, campus, base, ocupado, alCerrar, alAprobar, alRechazar, alEm
 
   const dato = (k: string, v: React.ReactNode) => (v !== null && v !== undefined && v !== '' ? (
     <div className="flex gap-3 py-1.5 text-sm">
-      <span className="w-28 shrink-0 text-xs text-muted-foreground">{k}</span>
+      <span className="w-28 shrink-0 text-xs uppercase tracking-wide text-muted-foreground">{k}</span>
       <span className="min-w-0 break-words">{v}</span>
     </div>
   ) : null);
@@ -1009,7 +1009,7 @@ function Ficha({ c, campus, base, ocupado, alCerrar, alAprobar, alRechazar, alEm
             </div>
 
             <Card padding="sm" className="shadow-none">
-              <div className="mb-1.5 text-xs text-muted-foreground">Visto bueno del CRM</div>
+              <div className="mb-1.5 text-xs uppercase tracking-wide text-muted-foreground">Visto bueno del CRM</div>
               <div className="flex flex-wrap items-center gap-2">
                 <Decision c={c} />
                 {c.decision && <span className="text-xs text-muted-foreground">{c.decision.decididoPor} · {fecha(c.decision.decididoEn)}</span>}
@@ -1028,7 +1028,7 @@ function Ficha({ c, campus, base, ocupado, alCerrar, alAprobar, alRechazar, alEm
           </div>
 
           <div className="space-y-3">
-            <div className="text-xs text-muted-foreground">Título</div>
+            <div className="text-xs uppercase tracking-wide text-muted-foreground">Título</div>
             {!c.nexpediente ? (
               <div className="rounded-md border border-dashed border-border">
                 <EmptyState
@@ -1041,7 +1041,7 @@ function Ficha({ c, campus, base, ocupado, alCerrar, alAprobar, alRechazar, alEm
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-primary/5 px-3 py-2.5">
                   <div>
-                    <div className="text-[11px] text-muted-foreground">Nº de expediente</div>
+                    <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Nº de expediente</div>
                     <div className="select-all font-mono font-semibold text-primary">{c.nexpediente}</div>
                   </div>
                   <div className="flex flex-wrap gap-2">

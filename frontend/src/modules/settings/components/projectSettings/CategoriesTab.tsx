@@ -90,7 +90,7 @@ export default function CategoriesTab({ project }) {
             title={e.lista ? undefined : 'Las categorías son de productos'}
             className={`h-8 px-3 rounded-md text-xs font-medium border transition-colors ${
               entidad === e.clave
-                ? 'bg-primary text-primary-foreground border-primary'
+                ? 'bg-muted text-foreground border-foreground/30 font-semibold'
                 : 'border-border hover:bg-muted'
             } ${e.lista ? '' : 'opacity-40 cursor-not-allowed'}`}>
             {e.label}

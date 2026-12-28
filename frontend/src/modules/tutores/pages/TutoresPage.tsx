@@ -1018,13 +1018,13 @@ export default function TutoresPage() {
                     </div>
                   )}
                   {hermanos.length > 0 && deAqui.length > 0 && (
-                    <div className="px-3 py-1.5 text-secundario font-boldr text-muted-foreground bg-muted/40">
+                    <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground bg-muted/40">
                       De este proyecto
                     </div>
                   )}
                   {deAqui.map(fila)}
                   {hermanos.length > 0 && (
-                    <div className="px-3 py-1.5 text-secundario font-boldr text-muted-foreground bg-muted/40">
+                    <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground bg-muted/40">
                       Otras marcas de la misma sociedad
                     </div>
                   )}

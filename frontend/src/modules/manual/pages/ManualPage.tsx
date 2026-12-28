@@ -219,7 +219,7 @@ export default function ManualPage() {
           <nav className="space-y-5">
             {NAV_GROUPS.map(group => (
               <div key={group.label}>
-                <p className="text-secundario font-semiboldr text-muted-foreground/60 px-2 mb-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 px-2 mb-2">
                   {group.label}
                 </p>
                 <div className="space-y-0.5">
@@ -298,7 +298,7 @@ export default function ManualPage() {
             ].map(item => (
               <div key={item.label} className="px-4 py-4 first:pl-0">
                 <div className="text-2xl font-bold tabular-nums tracking-tight">{item.kpi}</div>
-                <div className="text-[11px]r text-muted-foreground/70 mt-0.5">{item.label}</div>
+                <div className="text-[11px] uppercase tracking-wider text-muted-foreground/70 mt-0.5">{item.label}</div>
               </div>
             ))}
           </div>

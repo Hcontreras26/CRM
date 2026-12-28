@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { CheckCircle, Warning, Info, ArrowSquareOut } from '@phosphor-icons/react';
 import { metaApi } from '../api/metaAds.api';
 import { toast } from '@/shared/hooks/useToast';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 interface Props {
   projectId: number;
@@ -125,7 +124,7 @@ export default function ConnectWizard({ projectId, projectName, onConnected }: P
         <button
           onClick={handleConnect}
           disabled={saving || testing || !adAccountId || !token}
-          className={buttonVariants({ size: 'lg' })}
+          className="h-10 px-5 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
         >
           {saving ? 'Conectando…' : 'Conectar y traer el histórico (90 días)'}
         </button>

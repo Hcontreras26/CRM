@@ -133,9 +133,9 @@ describe('#1391 · Facturas, la lista', () => {
     expect(screen.getByRole('combobox', { name: 'Estado' })).toBeTruthy();
     expect(screen.getByLabelText('Desde').getAttribute('type')).toBe('date');
     expect(screen.getByLabelText('Hasta').getAttribute('type')).toBe('date');
-    const pestanas = screen.getByRole('tablist', { name: 'Tipo de documento' });
-    expect(within(pestanas).getByRole('tab', { name: /Facturas/ }).getAttribute('aria-selected')).toBe('true');
-    expect(within(pestanas).getByRole('tab', { name: /Proformas/ }).getAttribute('aria-selected')).toBe('false');
+    const pestanas = screen.getByRole('group', { name: 'Tipo de documento' });
+    expect(within(pestanas).getByRole('button', { name: /Facturas/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(pestanas).getByRole('button', { name: /Proformas/ }).getAttribute('aria-pressed')).toBe('false');
   });
 
   // QA (#1443), ronda 4 · si el servidor fallaba al pedir la lista, la pantalla
@@ -179,7 +179,7 @@ describe('#1391 · Facturas, la lista', () => {
   it('en el móvil las cifras de las tarjetas bajan de tamaño y pueden partir de línea', async () => {
     await pintar();
     const c = screen.getByTestId('facturas-totales').className;
-    expect(c).toMatch(/max-sm:\[&_\.text-xl\]:text-lg/);
+    expect(c).toMatch(/max-sm:\[&_h3\]:text-lg/);
     expect(c).toMatch(/overflow-wrap:anywhere/);
   });
 });

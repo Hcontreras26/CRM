@@ -839,7 +839,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                     />
                   </Field>
                   <p className="mt-1.5 px-1 text-secundario text-warning-soft-foreground">
-                    {NUMERO_LO_DA_EL_CRM}
+                    ⚠ {NUMERO_LO_DA_EL_CRM}
                   </p>
                 </div>
               )}
@@ -975,7 +975,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                       ))}
                       <div className={`text-secundario text-right pt-1 ${installmentsMismatch ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
                         Suma: {installmentsSum.toFixed(2)} € · Total: {(parseFloat(importeTotal) || 0).toFixed(2)} €
-                        {installmentsMismatch && ' no coinciden'}
+                        {installmentsMismatch && ' ⚠ no coinciden'}
                       </div>
                     </div>
                   )}

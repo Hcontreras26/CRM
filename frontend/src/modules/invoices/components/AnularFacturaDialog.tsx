@@ -5,9 +5,8 @@ import { invoicesApi } from '../api/invoices.api';
 import type { Invoice } from '../api/invoices.api';
 import { toast } from '@/shared/hooks/useToast';
 
-import { formatCurrency } from '@/shared/lib/format';
 const fmt = (n: number | string | null | undefined) =>
-  formatCurrency(Number(n || 0));
+  new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
 
 /*
   ANULAR UNA FACTURA EMITIDA (CRM#793, Diego 18/11/2026).

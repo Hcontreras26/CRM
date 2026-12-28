@@ -19,7 +19,7 @@ import StatusBadge, { STATUS_KEYS } from '@/shared/components/ui/StatusBadge';
 import Select from '@/shared/components/ui/Select';
 import ChannelBadge, { CHANNEL_LABELS } from '@/shared/components/ui/ChannelBadge';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
-import { Button, buttonVariants } from '@/shared/components/ui/button';
+import { Button } from '@/shared/components/ui/button';
 import { Badge } from '@/shared/components/ui/badge';
 import { Progress } from '@/shared/components/ui/progress';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/shared/components/ui/accordion';
@@ -129,7 +129,7 @@ export default function DevComponentsPage() {
           title="Sin prospectos"
           description="Aún no hay prospectos en este proyecto. Crea el primero para empezar."
           action={
-            <button className={buttonVariants()}>
+            <button className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-bold">
               <Plus size={14} weight="bold" /> Crear primer prospecto
             </button>
           }

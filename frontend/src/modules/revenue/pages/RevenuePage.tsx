@@ -4,8 +4,7 @@ import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
-import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
-import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
+import { CurrencyEur, TrendUp, Receipt, CheckCircle } from '@phosphor-icons/react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { formatNumber, formatDate } from '@/shared/lib/format';
 import { soloFecha } from '@/shared/lib/fechas';
@@ -120,8 +119,7 @@ export default function RevenuePage() {
   return (
     /* Margen de scroll en lo que señala el recorrido (#941): la barra fija de
        arriba no tapa el principio al subir hasta ello. */
-    // La forma nueva (pasada 2): cifras en la franja, la gráfica y la lista en secciones de borde a borde.
-    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <div className="space-y-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         // «Conversiones», como su pestaña (#1390): decía «Ingresos», que es otra
         // pantalla de Finanzas.
@@ -130,13 +128,36 @@ export default function RevenuePage() {
         actions={<VerRecorrido id="conversiones" listo={!loading} />}
       />
 
-      <FranjaCifras etiqueta="Las cifras del mes" recorrido="conversiones-tarjetas">
-        <CifraFranja titulo="Ingresos del mes" cifra={<>{fmt(stats.ingresosMes)} &euro;</>} detalle="Este mes" />
-        <CifraFranja titulo="Conversiones del mes" cifra={stats.convertidoMes} />
-        <CifraFranja titulo="Ticket medio" cifra={<>{fmt(stats.ticketMedio)} &euro;</>} />
-      </FranjaCifras>
+      <div data-recorrido="conversiones-tarjetas" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="flex items-center justify-between mb-4">
+                        <div className="w-10 h-10 rounded-md bg-success-soft flex items-center justify-center text-success-soft-foreground"><CurrencyEur size={20} weight="regular" /></div>
+            <span className="text-[10px] font-bold bg-success-soft text-success-soft-foreground px-2 py-1 rounded-full flex items-center gap-1"><TrendUp size={12} weight="bold" />Este mes</span>
+          </div>
+          <p className="text-xs text-muted-foreground">Ingresos del mes</p>
+          <h3 className="text-3xl font-semibold mt-1">{fmt(stats.ingresosMes)} &euro;</h3>
+        </div>
+        <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="flex items-center justify-between mb-4">
+          <div className="w-10 h-10 rounded-md bg-primary/10 flex items-center justify-center text-primary"><CheckCircle size={20} weight="regular" /></div>
+          </div>
+          <p className="text-xs text-muted-foreground">Conversiones del mes</p>
+          <h3 className="text-3xl font-semibold mt-1">{stats.convertidoMes}</h3>
+        </div>
+        <div className="bg-card p-6 rounded-lg border border-border">
+          <div className="flex items-center justify-between mb-4">
+          <div className="w-10 h-10 rounded-md bg-info-soft flex items-center justify-center text-info-soft-foreground"><Receipt size={20} weight="regular" /></div>
+          </div>
+          <p className="text-xs text-muted-foreground">Ticket medio</p>
+          <h3 className="text-3xl font-semibold mt-1">{fmt(stats.ticketMedio)} &euro;</h3>
+        </div>
+      </div>
 
-      <Seccion titulo="Evolución de ingresos" detalle="Últimos 6 meses" data-recorrido="conversiones-evolucion">
+      <div data-recorrido="conversiones-evolucion" className="bg-card p-6 rounded-lg border border-border">
+        <div className="mb-6">
+          <h3 className="font-semibold">Evolucion de Ingresos</h3>
+          <p className="text-[11px] text-muted-foreground mt-0.5">Últimos 6 meses</p>
+        </div>
         <ResponsiveContainer width="100%" height={240}>
           <AreaChart data={monthly}>
             <defs>
@@ -152,10 +173,13 @@ export default function RevenuePage() {
             <Area type="monotone" dataKey="ingresos" stroke="#059669" strokeWidth={2.5} fill="url(#colorIngresos)" />
           </AreaChart>
         </ResponsiveContainer>
-      </Seccion>
+      </div>
 
-      <Seccion titulo="Conversiones recientes" detalle="Últimos pagos registrados" sinRelleno data-recorrido="conversiones-lista">
-        <div className="overflow-x-auto">
+      <div data-recorrido="conversiones-lista" className="bg-card rounded-lg border border-border overflow-x-auto">
+        <div className="p-5">
+          <h3 className="font-semibold">Conversiones recientes</h3>
+          <p className="text-[11px] text-muted-foreground mt-0.5">Últimos pagos registrados</p>
+        </div>
         {loading ? (
           <SkeletonTable rows={4} columns={5} className="border-0 rounded-none" />
         ) : fallo ? (
@@ -170,27 +194,27 @@ export default function RevenuePage() {
           <>
             <div className="hidden md:block">
               <table className="w-full text-[13px]">
-                <thead className="border-y">
+                <thead className="bg-muted/50 border-y">
                   <tr>
-                    <th className="px-4 py-2.5 first:pl-4 lg:first:pl-6 text-left text-xs text-muted-foreground">Lead</th>
-                    <th className="px-4 py-2.5 first:pl-4 lg:first:pl-6 text-left text-xs text-muted-foreground">Producto</th>
-                    <th className="px-4 py-2.5 first:pl-4 lg:first:pl-6 text-left text-xs text-muted-foreground">Monto</th>
-                    <th className="px-4 py-2.5 first:pl-4 lg:first:pl-6 text-left text-xs text-muted-foreground">Tipo</th>
-                    <th className="px-4 py-2.5 first:pl-4 lg:first:pl-6 text-left text-xs text-muted-foreground">Fecha</th>
+                    <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Lead</th>
+                    <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Producto</th>
+                    <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Monto</th>
+                    <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Tipo</th>
+                    <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Fecha</th>
                   </tr>
                 </thead>
                 <tbody>
                   {recent.map((c) => (
                     <tr key={c.id} className="border-b last:border-0 hover:bg-muted/50 transition-colors">
-                      <td className="px-4 py-3 first:pl-4 lg:first:pl-6 font-semibold">{c.lead_nombre || c.lead || '—'}</td>
-                      <td className="px-4 py-3 first:pl-4 lg:first:pl-6 text-muted-foreground">{c.producto_contratado || '—'}</td>
-                      <td className="px-4 py-3 first:pl-4 lg:first:pl-6 font-bold">{fmt(c.importe_total)} &euro;</td>
-                      <td className="px-4 py-3 first:pl-4 lg:first:pl-6">
+                      <td className="px-5 py-3 font-semibold">{c.lead_nombre || c.lead || '—'}</td>
+                      <td className="px-5 py-3 text-muted-foreground">{c.producto_contratado || '—'}</td>
+                      <td className="px-5 py-3 font-bold">{fmt(c.importe_total)} &euro;</td>
+                      <td className="px-5 py-3">
                         <span className={`px-2.5 py-1 rounded-full text-[10px] font-medium ${TIPO_STYLES[c.tipo_pago] || 'bg-muted text-muted-foreground'}`}>
                           {c.tipo_pago === 'pago_completo' ? 'Completo' : c.tipo_pago === 'abono_parcial' ? 'Parcial' : c.tipo_pago || '—'}
                         </span>
                       </td>
-                      <td className="px-4 py-3 first:pl-4 lg:first:pl-6 text-muted-foreground">{fmtDate(c.fecha_conversion)}</td>
+                      <td className="px-5 py-3 text-muted-foreground">{fmtDate(c.fecha_conversion)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -215,8 +239,7 @@ export default function RevenuePage() {
             </div>
           </>
         )}
-        </div>
-      </Seccion>
-    </Pantalla>
+      </div>
+    </div>
   );
 }

@@ -3,7 +3,6 @@ import { Sparkle, PaperPlaneRight, CheckCircle, WarningCircle, Info, CaretDown }
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { preguntar, FalloIA, type RespuestaIA, type Desglose } from '../api/preguntar.api';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 const MAX = 500;
 const MIN = 3;
@@ -202,7 +201,7 @@ export default function PreguntarPage() {
             <button
               type="submit"
               disabled={!puede}
-              className={buttonVariants()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {estado.tipo === 'cargando'
                 ? <><Sparkle size={14} weight="fill" className="animate-pulse" aria-hidden="true" /> Consultando…</>

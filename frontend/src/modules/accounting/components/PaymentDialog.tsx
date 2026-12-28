@@ -7,9 +7,8 @@ import { toast } from '@/shared/hooks/useToast';
 import { X } from '@phosphor-icons/react';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
 
-import { formatCurrency } from '@/shared/lib/format';
 function fmt(n: number | string | null | undefined): string {
-  return formatCurrency(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n || 0));
 }
 
 interface Payable {

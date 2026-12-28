@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { conMayuscula } from '@/shared/lib/fechas';
 import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCircle, Checks, ArrowRight, Info } from '@phosphor-icons/react';
 import {
@@ -47,11 +48,11 @@ function Fila({ n, alAbrir }: { n: Aviso; alAbrir: (n: Aviso) => void }) {
             <span className={`text-sm sm:truncate ${sinLeer ? 'font-bold' : 'font-medium'} text-foreground`}>
               {n.title}
             </span>
-            <span className="text-[11px] text-muted-foreground flex-shrink-0 tabular-nums">{haceCuanto(n.created_at)}</span>
+            <span className="text-[11px] text-muted-foreground flex-shrink-0 tabular-nums">{conMayuscula(haceCuanto(n.created_at))}</span>
           </div>
 
           <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-secundario text-muted-foreground font-semibold">{n.etiqueta}</span>
+            <span className="text-[10px] uppercase tracking-wide text-muted-foreground font-semibold">{n.etiqueta}</span>
             {n.veces > 1 && (
               // El «desde» es lo que convierte «×6» en información: seis veces
               // en un día y seis en dos meses no son lo mismo.
@@ -82,7 +83,7 @@ function Seccion({
   return (
     <section>
       <header className="flex items-center gap-2 px-4 h-10 bg-muted/30 border-b border-border">
-        <h4 className="text-xs font-boldr text-foreground">{titulo}</h4>
+        <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">{titulo}</h4>
         {sinLeer > 0 && (
           <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary tabular-nums">
             {sinLeer}

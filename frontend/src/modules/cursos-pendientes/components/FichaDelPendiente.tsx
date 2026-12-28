@@ -9,7 +9,6 @@ import {
   cursosApi, ESTADOS, TIPOS, type Alumna, type Detalle,
 } from '../api/cursosPendientes.api';
 import SubidasDelCurso from './SubidasDelCurso';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * La ficha de un pendiente (#336): lo que hace la tutora y lo que supervisa quien manda.
@@ -152,7 +151,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
                     {cambiaFecha && (
                       <button type="button" disabled={ocupado || (hayFecha && !motivo.trim())}
                         onClick={() => hacer(() => cursosApi.modificar(c.id, { fecha_comprometida: fechaNueva, ...(hayFecha ? { motivo } : {}) }).then(() => setMotivo('')), 'Fecha guardada')}
-                        className={buttonVariants({ size: 'sm' })}>
+                        className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[11px] font-bold text-primary-foreground disabled:opacity-50">
                         Guardar fecha
                       </button>
                     )}
@@ -182,7 +181,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
               <button type="button" disabled={ocupado || !c.fecha_comprometida}
                 onClick={() => hacer(() => cursosApi.modificar(c.id, { estado: 'en_desarrollo' }), 'En desarrollo')}
                 title={c.fecha_comprometida ? undefined : 'Pon primero la fecha comprometida'}
-                className={buttonVariants()}>
+                className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50">
                 Pasar a «En desarrollo»
               </button>
             )}
@@ -218,7 +217,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
                 )}
                 <button type="button" disabled={ocupado || !url.trim()}
                   onClick={() => hacer(() => cursosApi.publicar(c.id, { url: url.trim(), ...(sinComprobar ? { sin_comprobar: true } : {}) }), 'Publicado')}
-                  className={buttonVariants()}>
+                  className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50">
                   Marcar publicado
                 </button>
               </section>

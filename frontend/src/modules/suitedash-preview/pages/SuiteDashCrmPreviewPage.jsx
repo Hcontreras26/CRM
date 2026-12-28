@@ -377,7 +377,7 @@ function MetricCard({ icon: Icon, label, value, detail, tone = 'default' }) {
   return (
     <div className={cn('min-w-0 rounded-lg border p-4 shadow-sm', tones[tone])}>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold text-slate-500">{label}</span>
+        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</span>
         <Icon size={18} weight="bold" className="shrink-0 text-slate-500" />
       </div>
       <div className="mt-3 truncate text-2xl font-bold tabular-nums text-slate-950">{value}</div>
@@ -809,7 +809,7 @@ export default function SuiteDashCrmPreviewPage() {
           <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
             {SUITEDASH_NAV_SECTIONS.map((section) => (
               <div key={section.label} className="space-y-1">
-                <p className="px-3 text-secundario font-bold text-slate-500">{section.label}</p>
+                <p className="px-3 text-[10px] font-bold uppercase tracking-wide text-slate-500">{section.label}</p>
                 {section.items.map((item) => {
                   const isActive = activeArea === (item.area || item.label);
                   return (
@@ -848,7 +848,7 @@ export default function SuiteDashCrmPreviewPage() {
           <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
             <div className="flex min-h-16 flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between lg:px-6">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-xs font-bold text-cyan-700">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-cyan-700">
                   <Sparkle size={14} weight="bold" />
                   CRM + funnels + client portal
                 </div>
@@ -991,7 +991,7 @@ export default function SuiteDashCrmPreviewPage() {
                     ))}
                   </div>
                   <div className="space-y-3">
-                    <p className="text-xs font-bold text-slate-500">Canales principales</p>
+                    <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Canales principales</p>
                     {channelBreakdown.map((item) => (
                       <div key={item.channel} className="flex items-center justify-between gap-3 rounded-md bg-slate-50 px-3 py-2">
                         <ChannelBadge channel={item.channel} />
@@ -1099,7 +1099,7 @@ export default function SuiteDashCrmPreviewPage() {
                   ) : pipelineView === 'table' ? (
                     <div className="overflow-x-auto p-4">
                       <table className="w-full min-w-[760px] text-sm">
-                        <thead className="text-xs text-slate-500">
+                        <thead className="text-xs uppercase tracking-wide text-slate-500">
                           <tr>
                             <th className="px-3 py-2 text-left font-bold">Deal</th>
                             <th className="px-3 py-2 text-left font-bold">Estado</th>
@@ -1199,7 +1199,7 @@ export default function SuiteDashCrmPreviewPage() {
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[920px] text-sm">
-                      <thead className="bg-slate-50 text-xs text-slate-500">
+                      <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                         <tr>
                           <th className="px-4 py-3 text-left font-bold">Contacto</th>
                           <th className="px-4 py-3 text-left font-bold">Tipo</th>
@@ -1269,15 +1269,15 @@ export default function SuiteDashCrmPreviewPage() {
                       </div>
                       <div className="grid gap-2 text-sm">
                         <div className="rounded-md bg-slate-50 p-3">
-                          <p className="text-xs font-bold text-slate-500">Programa</p>
+                          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Programa</p>
                           <p className="mt-1 font-bold text-slate-950">{selectedLead.producto_nombre || selectedLead.producto_interes || 'Sin programa'}</p>
                         </div>
                         <div className="rounded-md bg-slate-50 p-3">
-                          <p className="text-xs font-bold text-slate-500">Siguiente evento</p>
+                          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Siguiente evento</p>
                           <p className="mt-1 font-bold text-slate-950">{reminderLabel(selectedLead.next_reminder_at).label}</p>
                         </div>
                         <div className="rounded-md bg-slate-50 p-3">
-                          <p className="text-xs font-bold text-slate-500">Creado</p>
+                          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Creado</p>
                           <p className="mt-1 font-bold text-slate-950">{dateLabel(selectedLead.created_at)}</p>
                         </div>
                       </div>

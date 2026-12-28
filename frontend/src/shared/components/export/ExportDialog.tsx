@@ -220,7 +220,7 @@ export default function ExportDialog<T>({
                   type="button"
                   aria-label={`Eliminar plantilla ${tpl.name}`}
                   onClick={() => handleDeleteTemplate(tpl.id)}
-                  className="p-1 rounded text-muted-foreground hover:text-red-600"
+                  className="p-1 rounded text-muted-foreground hover:text-destructive"
                 >
                   <Trash size={11} />
                 </button>
@@ -233,8 +233,8 @@ export default function ExportDialog<T>({
       {/* Columnas */}
       <section>
         <div className="flex items-center justify-between mb-2">
-          <div><p className="text-xs font-medium text-foreground">Columnas del archivo</p><p className="text-[11px] text-muted-foreground">Marca las que quieres · arrastra con ↑↓ para ordenar</p></div>
-          <div className="flex gap-1.5 text-[11px]">
+          <div><p className="text-xs font-medium text-foreground">Columnas del archivo</p><p className="text-xs text-muted-foreground">Marca las que quieres · arrastra con ↑↓ para ordenar</p></div>
+          <div className="flex gap-1.5 text-xs">
             <button type="button" onClick={() => selectAll(true)} className="text-primary hover:underline">Todas</button>
             <span className="text-muted-foreground/60">·</span>
             <button type="button" onClick={() => selectAll(false)} className="text-muted-foreground hover:underline">Ninguna</button>
@@ -258,7 +258,7 @@ export default function ExportDialog<T>({
                 aria-label={`Etiqueta de columna ${c.key}`}
                 className="flex-1 h-8 px-2 rounded border border-transparent bg-transparent text-sm focus:border-border focus:bg-card outline-none disabled:opacity-50"
               />
-              <span className="font-mono text-[10px] text-muted-foreground w-32 truncate hidden sm:inline" title={c.key}>{c.key}</span>
+              <span className="font-mono text-[11px] text-muted-foreground w-32 truncate hidden sm:inline" title={c.key}>{c.key}</span>
               <div className="flex flex-col gap-0.5">
                 <button type="button" onClick={() => move(idx, -1)} disabled={idx === 0} aria-label="Subir" className="p-0.5 rounded hover:bg-muted disabled:opacity-20">
                   <ArrowUp size={11} />

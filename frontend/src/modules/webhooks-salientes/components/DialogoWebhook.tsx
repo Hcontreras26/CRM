@@ -10,7 +10,6 @@ import {
   webhooksSalientesApi, METODOS_WEBHOOK, opcionesDeAmbito, ambitoDesdeOpcion, opcionDesdeWebhook,
   type WebhookSaliente, type MetodoWebhook, type CampusConEmpresa, type DatosWebhook,
 } from '../api/webhooksSalientes.api';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Alta y cambio de un webhook de transferencias.
@@ -197,7 +196,7 @@ export default function DialogoWebhook({
             </button>
             <button type="button" onClick={guardar} disabled={guardando || falta}
               title={falta ? 'Faltan campos obligatorios' : undefined}
-              className={buttonVariants()}>
+              className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
               {guardando ? 'Guardando…' : esAlta ? 'Crear' : 'Guardar'}
             </button>
           </div>

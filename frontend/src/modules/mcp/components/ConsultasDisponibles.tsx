@@ -39,7 +39,7 @@ export default function ConsultasDisponibles({ herramientas, verMoodle }: { herr
       <div className="grid gap-x-8 gap-y-4 border-t border-border p-4 md:grid-cols-2">
         {grupos.map(([nombre, consultas]) => (
           <section key={nombre} className="space-y-1.5">
-            <h3 className="flex items-baseline justify-between gap-2 text-xs font-semibold text-muted-foreground">
+            <h3 className="flex items-baseline justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {nombre}
               {nombre === GRUPO_MOODLE && verMoodle && (
                 <Link to="/conexion/moodle" className="normal-case tracking-normal font-semibold text-primary hover:underline">Abrir el panel de Moodle →</Link>

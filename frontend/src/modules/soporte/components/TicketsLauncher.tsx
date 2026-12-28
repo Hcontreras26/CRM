@@ -26,7 +26,7 @@ export function abrirTicketEnPanel(id: string) {
   window.dispatchEvent(new CustomEvent('crm:open-ticket', { detail: { id } }));
 }
 
-export default function TicketsLauncher() {
+export default function TicketsLauncher({ sinBoton = false }: { sinBoton?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<Vista>('list');
   // El ticket abierto en la ficha (CRM#1307): antes pulsar uno no abría nada.
@@ -87,7 +87,8 @@ export default function TicketsLauncher() {
 
   return (
     <Portal>
-      <button
+      {/* En Soporte lo abren los botones de la propia pantalla: ahí no flota ninguno. */}
+      {!sinBoton && <button
         onClick={() => { setOpen((v) => !v); setView('list'); }}
         title="Tickets de soporte"
         aria-label="Abrir panel de tickets"
@@ -100,10 +101,11 @@ export default function TicketsLauncher() {
       >
         {open ? <X size={18} weight="bold" /> : <Ticket size={20} weight="regular" />}
         {!open && unread > 0 && (
-         <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-warning text-warning-foreground text-[9px] font-bold flex items-center justify-center border-2 border-card">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-warning text-warning-foreground text-[10px] font-medium flex items-center justify-center border-2 border-card">
+            {unread > 9 ? '9+' : unread}
           </span>
         )}
-      </button>
+      </button>}
 
       {open && (
         <>
@@ -126,7 +128,7 @@ export default function TicketsLauncher() {
                 )}
                 <div>
                   <h2 className="text-sm font-semibold">{titulo}</h2>
-                  <p className="text-[11px] text-muted-foreground">{subtitulo}</p>
+                  <p className="text-xs text-muted-foreground">{subtitulo}</p>
                 </div>
               </div>
               <div className="flex items-center gap-1">
@@ -237,10 +239,10 @@ function TicketCard({ ticket, onOpen }: { ticket: TicketDato; onOpen: () => void
     >
       <header className="flex items-center gap-2 mb-1.5 flex-wrap">
         <KindIcon size={14} weight="duotone" className="text-muted-foreground" />
-        <span className="text-secundario font-boldr text-muted-foreground">{kind.label}</span>
-        <span className="text-[10px] font-mono text-muted-foreground">#{ticket.id}</span>
-        {!administra && <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[status.tone]}`}>{status.label}</span>}
-        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[severity.tone]}`}>{severity.label}</span>
+        <span className="text-secundario font-medium text-muted-foreground">{kind.label}</span>
+        <span className="text-[11px] font-mono text-muted-foreground">#{ticket.id}</span>
+        {!administra && <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[status.tone]}`}>{status.label}</span>}
+        <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[severity.tone]}`}>{severity.label}</span>
         {administra && (
           <div className="ml-auto flex items-center gap-1" onClick={noAbrir} onKeyDown={noAbrir}>
             <div className="w-36"><EstadoTicket ticket={ticket} /></div>
@@ -257,7 +259,7 @@ function TicketCard({ ticket, onOpen }: { ticket: TicketDato; onOpen: () => void
         </ul>
       )}
       {ticket.description && <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5 whitespace-pre-wrap">{ticket.description}</p>}
-      <div className="flex items-center gap-2 mt-2 text-[10px] text-muted-foreground/70 flex-wrap">
+      <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground/70 flex-wrap">
         <span>{fechaCorta(ticket.createdAt)}</span>
         {ticket.autor && <><span>·</span><span>{ticket.autor}</span></>}
         <span>·</span><span>{ticket.projectName || 'General'}</span>

@@ -12,7 +12,6 @@ import {
   buscarCuentaMoodle, desenlazarCuentaMoodle, enlazarCuentaMoodle, getCuentasMoodle,
   type CampusCuentaMoodle, type CuentaMoodleEncontrada, type CuentasMoodleDeLaFicha, type EstadoCuentaMoodle,
 } from '../api/users.api';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * «Cuenta de Moodle por campus», en la ficha de una persona (CRM#1263).
@@ -245,7 +244,7 @@ function BuscarCuenta({ userId, campus, ocupado, alCerrar, alEnlazar }: {
             <span className="text-muted-foreground"> · {cuenta.email || 'sin correo visible'}{cuenta.suspendido ? ' · suspendida' : ''}</span>
           </span>
           <button type="button" disabled={ocupado} onClick={() => alEnlazar(cuenta, false)}
-            className={buttonVariants({ size: 'sm' })}>
+            className="h-7 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
             Enlazar
           </button>
         </div>

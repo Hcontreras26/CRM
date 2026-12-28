@@ -12,7 +12,6 @@ import ListenModePanel from '../components/ListenModePanel';
 import PayloadMapper from '../components/PayloadMapper';
 import EventsHistory from '../components/EventsHistory';
 import type { Webhook, WebhookDestination, WebhookFieldMapping } from '../lib/types';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 
@@ -210,7 +209,7 @@ export default function WebhookDetailPage() {
               onClick={save}
               disabled={!dirty || saving}
               aria-label="Guardar"
-              className={buttonVariants()}
+              className="flex items-center gap-1 h-9 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-bold disabled:opacity-50"
             >
               <FloppyDisk size={14} weight="bold" /> <span className="hidden sm:inline">{saving ? 'Guardando...' : 'Guardar'}</span>
             </button>
@@ -282,7 +281,7 @@ export default function WebhookDetailPage() {
       {mailhookUrl && (
         <section className="bg-card border border-border rounded-2xl p-4 space-y-3">
           <h3 className="text-sm font-bold uppercase text-muted-foreground flex items-center gap-2">
-            Endpoint del mailhook (email entrante)
+            📧 Endpoint del mailhook (email entrante)
           </h3>
           <div className="flex gap-2">
             <code className="flex-1 p-2.5 bg-muted/40 rounded text-xs overflow-x-auto break-all">{mailhookUrl}</code>

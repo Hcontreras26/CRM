@@ -50,11 +50,11 @@ function dias(n) {
 function Dato({ icon: Icon, titulo, valor, pie }) {
   return (
     <div className="rounded-lg border border-border bg-card p-3">
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
         {Icon && <Icon size={13} />} {titulo}
       </div>
       <div className="mt-1 text-2xl font-bold tabular-nums">{valor}</div>
-      {pie && <div className="mt-0.5 text-[11px] text-muted-foreground">{pie}</div>}
+      {pie && <div className="mt-0.5 text-xs text-muted-foreground">{pie}</div>}
     </div>
   );
 }
@@ -117,7 +117,7 @@ export default function PanelSeguimiento({ projectId, issuerId, from, to , onDat
     <div className="bg-card border border-border rounded-lg p-4 space-y-6">
       <div>
         <h3 className="font-semibold text-sm flex items-center gap-2">
-          <UserFocus size={16} /> Seguimiento y tiempos
+          Seguimiento y tiempos
         </h3>
         <p className="mt-0.5 text-secundario text-muted-foreground">
           De los <strong className="text-foreground tabular-nums">{c.entraron}</strong> prospectos que entraron en el periodo.
@@ -135,7 +135,7 @@ export default function PanelSeguimiento({ projectId, issuerId, from, to , onDat
           icon={Clock}
           titulo="Hasta el 1er contacto"
           valor={primerContacto || '—'}
-          pie={primerContacto ? 'sin contar notas internas' : 'nadie contactado todavía'}
+          pie={primerContacto ? 'Sin contar notas internas' : 'Nadie contactado todavía'}
         />
         <Dato
           icon={Handshake}
@@ -147,7 +147,7 @@ export default function PanelSeguimiento({ projectId, issuerId, from, to , onDat
           icon={Clock}
           titulo="Hasta la venta"
           valor={hastaVenta || '—'}
-          pie={hastaVenta ? 'desde que entró la persona' : 'sin ventas de esta entrada'}
+          pie={hastaVenta ? 'Desde que entró la persona' : 'Sin ventas de esta entrada'}
         />
       </div>
 
@@ -165,7 +165,7 @@ export default function PanelSeguimiento({ projectId, issuerId, from, to , onDat
             {embudo.map((f) => {
               const ancho = c.entraron > 0 ? Math.max(2, (f.personas * 100) / c.entraron) : 0;
               return (
-                <div key={f.nivel} className="flex h-7 items-center gap-3 text-[13px]">
+                <div key={f.nivel} className="flex h-7 items-center gap-3 text-sm">
                   <span className="w-14 shrink-0 font-semibold tabular-nums">{f.nivel}.º</span>
                   <span className="w-12 shrink-0 text-right tabular-nums font-semibold">{f.personas}</span>
                   <span className="h-2 min-w-0 flex-1 rounded-full bg-muted overflow-hidden">

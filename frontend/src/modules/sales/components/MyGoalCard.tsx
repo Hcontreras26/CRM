@@ -3,7 +3,6 @@ import { Target, PencilSimple, X, Check } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 
-import { formatCurrency } from '@/shared/lib/format';
 interface MyStats {
   user_id: number;
   nombre?: string;
@@ -30,7 +29,7 @@ interface Props {
 }
 
 function fmt(n: number) {
-  return formatCurrency(n || 0);
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
 }
 
 function currentPeriodo() {
@@ -93,7 +92,7 @@ export default function MyGoalCard({ projectId, issuerId = null, className = '',
   }
 
   if (loading) {
-    return <div className={`h-32 animate-pulse rounded-md bg-muted/40 ${className}`} />;
+    return <div className={`bg-card border border-border rounded-lg p-4 h-32 animate-pulse ${className}`} />;
   }
   if (!stats) return null;
 
@@ -103,7 +102,7 @@ export default function MyGoalCard({ projectId, issuerId = null, className = '',
 
   return (
     // `data-recorrido`: el paso «Mi meta del mes» del recorrido de Ventas (#941).
-    <div data-recorrido="mi-meta" className={`py-4 ${className}`}>
+    <div data-recorrido="mi-meta" className={`bg-card border border-border rounded-lg p-4 ${className}`}>
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Target size={16} weight="duotone" className="text-success" />

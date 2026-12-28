@@ -46,7 +46,7 @@ function MarcaLateral({ proyecto, empresa }) {
   if (!empresa && proyecto && proyecto.id !== -1) {
     return <span aria-hidden="true" className="flex-none"><ProjectAvatar project={proyecto} size="xs" soloIniciales /></span>;
   }
-  return <span aria-hidden="true" className="grid h-6 w-6 flex-none place-items-center rounded-md bg-foreground text-[9px] font-bold tracking-tight text-background">{LOGO}</span>;
+  return <span aria-hidden="true" className="grid h-6 w-6 flex-none place-items-center rounded-md bg-foreground text-[11px] font-bold tracking-tight text-background">{LOGO}</span>;
 }
 
 // `chip`: el del «Más» del móvil (#1441), una píldora de una línea, sin logo.
@@ -164,7 +164,7 @@ export default function SelectorProyecto({ compacto = false, chip = false, later
         aria-label={`Selector de proyecto. Ahora: ${etiquetaCompleta}`}
         title={etiquetaCompleta}
         className={cn(
-          'flex items-center rounded-md border border-border bg-card text-[13px] font-medium',
+          'flex items-center rounded-md border border-border bg-card text-sm font-medium',
           'outline-none transition-colors hover:bg-muted',
           'focus:border-ring focus:ring-2 focus:ring-ring/20',
           lateral ? 'h-9 w-full min-w-0 gap-[9px] border-transparent bg-transparent px-1.5 text-sm font-semibold hover:bg-lienzo/70'
@@ -231,7 +231,7 @@ export default function SelectorProyecto({ compacto = false, chip = false, later
                   <ProjectAvatar project={{ isAll: true }} size="sm" />
                   <span className="flex-1 truncate">Todos los proyectos</span>
                   <span className="rounded bg-info-soft px-1.5 py-0.5 text-secundario font-bold text-info-soft-foreground">
-                    vista global
+                    Vista global
                   </span>
                 </button>
               </li>

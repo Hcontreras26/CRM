@@ -11,7 +11,6 @@ import { useProjectContextOpcional } from '@/contexts/ProjectContext';
 import {
   contenidoApi, type CampusParaSubir, type CursoParaSubir, type ModuloDelCurso, type Subido, type TipoContenido,
 } from '../api/contenido.api';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Subir al campus (Diego, 11/12: «subir archivos, crear tareas, vídeos y todo eso para el Moodle
@@ -293,7 +292,7 @@ export default function SubirContenidoPage() {
                       ) : <p className="mt-0.5 text-xs text-muted-foreground">Vacío</p>}
                     </div>
                     <button type="button" onClick={() => abrir(m.numero)} disabled={subiendo}
-                      className={buttonVariants({ className: 'shrink-0' })}>
+                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-primary px-2.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60">
                       <Plus size={13} weight="bold" aria-hidden="true" />
                       <span>Añadir</span>
                     </button>
@@ -408,7 +407,7 @@ export default function SubirContenidoPage() {
                 <button type="button" onClick={() => setSeccion(null)} disabled={subiendo}
                   className="h-9 rounded-md border border-border px-3 text-sm font-semibold hover:bg-muted disabled:opacity-60">Cancelar</button>
                 <button type="submit" disabled={subiendo}
-                  className={buttonVariants()}>
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60">
                   <UploadSimple size={15} weight="bold" aria-hidden="true" />
                   {subiendo ? 'Subiendo…' : 'Subir al campus'}
                 </button>
@@ -419,7 +418,7 @@ export default function SubirContenidoPage() {
           {/* 4. Lo último subido desde el CRM a este curso. */}
           {subidos.length > 0 && (
             <div className="rounded-lg border border-border bg-card">
-              <h3 className="border-b border-border px-3 py-2 text-xs font-semibold text-muted-foreground">Subido desde el CRM</h3>
+              <h3 className="border-b border-border px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Subido desde el CRM</h3>
               <ul className="divide-y divide-border">
                 {subidos.map((s) => {
                   const t = tipoDe(s.tipo);

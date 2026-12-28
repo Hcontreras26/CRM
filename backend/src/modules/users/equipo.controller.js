@@ -15,7 +15,7 @@ async function respuesta(req, id) {
 
 function idDeLaRuta(req) {
   const id = Number(req.params.id);
-  if (!Number.isInteger(id) || id <= 0) throw new AppError('ID invalido', 400, 'INVALID_ID');
+  if (!Number.isInteger(id) || id <= 0) throw new AppError('ID no válido', 400, 'INVALID_ID');
   return id;
 }
 

@@ -62,7 +62,7 @@ export default function WebhookTab({ project }) {
           <label className="text-secundario font-medium text-muted-foreground block mb-1">URL del webhook</label>
           <div className="flex gap-2">
             <input readOnly value={url} className={inputClass + ' font-mono text-xs'} />
-            <button onClick={() => doCopy(url, 'url')} className="h-10 px-3 rounded-lg border border-border bg-card text-xs font-semibold hover:bg-muted flex items-center gap-1">
+            <button onClick={() => doCopy(url, 'url')} className="h-9 px-3 rounded-lg border border-border bg-card text-xs font-semibold hover:bg-muted flex items-center gap-1">
               {copied === 'url' ? <CheckCircle size={12} weight="bold" className="text-success" /> : <Copy size={12} />} Copiar
             </button>
           </div>
@@ -71,13 +71,13 @@ export default function WebhookTab({ project }) {
           <label className="text-secundario font-medium text-muted-foreground block mb-1">API Key</label>
           <div className="flex gap-2">
             <input readOnly value={revealed ? apiKey : '•'.repeat(Math.min(40, (apiKey || '').length))} className={inputClass + ' font-mono text-xs'} />
-            <button onClick={() => setRevealed(!revealed)} className="h-10 px-3 rounded-lg border border-border bg-card text-xs font-semibold hover:bg-muted">
+            <button onClick={() => setRevealed(!revealed)} className="h-9 px-3 rounded-lg border border-border bg-card text-xs font-semibold hover:bg-muted">
               {revealed ? <EyeSlash size={14} /> : <Eye size={14} />}
             </button>
-            <button onClick={() => doCopy(apiKey, 'key')} className="h-10 px-3 rounded-lg border border-border bg-card text-xs font-semibold hover:bg-muted flex items-center gap-1">
+            <button onClick={() => doCopy(apiKey, 'key')} className="h-9 px-3 rounded-lg border border-border bg-card text-xs font-semibold hover:bg-muted flex items-center gap-1">
               {copied === 'key' ? <CheckCircle size={12} weight="bold" className="text-success" /> : <Copy size={12} />} Copiar
             </button>
-            <button onClick={regenerate} className="h-10 px-3 rounded-lg bg-destructive-soft text-destructive text-xs font-semibold hover:bg-destructive-soft flex items-center gap-1">
+            <button onClick={regenerate} className="h-9 px-3 rounded-lg bg-destructive-soft text-destructive text-xs font-semibold hover:bg-destructive-soft flex items-center gap-1">
               <ArrowsClockwise size={14} weight="bold" /> Regenerar
             </button>
           </div>

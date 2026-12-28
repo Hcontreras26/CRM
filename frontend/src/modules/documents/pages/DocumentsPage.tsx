@@ -309,10 +309,10 @@ export default function DocumentsPage() {
                 <table className="w-full text-sm">
                   <thead className="border-b border-border bg-muted/30">
                     <tr>
-                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground">Número</th>
-                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground">Tipo</th>
-                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground">Cliente / Alumno</th>
-                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground">Fecha</th>
+                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wide">Número</th>
+                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wide">Tipo</th>
+                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wide">Cliente / Alumno</th>
+                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wide">Fecha</th>
                       <th className="px-4 py-3"><span className="sr-only">Acciones</span></th>
                     </tr>
                   </thead>

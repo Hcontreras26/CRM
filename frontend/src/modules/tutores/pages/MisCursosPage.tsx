@@ -413,7 +413,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
                 ['Preguntas frecuentes', ficha.faqs_texto],
               ].filter(([, v]) => v && String(v).trim()).map(([titulo, texto]) => (
                 <section key={String(titulo)}>
-                  <h3 className="text-[11px] font-boldr text-muted-foreground mb-1">
+                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
                     {titulo}
                   </h3>
                   <p className="text-sm leading-relaxed whitespace-pre-line">{String(texto).trim()}</p>
@@ -452,7 +452,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-[11px] text-muted-foreground border-b border-border">
+                <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border">
                   <th className="py-2 px-4 font-semibold">Fecha</th>
                   <th className="py-2 px-3 font-semibold">Curso</th>
                   <th className="py-2 px-3 font-semibold">Alumno</th>

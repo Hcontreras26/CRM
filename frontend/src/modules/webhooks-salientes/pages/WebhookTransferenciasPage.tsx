@@ -18,7 +18,6 @@ import DialogoWebhook from '../components/DialogoWebhook';
 import RegistroEnvios from '../components/RegistroEnvios';
 import EjemploPayload from '../components/EjemploPayload';
 import usePermission from '@/shared/hooks/usePermission';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Conexión → «Webhook de transferencias» (Diego, 15/10; migración 206).
@@ -177,7 +176,7 @@ export default function WebhookTransferenciasPage() {
 
   const botonNuevo = (
     <button type="button" onClick={() => setEditando(null)}
-      className={buttonVariants()}>
+      className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90">
       <Plus size={15} weight="bold" /> Nuevo webhook
     </button>
   );
@@ -308,7 +307,7 @@ export default function WebhookTransferenciasPage() {
                   <ListBullets size={12} /> Ver envíos
                 </button>
                 <button type="button" onClick={() => probar(w)} disabled={probando === w.id}
-                  className={buttonVariants({ size: 'sm' })}>
+                  className="inline-flex h-7 items-center gap-1 rounded-md bg-primary px-2 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
                   <PaperPlaneTilt size={12} /> {probando === w.id ? 'Enviando…' : 'Enviar prueba'}
                 </button>
               </div>

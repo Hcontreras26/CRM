@@ -202,7 +202,7 @@ export default function ListaDeFacturas({ vista, empresas, empresa, quien: quien
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-tabla">
-              <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+              <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
                   {conCasillas && (
                     <th className="px-2 py-2 w-8">
@@ -328,7 +328,7 @@ export function CostePorCampus({ periodo, issuerId, recargar }: {
         <span className="text-muted-foreground"> · base de los desgloses del mes, sin IVA ni IRPF</span>
       </div>
       <table className="w-full text-tabla">
-        <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+        <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
           <tr>
             {conEmpresa && <th className="px-3 py-2">Empresa</th>}
             <th className="px-3 py-2">Campus</th><th className="px-3 py-2 text-right">Horas</th><th className="px-3 py-2 text-right">Importe</th><th className="px-3 py-2 text-right">Facturas</th>

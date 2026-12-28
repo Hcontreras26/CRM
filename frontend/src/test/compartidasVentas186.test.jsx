@@ -29,8 +29,7 @@ await Promise.all([
   import('@/modules/sales/components/EvolucionVentas'), import('@/modules/sales/components/DesgloseVentas'),
   import('@/modules/sales/components/VentasPorPais'), import('@/modules/sales/components/ClientesVentas'),
 ]);
-// «Programas más vendidos» pasó de Ingresos a Análisis con el rediseño (#1441).
-const { default: SalesAnalysisPage } = await import('@/modules/sales/pages/SalesAnalysisPage');
+const { default: IncomePage } = await import('@/modules/accounting/pages/IncomePage');
 
 beforeEach(() => {
   get.mockReset();
@@ -49,18 +48,12 @@ function ultima(ruta) {
   return { ...deLaUrl, ...(opciones?.params || {}) };
 }
 
-describe('Análisis · «Programas más vendidos» sigue al «Reparto»', () => {
+describe('Finanzas › Ventas · «Programas más vendidos» sigue al «Reparto»', () => {
   it('con «Todas» no lo manda; con «Solo compartidas», sí', async () => {
-    // Con resumen: «Programas más vendidos» solo sale cuando hay ventas que resumir.
-    const resumen = { ventas: 1, clientes: 1, asesoras: 1, importe: 100, cobrado: 100, pendiente: 0, liquidadas: 1, con_saldo: 0, ticket_medio: 100,
-      cuotas: { ventas_con_plan: 0, total: 0, cobradas: 0, pendientes: 0, vencidas: 0, importe_pendiente: 0, importe_vencido: 0 } };
-    get.mockImplementation(async (url) => (String(url).startsWith('/ventas/resumen')
-      ? { success: true, data: resumen }
-      : { success: true, data: [], pagination: { total: 0 } }));
-    render(<MemoryRouter><SalesAnalysisPage /></MemoryRouter>);
+    render(<MemoryRouter><IncomePage /></MemoryRouter>);
     await waitFor(() => expect(ultima('/ventas/top-products')).not.toBeNull(), { timeout: 10000 });
     expect(ultima('/ventas/top-products')).not.toHaveProperty('compartidas');
-    fireEvent.change(screen.getByLabelText('Reparto'), { target: { value: 'solo' } });
+    fireEvent.change(screen.getByLabelText('Reparto:'), { target: { value: 'solo' } });
     await waitFor(() => expect(ultima('/ventas/top-products')).toMatchObject({ compartidas: 'solo' }), { timeout: 10000 });
   }, 30000);
 });

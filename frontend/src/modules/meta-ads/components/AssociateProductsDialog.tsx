@@ -4,7 +4,6 @@ import Portal from '@/shared/components/ui/portal';
 import client from '@/shared/api/client';
 import { metaApi } from '../api/metaAds.api';
 import { toast } from '@/shared/hooks/useToast';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 interface Product { id: number; nombre: string; precio?: number | string; moneda?: string }
 // Dialog parametrizado por scope: asocia productos a una CAMPAÑA o a un ADSET.
@@ -163,7 +162,7 @@ export default function AssociateProductsDialog({ open, projectId, scope: scopeP
               <button onClick={onClose} disabled={saving} className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
                 Cancelar
               </button>
-              <button onClick={handleSave} disabled={saving} className={buttonVariants()}>
+              <button onClick={handleSave} disabled={saving} className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
                 {saving ? 'Guardando…' : 'Guardar asociaciones'}
               </button>
             </div>

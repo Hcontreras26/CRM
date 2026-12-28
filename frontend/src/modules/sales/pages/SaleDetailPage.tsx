@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { incidenciaDe } from '@/modules/conversions/lib/incidenciaCuota';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import client from '@/shared/api/client';
-import { formatDate, formatCurrency } from '@/shared/lib/format';
+import { formatDate } from '@/shared/lib/format';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import KpiCard from '@/shared/components/ui/KpiCard';
 import EmptyState from '@/shared/components/ui/EmptyState';
@@ -36,7 +36,9 @@ import {
 } from '@phosphor-icons/react';
 
 function fmt(n: unknown) {
-  return formatCurrency(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', {
+    style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2,
+  }).format(Number(n || 0));
 }
 // La fecha de la venta es un DATE («2026-10-12»). `new Date('2026-10-12')` es
 // medianoche UTC y, en un navegador de Latinoamérica, el 11 por la tarde: la

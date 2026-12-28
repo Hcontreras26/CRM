@@ -105,7 +105,7 @@ export default function PorQueSeVan({
 
       {comentarios.length > 0 && (
         <div className="mt-4 border-t border-border pt-3">
-          <p className="text-[11px] font-semibold text-muted-foreground mb-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">
             Lo que escribieron
           </p>
           <ul className="space-y-2">

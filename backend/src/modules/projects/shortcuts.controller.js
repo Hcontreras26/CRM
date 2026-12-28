@@ -167,7 +167,7 @@ export async function getUltimoLead(req, res, next) {
 export async function getQueueState(req, res, next) {
   try {
     const projectId = parseInt(req.params.id);
-    if (isNaN(projectId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(projectId)) throw new AppError('ID no válido', 400, 'INVALID_ID');
 
     // La lista sale de `reparto.js`, la misma que usa el alta. Aqui habia una
     // consulta propia que no miraba `is_available`, ni las ausencias de hoy, ni
@@ -265,7 +265,7 @@ export async function getCatalog(req, res) {
 export async function saveShortcuts(req, res, next) {
   try {
     const projectId = parseInt(req.params.id);
-    if (isNaN(projectId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(projectId)) throw new AppError('ID no válido', 400, 'INVALID_ID');
 
     const parsed = shortcutsBodySchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');

@@ -1,5 +1,4 @@
-
-import { formatCurrencyShort } from '@/shared/lib/format';// Export del reporte CRM (overview) a PDF — patrón clonado de reports-ia.api.ts
+// Export del reporte CRM (overview) a PDF — patrón clonado de reports-ia.api.ts
 // CRM-F3-008. jsPDF directo sin html2canvas (los charts se materializan como tablas).
 
 const ESTADOS: Record<string, string> = {
@@ -28,7 +27,7 @@ interface OverviewData {
   _seguimiento?: any;
 }
 
-const fmtEur = (n: number) => formatCurrencyShort(Number(n || 0));
+const fmtEur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
 
 export async function exportReportPDF(data: OverviewData, projectName: string | undefined, range: Range): Promise<void> {
   const { jsPDF } = await import('jspdf');

@@ -82,7 +82,7 @@ function calcular(clave: string): Rango {
   return { from: iso(primeroDelPasado), to: iso(ultimoDelPasado) };
 }
 
-const ATAJOS: { clave: string; texto: string }[] = [
+export const ATAJOS: { clave: string; texto: string }[] = [
   { clave: 'hoy', texto: 'Hoy' },
   { clave: 'ayer', texto: 'Ayer' },
   { clave: 'semana', texto: 'Esta semana' },
@@ -91,7 +91,7 @@ const ATAJOS: { clave: string; texto: string }[] = [
   { clave: 'pasado', texto: 'Mes pasado' },
 ];
 
-const ESTE_ANO = { clave: 'ano', texto: 'Este año' };
+export const ESTE_ANO = { clave: 'ano', texto: 'Este año' };
 
 export default function RangoRapido({
   valor,
@@ -131,10 +131,11 @@ export default function RangoRapido({
 
   const sinFechas = !valor?.from && !valor?.to;
   // Lo elegido, en gris marcado y no en el azul de la acción principal (pasada 2).
-  const clase = (puesto: boolean) => `h-7 px-2.5 rounded-md border border-border text-xs transition-colors ${tonoElegido(puesto)}`;
+  // Un solo grupo con un borde: seis botones con su caja en cada pantalla eran ruido.
+  const clase = (puesto: boolean) => `h-full flex-none whitespace-nowrap px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${tonoElegido(puesto)}`;
 
   return (
-    <div className={`flex flex-wrap items-center gap-1 ${className}`} role="group" aria-label="Atajos de fecha">
+    <div className={`sin-barra inline-flex h-8 max-w-full max-sm:max-w-[calc(100vw-2rem)] flex-none divide-x divide-border overflow-x-auto rounded-[7px] border border-border bg-card ${className}`} role="group" aria-label="Atajos de fecha">
       {desdeSiempre && (
         <button type="button" aria-pressed={sinFechas} onClick={() => alElegir({ from: '', to: '' })}
           title="Todo, sin fecha de inicio ni de fin" className={clase(sinFechas)}>

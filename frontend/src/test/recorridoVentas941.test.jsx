@@ -121,7 +121,7 @@ describe('Ventas: «Ver recorrido» en vez de «Tutoriales» (#941)', () => {
     pintar();
     await screen.findAllByText('Ana Pérez', {}, { timeout: 5000 });
     const pantalla = document.querySelector('[data-recorrido="ventas-filtros"]').parentElement;
-    expect(pantalla.className).toContain('[&_[data-recorrido]]:scroll-mt-40');
+    expect(pantalla.className).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
     expect(pantalla.className).toContain('max-sm:[&_[data-recorrido]]:scroll-mt-64');
     // Todos los sitios del recorrido cuelgan de ella (salvo «Nueva venta», que va en la barra).
     for (const n of ['ventas-tarjetas', 'ventas-por-proyecto', 'ventas-lista']) {

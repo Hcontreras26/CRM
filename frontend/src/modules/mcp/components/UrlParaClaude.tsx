@@ -2,7 +2,6 @@ import { Copy, Robot, X } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import { toast } from '@/shared/hooks/useToast';
 import { urlParaClaude } from '@/modules/connectors/api/connectors.api';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * La URL de una conexión de Claude, la única vez que se ve entera: para pegarla
@@ -28,7 +27,7 @@ export default function UrlParaClaude({ token, nombre, onCerrar }: { token: stri
             <div className="flex items-center gap-2 rounded-md border border-border bg-muted/40 p-2">
               <code className="min-w-0 flex-1 break-all text-xs">{url}</code>
               <button type="button" onClick={copiar}
-                className={buttonVariants({ className: 'shrink-0' })}>
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90">
                 <Copy size={14} /> Copiar
               </button>
             </div>

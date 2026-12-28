@@ -41,31 +41,31 @@ export default function TuDiaDeHoy({ today, onAbrirLead }) {
           className="bg-card rounded-md p-3 border border-border text-left hover:border-warning/40 hover:bg-warning-soft/30 transition-colors disabled:cursor-default disabled:hover:border-border disabled:hover:bg-card">
           <p className="text-xs font-medium text-muted-foreground">Pendientes</p>
           <p className="text-2xl font-semibold tabular-nums text-warning">{totalPendientes}</p>
-          <p className="text-[10px] text-muted-foreground">recordatorios hoy</p>
+          <p className="text-xs text-muted-foreground">Recordatorios hoy</p>
         </button>
         <button onClick={() => navigate('/prospectos')}
           className="bg-card rounded-md p-3 border border-border text-left hover:border-info/40 hover:bg-info-soft/30 transition-colors">
           <p className="text-xs font-medium text-muted-foreground">Nuevos</p>
           <p className="text-2xl font-semibold tabular-nums text-info">{today.nuevos_hoy || 0}</p>
-          <p className="text-[10px] text-muted-foreground">hoy ({today.nuevos_semana || 0} semana)</p>
+          <p className="text-xs text-muted-foreground">Hoy ({today.nuevos_semana || 0} semana)</p>
         </button>
         <button onClick={() => navigate('/prospectos?qf=sin-actividad')}
           className="bg-card rounded-md p-3 border border-border text-left hover:border-warning/40 hover:bg-warning-soft/30 transition-colors">
           <p className="text-xs font-medium text-muted-foreground">Inactivos</p>
           <p className="text-2xl font-semibold tabular-nums text-warning">{today.inactivos || 0}</p>
-          <p className="text-[10px] text-muted-foreground">prospectos sin actividad</p>
+          <p className="text-xs text-muted-foreground">Prospectos sin actividad</p>
         </button>
         <button onClick={() => navigate('/finanzas/por-cobrar')}
           className="bg-card rounded-md p-3 border border-border text-left hover:border-destructive/40 hover:bg-destructive-soft/30 dark:hover:bg-destructive-soft/40 transition-colors">
           <p className="text-xs font-medium text-muted-foreground">Cobros vencidos</p>
           <p className="text-2xl font-semibold tabular-nums text-destructive">{today.cobros_vencidos || 0}</p>
-          <p className="text-[10px] text-muted-foreground" title="Cuenta ventas con saldo pendiente y fecha de pago ya pasada. «Cuentas por cobrar» (Finanzas) cuenta cuotas e importes; son dos cifras distintas.">ventas con la fecha de pago pasada</p>
+          <p className="text-xs text-muted-foreground" title="Cuenta ventas con saldo pendiente y fecha de pago ya pasada. «Cuentas por cobrar» (Finanzas) cuenta cuotas e importes; son dos cifras distintas.">Ventas con la fecha de pago pasada</p>
         </button>
         <button onClick={() => navigate('/finanzas/ingresos')}
           className="bg-card rounded-md p-3 border border-border text-left hover:border-success/40 hover:bg-success-soft/30 transition-colors">
           <p className="text-xs font-medium text-muted-foreground">Ingresos hoy</p>
           <p className="text-2xl font-semibold tabular-nums text-success">{formatCurrencyShort(today.ingresos_hoy || 0)}</p>
-          <p className="text-[10px] text-muted-foreground">cobrado hoy</p>
+          <p className="text-xs text-muted-foreground">Cobrado hoy</p>
         </button>
       </div>
 
@@ -85,7 +85,7 @@ export default function TuDiaDeHoy({ today, onAbrirLead }) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-sm truncate">{r.lead_nombre}</span>
-                    {r.vencido && <span className="text-[9px] font-bold bg-destructive-soft text-destructive-soft-foreground px-1.5 py-0.5 rounded">VENCIDO</span>}
+                    {r.vencido && <span className="text-[11px] font-bold bg-destructive-soft text-destructive-soft-foreground px-1.5 py-0.5 rounded">VENCIDO</span>}
                   </div>
                   <p className="text-xs text-muted-foreground truncate">{r.nota || 'Sin nota'}</p>
                 </div>

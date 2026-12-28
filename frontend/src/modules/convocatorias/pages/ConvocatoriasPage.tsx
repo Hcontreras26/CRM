@@ -11,7 +11,6 @@ import { tramosDelEmbudo, hayEmbudo } from '../lib/ofrecimiento';
 import usePermission from '@/shared/hooks/usePermission';
 // El recorrido guiado de la pantalla (#941, tanda G).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Convocatorias: las campañas, el embudo y a quién hay que contestarle hoy (#86).
@@ -294,7 +293,7 @@ export default function ConvocatoriasPage() {
             </div>
             <div className="mt-2 flex items-center gap-2">
               <button type="button" onClick={crear}
-                className={buttonVariants()}>
+                className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary/40">
                 Crear
               </button>
               <button type="button" className={boton} onClick={() => setCreando(false)}>Cancelar</button>

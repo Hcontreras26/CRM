@@ -6,7 +6,6 @@ import {
 import { TrendUp, TrendDown, Minus } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
-import { formatCurrencyShort } from '@/shared/lib/format';
 // Cómo va el periodo, contra el periodo justo anterior del mismo tamaño, y el
 // año mes a mes debajo.
 //
@@ -29,7 +28,9 @@ function usaTemaOscuro() {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
 }
 
-const eur = (n) => formatCurrencyShort(Number(n) || 0);
+const eur = (n) => new Intl.NumberFormat('es-ES', {
+  style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
+}).format(Number(n) || 0);
 const num = (n) => new Intl.NumberFormat('es-ES').format(Number(n) || 0);
 const pct = (n) => `${new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(Number(n) || 0)}%`;
 
@@ -201,7 +202,7 @@ export default function EvolucionVentas({ projectId = null, issuerId = null, fro
               m.clave === medidaClave ? 'border-primary/50 bg-primary/5' : 'border-border hover:bg-muted/40'
             }`}
           >
-            <div className="text-[11px] text-muted-foreground font-semibold">{m.etiqueta}</div>
+            <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">{m.etiqueta}</div>
             <div className="text-lg font-bold tabular-nums mt-0.5">{m.fmt(t[m.clave])}</div>
             <div className="flex items-center gap-1.5 mt-0.5">
               {/* La tasa varía en puntos, no en porcentaje sobre porcentaje. */}
@@ -253,7 +254,7 @@ export default function EvolucionVentas({ projectId = null, issuerId = null, fro
 
           {meses.length > 1 && (
             <div className="mt-4 pt-4 border-t border-border">
-              <h4 className="text-xs font-bold text-muted-foreground mb-2">
+              <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">
                 Mes a mes · {medida.etiqueta}
               </h4>
               <div className="h-[132px] -ml-2">

@@ -127,18 +127,17 @@ describe('Diplomas: la columna de acciones se ve sin deslizar (QA 25/11)', () =>
   });
 });
 
-describe('Ficha del alumno: sin hueco muerto abajo (el rayo ya no flota, 17/12)', () => {
-  it('el contenedor de la ficha no añade pb-24: el sitio de la barra del móvil lo deja AppLayout', async () => {
+describe('Ficha del alumno: el botón flotante no tapa el final (QA 25/11)', () => {
+  it('el contenedor de la ficha deja sitio abajo (pb-24, como Diplomas)', async () => {
     render(
       <MemoryRouter initialEntries={['/ficha/7']}>
         <Routes><Route path="/ficha/:id" element={<ClientDetailPage />} /></Routes>
       </MemoryRouter>,
     );
     const nombre = await screen.findAllByText('María Alumna');
-    // Pasada 2: la ficha va de borde a borde dentro de `Pantalla` (la del margen negativo).
-    const ficha = nombre[0].closest('div[class*="-mx-4"]');
+    const ficha = nombre[0].closest('div[class*="max-w-[1100px]"]');
     expect(ficha).not.toBeNull();
-    expect(ficha.className).not.toMatch(/\bpb-24\b/);
+    expect(ficha.className).toMatch(/\bpb-24\b/);
     expect(ficha.className).not.toMatch(/\bpb-8\b/);
   });
 });

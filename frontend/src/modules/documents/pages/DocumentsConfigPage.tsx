@@ -8,7 +8,6 @@ import { toast } from '@/shared/hooks/useToast';
 import client from '@/shared/api/client';
 import usePermission from '@/shared/hooks/usePermission';
 import { useProyectosDelAmbito } from '@/shared/hooks/useAmbito';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 interface Project {
   id: number;
@@ -223,7 +222,7 @@ export default function DocumentsConfigPage() {
 
       {/* Counters por proyecto */}
       <section>
-        <h3 className="text-xs font-boldr text-muted-foreground/70 mb-3 px-1">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground/70 mb-3 px-1">
           Numeración por proyecto
         </h3>
         <div className="grid gap-3 md:grid-cols-2">
@@ -420,7 +419,7 @@ function EditCounterDialog({ row, value, onChange, saving, onCancel, onSave }: E
             type="button"
             onClick={onSave}
             disabled={saving}
-            className={buttonVariants()}
+            className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
             <Check size={14} />
             {saving ? 'Guardando…' : 'Guardar'}

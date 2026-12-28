@@ -57,7 +57,7 @@ export default function RefundDialog({ open, conversion, onClose, onSaved }: Pro
 
   return (
     <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-      <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="fixed inset-0 !m-0 bg-black/40" onClick={onClose} />
       <div role="dialog" className="relative bg-card sm:rounded-lg border border-border w-full max-w-md flex flex-col">
         <div className="px-5 py-4 border-b border-border flex items-start gap-3">
           <div className="w-9 h-9 rounded-md bg-warning-soft text-warning-soft-foreground flex items-center justify-center flex-shrink-0">
@@ -77,7 +77,7 @@ export default function RefundDialog({ open, conversion, onClose, onSaved }: Pro
         <div className="p-5 space-y-3">
           <div className="flex items-start gap-2 p-3 rounded-md bg-warning-soft border border-warning/30">
             <Warning size={16} className="text-warning flex-shrink-0 mt-0.5" weight="duotone" />
-            <p className="text-[11px] text-warning-soft-foreground">
+            <p className="text-xs text-warning-soft-foreground">
               Esta funcionalidad está en <strong>fase de prueba</strong>. No se recomienda usar todavía en operativa real porque pueden perderse datos. El importe se registra pero no modifica el "pagado" original de la conversión (se calcula neto al leer).
             </p>
           </div>
@@ -92,7 +92,7 @@ export default function RefundDialog({ open, conversion, onClose, onSaved }: Pro
                 placeholder={pagado.toFixed(2)}
                 className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm"
               />
-              <p className="text-[10px] text-muted-foreground mt-1">Máx: {pagado.toFixed(2)}€</p>
+              <p className="text-xs text-muted-foreground mt-1">Máx: {pagado.toFixed(2)}€</p>
             </div>
             <div>
               <label className="text-xs font-semibold text-foreground mb-1.5 block">Fecha</label>
@@ -119,7 +119,7 @@ export default function RefundDialog({ open, conversion, onClose, onSaved }: Pro
 
         <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
           <button onClick={onClose} disabled={saving}
-            className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+            className="inline-flex items-center h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
             Cancelar
           </button>
           <button onClick={handleSave} disabled={saving || !importe}

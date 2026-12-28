@@ -180,9 +180,9 @@ export default function InvoiceButton({ projectId, leadId, conversionId, items, 
 
   const cls = size === 'md'
     ? 'inline-flex items-center gap-1.5 h-9 px-3 rounded-md border text-sm font-semibold'
-    : 'inline-flex items-center gap-1 h-7 px-2 rounded text-[11px] font-semibold border';
+    : 'inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] text-sm font-medium border';
   const skin = (isDraft || incompleta)
-    ? 'border-warning bg-warning-soft text-warning-soft-foreground hover:bg-warning-soft'
+    ? 'border-warning/40 bg-warning-soft text-warning-soft-foreground'
     : 'border-border bg-card hover:bg-muted';
 
   return (
@@ -193,16 +193,16 @@ export default function InvoiceButton({ projectId, leadId, conversionId, items, 
           : existing ? `Ver ${existing.tipo === 'proforma' ? 'proforma' : 'factura'} ${existing.codigo || ''}`
           : sinPago ? 'Sin pago aún: se emitirá una PROFORMA (no factura). Al registrar el pago se generará la factura.'
           : 'Emitir factura'}>
-        {(isDraft || incompleta) ? <Warning size={size === 'md' ? 14 : 12} weight="bold" /> : <Receipt size={size === 'md' ? 14 : 12} weight="bold" />}
+        {(isDraft || incompleta) ? <Warning size={14} className="max-sm:hidden" /> : <Receipt size={14} className="max-sm:hidden" />}
         {existing
-          ? (isDraft ? 'BORRADOR — emitir' : incompleta ? `Nº ${existing.codigo} — completar` : `Nº ${existing.codigo}`)
+          ? (isDraft ? 'Borrador: emitir' : incompleta ? `Nº ${existing.codigo} · completar` : `Nº ${existing.codigo}`)
           : sinPago ? 'Emitir proforma' : 'Emitir factura'}
       </button>
 
       {/* Confirmación: proforma sin pago o factura cuando ya existe un cobro. */}
       {choiceOpen && (
         <div className="fixed inset-0 z-[85] flex items-center justify-center p-4" onClick={() => setChoiceOpen(false)}>
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
+          <div className="fixed inset-0 bg-black/40" />
           {/* `text-left` a proposito: este cuadro se pinta DENTRO de la celda de
               la tabla, que es `text-right`, y el alineado se hereda por el DOM
               aunque el modal flote encima. Se veia todo pegado a la derecha. */}
@@ -224,18 +224,18 @@ export default function InvoiceButton({ projectId, leadId, conversionId, items, 
                 className="mt-1 w-full h-9 px-3 rounded-md border border-border bg-background text-sm tabular-nums"
               />
               {sugerido && (
-                <span className="block text-[11px] text-muted-foreground mt-1">
+                <span className="block text-xs text-muted-foreground mt-1">
                   El siguiente libre es el <b>{sugerido}</b>. Puedes poner ese u otro.
                 </span>
               )}
-              <span className="block text-[11px] text-warning-soft-foreground mt-1.5">
+              <span className="block text-xs text-warning-soft-foreground mt-1.5">
                 {NUMERO_LO_DA_EL_CRM}
               </span>
             </label>
 
                 <div className="flex justify-end gap-2">
-                  <button onClick={() => setChoiceOpen(false)} className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">No</button>
-                  <button onClick={() => doEmit(true)} disabled={!numero} className="h-9 px-4 rounded-md bg-primary disabled:opacity-50 text-primary-foreground text-sm font-semibold hover:bg-primary/90">Sí, emitir proforma</button>
+                  <button onClick={() => setChoiceOpen(false)} className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">No</button>
+                  <button onClick={() => doEmit(true)} disabled={!numero} className="h-8 px-4 rounded-md bg-primary disabled:opacity-50 text-primary-foreground text-sm font-semibold hover:bg-primary/90">Sí, emitir proforma</button>
                 </div>
               </>
             ) : (
@@ -255,18 +255,18 @@ export default function InvoiceButton({ projectId, leadId, conversionId, items, 
                 className="mt-1 w-full h-9 px-3 rounded-md border border-border bg-background text-sm tabular-nums"
               />
               {sugerido && (
-                <span className="block text-[11px] text-muted-foreground mt-1">
+                <span className="block text-xs text-muted-foreground mt-1">
                   El siguiente libre es el <b>{sugerido}</b>. Puedes poner ese u otro.
                 </span>
               )}
-              <span className="block text-[11px] text-warning-soft-foreground mt-1.5">
+              <span className="block text-xs text-warning-soft-foreground mt-1.5">
                 {NUMERO_LO_DA_EL_CRM}
               </span>
             </label>
 
                 <div className="flex justify-end gap-2">
-                  <button onClick={() => setChoiceOpen(false)} className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">Cancelar</button>
-                  <button onClick={() => doEmit(false)} disabled={!numero} className="h-9 px-4 rounded-md bg-primary disabled:opacity-50 text-primary-foreground text-sm font-semibold hover:bg-primary/90">Sí, emitir factura</button>
+                  <button onClick={() => setChoiceOpen(false)} className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">Cancelar</button>
+                  <button onClick={() => doEmit(false)} disabled={!numero} className="h-8 px-4 rounded-md bg-primary disabled:opacity-50 text-primary-foreground text-sm font-semibold hover:bg-primary/90">Sí, emitir factura</button>
                 </div>
               </>
             )}

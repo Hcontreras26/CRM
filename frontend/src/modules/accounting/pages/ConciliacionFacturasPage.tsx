@@ -248,7 +248,7 @@ export default function ConciliacionFacturasPage() {
             ) : (
               <div className="relative overflow-x-auto">
                 <table className="w-full text-sm block sm:table">
-                  <thead className="hidden sm:table-header-group text-left text-[11px] text-muted-foreground">
+                  <thead className="hidden sm:table-header-group text-left text-[11px] uppercase tracking-wide text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-medium">Factura</th>
                       <th className="px-3 py-2 font-medium">Cliente</th>
@@ -309,7 +309,7 @@ export default function ConciliacionFacturasPage() {
             ) : (
               <div className="relative overflow-x-auto">
                 <table className="w-full text-sm block sm:table">
-                  <thead className="hidden sm:table-header-group text-left text-[11px] text-muted-foreground">
+                  <thead className="hidden sm:table-header-group text-left text-[11px] uppercase tracking-wide text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-medium">Cobro</th>
                       <th className="px-3 py-2 font-medium">Cliente</th>

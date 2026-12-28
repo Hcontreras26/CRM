@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from '@/shared/hooks/useToast';
 import { facturaAutomaticaApi, type EnvioDeLaVenta } from '../api/facturaAutomatica.api';
 import EnvioFacturaCampos, { aEnvioFactura, envioInicial, faltaConfirmar, type EnvioEnEdicion } from './EnvioFacturaCampos';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /*
   «Enviar factura automáticamente» y el correo de una venta, desde la cola de
@@ -71,7 +70,7 @@ export default function EnvioFacturaDialog({ conversionId, cliente, onClose, onG
         <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
           <button type="button" onClick={onClose} disabled={guardando} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
           <button type="button" onClick={guardar} disabled={guardando || !datos}
-            className={buttonVariants()}>
+            className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
             {guardando ? 'Guardando…' : 'Guardar'}
           </button>
         </div>

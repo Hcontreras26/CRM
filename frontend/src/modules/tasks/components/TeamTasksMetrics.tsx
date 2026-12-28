@@ -25,7 +25,7 @@ export function TeamTasksMetrics({ metrics, loading, onSelectUser }: TeamTasksMe
     <div className="bg-card border border-border rounded-lg overflow-x-auto shadow-sm">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-border text-left text-[11px] text-muted-foreground bg-muted/40">
+          <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-muted-foreground bg-muted/40">
             <th className="px-4 py-2.5 font-semibold">Persona</th>
             <th className="px-3 py-2.5 font-semibold text-right">Abiertas</th>
             <th className="px-3 py-2.5 font-semibold text-right">Vencidas</th>
@@ -89,7 +89,7 @@ export function TeamAreaMetrics({ metrics, loading, onSelectArea }: TeamAreaMetr
     <div className="bg-card border border-border rounded-lg overflow-x-auto shadow-sm">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-border text-left text-[11px] text-muted-foreground bg-muted/40">
+          <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-muted-foreground bg-muted/40">
             <th className="px-4 py-2.5 font-semibold">Área</th>
             <th className="px-3 py-2.5 font-semibold text-right">Personas</th>
             <th className="px-3 py-2.5 font-semibold text-right">Abiertas</th>

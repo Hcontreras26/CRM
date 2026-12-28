@@ -338,7 +338,7 @@ function DelMes({ empresas, empresa, quien }: { empresas: EmpresaDelGrupo[]; emp
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-tabla">
-              <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+              <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th className="px-2 py-2">Colaborador</th><th className="px-2 py-2">Área</th><th className="px-2 py-2">Empresa</th>
                   <th className="px-2 py-2 text-right">Acordado</th><th className="px-2 py-2">Correo</th><th className="px-2 py-2">Enlace</th><th className="px-2 py-2">Factura</th>
@@ -526,7 +526,7 @@ function Colaboradores({ empresas, empresa, quien }: { empresas: EmpresaDelGrupo
               <li key={r.id} className="flex flex-wrap items-center gap-2 py-1.5">
                 <span className="font-medium">{r.nombre}</span>
                 <span className="text-xs text-muted-foreground truncate max-w-[16rem]" title={r.email}>{r.email}</span>
-                {!r.active && <span className="rounded-full px-2 py-0.5 text-secundario font-semibold bg-warning-soft text-warning-soft-foreground">Desactivada</span>}
+                {!r.active && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-warning-soft text-warning-soft-foreground">Desactivada</span>}
                 <Button size="sm" variant="outline" className="ml-auto" onClick={() => setParaRedactora(r)}>
                   <Plus size={13} weight="bold" className="mr-1.5" /> Crear su ficha
                 </Button>
@@ -550,7 +550,7 @@ function Colaboradores({ empresas, empresa, quien }: { empresas: EmpresaDelGrupo
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-tabla">
-              <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+              <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2">Nombre</th><th className="px-3 py-2">Área</th><th className="px-3 py-2">Empresas</th>
                   <th className="px-3 py-2">Acordado</th><th className="px-3 py-2">Correo</th><th className="px-3 py-2">Estado</th><th className="px-3 py-2" />

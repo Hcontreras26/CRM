@@ -46,7 +46,7 @@ export default function ChannelsConfigPage() {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="font-semibold text-base">Backend pendiente</h2>
-            <span className="text-secundario font-bold px-2 py-0.5 rounded-full bg-warning-soft text-warning-soft-foreground">
+            <span className="text-secundario font-bold px-2 py-0.5 rounded-full bg-warning-soft text-warning-soft-foreground uppercase tracking-wide">
               En breve
             </span>
           </div>
@@ -59,7 +59,7 @@ export default function ChannelsConfigPage() {
       </div>
 
       <section>
-        <h3 className="text-xs font-boldr text-muted-foreground/70 mb-3 px-1">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground/70 mb-3 px-1">
           Lo que viene
         </h3>
         <div className="grid gap-3 sm:grid-cols-2">

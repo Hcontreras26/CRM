@@ -4,7 +4,6 @@ import { RUTAS_ATERRIZAJE } from '@/shared/lib/rutasAterrizaje';
 import { toast } from '@/shared/hooks/useToast';
 import * as api from '../api/permissions.api';
 import type { RoleView, SystemDefaults } from '../api/permissions.api';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * La vista con la que arranca un rol. Tarea #7, parte 4.
@@ -210,7 +209,7 @@ export default function PestanaVista({ roleKey, esFijo, customId, defaults }: Pr
             type="button"
             onClick={guardar}
             disabled={!sucio || guardando}
-            className={buttonVariants()}
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <FloppyDisk size={14} weight="bold" /> {guardando ? 'Guardando…' : 'Guardar vista'}
           </button>

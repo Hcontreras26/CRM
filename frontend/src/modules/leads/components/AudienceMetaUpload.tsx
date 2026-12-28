@@ -48,7 +48,7 @@ export function UploadStatusCard({ upload, onReset }: { upload: MetaUpload; onRe
                 active ? 'text-info' :
                 'text-muted-foreground'
               }`}>
-                <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
                   completed ? 'bg-success-soft text-success-soft-foreground' :
                   active ? 'bg-info-soft text-info-soft-foreground' :
                   'bg-muted'
@@ -89,7 +89,7 @@ export function MetaHistorySection({ history, loading }: { history: MetaUploadHi
       </div>
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-[11px] text-muted-foreground">
+          <thead className="bg-muted/50 text-xs text-muted-foreground">
             <tr>
               <th className="text-left px-4 py-2 font-bold">Audiencia</th>
               <th className="text-left px-4 py-2 font-bold">Fecha</th>
@@ -103,7 +103,7 @@ export function MetaHistorySection({ history, loading }: { history: MetaUploadHi
               <tr key={h.audienceId} className="border-b last:border-0 hover:bg-muted/30">
                 <td className="px-4 py-2.5">
                   <div className="font-semibold truncate max-w-[280px]">{h.audienceName}</div>
-                  <div className="text-[10px] text-muted-foreground font-mono">{h.audienceId}</div>
+                  <div className="text-[11px] text-muted-foreground font-mono">{h.audienceId}</div>
                 </td>
                 <td className="px-4 py-2.5 text-muted-foreground">
                   {new Date(h.uploadedAt).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
@@ -113,7 +113,7 @@ export function MetaHistorySection({ history, loading }: { history: MetaUploadHi
                   {h.matchRate != null ? <span className="font-semibold">{h.matchRate}%</span> : <span className="text-muted-foreground">—</span>}
                 </td>
                 <td className="px-4 py-2.5">
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${
+                  <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${
                     h.status === 'completed' ? 'bg-success-soft text-success-soft-foreground' :
                     h.status === 'error' ? 'bg-destructive-soft text-destructive-soft-foreground' :
                     'bg-info-soft text-info-soft-foreground'
@@ -130,9 +130,9 @@ export function MetaHistorySection({ history, loading }: { history: MetaUploadHi
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="font-semibold truncate">{h.audienceName}</div>
-                <div className="text-[10px] text-muted-foreground font-mono">{h.audienceId}</div>
+                <div className="text-[11px] text-muted-foreground font-mono">{h.audienceId}</div>
               </div>
-              <span className={`px-2 py-0.5 rounded text-[10px] font-medium flex-shrink-0 ${
+              <span className={`px-2 py-0.5 rounded text-[11px] font-medium flex-shrink-0 ${
                 h.status === 'completed' ? 'bg-success-soft text-success-soft-foreground' :
                 h.status === 'error' ? 'bg-destructive-soft text-destructive-soft-foreground' :
                 'bg-info-soft text-info-soft-foreground'

@@ -3,11 +3,11 @@ import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import { CheckCircle } from '@phosphor-icons/react';
 import { invoicesApi } from '../api/invoices.api';
 import type { Invoice } from '../api/invoices.api';
-import { formatDateNumeric, formatCurrency } from '@/shared/lib/format';
+import { formatDateNumeric } from '@/shared/lib/format';
 import { toast } from '@/shared/hooks/useToast';
 
 const fmt = (n: number | string | null | undefined) =>
-  formatCurrency(Number(n || 0));
+  new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
 
 // Hoy en la hora de quien lo usa, no en UTC: a las 21:00 en Caracas ya es mañana en UTC.
 function hoy() {

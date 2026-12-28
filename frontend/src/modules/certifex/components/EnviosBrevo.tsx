@@ -125,7 +125,7 @@ export default function EnviosBrevo({ nexpediente }: { nexpediente: string }) {
 
   return (
     <section id="envios" aria-labelledby="envios-titulo" className="border-b border-border px-4 py-3">
-      <h3 id="envios-titulo" className="mb-1.5 text-xs font-semibold text-muted-foreground">Envíos</h3>
+      <h3 id="envios-titulo" className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Envíos</h3>
       {error ? (
         <p className="text-xs text-muted-foreground">No se pudieron cargar los envíos: {error}</p>
       ) : !datos ? (

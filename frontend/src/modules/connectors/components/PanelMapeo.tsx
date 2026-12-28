@@ -7,7 +7,6 @@ import Portal from '@/shared/components/ui/portal';
 import { toast } from '@/shared/hooks/useToast';
 import { conectoresApi, type Conector, type VistaPrevia } from '../api/connectors.api';
 import { lista } from '@/shared/lib/lista';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Probar el conector y decirle a que campo del CRM va cada dato (#6, parte 2).
@@ -273,7 +272,7 @@ export default function PanelMapeo({ conector, onCerrar, onCambiado }: Props) {
                 Cerrar
               </button>
               <button type="button" onClick={guardarMapeo} disabled={guardando || !!error || cargando}
-                className={buttonVariants()}>
+                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
                 <MagicWand size={14} /> {guardando ? 'Guardando…' : 'Guardar el mapeo'}
               </button>
             </div>

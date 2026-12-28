@@ -128,7 +128,9 @@ const pintar = (id) => {
   if (PANTALLAS[id].empresa) ambito.current = EMPRESA;
   return render(<MemoryRouter initialEntries={[PANTALLAS[id].ruta || '/']}>{PANTALLAS[id].pintar()}</MemoryRouter>);
 };
-const titulos = (id, fuera = []) => RECORRIDOS_GESTORA[id].pasos.map((p) => p.titulo).filter((t) => !fuera.includes(t));
+/** El paso «Lista o cobros y ranking» llega con el rediseño de Clientes (#1441): hasta entonces se salta. */
+const sinPintar = (p) => p.titulo === 'Lista o cobros y ranking' && !document.querySelector('[data-recorrido="clientes-vista"]');
+const titulos = (id, fuera = []) => RECORRIDOS_GESTORA[id].pasos.filter((p) => !sinPintar(p)).map((p) => p.titulo).filter((t) => !fuera.includes(t));
 const cargada = (id) => screen.findAllByText(PANTALLAS[id].cargada, {}, { timeout: 5000 });
 /** El botón del recorrido. En la ficha va en el menú «⋮» (rediseño #1441): se abre el menú primero. */
 function botonDelRecorrido(id) {

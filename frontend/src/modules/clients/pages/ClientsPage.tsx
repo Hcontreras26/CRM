@@ -12,7 +12,6 @@ import useUrlFilters from '@/shared/hooks/useUrlFilters';
 // orden, en el filtro de fechas y en el CSV, que lleva la fecha de hoy en España.
 import { formatFecha as fmtFecha, diasHasta, hoyEnMadrid } from '@/shared/lib/fechas';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import { Pantalla } from '@/shared/components/ui/Seccion';
 // El recorrido guiado de la pantalla (#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import ComoVoy from '@/modules/reports/components/ComoVoy';
@@ -29,7 +28,7 @@ import AccesosClave from '@/shared/components/ui/AccesosClave';
 import useCobrosClientes from '../hooks/useCobrosClientes';
 import {
   UserCheck, EnvelopeSimple, WhatsappLogo, ShoppingCart, DownloadSimple, Trash, Plus,
-  Wallet, Receipt, ChartLineUp, Prohibit,
+  GraduationCap, Wallet, Receipt, ChartLineUp, Prohibit,
 } from '@phosphor-icons/react';
 
 const RegisterSaleDialog = lazy(() => import('@/modules/sales/components/RegisterSaleDialog'));
@@ -37,7 +36,7 @@ import type { Client } from '@/shared/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { ROLES_DE_GESTORA } from '@/shared/lib/roles';
 import usePermission from '@/shared/hooks/usePermission';
-import { etiquetaProducto } from '@/shared/lib/etiquetas';
+import { etiquetaProducto, ofreceMatriculas } from '@/shared/lib/etiquetas';
 import { useSuspensionesMoodleEncendidas } from '@/shared/lib/suspensionesMoodle';
 
 function exportCSV(clients: Client[], filename: string, etiquetaPlural: string): void {
@@ -72,8 +71,6 @@ function exportCSV(clients: Client[], filename: string, etiquetaPlural: string):
 import { toast } from '@/shared/hooks/useToast';
 import { idsDelAmbito } from '@/shared/lib/ambitoInforme';
 
-import { formatCurrency, euros } from '@/shared/lib/format';
-import Segmentado from '@/shared/components/ui/Segmentado';
 const ConversionDialog = lazy(() => import('@/modules/conversions/components/ConversionDialog'));
 // AAAA-MM-DD que es un día del calendario (ni 2026-02-30 ni 2026-13-45).
 function esDiaQueExiste(v: string): boolean {
@@ -87,26 +84,32 @@ const SoftDeleteDialog = lazy(() => import('@/modules/leads/components/SoftDelet
 
 function fmt(n: number | string): string {
   // Con centimos: es lo facturado y lo pendiente de cada cliente.
-  return formatCurrency(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', {
+    style: 'currency', currency: 'EUR',
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
+  }).format(Number(n || 0));
 }
 
 // El plan de cuotas de un vistazo: cuántas hay, cuántas se han cobrado y
 // cuántas quedan. Es lo que se mira para saber por dónde va un cliente.
-function iniciales(nombre?: string | null) {
-  return (nombre || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() ?? '').join('');
-}
-
 function CeldaCuotas({ client: c }: { client: Client }) {
   const total = Number(c.total_cuotas) || 0;
   const pagadas = Number(c.cuotas_pagadas) || 0;
   const pendientes = Number(c.cuotas_pendientes) || 0;
-  if (total === 0) return <span className="text-muted-foreground/60">Sin plan</span>;
-  // Rediseño #1441 (pasada 3): una sola línea en gris, sin la pastilla azul ni los
-  // dos colores; el detalle de pagadas/pendientes, al pasar el ratón.
+  if (total === 0) return <span className="text-xs text-muted-foreground/60">Sin plan</span>;
   return (
-    <span className="whitespace-nowrap text-muted-foreground" title={`${pagadas} pagadas · ${pendientes} pendientes`}>
-      <span className="text-foreground">{pagadas}</span> de {total} {total === 1 ? 'cuota' : 'cuotas'}
-    </span>
+    <div className="min-w-[145px]">
+      <span className="inline-flex px-2 py-0.5 rounded bg-primary/10 text-primary text-xs font-semibold">
+        {total} {total === 1 ? 'cuota' : 'cuotas'}
+      </span>
+      <div className="mt-1 text-[10px] text-muted-foreground whitespace-nowrap">
+        <span className="text-success-soft-foreground">{pagadas} pagadas</span>
+        <span> · </span>
+        <span className={pendientes > 0 ? 'text-warning-soft-foreground' : ''}>
+          {pendientes} pendientes
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -118,13 +121,9 @@ function ProximoVencimiento({ fecha }: { fecha?: string | null }) {
   if (!texto) return <span className="text-muted-foreground/60">—</span>;
   const dias = diasHasta(fecha);
   if (dias !== null && dias < 0) {
-    return (
-      <span className="inline-flex whitespace-nowrap rounded-full bg-destructive-soft px-2 py-0.5 text-[12px] text-destructive" title="Esta cuota ya ha vencido y no consta cobrada">
-        vencida · {texto}
-      </span>
-    );
+    return <span className="text-destructive font-semibold" title="Esta cuota ya ha vencido y no consta cobrada">{texto} · vencida</span>;
   }
-  return <span className="whitespace-nowrap text-muted-foreground">{texto}</span>;
+  return <span>{texto}</span>;
 }
 
 interface QuickActionsProps {
@@ -223,8 +222,6 @@ export default function ClientsPage() {
     to: '',
     sort: 'recent',
     page: 1,
-    // Rediseño #1441 (pasada 3): «Lista» (por defecto) o «Cobros y ranking».
-    vista: '',
   });
   const { q: search, resp: filterResp, prod: filterProducto, estado_pago: estadoPagoUrl, cuotas: cuotasUrl, moodle: filtroMoodle, from: fromUrl, to: toUrl, sort: sortBy, page } = urlFilters as {
     q: string; resp: string; prod: string; estado_pago: string; cuotas: string; moodle: string; from: string; to: string; sort: string; page: number;
@@ -232,9 +229,6 @@ export default function ClientsPage() {
   // Con SUSPENSIONES_MOODLE_EN_PRODUCCION apagado, el filtro ni sale ni se manda.
   // Como los demás, un valor que no es del filtro (`?moodle=x`) se ignora.
   const conSuspensiones = useSuspensionesMoodleEncendidas();
-  // Lista: las cifras, los filtros y los clientes. «Cobros y ranking»: el puesto del mes,
-  // la salud del cobro, los próximos cobros y los accesos. Nada se ha quitado: cambia de vista.
-  const vista: 'lista' | 'resumen' = (urlFilters as { vista?: string }).vista === 'resumen' ? 'resumen' : 'lista';
   const filterMoodle = conSuspensiones && filtroMoodle === 'suspendidos' ? filtroMoodle : '';
   // Un enlace viejo o escrito a mano (`?cuotas=vencidas`) se mandaba tal cual: el
   // servidor respondía 400 y la lista se quedaba vacía con el error en inglés. Lo
@@ -411,7 +405,7 @@ export default function ClientsPage() {
   return (
     /* El margen de scroll de lo que señala el recorrido (#941): que la barra
        fija de arriba no tape el principio de lo señalado. */
-    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       {/* La accion principal va DENTRO de la cabecera, como «Nuevo prospecto» en
           Prospectos. Estaba al lado y por fuera: desde el marco del #33 la
           cabecera sube a la barra de arriba y el boton se quedaba solo en medio
@@ -422,28 +416,17 @@ export default function ClientsPage() {
         actions={(
           <>
             <VerRecorrido id="clientes" listo={!loading} />
-            <Segmentado
-              etiqueta="Vista"
-              recorrido="clientes-vista"
-              alto="h-8"
-              valor={vista}
-              onCambiar={(v) => setUrlFilters({ vista: v === 'resumen' ? 'resumen' : '' })}
-              opciones={[
-                { clave: 'lista', texto: 'Lista' },
-                { clave: 'resumen', texto: 'Cobros y ranking' },
-              ]}
-            />
             {activeProject?.id && !isAllProjects && can('clients.create') && (
-              <Button
+              <button
                 type="button"
                 data-recorrido="clientes-nueva"
                 onClick={() => setSaleOpen(true)}
-                className="whitespace-nowrap"
+                className="h-9 inline-flex items-center gap-1.5 px-3 rounded-md bg-primary text-primary-foreground text-xs sm:text-sm font-semibold hover:bg-primary/90 transition-colors whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2"
               >
-                <Plus size={16} />
+                <Plus size={14} weight="bold" />
                 <span className="hidden sm:inline">Registrar venta</span>
                 <span className="sm:hidden">Vender</span>
-              </Button>
+              </button>
             )}
           </>
         )}
@@ -451,7 +434,8 @@ export default function ClientsPage() {
 
       {/* La misma tarjeta que en Prospectos: aquí se mira lo que ya se cerró,
           y el porcentaje de cierre es justo lo que explica esta lista. */}
-      {/* La forma nueva (pasada 2): lo que no es franja ni lista lleva el borde de la página. */}
+      <ComoVoy compacto />
+
       <Suspense fallback={null}>
         <RegisterSaleDialog
           open={saleOpen}
@@ -470,23 +454,13 @@ export default function ClientsPage() {
         pendiente={totalPendiente}
       />
 
-      {/* Pasada 3: primero las cifras (igual que en «Lista»), luego el equipo en una
-          fila, sin caja, y debajo el cobro en dos columnas separadas por aire. */}
-      {vista === 'resumen' && (
-      <div className="border-b border-border px-4 py-5 empty:hidden lg:px-6">
-        <ComoVoy compacto />
-      </div>
-      )}
-
-      {/* El reparto del cobro manda porque es lo que más se mira. Antes aquí se pasaba de las cifras a la tabla directamente:
+      {/* Las tres columnas, con las proporciones de Prospectos: el reparto del
+          cobro manda porque es lo que más se mira, y los accesos son la columna
+          estrecha. Antes aquí se pasaba de las cifras a la tabla directamente:
           no había forma de saber qué tocaba cobrar sin irse a Contabilidad. */}
-      {/* 17/12 (saturación): la tercera columna, «Accesos clave», repetía el menú y
-          empujaba la lista fuera de la pantalla. Quedan dos columnas y los mismos
-          accesos en una fila de enlaces debajo, dentro del mismo paso del recorrido. */}
-      {vista === 'resumen' && (
-      <section data-recorrido="clientes-cobros" className="space-y-6 px-4 py-6 lg:px-6">
+      <section data-recorrido="clientes-cobros" className="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(300px,0.9fr)_minmax(260px,0.7fr)]">
         {veCobros && (
-          <div className="grid gap-x-12 gap-y-8 xl:grid-cols-2">
+          <>
             <SaludDeCobro
               tramos={tramos}
               onVerPorCobrar={() => navigate('/finanzas/por-cobrar')}
@@ -496,27 +470,23 @@ export default function ClientsPage() {
               onAbrir={(leadId) => navigate(`/clientes/${leadId}`)}
               onVerTodos={() => navigate('/finanzas/por-cobrar')}
             />
-          </div>
+          </>
         )}
         <AccesosClave
-          variante="fila"
           accesos={[
-            // Pasada 1: fuera lo que ya está a un clic en esta misma pantalla.
-            // «Solicitud de admisión» es la pestaña de arriba (sale con la
-            // misma condición, `ofreceMatriculas`), y «Por cobrar» son los
-            // botones de Salud de cobro y Próximos cobros. Si esos dos bloques
-            // no salen, el acceso se queda.
-            ...(!veCobros ? [
-              { label: 'Por cobrar', detail: 'Cuotas pendientes', icon: Wallet, to: '/finanzas/por-cobrar' },
+            // Matrículas no se ofrece si el proyecto no las tiene. Dos señales:
+            // que alguien haya apagado el módulo —lo que ya mira el menú— o que
+            // sea una plataforma de suscripción, donde no existen. Ver
+            // `ofreceMatriculas`.
+            ...(ofreceMatriculas(activeProject) ? [
+              { label: 'Solicitud de admisión', detail: `Las que llegan para cada ${etiqueta.singular.toLowerCase()}`, icon: GraduationCap, to: '/clientes/matriculas' },
             ] : []),
+            { label: 'Por cobrar', detail: 'Cuotas pendientes', icon: Wallet, to: '/finanzas/por-cobrar' },
             { label: 'Ventas', detail: 'Registrar y consultar', icon: Receipt, to: '/finanzas/ventas' },
             { label: 'Reportes', detail: 'Números descargables', icon: ChartLineUp, to: '/informes' },
           ]}
         />
       </section>
-      )}
-
-      {vista === 'lista' && (<>
 
       {/* Barra de filtros FUERA del card de la tabla: el card lleva overflow-hidden
           (para recortar las esquinas de la tabla) y eso recortaba el popover de
@@ -527,10 +497,8 @@ export default function ClientsPage() {
           15/09, rescatado de la PR #153 de Fabián). Ahora van solo dentro, y lo que
           esté puesto lo cantan el número del botón y las píldoras de al lado. */}
       {/* El buscador, los filtros y el CSV: un solo paso del recorrido (#941). */}
-      {/* Pasada 1: buscador, filtros y CSV en una sola fila; si no cabe, baja. */}
-      <div data-recorrido="clientes-filtros" className="flex flex-wrap items-start gap-2 border-b border-border bg-card px-4 py-3 lg:px-6">
+      <div data-recorrido="clientes-filtros" className="space-y-5">
       <BarraFiltros
-        className="min-w-64 flex-1"
         busqueda={search}
         onBusqueda={setSearch}
         placeholder="Buscar por nombre, email, teléfono o ID de ficha"
@@ -541,7 +509,7 @@ export default function ClientsPage() {
         actualizando={loading}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
         <ClientsFiltersBar
           user={user}
           search={search} setSearch={setSearch}
@@ -563,7 +531,7 @@ export default function ClientsPage() {
           <button
             onClick={() => exportCSV(filtered, `clientes-${activeProject?.nombre || 'crm'}-${hoyEnMadrid()}.csv`, etiqueta.plural)}
             title="Exportar CSV"
-            className="h-8 px-3 rounded-md border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-xs font-medium"
+            className="h-9 px-3 rounded-md border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-xs font-medium"
           >
             <DownloadSimple size={14} weight="bold" /> <span className="hidden sm:inline">CSV</span>
           </button>
@@ -571,8 +539,7 @@ export default function ClientsPage() {
       </div>
       </div>
 
-      {/* La lista sin caja, de borde a borde; la primera columna, a 24 del borde como en Prospectos. */}
-      <div data-recorrido="clientes-lista" className="border-b border-border bg-card overflow-hidden lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
+      <div data-recorrido="clientes-lista" className="bg-card border border-border rounded-lg overflow-hidden">
         {loading ? (
           <SkeletonTable rows={5} columns={6} className="border-0 rounded-none" />
         ) : errorCarga ? (
@@ -591,71 +558,71 @@ export default function ClientsPage() {
           <>
             {/* Desktop table */}
             <div className="hidden md:block overflow-x-auto">
-              {/* Rediseño #1441 (pasada 3), como Cobros en la propuesta: filas de una línea
-                  (40 px), texto normal y gris para lo secundario, sin negritas ni pastillas de
-                  color salvo «vencida». El correo y el teléfono, al pasar el ratón por el nombre
-                  (y en la ficha, el CSV y la búsqueda); las acciones aparecen en la fila al
-                  pasar el ratón o al llegar con el teclado, en el sitio de «Último contacto». */}
-              <table className="w-full text-[14px]">
-                <thead>
-                  <tr className="border-b">
-                    <th className="text-left px-4 h-10 text-[13px] font-normal text-muted-foreground pl-6">Cliente</th>
-                    <th className="text-left px-4 h-10 text-[13px] font-normal text-muted-foreground">{etiqueta.plural}</th>
-                    <th className="text-left px-4 h-10 text-[13px] font-normal text-muted-foreground">Gestora</th>
+              <table className="w-full text-sm">
+                <thead className="bg-muted/50 text-[11px] text-muted-foreground">
+                  <tr>
+                    <th className="text-left px-4 py-2.5 font-bold">Cliente</th>
+                    <th className="text-left px-4 py-2.5 font-bold">Email</th>
+                    <th className="text-left px-4 py-2.5 font-bold">Teléfono</th>
+                    <th className="text-left px-4 py-2.5 font-bold">{etiqueta.plural}</th>
+                    <th className="text-left px-4 py-2.5 font-bold">Gestora</th>
                     {/* Con varios campus a la vez, de cuál es cada cliente (QA de la #1406, como Prospectos). */}
-                    {isAllProjects && <th className="text-left px-4 h-10 text-[13px] font-normal text-muted-foreground">Campus</th>}
-                    <th className="hidden 2xl:table-cell text-left px-4 h-10 text-[13px] font-normal text-muted-foreground">Cuotas</th>
-                    <th className="text-right px-4 h-10 text-[13px] font-normal text-muted-foreground">Facturado</th>
-                    <th className="text-right px-4 h-10 text-[13px] font-normal text-muted-foreground">Pendiente</th>
-                    <th className="text-left px-4 h-10 text-[13px] font-normal text-muted-foreground">Próxima cuota</th>
-                    <th className="text-right px-4 h-10 text-[13px] font-normal text-muted-foreground pr-6">Último&nbsp;contacto</th>
+                    {isAllProjects && <th className="text-left px-4 py-2.5 font-bold">Campus</th>}
+                    <th className="text-left px-4 py-2.5 font-bold">Cuotas</th>
+                    <th className="text-right px-4 py-2.5 font-bold">Facturado</th>
+                    <th className="text-right px-4 py-2.5 font-bold">Pendiente</th>
+                    <th className="text-left px-4 py-2.5 font-bold">Próximo vencimiento</th>
+                    <th className="text-left px-4 py-2.5 font-bold">Último contacto</th>
+                    <th className="text-right px-4 py-2.5 font-bold pr-3">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((c) => {
-                    // El programa contratado; si no hay venta todavía, el que pidió.
-                    const progs = (c.programas && c.programas.length ? c.programas : c.cursos) || [];
-                    const contacto = [c.email, c.telefono].filter(Boolean).join(' · ');
-                    return (
-                    <tr key={c.id} className="group border-b last:border-0 hover:bg-muted/40 focus-within:bg-muted/40 cursor-pointer" onClick={() => abrirFicha(c.id)}>
-                      <td className="pl-6 pr-4 h-10">
-                        <div className="flex items-center gap-2.5 min-w-[11rem]" title={contacto || undefined}>
-                          <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-[10px] font-medium text-muted-foreground">
-                            {iniciales(c.nombre)}
-                          </span>
-                          <span className="font-medium truncate max-w-[12rem] 2xl:max-w-[16rem]">{c.nombre}</span>
-                          {c.suspendido_moodle && <SuspendidoEnMoodle />}
-                        </div>
+                  {filtered.map((c) => (
+                    <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30 cursor-pointer" onClick={() => abrirFicha(c.id)}>
+                      <td className="px-4 py-3">
+                        {/* Ancho mínimo y correo cortado: un correo muy largo se llevaba
+                            la tabla y el nombre bajaba a siete líneas (QA de la #1406). */}
+                        <div className="font-semibold min-w-[10rem]">{c.nombre}</div>
+                        {c.suspendido_moodle && <SuspendidoEnMoodle />}
                       </td>
-                      <td className="px-4 h-10">
-                        {progs.length > 0 ? (
-                          <span className="flex items-center gap-1.5 max-w-[10rem] 2xl:max-w-[16rem]" title={progs.join(' · ')}>
-                            <span className="truncate">{progs[0]}</span>
-                            {progs.length > 1 && <span className="shrink-0 text-muted-foreground">+{progs.length - 1}</span>}
-                          </span>
-                        ) : <span className="text-muted-foreground/60">—</span>}
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {c.email && <div className="truncate max-w-[16rem]" title={c.email}>{c.email}</div>}
                       </td>
-                      <td className="px-4 h-10 text-muted-foreground whitespace-nowrap">{c.responsable_nombre || '—'}</td>
-                      {isAllProjects && <td className="px-4 h-10 text-muted-foreground whitespace-nowrap">{c.proyecto_nombre || '—'}</td>}
+                      <td className="px-4 py-3 text-muted-foreground text-xs tabular-nums whitespace-nowrap">{c.telefono || '—'}</td>
+                      <td className="px-4 py-3">
+                        {(() => {
+                          // El programa contratado; si no hay venta todavía, el que pidió.
+                          const progs = (c.programas && c.programas.length ? c.programas : c.cursos) || [];
+                          return progs.length > 0 ? (
+                            <div className="flex flex-col gap-0.5 max-w-[220px]">
+                              <span className="text-xs font-medium text-foreground truncate" title={progs.join(' · ')}>{progs[0]}</span>
+                              {progs.length > 1 && (
+                                <span className="text-[10px] text-muted-foreground">+{progs.length - 1} más</span>
+                              )}
+                            </div>
+                          ) : <span className="text-xs text-muted-foreground/60">—</span>;
+                        })()}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">{c.responsable_nombre || '—'}</td>
+                      {isAllProjects && <td className="px-4 py-3 text-xs text-muted-foreground">{c.proyecto_nombre || '—'}</td>}
                       {/* Sin la columna «Compras» (#1388): el número de ventas ya lo
                           dicen «Facturado» y «Cuotas», y está en la ficha. */}
-                      <td className="hidden 2xl:table-cell px-4 h-10"><CeldaCuotas client={c} /></td>
-                      <td className="px-4 h-10 text-right tabular-nums whitespace-nowrap">{euros(c.total_compras || 0)}</td>
-                      <td className={`px-4 h-10 text-right tabular-nums whitespace-nowrap ${Number(c.pendiente) > 0 ? 'font-medium text-foreground' : 'text-muted-foreground'}`}>
-                        {Number(c.pendiente) > 0 ? euros(c.pendiente) : '—'}
+                      <td className="px-4 py-3"><CeldaCuotas client={c} /></td>
+                      <td className="px-4 py-3 text-right tabular-nums font-semibold">{fmt(c.total_compras)}</td>
+                      <td className={`px-4 py-3 text-right tabular-nums font-semibold ${Number(c.pendiente) > 0 ? 'text-warning' : 'text-muted-foreground'}`}>
+                        {fmt(c.pendiente)}
                       </td>
-                      <td className="px-4 h-10"><ProximoVencimiento fecha={c.proximo_vencimiento} /></td>
-                      <td className="pl-4 pr-6 h-10 text-right whitespace-nowrap">
-                        <span className="text-muted-foreground group-hover:hidden group-focus-within:hidden">
-                          {c.last_interaction_at ? fmtFecha(c.last_interaction_at) : 'Sin contacto'}
-                        </span>
-                        <span className="hidden justify-end group-hover:flex group-focus-within:flex">
-                          <QuickActions client={c} onUpsell={can('clients.create') ? handleUpsell : undefined} onDelete={can('clients.delete') ? handleDelete : undefined} />
-                        </span>
+                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                        <ProximoVencimiento fecha={c.proximo_vencimiento} />
+                      </td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">
+                        {c.last_interaction_at ? fmtFecha(c.last_interaction_at) : <span className="text-muted-foreground">Sin contacto</span>}
+                      </td>
+                      <td className="px-4 py-3 text-right pr-3">
+                        <QuickActions client={c} onUpsell={can('clients.create') ? handleUpsell : undefined} onDelete={can('clients.delete') ? handleDelete : undefined} />
                       </td>
                     </tr>
-                    );
-                  })}
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -689,11 +656,11 @@ export default function ClientsPage() {
                     </div>
                     <div>
                       <div className="text-xs text-muted-foreground">Pendiente</div>
-                      <div className={`tabular-nums font-semibold ${Number(c.pendiente) > 0 ? 'text-foreground' : 'text-muted-foreground'}`}>{fmt(c.pendiente)}</div>
+                      <div className={`tabular-nums font-semibold ${Number(c.pendiente) > 0 ? 'text-warning' : 'text-muted-foreground'}`}>{fmt(c.pendiente)}</div>
                     </div>
                   </div>
                   <div className="flex items-center justify-between pt-1 border-t border-border/60">
-                    <div className="flex flex-col gap-0.5 text-xs">
+                    <div className="flex flex-col gap-0.5 text-[11px]">
                       {isAllProjects && c.proyecto_nombre && <span className="text-muted-foreground">Campus: <span className="text-foreground">{c.proyecto_nombre}</span></span>}
                       {c.proximo_vencimiento && <span className="text-muted-foreground">Próxima cuota: <ProximoVencimiento fecha={c.proximo_vencimiento} /></span>}
                       {c.last_interaction_at &&<span className="text-muted-foreground">Contacto: <span className="text-foreground">{fmtFecha(c.last_interaction_at)}</span></span>}
@@ -708,7 +675,7 @@ export default function ClientsPage() {
 
         {/* Paginación server-side */}
         {totalBackend > PAGE_SIZE && (
-          <div className="flex items-center justify-between gap-2 px-4 py-3 border-t border-border text-xs lg:px-6">
+          <div className="flex items-center justify-between gap-2 px-4 py-3 border-t border-border text-xs">
             <span className="text-muted-foreground">
               Página <strong className="text-foreground">{page}</strong> de <strong className="text-foreground">{totalPages}</strong> · {totalBackend} {totalBackend === 1 ? 'cliente' : 'clientes'} en total
             </span>
@@ -731,8 +698,6 @@ export default function ClientsPage() {
           </div>
         )}
       </div>
-
-      </>)}
 
       {/* Nueva venta / upsell — dialog inline */}
       <Suspense fallback={null}>
@@ -758,6 +723,6 @@ export default function ClientsPage() {
           }}
         />
       </Suspense>
-    </Pantalla>
+    </div>
   );
 }

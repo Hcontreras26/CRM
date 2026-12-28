@@ -58,10 +58,9 @@ export default function ProjectsTab() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-bold text-sm truncate">{p.nombre}</p>
-                    {/* Tipo y estado en texto, sin dos píldoras de color por tarjeta:
-                        solo «inactivo» se tiñe, que es lo que pide mirarlo. */}
-                    <span className="text-secundario text-muted-foreground">
-                      {p.type} · <span className={p.active ? '' : 'font-medium text-destructive'}>{p.active ? 'activo' : 'inactivo'}</span>
+                    <span className={`px-1.5 py-0.5 rounded text-secundario font-medium ${p.type === 'ia' ? 'bg-primary/10 text-primary' : 'bg-info-soft text-info-soft-foreground'}`}>{p.type}</span>
+                    <span className={`px-1.5 py-0.5 rounded text-secundario font-medium ${p.active ? 'bg-success-soft text-success' : 'bg-destructive-soft text-destructive'}`}>
+                      {p.active ? 'activo' : 'inactivo'}
                     </span>
                   </div>
                   <p className="text-secundario text-muted-foreground font-mono">/{p.slug}</p>
@@ -74,7 +73,7 @@ export default function ProjectsTab() {
                 <div className="border-t border-border bg-muted/20 px-5 py-2.5 flex items-center justify-between">
                   <span className="text-secundario text-muted-foreground">Gestión completa del proyecto</span>
                   {/* Con el nombre del campus (#1424): todos se llamaban «Configurar». */}
-                  <button onClick={() => setConfigProject(p)} aria-label={`Configurar ${p.nombre}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-semibold hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
+                  <button onClick={() => setConfigProject(p)} aria-label={`Configurar ${p.nombre}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 shadow">
                     <Gear size={13} weight="bold" /> Configurar
                   </button>
                 </div>

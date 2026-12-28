@@ -124,21 +124,20 @@ describe('#1389 · la cabecera', () => {
 });
 
 describe('#1389 · cuadrícula o lista', () => {
-  it('empieza en lista, una fila por producto; «Vista de cuadrícula» pone tarjetas', async () => {
+  it('empieza en cuadrícula; «Vista de lista» pone una fila por producto', async () => {
     await pintar();
-    expect(screen.getByRole('button', { name: 'Vista de lista' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getAllByRole('listitem').filter((li) => li.closest('[aria-label="Productos"]'))).toHaveLength(2);
-    fireEvent.click(screen.getByRole('button', { name: 'Vista de cuadrícula' }));
     expect(screen.getByRole('button', { name: 'Vista de cuadrícula' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('list', { name: 'Productos' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Vista de lista' }));
+    expect(screen.getByRole('button', { name: 'Vista de lista' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getAllByRole('listitem').filter((li) => li.closest('[aria-label="Productos"]'))).toHaveLength(2);
   });
 
   it('la fila: SKU, dossier y precio con su moneda, y lleva a la ficha', async () => {
     await pintar();
     fireEvent.click(screen.getByRole('button', { name: 'Vista de lista' }));
-    const filas = screen.getAllByRole('listitem').map((li) => li.textContent);
-    expect(filas.some((t) => /MPI-01 · .*Dossier v2/.test(t))).toBe(true);
-    expect(filas.some((t) => /CLE-05 · .*Sin dossier/.test(t))).toBe(true);
+    expect(screen.getByText(/MPI-01 · .*Dossier v2/)).toBeInTheDocument();
+    expect(screen.getByText(/CLE-05 · .*Sin dossier/)).toBeInTheDocument();
     // es-ES no pone punto de miles con cuatro cifras: «1200,00 €», como ISEIE.
     expect(screen.getByText(/^1200,00\s€$/)).toBeInTheDocument();
     fireEvent.click(screen.getByText('Máster en Psicología Infantil'));

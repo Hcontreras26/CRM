@@ -6,7 +6,6 @@ import { toast } from '@/shared/hooks/useToast';
 import VerComoFunciona from '@/shared/components/ui/VerComoFunciona';
 import { informeMensualApi, type InformeMensual as Datos, type CifrasDelMes } from '../api/informeMensual.api';
 
-import { formatCurrency } from '@/shared/lib/format';
 /**
  * El informe mensual para la gestoría (#772).
  *
@@ -16,7 +15,7 @@ import { formatCurrency } from '@/shared/lib/format';
  * una empresa, aunque el envío automático esté apagado.
  */
 
-const eur = (n: number) => formatCurrency(n || 0);
+const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n || 0);
 const num = (n: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(n || 0);
 
 function mesAnterior(): string {

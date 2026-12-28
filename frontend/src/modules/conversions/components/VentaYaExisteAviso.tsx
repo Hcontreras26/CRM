@@ -111,7 +111,7 @@ export default function VentaYaExisteAviso({ venta, onCancelar, onCrearIgualment
     <Portal>
       <div role="alertdialog" aria-modal="true" aria-labelledby="venta-ya-existe-titulo"
         className="fixed inset-0 !m-0 z-[90] flex items-center justify-center p-4">
-        <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onCancelar} />
+        <div className="fixed inset-0 !m-0 bg-black/40" onClick={onCancelar} />
         <div className="relative bg-card rounded-lg border border-warning/30 w-full max-w-md p-5 space-y-4">
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-md bg-warning-soft text-warning-soft-foreground flex items-center justify-center flex-shrink-0">

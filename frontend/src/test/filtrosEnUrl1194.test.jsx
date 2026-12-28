@@ -89,8 +89,6 @@ const VENTAS = '/ventas';
 const INGRESOS = '/finanzas/ventas';
 const ANALISIS = '/finanzas/ventas-analisis';
 
-// Rediseño #1441 (pasada 3): en Ventas los filtros van en el panel «Filtros», que está montado
-// aunque cerrado (oculto). Las opciones se buscan con «hidden: true».
 describe('Finanzas › Ventas (/finanzas/ventas) · los filtros en la dirección', () => {
   const MES = (() => {
     const d = new Date();
@@ -114,12 +112,12 @@ describe('Finanzas › Ventas (/finanzas/ventas) · los filtros en la dirección
 
   it('al recargar salen los mismos filtros: reparto, gestora, curso y fechas', async () => {
     const primera = abrir(IncomePage, INGRESOS, INGRESOS);
-    await waitFor(() => expect(screen.getByRole('option', { name: /Bea/, hidden: true })).toBeInTheDocument(), ESPERA);
+    await waitFor(() => expect(screen.getByRole('option', { name: /Bea/ })).toBeInTheDocument(), ESPERA);
     fireEvent.change(screen.getByLabelText('Reparto:'), { target: { value: 'solo' } });
     await waitFor(() => expect(primera.busqueda().get('reparto')).toBe('solo'));
-    fireEvent.change(screen.getByDisplayValue('Todas las gestoras'), { target: { value: '9' } });
+    fireEvent.change(screen.getByDisplayValue('— Todas (vista general) —'), { target: { value: '9' } });
     await waitFor(() => expect(primera.busqueda().get('gestora')).toBe('9'));
-    fireEvent.change(await screen.findByDisplayValue('Todos los cursos'), { target: { value: 'Curso de Coaching' } });
+    fireEvent.change(await screen.findByDisplayValue('— Todos los cursos —'), { target: { value: 'Curso de Coaching' } });
     await waitFor(() => expect(primera.busqueda().get('curso')).toBe('Curso de Coaching'));
     fireEvent.click(screen.getByRole('button', { name: 'Mes pasado' }));
     await waitFor(() => expect(primera.busqueda().get('desde')).not.toBeNull());
@@ -169,7 +167,7 @@ describe('Finanzas › Ventas (/finanzas/ventas) · los filtros en la dirección
 
   it('una gestora que no está en su lista se ignora; a quien no ve el equipo, ni se manda', async () => {
     abrir(IncomePage, INGRESOS, `${INGRESOS}?gestora=55`);
-    await waitFor(() => expect(screen.getByRole('option', { name: /Bea/, hidden: true })).toBeInTheDocument(), ESPERA);
+    await waitFor(() => expect(screen.getByRole('option', { name: /Bea/ })).toBeInTheDocument(), ESPERA);
     await waitFor(() => expect(ultima('/conversions')).not.toHaveProperty('responsableId'), ESPERA);
     limpiar();
     permisos.veGestoras = false;

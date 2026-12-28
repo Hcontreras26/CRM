@@ -56,7 +56,7 @@ export default function KeyboardShortcutsModal({ open, onClose }) {
       cancelar={false}
       pie={(
         <footer className="border-t border-border px-4 py-3 sm:px-6">
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Los atajos no funcionan mientras escribes en un campo de texto. Pulsa <Kbd>Esc</Kbd> para salir del campo y volver a usarlos.
           </p>
         </footer>
@@ -69,17 +69,17 @@ export default function KeyboardShortcutsModal({ open, onClose }) {
               {group.label}
             </p>
             {group.description && (
-              <p className="text-[11px] text-muted-foreground mt-0.5">{group.description}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{group.description}</p>
             )}
           </div>
           <div className="space-y-1.5">
             {group.items.map((item, idx) => (
               <div key={idx} className="flex items-center justify-between py-1">
-                <span className="text-[13px] text-foreground">{item.description}</span>
+                <span className="text-sm text-foreground">{item.description}</span>
                 <div className="flex items-center gap-1">
                   {item.keys.map((k, i) => (
                     <span key={i} className="flex items-center gap-1">
-                      {i > 0 && <span className="text-[10px] text-muted-foreground/60 mx-0.5">luego</span>}
+                      {i > 0 && <span className="text-xs text-muted-foreground/60 mx-0.5">luego</span>}
                       <Kbd>{k}</Kbd>
                     </span>
                   ))}

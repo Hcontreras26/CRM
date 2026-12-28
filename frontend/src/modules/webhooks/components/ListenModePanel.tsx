@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Ear, EarSlash } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 interface ListenModePanelProps {
   webhookId: number | null | undefined;
@@ -71,7 +70,7 @@ export default function ListenModePanel({
         {!isListening ? (
           <button
             onClick={startListening}
-            className={buttonVariants()}
+            className="flex items-center gap-1 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap"
           >
             <Ear size={12} weight="bold" /> Esperar payload
           </button>

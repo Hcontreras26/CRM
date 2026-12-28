@@ -10,7 +10,6 @@ import Markdown from '@/shared/components/ui/Markdown';
 import { useCampusDeLaPantalla } from '@/shared/hooks/useCampusDeLaPantalla';
 import ElegirCampus from '@/shared/components/ui/ElegirCampus';
 import { useClaudeChat, type ChatMessage } from '../hooks/useClaudeChat';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Preguntarle al CRM en castellano (#30).
@@ -331,7 +330,7 @@ export default function AIChatPage() {
         {/* Las conversaciones de antes. Se guardan en el servidor desde
             siempre y no habia forma de volver a ellas. */}
         <aside className="hidden xl:flex flex-col min-h-0 rounded-lg border border-border bg-card shadow-sm p-3">
-          <p className="text-xs font-bold text-muted-foreground mb-2.5 px-1">
+          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2.5 px-1">
             Anteriores
           </p>
           {!conversaciones.length ? (
@@ -463,7 +462,7 @@ export default function AIChatPage() {
                     type="button"
                     onClick={() => mandar(texto)}
                     disabled={bloqueado || !texto.trim()}
-                    className={buttonVariants()}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
                   >
                     <PaperPlaneRight size={13} weight="fill" /> Enviar
                   </button>

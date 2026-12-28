@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { Power, Ear, EarSlash, Trash, GraduationCap, Users, ArrowRight } from '@phosphor-icons/react';
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
 import type { Webhook, WebhookDestination } from '../lib/types';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 interface DestMeta { Icon: PhosphorIcon; label: string; }
 
@@ -89,7 +88,7 @@ export default function WebhookCard({ webhook, onToggleActive, onToggleListen, o
 
       <Link
         to={`/conexion/webhooks/prospectos/${webhook.id}`}
-        className={buttonVariants()}
+        className="flex items-center gap-1 px-3 py-1.5 rounded bg-primary text-primary-foreground text-xs font-bold hover:opacity-90 transition-opacity"
       >
         Detalle <ArrowRight size={12} weight="bold" />
       </Link>

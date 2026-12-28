@@ -1,13 +1,6 @@
 // Ventas: resumen consolidado, por asesora y por cliente. Comparten filtros
 // (proyecto activo, rango de fechas y busqueda) para que los tres cuadren entre si.
-import { lazy, Suspense, useEffect, useState } from 'react';
-import usePermission from '@/shared/hooks/usePermission';
-import { esProyectoIA } from '@/shared/lib/proyectosIA';
-import { mesDe } from '../components/FiltroPeriodo';
-// Lo que antes iba debajo de las cifras de Ventas (rediseño #1441, pasada 3): allí queda la lista.
-const MyGoalCard = lazy(() => import('../components/MyGoalCard'));
-const TopProductsCard = lazy(() => import('../components/TopProductsCard'));
-const GestoresStatsTable = lazy(() => import('../components/GestoresStatsTable'));
+import { useEffect, useState } from 'react';
 import RangoRapido from '@/shared/components/ui/RangoRapido';
 import { useNavigate } from 'react-router-dom';
 import client from '@/shared/api/client';
@@ -16,34 +9,22 @@ import { ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
 import PageHeader from '@/shared/components/ui/PageHeader';
 // El recorrido guiado de la pantalla (#941): señala, paso a paso, cada parte.
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
-import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
-import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
-import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
-import { Button } from '@/shared/components/ui/button';
-import { RANGO_EN_GRIS, SELECT_PASTILLA } from '@/shared/lib/pastillas';
+import KpiCard from '@/shared/components/ui/KpiCard';
 import EmptyState from '@/shared/components/ui/EmptyState';
-import SkeletonTable from '@/shared/components/ui/SkeletonTable';
+import SkeletonTable, { SkeletonCard } from '@/shared/components/ui/SkeletonTable';
 import { toast } from '@/shared/hooks/useToast';
 import useUrlFilters from '@/shared/hooks/useUrlFilters';
 import useAmbitoEnUrl from '@/shared/hooks/useAmbitoEnUrl';
 import { enteroDeUrl, fechaDeUrl, repartoDeUrl } from '../lib/filtrosEnUrl';
 import {
-  CurrencyEur, Receipt, UsersThree, User,
+  CurrencyEur, CheckCircle, Wallet, Receipt, UsersThree, User,
   MagnifyingGlass, WarningCircle, Calendar,
 } from '@phosphor-icons/react';
 
-// «1.800 €», como la propuesta (pasada 2): con el punto de los miles siempre (es-ES
-// no lo pone a cuatro cifras: «6750 €») y los céntimos solo cuando los hay.
-const EUR_0 = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', useGrouping: 'always', maximumFractionDigits: 0 } as unknown as Intl.NumberFormatOptions);
-const EUR_2 = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', useGrouping: 'always', minimumFractionDigits: 2, maximumFractionDigits: 2 } as unknown as Intl.NumberFormatOptions);
-function formatEuros(n: unknown) {
-  const v = Number(n || 0);
-  return Math.round(v * 100) % 100 === 0 ? EUR_0.format(v) : EUR_2.format(v);
-}
-
-// «1.800 €» (pasada 2): el punto de los miles siempre y los céntimos solo si los hay.
 function fmt(n: unknown) {
-  return formatEuros(n as number);
+  return new Intl.NumberFormat('es-ES', {
+    style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2,
+  }).format(Number(n || 0));
 }
 function fecha(d: unknown) {
   return d ? new Date(String(d)).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
@@ -92,7 +73,7 @@ const AL_CAMBIAR_DE_CAMPUS = ['pagina'] as const;
 export default function SalesAnalysisPage() {
   const navigate = useNavigate();
   const { activeProject, activeIssuerId, activeIssuer } = useProjectContext() as {
-    activeProject?: { id?: number; nombre?: string; type?: string | null };
+    activeProject?: { id?: number; nombre?: string };
     activeIssuerId: number | null;
     activeIssuer: { nombre?: string; campus?: Array<unknown> } | null;
   };
@@ -105,13 +86,6 @@ export default function SalesAnalysisPage() {
   // Todas · Solo compartidas · Solo enteras (#163), junto a los filtros que ya
   // había. Con una gestora, la compartida le sigue contando la mitad.
   const compartidas = repartoDeUrl(filtros.reparto);
-  // «Mi meta», los programas más vendidos y el equipo de ventas (pasada 3), con el mismo
-  // campus y las mismas fechas que el resto del resumen. El equipo, por permiso (25/11).
-  const { can, veGestoras } = usePermission();
-  const veEquipo = veGestoras && can('ventas.view_equipo');
-  const esIA = esProyectoIA(activeProject);
-  const projectIdParam = activeProject?.id && activeProject.id !== -1 ? activeProject.id : null;
-  const issuerIdParam = activeIssuerId ?? null;
   const page = enteroDeUrl(filtros.pagina) ?? 1;
   // Lo que se escribe en la caja; se busca al pulsar «Buscar».
   const [search, setSearch] = useState(buscado);
@@ -183,7 +157,7 @@ export default function SalesAnalysisPage() {
   return (
     /* Margen de scroll en lo que señala el recorrido (#941): la barra fija de
        arriba no tapa el principio al subir hasta ello. */
-    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Análisis de ventas"
         // CON UNA SOCIEDAD, EL NOMBRE ES EL DE LA SOCIEDAD (#136). Decia el
@@ -194,98 +168,86 @@ export default function SalesAnalysisPage() {
         actions={<VerRecorrido id="analisis-ventas" listo={!loading} />}
       />
 
-      {/* Las tres vistas, como pestañas subrayadas (pasada 2): ni azul lleno ni iconos. */}
-      <div data-recorrido="analisis-vistas" className="flex items-end gap-0.5 overflow-x-auto border-b border-border bg-card px-2 sm:px-4 lg:px-6">
-        {TABS.map((t) => (
-          <button
-            key={t.k}
-            type="button"
-            aria-pressed={tab === t.k}
-            onClick={() => filtrar({ vista: t.k })}
-            className={`-mb-px whitespace-nowrap border-b-2 px-2.5 py-3 text-sm font-medium transition-colors ${
-              tab === t.k ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Filtros comunes a las tres vistas: pastillas en una fila, sin recuadro, y el buscador a la derecha. */}
-      <div data-recorrido="analisis-filtros" className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
+      {/* Filtros comunes a las tres vistas */}
+      <div data-recorrido="analisis-filtros" className="bg-card border border-border rounded-lg p-3 flex items-center gap-2 flex-wrap">
         {/* Los mismos atajos que en Facturacion: un solo componente para que no
             acaben comportandose distinto en cada pantalla. */}
-        <RangoRapido valor={rango} alElegir={(r) => filtrar({ desde: r.from, hasta: r.to })} className={RANGO_EN_GRIS} />
+        <RangoRapido valor={rango} alElegir={(r) => filtrar({ desde: r.from, hasta: r.to })} />
         {/* Cada etiqueta con su control (#1390, como Ingresos en el #886):
             sueltos, al partirse la fila «Reparto» se quedaba al final de una y
             su desplegable saltaba a la siguiente. */}
-        <span className="inline-flex items-center">
-          <label className="sr-only" htmlFor="analisis-desde">Desde</label>
-          <input id="analisis-desde" type="date" title="Desde" value={rango.from} onChange={(e) => filtrar({ desde: e.target.value })}
-            className={SELECT_PASTILLA} />
+        <span className="inline-flex items-center gap-2">
+          <label className="text-xs font-semibold text-muted-foreground" htmlFor="analisis-desde">Desde</label>
+          <input id="analisis-desde" type="date" value={rango.from} onChange={(e) => filtrar({ desde: e.target.value })}
+            className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
         </span>
-        <span className="inline-flex items-center">
-          <label className="sr-only" htmlFor="analisis-hasta">Hasta</label>
-          <input id="analisis-hasta" type="date" title="Hasta" value={rango.to} onChange={(e) => filtrar({ hasta: e.target.value })}
-            className={SELECT_PASTILLA} />
+        <span className="inline-flex items-center gap-2">
+          <label className="text-xs font-semibold text-muted-foreground" htmlFor="analisis-hasta">Hasta</label>
+          <input id="analisis-hasta" type="date" value={rango.to} onChange={(e) => filtrar({ hasta: e.target.value })}
+            className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
         </span>
-        <span className="inline-flex items-center">
-          <label className="sr-only" htmlFor="analisis-compartidas">Reparto</label>
+        <span className="inline-flex items-center gap-2">
+          <label className="text-xs font-semibold text-muted-foreground" htmlFor="analisis-compartidas">Reparto</label>
           <select
             id="analisis-compartidas"
             value={compartidas}
             onChange={(e) => filtrar({ reparto: e.target.value })}
-            className={SELECT_PASTILLA}
+            className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium"
           >
-            <option value="todas">Todo el reparto</option>
+            <option value="todas">Todas</option>
             <option value="solo">Solo compartidas</option>
             <option value="enteras">Solo de una gestora</option>
           </select>
         </span>
         <form
           onSubmit={(e) => { e.preventDefault(); filtrar({ q: search.trim() }); }}
-          className="flex min-w-56 flex-1 items-center justify-end gap-2"
+          className="flex items-center gap-2 flex-1 min-w-[220px]"
         >
-          <div className="relative w-full max-w-64">
+          <div className="relative flex-1">
             <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               aria-label="Buscar por cliente, email o programa"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cliente, email, programa o ID de ficha…"
-              className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-2 text-[13px]"
+              className="w-full h-9 pl-8 pr-2 rounded-md border border-border bg-card text-sm"
             />
           </div>
-          <Button type="submit" variant="outline">
+          <button type="submit" className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold">
             Buscar
-          </Button>
+          </button>
         </form>
         {(rango.from || rango.to || buscado || compartidas !== 'todas') && (
           <button
             type="button"
             // Limpia también la dirección. La vista se queda: no es un filtro.
             onClick={() => { setSearch(''); setFiltros({ desde: '', hasta: '', q: '', reparto: 'todas', pagina: '' }); }}
-            className="text-[13px] text-primary hover:underline whitespace-nowrap"
+            className="text-[11px] text-primary hover:underline whitespace-nowrap"
           >
             Quitar filtros
           </button>
         )}
       </div>
 
+      <div data-recorrido="analisis-vistas" className="flex items-center gap-2 overflow-x-auto">
+        {TABS.map((t) => (
+          <button
+            key={t.k}
+            type="button"
+            onClick={() => filtrar({ vista: t.k })}
+            className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-sm font-semibold whitespace-nowrap transition-colors ${
+              tab === t.k ? 'bg-primary text-primary-foreground' : 'bg-muted hover:bg-muted/80'
+            }`}
+          >
+            <t.icon size={14} weight="bold" /> {t.label}
+          </button>
+        ))}
+      </div>
+
       {loading ? (
         tab === 'resumen'
-          ? (
-            <div role="status" aria-busy="true" className="grid grid-cols-2 border-b border-border motion-safe:animate-pulse lg:flex">
-              <span className="sr-only">Cargando…</span>
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="min-w-0 flex-1 space-y-2 px-4 py-3.5 lg:px-6">
-                  <div className="h-3 w-24 rounded-md bg-muted" />
-                  <div className="h-5 w-20 rounded-md bg-muted" />
-                </div>
-              ))}
-            </div>
-          )
-          : <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={6} columns={6} /></div>
+          ? <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[1, 2, 3, 4].map((i) => <SkeletonCard key={i} />)}</div>
+          : <SkeletonTable rows={6} columns={6} />
       ) : fallo ? (
         // QA #1413: con la carga caída decía «Sin datos», como si no hubiera ventas.
         <EmptyState
@@ -297,18 +259,27 @@ export default function SalesAnalysisPage() {
       ) : tab === 'resumen' ? (
         !resumen ? <EmptyState icon={Receipt} title="Sin datos" description="No hay ventas en este filtro." /> : (
           <>
-            <FranjaCifras etiqueta="Resumen de las ventas" recorrido="analisis-tarjetas">
-              <CifraFranja titulo="Ventas" cifra={String(resumen.ventas)} detalle={`${resumen.clientes} clientes`} />
-              <CifraFranja titulo="Importe vendido" cifra={fmt(resumen.importe)} detalle={`ticket ${fmt(resumen.ticket_medio)}`} />
-              <CifraFranja titulo="Cobrado" cifra={fmt(resumen.cobrado)} detalle={`${resumen.liquidadas} liquidadas`} />
-              <CifraFranja titulo="Pendiente de cobro" cifra={fmt(resumen.pendiente)} detalle={`${resumen.con_saldo} con saldo`} />
-            </FranjaCifras>
+            <div data-recorrido="analisis-tarjetas" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <KpiCard icon={Receipt} iconBg="bg-info-soft text-info-soft-foreground"
+                label="Ventas" value={String(resumen.ventas)}
+                badge={`${resumen.clientes} clientes`} badgeColor="bg-info-soft text-info-soft-foreground" />
+              <KpiCard icon={CurrencyEur} iconBg="bg-primary/10 text-primary"
+                label="Importe vendido" value={fmt(resumen.importe)}
+                badge={`ticket ${fmt(resumen.ticket_medio)}`} badgeColor="bg-primary/10 text-primary" />
+              <KpiCard icon={CheckCircle} iconBg="bg-success-soft text-success-soft-foreground"
+                label="Cobrado" value={fmt(resumen.cobrado)}
+                badge={`${resumen.liquidadas} liquidadas`} badgeColor="bg-success-soft text-success-soft-foreground" />
+              <KpiCard icon={Wallet} iconBg="bg-warning-soft text-warning-soft-foreground"
+                label="Pendiente de cobro" value={fmt(resumen.pendiente)}
+                badge={`${resumen.con_saldo} con saldo`} badgeColor="bg-warning-soft text-warning-soft-foreground"
+                trend="down" />
+            </div>
 
             {/* #692: «Pendiente» ya no baja de 0. Si hay ventas cobradas por
                 encima de su importe, se dice aquí, con cuántas y cuánto, en vez
                 de restarlo de lo que deben las demás. */}
             {(resumen.cobrado_de_mas?.ventas ?? 0) > 0 && (
-              <p role="note" data-recorrido="analisis-cobrado-de-mas" className="border-b border-border bg-warning-soft px-4 py-2.5 text-xs text-warning-soft-foreground lg:px-6">
+              <p role="note" data-recorrido="analisis-cobrado-de-mas" className="text-xs rounded-md border border-warning/40 bg-warning-soft text-warning-soft-foreground px-3 py-2">
                 <strong>{resumen.cobrado_de_mas!.ventas}</strong>{' '}
                 {resumen.cobrado_de_mas!.ventas === 1 ? 'venta tiene' : 'ventas tienen'} cobrado más que su importe:{' '}
                 <strong>{fmt(resumen.cobrado_de_mas!.importe)}</strong> de más. Va dentro de «Cobrado», no resta del pendiente.
@@ -316,141 +287,121 @@ export default function SalesAnalysisPage() {
               </p>
             )}
 
-            {/* El cobro fraccionado: su propia franja, sin cajas; solo lo vencido en rojo. */}
-            <Seccion titulo="Cobro fraccionado" sinRelleno data-recorrido="analisis-fraccionado">
+            <div data-recorrido="analisis-fraccionado" className="bg-card border border-border rounded-lg p-4">
+              <h3 className="font-semibold mb-3 flex items-center gap-2"><Calendar size={16} weight="bold" /> Cobro fraccionado</h3>
               {resumen.cuotas.total === 0 ? (
                 <EmptyState icon={Calendar} title="Sin ventas fraccionadas" description="Ninguna venta de este filtro tiene plan de cuotas." />
               ) : (
-                <FranjaCifras etiqueta="Cobro fraccionado" className="border-b-0 border-t border-border/60">
-                  <CifraFranja titulo="Ventas a plazos" cifra={String(resumen.cuotas.ventas_con_plan)} />
-                  <CifraFranja titulo="Cuotas cobradas" cifra={`${resumen.cuotas.cobradas} / ${resumen.cuotas.total}`} />
-                  <CifraFranja titulo="Cuotas pendientes" cifra={String(resumen.cuotas.pendientes)} />
-                  <CifraFranja titulo="Importe por cobrar" cifra={fmt(resumen.cuotas.importe_pendiente)} />
-                  <CifraFranja
-                    titulo="Vencido"
-                    cifra={`${fmt(resumen.cuotas.importe_vencido)} · ${resumen.cuotas.vencidas} ${resumen.cuotas.vencidas === 1 ? 'cuota' : 'cuotas'}`}
-                    tono={resumen.cuotas.vencidas > 0 ? 'peligro' : 'neutro'}
-                  />
-                </FranjaCifras>
-              )}
-            </Seccion>
-
-            {/* Venían de Ventas (pasada 3): la meta, lo más vendido y el equipo. */}
-            <div className="space-y-6 px-4 py-6 lg:px-6">
-              <div className={`grid grid-cols-1 gap-4 ${esIA ? '' : 'lg:grid-cols-2'}`}>
-                {!esIA && (
-                  <Suspense fallback={null}>
-                    <MyGoalCard projectId={projectIdParam} />
-                  </Suspense>
-                )}
-                <Suspense fallback={null}>
-                  <TopProductsCard projectId={projectIdParam} issuerId={issuerIdParam}
-                    from={rango.from || null} to={rango.to || null}
-                    compartidas={compartidas === 'todas' ? null : compartidas} days={null} limit={5} title="Programas más vendidos" />
-                </Suspense>
-              </div>
-              {veEquipo && !esIA && (
-                <Suspense fallback={null}>
-                  <GestoresStatsTable projectId={projectIdParam} issuerId={issuerIdParam}
-                    periodo={mesDe(rango.from, rango.to)}
-                    from={rango.from || null} to={rango.to || null} canEdit={true} />
-                </Suspense>
+                <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-sm">
+                  {[
+                    { l: 'Ventas a plazos', v: String(resumen.cuotas.ventas_con_plan), c: '' },
+                    { l: 'Cuotas cobradas', v: `${resumen.cuotas.cobradas} / ${resumen.cuotas.total}`, c: 'text-success' },
+                    { l: 'Cuotas pendientes', v: String(resumen.cuotas.pendientes), c: 'text-warning' },
+                    { l: 'Importe por cobrar', v: fmt(resumen.cuotas.importe_pendiente), c: 'text-warning' },
+                    { l: 'Vencido', v: `${fmt(resumen.cuotas.importe_vencido)} · ${resumen.cuotas.vencidas} ${resumen.cuotas.vencidas === 1 ? 'cuota' : 'cuotas'}`, c: 'text-destructive' },
+                  ].map((x) => (
+                    <div key={x.l} className="bg-muted/40 rounded-md p-3">
+                      <p className="text-[11px] text-muted-foreground">{x.l}</p>
+                      <p className={`font-bold tabular-nums mt-0.5 ${x.c}`}>{x.v}</p>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </>
         )
       ) : tab === 'asesora' ? (
         asesoras.length === 0 ? <EmptyState icon={UsersThree} title="Sin ventas" description="No hay ventas en este filtro." /> : (
-          <div data-recorrido="analisis-tabla" className="border-b border-border bg-card">
+          <div data-recorrido="analisis-tabla" className="bg-card border border-border rounded-lg overflow-hidden">
             <div className="overflow-x-auto">
-              <Tabla envolver={false} className="tabla-cifras">
-                <thead>
+              <table className="tabla-cifras w-full text-sm">
+                <thead className="bg-muted/50 text-[11px] text-muted-foreground">
                   <tr>
-                    <Th>Asesora</Th>
-                    <Th numero>Ventas</Th>
-                    <Th numero>Clientes</Th>
-                    <Th numero>Vendido</Th>
-                    <Th numero>Cobrado</Th>
-                    <Th numero>Pendiente</Th>
-                    <Th numero>Ticket medio</Th>
-                    <Th>Última venta</Th>
+                    <th className="text-left px-4 py-2.5 font-bold">Asesora</th>
+                    <th className="text-right px-4 py-2.5 font-bold">Ventas</th>
+                    <th className="text-right px-4 py-2.5 font-bold">Clientes</th>
+                    <th className="text-right px-4 py-2.5 font-bold">Vendido</th>
+                    <th className="text-right px-4 py-2.5 font-bold">Cobrado</th>
+                    <th className="text-right px-4 py-2.5 font-bold">Pendiente</th>
+                    <th className="text-right px-4 py-2.5 font-bold">Ticket medio</th>
+                    <th className="text-left px-4 py-2.5 font-bold">Última venta</th>
                   </tr>
                 </thead>
                 <tbody>
                   {asesoras.map((a) => (
-                    <Fila key={String(a.user_id)}>
-                      <Td className="font-medium">
+                    <tr key={String(a.user_id)} className="border-b last:border-0 hover:bg-muted/30">
+                      <td className="px-4 py-3 font-semibold">
                         {a.nombre}
-                        {a.role && <span className="ml-2 text-xs font-normal text-muted-foreground">{a.role}</span>}
-                      </Td>
-                      <Td numero>{a.ventas.toLocaleString('es-ES')}</Td>
-                      <Td numero>{a.clientes}</Td>
-                      <Td numero className="font-medium">{fmt(a.importe)}</Td>
-                      <Td numero>{fmt(a.cobrado)}</Td>
-                      <Td numero className="text-secundario">{fmt(a.pendiente)}</Td>
-                      <Td numero className="text-muted-foreground">{fmt(a.ticket_medio)}</Td>
-                      <Td className="text-muted-foreground">{fecha(a.ultima_venta)}</Td>
-                    </Fila>
+                        {a.role && <span className="ml-2 text-[10px] text-muted-foreground font-normal">{a.role}</span>}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums">{a.ventas.toLocaleString('es-ES')}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{a.clientes}</td>
+                      <td className="px-4 py-3 text-right tabular-nums font-semibold">{fmt(a.importe)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-success">{fmt(a.cobrado)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-warning">{fmt(a.pendiente)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{fmt(a.ticket_medio)}</td>
+                      <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{fecha(a.ultima_venta)}</td>
+                    </tr>
                   ))}
                 </tbody>
-              </Tabla>
+              </table>
             </div>
           </div>
         )
       ) : (
         clientes.length === 0 ? <EmptyState icon={User} title="Sin clientes" description="No hay ventas en este filtro." /> : (
-          <div data-recorrido="analisis-tabla" className="border-b border-border bg-card">
+          <div data-recorrido="analisis-tabla" className="bg-card border border-border rounded-lg overflow-hidden">
             <div className="overflow-x-auto">
-              <Tabla envolver={false} className="tabla-cifras">
-                <thead>
+              <table className="tabla-cifras w-full text-sm">
+                <thead className="bg-muted/50 text-[11px] text-muted-foreground">
                   <tr>
-                    <Th>Cliente</Th>
-                    <Th>Asesora</Th>
-                    <Th numero>Ventas</Th>
-                    <Th numero>Importe</Th>
-                    <Th numero>Cobrado</Th>
-                    <Th numero>Pendiente</Th>
-                    <Th>Cuotas</Th>
-                    <Th>Última</Th>
+                    <th className="text-left px-4 py-2.5 font-bold">Cliente</th>
+                    <th className="text-left px-4 py-2.5 font-bold">Asesora</th>
+                    <th className="text-right px-4 py-2.5 font-bold">Ventas</th>
+                    <th className="text-right px-4 py-2.5 font-bold">Importe</th>
+                    <th className="text-right px-4 py-2.5 font-bold">Cobrado</th>
+                    <th className="text-right px-4 py-2.5 font-bold">Pendiente</th>
+                    <th className="text-left px-4 py-2.5 font-bold">Cuotas</th>
+                    <th className="text-left px-4 py-2.5 font-bold">Última</th>
                   </tr>
                 </thead>
                 <tbody>
                   {clientes.map((cl) => (
-                    <Fila
+                    <tr
                       key={cl.lead_id}
-                      className="cursor-pointer"
+                      className="border-b last:border-0 hover:bg-muted/30 cursor-pointer"
                       onClick={() => navigate(`/prospectos/${cl.lead_id}`)}
                     >
-                      <Td className="py-2">
-                        <div className="font-medium">{cl.cliente || '—'}</div>
-                        <div className="max-w-52 truncate text-xs text-muted-foreground">{cl.email || cl.telefono || ''}</div>
-                      </Td>
-                      <Td className="max-w-40 truncate text-muted-foreground" title={cl.asesoras || ''}>{cl.asesoras || '—'}</Td>
-                      <Td numero>{cl.ventas}</Td>
-                      <Td numero className="font-medium">{fmt(cl.importe)}</Td>
-                      <Td numero>{fmt(cl.cobrado)}</Td>
-                      <Td numero className="text-secundario">{fmt(cl.pendiente)}</Td>
-                      <Td className="py-2">
+                      <td className="px-4 py-3">
+                        <div className="font-semibold">{cl.cliente || '—'}</div>
+                        <div className="text-[11px] text-muted-foreground truncate max-w-[220px]">{cl.email || cl.telefono || ''}</div>
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground text-[12px] max-w-[160px] truncate" title={cl.asesoras || ''}>{cl.asesoras || '—'}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{cl.ventas}</td>
+                      <td className="px-4 py-3 text-right tabular-nums font-semibold">{fmt(cl.importe)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-success">{fmt(cl.cobrado)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-warning">{fmt(cl.pendiente)}</td>
+                      <td className="px-4 py-3">
                         {cl.cuotas_pendientes === 0 ? (
-                          <span className="text-muted-foreground">—</span>
+                          <span className="text-muted-foreground text-[11px]">—</span>
                         ) : (
-                          <span className={`inline-flex items-center gap-1 text-xs font-medium ${
-                            cl.cuotas_vencidas > 0 ? 'text-destructive' : 'text-secundario'
+                          <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
+                            cl.cuotas_vencidas > 0 ? 'text-destructive' : 'text-warning'
                           }`}>
                             {cl.cuotas_vencidas > 0 && <WarningCircle size={12} weight="fill" />}
                             {cl.cuotas_pendientes} pend. · {fmt(cl.cuotas_importe_pendiente)}
                           </span>
                         )}
-                      </Td>
-                      <Td className="text-muted-foreground">{fecha(cl.ultima_venta)}</Td>
-                    </Fila>
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{fecha(cl.ultima_venta)}</td>
+                    </tr>
                   ))}
                 </tbody>
-              </Tabla>
+              </table>
             </div>
 
             {totalPages > 1 && (
-              <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm lg:px-6">
+              <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-border text-sm">
                 <span className="text-muted-foreground">
                   {(page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, totalClientes)} de {totalClientes}
                 </span>
@@ -466,6 +417,6 @@ export default function SalesAnalysisPage() {
           </div>
         )
       )}
-    </Pantalla>
+    </div>
   );
 }

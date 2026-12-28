@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Funnel } from '@phosphor-icons/react';
 import { verEmbudo, type Embudo, type FilaEmbudo } from '../api/linksPago.api';
 
-import { formatCurrency } from '@/shared/lib/format';
 /*
   EL EMBUDO DE LOS LINKS (CRM#987; Diego, 21/11/2026).
 
@@ -36,7 +35,7 @@ const errorDe = (e: unknown) => {
   const err = e as { data?: { error?: string }; message?: string };
   return err?.data?.error || err?.message || 'error de red';
 };
-const euros = (n: number) => formatCurrency(Number(n || 0));
+const euros = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
 const pct = (n: number | null) => (n == null ? '—' : `${String(n).replace('.', ',')} %`);
 
 function Fila({ f, total = false }: { f: FilaEmbudo & { nombre?: string }; total?: boolean }) {

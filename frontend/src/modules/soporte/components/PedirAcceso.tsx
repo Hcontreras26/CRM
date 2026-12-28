@@ -84,7 +84,7 @@ function Formulario({ inicial, onCerrar }: { inicial: PeticionInicial; onCerrar:
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={() => !enviando && onCerrar()} />
+        <div className="fixed inset-0 !m-0 bg-black/40" onClick={() => !enviando && onCerrar()} />
         <div
           ref={ref}
           role="dialog"

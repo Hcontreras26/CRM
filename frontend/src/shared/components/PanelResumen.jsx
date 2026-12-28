@@ -34,14 +34,14 @@ function Sparkline({ data, color = 'currentColor', height = 28 }) {
 function Kpi({ icon: Icon, label, value, trend, spark }) {
   const TrendIcon = trend >= 0 ? TrendUp : TrendDown;
   const trendCls = trend >= 0
-    ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 dark:text-emerald-400'
-    : 'text-rose-600 bg-rose-50 dark:bg-rose-950/30 dark:text-rose-400';
+    ? 'text-success-soft-foreground bg-success-soft'
+    : 'text-destructive bg-destructive-soft';
   return (
     <div className="rounded-lg border border-border bg-card p-4">
       <div className="flex items-center justify-between mb-2">
         <Icon size={16} className="text-muted-foreground" aria-hidden="true" />
         {trend != null && (
-          <span className={`inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${trendCls}`}>
+          <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${trendCls}`}>
             <TrendIcon size={9} />
             {Math.abs(trend)}%
           </span>
@@ -68,7 +68,7 @@ function HeroTooltip({ active, payload, label, formatea, color, prevValue }) {
       <div className="flex items-baseline gap-2">
         <span className="text-base font-semibold tabular-nums tracking-tight" style={{ color }}>{formatea(v)}</span>
         {delta != null && delta !== 0 && (
-          <span className={`text-[10px] font-bold tabular-nums ${delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+          <span className={`text-xs font-bold tabular-nums ${delta >= 0 ? 'text-success-soft-foreground' : 'text-destructive'}`}>
             {delta >= 0 ? '+' : ''}{delta}%
           </span>
         )}
@@ -167,8 +167,8 @@ export default function PanelResumen({ projectId, issuerId, projectName, from, t
 
   const TrendIcon = (trendRango ?? 0) >= 0 ? TrendUp : TrendDown;
   const deltaCls = (trendRango ?? 0) >= 0
-    ? 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200/60 dark:border-emerald-900/60'
-    : 'text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-300 border-rose-200/60 dark:border-rose-900/60';
+    ? 'text-success-soft-foreground bg-success-soft border-success/60'
+    : 'text-destructive-soft-foreground bg-destructive-soft border-destructive/60';
 
   return (
     <div className="rounded-lg border border-border bg-card p-5 sm:p-6">
@@ -207,10 +207,10 @@ export default function PanelResumen({ projectId, issuerId, projectName, from, t
                   </span>
                 </div>
                 {heroActive.nota && (
-                  <p className="text-[11px] text-muted-foreground">{heroActive.nota}</p>
+                  <p className="text-xs text-muted-foreground">{heroActive.nota}</p>
                 )}
                 {heroSerie === 'ingresos' && (deVentas > 0 || deCuotas > 0) && (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     <strong className="text-foreground tabular-nums">{fmtMoney(deVentas)}</strong> de ventas
                     <span className="opacity-40"> · </span>
                     <strong className="text-foreground tabular-nums">{fmtMoney(deCuotas)}</strong> de cuotas
@@ -231,7 +231,7 @@ export default function PanelResumen({ projectId, issuerId, projectName, from, t
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-3 text-[11px] text-muted-foreground flex-wrap">
+                <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
                   <span>Último {unidad}: <strong className="text-foreground tabular-nums">{heroActive.fmt(heroLast)}</strong></span>
                   <span className="opacity-40">·</span>
                   <span>Media por {unidad}: <strong className="text-foreground tabular-nums">{heroActive.fmt(Math.round(heroAvg))}</strong></span>

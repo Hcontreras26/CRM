@@ -14,7 +14,6 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell,
 } from 'recharts';
 
-import { formatCurrencyShort } from '@/shared/lib/format';
 export const STATUS_STYLES_META: Record<MetaStatus, string> = {
   ACTIVE: 'bg-success-soft text-success-soft-foreground',
   PAUSED: 'bg-warning-soft text-warning-soft-foreground',
@@ -33,7 +32,7 @@ export const TYPE_LABEL_GOOGLE: Record<GoogleType, string> = { SEARCH: 'Search',
 export const CPA_ALERT_THRESHOLD = 100;
 
 export function fmtMoney(n: number | null | undefined): string {
-  return formatCurrencyShort(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
 }
 export function fmtNum(n: number | null | undefined): string {
   return new Intl.NumberFormat('es-ES').format(Number(n || 0));

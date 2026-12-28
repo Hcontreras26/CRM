@@ -124,7 +124,7 @@ export default function CertifexConsultasPage({ embebida = false }: { embebida?:
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-medium truncate">{c.tipo === 'centro' && c.organizacion ? c.organizacion : c.nombre}</span>
                     <span className={`text-xs font-medium ${ESTADO[c.estado].color}`}>{ESTADO[c.estado].rotulo}</span>
-                    <span className="text-secundario text-muted-foreground border border-border rounded px-1.5">
+                    <span className="text-[10px] uppercase tracking-wide text-muted-foreground border border-border rounded px-1.5">
                       {c.tipo === 'centro' ? 'Campus' : 'Consulta'}
                     </span>
                   </span>
@@ -177,7 +177,7 @@ function Detalle({ c, alCerrar, alGuardar }: {
 
   const dato = (k: string, v: React.ReactNode) => (v ? (
     <div className="flex gap-3 text-sm">
-      <span className="w-28 shrink-0 text-xs text-muted-foreground">{k}</span>
+      <span className="w-28 shrink-0 text-xs uppercase tracking-wide text-muted-foreground">{k}</span>
       <span className="min-w-0 break-words">{v}</span>
     </div>
   ) : null);
@@ -217,7 +217,7 @@ function Detalle({ c, alCerrar, alGuardar }: {
           <div className="whitespace-pre-wrap rounded-md bg-muted/50 px-3 py-2.5 text-sm">{c.mensaje}</div>
 
           <label className="block space-y-1.5">
-            <span className="text-xs text-muted-foreground">Estado</span>
+            <span className="text-xs uppercase tracking-wide text-muted-foreground">Estado</span>
             <select
               id={`certifex-${c.id}-estado`}
               value={estado}
@@ -230,7 +230,7 @@ function Detalle({ c, alCerrar, alGuardar }: {
             </select>
           </label>
           <label className="block space-y-1.5">
-            <span className="text-xs text-muted-foreground">Nota interna</span>
+            <span className="text-xs uppercase tracking-wide text-muted-foreground">Nota interna</span>
             <textarea
               id={`certifex-${c.id}-nota`}
               value={nota}

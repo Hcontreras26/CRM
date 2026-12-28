@@ -120,7 +120,7 @@ export function ProjectAvatar({ project, size = 'md', soloIniciales = false }) {
 
   if (project?.emoji && !soloIniciales) {
     return (
-      <div className={`${dim} rounded-md bg-primary/10 flex items-center justify-center flex-shrink-0 ${size === 'lg' ? 'text-2xl' : size === 'tile' ? 'text-xl' : size === 'sm' ? 'text-base' : 'text-lg'}`}>
+      <div className={`${dim} rounded-md bg-primary/10 flex items-center justify-center flex-shrink-0 ${size === 'lg' ? 'text-[24px]' : size === 'tile' ? 'text-xl' : size === 'sm' ? 'text-[16px]' : 'text-[18px]'}`}>
         {project.emoji}
       </div>
     );
@@ -129,7 +129,7 @@ export function ProjectAvatar({ project, size = 'md', soloIniciales = false }) {
   // Sin logo y sin emoji (o fallo al cargar imagen): marcador de iniciales con su color.
   return (
     <div
-      className={`${dim} rounded-md ${tonoDe(project?.nombre)} flex items-center justify-center flex-shrink-0 font-bold ${size === 'lg' ? 'text-base' : size === 'tile' ? 'text-[13px]' : size === 'sm' ? 'text-[10px]' : size === 'xs' ? 'text-[9px]' : 'text-[11px]'} tracking-tight`}
+      className={`${dim} rounded-md ${tonoDe(project?.nombre)} flex items-center justify-center flex-shrink-0 font-bold ${size === 'lg' ? 'text-[16px]' : size === 'tile' ? 'text-[13px]' : size === 'sm' ? 'text-[10px]' : size === 'xs' ? 'text-[9px]' : 'text-[11px]'} tracking-tight`}
       title={project?.nombre || ''}
     >
       {inicialesDe(project?.nombre)}
@@ -187,7 +187,7 @@ export function EmpresaAvatar({ empresa, size = 'md' }) {
 
   return (
     <div
-      className={`${dim} ${size === 'lg' ? 'px-2' : 'px-1'} rounded-lg bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0 font-bold tracking-tight truncate ${size === 'lg' ? 'text-sm' : 'text-[9px]'}`}
+      className={`${dim} ${size === 'lg' ? 'px-2' : 'px-1'} rounded-lg bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0 font-bold tracking-tight truncate ${size === 'lg' ? 'text-[14px]' : 'text-[9px]'}`}
       title={empresa?.nombre || nombre}
       data-marca="empresa"
     >

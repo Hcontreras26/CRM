@@ -63,7 +63,7 @@ export async function chat(req, res, next) {
     // Rate limit
     const used = await model.countUserMessagesLastHour(req.user.userId);
     if (used >= RATE_LIMIT) {
-      throw new AppError(`Limite ${RATE_LIMIT} msg/hora alcanzado`, 429, 'RATE_LIMITED');
+      throw new AppError(`Límite ${RATE_LIMIT} msg/hora alcanzado`, 429, 'RATE_LIMITED');
     }
 
     // Conversation

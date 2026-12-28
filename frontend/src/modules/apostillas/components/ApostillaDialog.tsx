@@ -15,7 +15,6 @@ import {
   eur, rutaDelCliente, rutaDeLaVenta, type EstadoApostilla, type TipoDocumento,
 } from '../lib/apostillas';
 import BarraDePasos from './BarraDePasos';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /*
   La ficha de una apostilla (CRM#1130 / CRM-ISEIE#786): en qué paso está, su
@@ -233,7 +232,7 @@ export default function ApostillaDialog({ id, onCerrar, onCambio }: Props) {
                   {a.notas && <p className="text-[12px] text-muted-foreground whitespace-pre-line">Última nota: {a.notas}</p>}
                   {a.gestionable && (
                     <div className="flex justify-end">
-                      <button type="button" onClick={guardar} className={buttonVariants()}>
+                      <button type="button" onClick={guardar} className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-[12px] font-semibold disabled:opacity-50">
                         {guardando ? 'Guardando…' : 'Guardar'}
                       </button>
                     </div>

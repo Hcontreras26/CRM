@@ -23,7 +23,6 @@ import {
   asignacionApi, errorDeDestino, esCodigoPais, URL_ENTRADA,
   type ConfigAsignacion, type DecisionAsignacion, type TipoDestino, type EstadoEnvio, type SedePais,
 } from '../api/asignacion.api';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Conexión → «Asignación de leads» (CRM#513; Carlos y Diego, 27/10/2026).
@@ -254,7 +253,7 @@ function DestinosPorPais({ c, puedeEditar, onCambiado, onProbado }: {
           </Field>
           <div className="flex justify-end gap-1.5">
             <button type="button" onClick={() => setAbierto(false)} className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-bold hover:bg-muted">Cancelar</button>
-            <button type="button" onClick={guardar} disabled={guardando || falta} className={buttonVariants({ size: 'sm' })}>
+            <button type="button" onClick={guardar} disabled={guardando || falta} className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
               {guardando ? 'Guardando…' : 'Guardar destino'}
             </button>
           </div>
@@ -342,7 +341,7 @@ function SedesPorPais({ c, puedeEditar, onCambiado }: { c: ConfigAsignacion; pue
           </Field>
           <div className="flex justify-end gap-1.5">
             <button type="button" onClick={() => setAbierto(false)} className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-bold hover:bg-muted">Cancelar</button>
-            <button type="button" onClick={anadir} disabled={guardando || falta} className={buttonVariants({ size: 'sm' })}>
+            <button type="button" onClick={anadir} disabled={guardando || falta} className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
               {guardando ? 'Guardando…' : 'Guardar sede'}
             </button>
           </div>
@@ -427,7 +426,7 @@ function Dialogo({ config, proyectos, esSuperadmin, onCerrar, onGuardado }: {
           <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
             <button type="button" onClick={onCerrar} className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-bold hover:bg-muted">Cancelar</button>
             <button type="button" onClick={guardar} disabled={guardando || falta} title={falta ? 'Faltan campos obligatorios' : undefined}
-              className={buttonVariants()}>
+              className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
               {guardando ? 'Guardando…' : esAlta ? 'Crear' : 'Guardar'}
             </button>
           </div>
@@ -494,7 +493,7 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
       </div>
       <div className="overflow-x-auto rounded-md border border-border bg-card">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-[11px] text-muted-foreground">
+          <thead className="bg-muted/50 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
             <tr><th className="px-3 py-2">Cuándo</th><th className="px-3 py-2">Campus · formulario</th><th className="px-3 py-2">Escenario</th><th className="px-3 py-2">Gestora · por qué</th><th className="px-3 py-2">Envío</th></tr>
           </thead>
           <tbody>
@@ -578,7 +577,7 @@ export default function AsignacionLeadsPage() {
     <div className="space-y-5">
       <PageHeader title="Asignación de leads" subtitle="A quién va cada formulario: a la gestora que está trabajando ahora o, si no hay nadie, al escenario de siempre."
         actions={puedeEditar ? (
-          <button type="button" onClick={() => setDialogo(null)} className={buttonVariants()}>
+          <button type="button" onClick={() => setDialogo(null)} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-bold text-primary-foreground hover:opacity-90">
             <Plus size={15} /> Nueva
           </button>
         ) : undefined} />

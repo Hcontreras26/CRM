@@ -8,7 +8,6 @@ import { toast } from '@/shared/hooks/useToast';
 import {
   conectoresApi, opcionesDeAlcance, type AlcanceConector, type Campus, type Conector,
 } from '@/modules/connectors/api/connectors.api';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Alta y cambio de una conexión de Claude.
@@ -120,7 +119,7 @@ export default function DialogoConexionClaude({
               Cancelar
             </button>
             <button type="button" onClick={guardar} disabled={guardando || !nombre.trim() || !para || !campus}
-              className={buttonVariants()}>
+              className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
               {guardando ? 'Guardando…' : esAlta ? 'Crear y ver mi URL' : 'Guardar'}
             </button>
           </div>

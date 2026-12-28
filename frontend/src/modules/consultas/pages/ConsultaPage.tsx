@@ -432,7 +432,7 @@ function Nota({ n }: { n: NotaInterna }) {
   return (
     <li className="my-3 flex justify-center">
       <div className="w-full max-w-[92%] rounded-lg border border-warning/40 bg-warning-soft dark:bg-warning/15 px-3.5 py-2.5 sm:max-w-[80%]">
-        <p className="mb-1 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold text-warning-soft-foreground">
+        <p className="mb-1 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold uppercase tracking-wide text-warning-soft-foreground">
           <NotePencil size={12} weight="bold" aria-hidden /> Nota interna · solo personal
           <span className="font-normal normal-case tracking-normal">{n.autor_nombre || 'Alguien del equipo'} · {fecha(n.at)}</span>
         </p>

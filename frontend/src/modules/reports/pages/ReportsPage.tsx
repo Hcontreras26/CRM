@@ -1,19 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import RangoRapido from '@/shared/components/ui/RangoRapido';
-import { RANGO_EN_GRIS } from '@/shared/lib/pastillas';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useAuth } from '@/contexts/AuthContext';
 import usePermission from '@/shared/hooks/usePermission';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import VerRecorrido from '@/shared/components/ui/VerRecorrido';
-import { Pantalla, BLOQUES_PLANOS } from '@/shared/components/ui/Seccion';
-import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
+import KpiCard from '@/shared/components/ui/KpiCard';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { toast } from '@/shared/hooks/useToast';
 import {
-  Users, CurrencyEur, ChartBar, Package, Megaphone, UserList, DownloadSimple,
+  Users, CurrencyEur, Wallet, TrendUp, ChartBar, Package, Megaphone, UserList, DownloadSimple,
   FilePdf, ChartLineUp, Sparkle,
   Buildings,
 } from '@phosphor-icons/react';
@@ -189,9 +186,8 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, L
 import { ponerAmbito, ambitoComoObjeto, sociedadSinCampus } from '@/shared/lib/ambitoInforme';
 import { ATAJOS, rangoPorDefecto, atajoDe } from '@/shared/lib/rangosDeFecha';
 
-import { formatCurrencyShort } from '@/shared/lib/format';
 function fmt(n) {
-  return formatCurrencyShort(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
 }
 
 const CANAL_COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#ef4444', '#94a3b8'];
@@ -323,83 +319,13 @@ function PantallaDeReportes() {
   const isIaProject = activeProject?.type === 'ia';
 
   return (
-    <Pantalla>
+    <div className="space-y-5 pb-8">
       <PageHeader
         title="Reportes"
         subtitle={nombreAmbito}
-        /* El periodo, dicho con palabras (#325), al lado del título: al abrir
-           empieza en «Este mes» y cada cifra de abajo es de este periodo. */
-        detalle={range.from && range.to ? (
-          <span data-testid="periodo-del-informe" className="tabular-nums"
-            title="Al abrir Reportes empieza en «Este mes»; las cifras de abajo son de este periodo, no del histórico.">
-            {new Date(`${range.from}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
-            {' – '}
-            {new Date(`${range.to}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
-            {atajoActivo ? ` · ${ATAJOS.find((a) => a.clave === atajoActivo)?.etiqueta}` : ' · a medida'}
-          </span>
-        ) : null}
         actions={
-          tab === 'crm' && data ? (
-            <div className="flex items-center gap-1" data-recorrido="reportes-exportar">
-              <VerRecorrido id="reportes" listo={!!data} />
-              <button
-                type="button"
-                onClick={() => exportReportCSV(data, nombreAmbito, range, panelResumen, panelSeguimiento, panelFeedback)}
-                aria-label="Exportar reporte a CSV"
-                title="Exportar CSV"
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
-              >
-                <DownloadSimple size={14} weight="bold" /> <span className="hidden sm:inline">CSV</span>
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await exportReportPDF({ ...data, _panel: panelResumen, _seguimiento: panelSeguimiento }, nombreAmbito, range);
-                  } catch (err) {
-                    toast({ title: 'Error generando PDF', description: err?.message || 'Inesperado', variant: 'destructive' });
-                  }
-                }}
-                aria-label="Exportar reporte a PDF"
-                title="Exportar PDF"
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
-              >
-                <FilePdf size={14} weight="bold" /> <span className="hidden sm:inline">PDF</span>
-              </button>
-            </div>
-          ) : null
-        }
-      />
-
-      {/* Tabs — solo mostrar Análisis IA si es proyecto IA */}
-      {isIaProject && (
-        <div className="flex border-b border-border px-4 lg:px-6" role="tablist">
-          <button
-            role="tab"
-            aria-selected={tab === 'crm'}
-            onClick={() => setTab('crm')}
-            className={`flex items-center gap-2 px-3 py-2 text-sm font-medium border-b-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ${tab === 'crm' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-          >
-            <ChartLineUp size={14} /> Datos CRM
-          </button>
-          <button
-            role="tab"
-            aria-selected={tab === 'ia'}
-            onClick={() => setTab('ia')}
-            className={`flex items-center gap-2 px-3 py-2 text-sm font-medium border-b-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ${tab === 'ia' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-          >
-            <Sparkle size={14} /> Análisis IA
-          </button>
-        </div>
-      )}
-
-      {tab === 'ia' && isIaProject && <div className="px-4 py-5 lg:px-6"><ReportsIAView project={activeProject} /></div>}
-
-      {tab === 'crm' && <>
-      {/* Pasada 3: UNA fila de filtros bajo la cabecera, como en Ventas y Cobros.
-          El periodo en pastillas, el rango a medida al lado y, a la derecha,
-          el periodo dicho con palabras (#325). */}
-      <div data-recorrido="reportes-periodo" className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
+          tab === 'crm' ? (
+            <div className="flex items-center gap-2 flex-wrap">
               {/* Se puede bajar al campus, pero hay que pedirlo: el que
                   manda es el conjunto. Solo sale cuando hay mas de uno. */}
               {socDelProyecto && !activeIssuerId && campusDeLaSociedad.length > 1 && (
@@ -409,7 +335,7 @@ function PantallaDeReportes() {
                   className={
                     'h-8 px-2.5 rounded-md border text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ' +
                     (soloCampus
-                      ? 'border-border bg-muted text-foreground'
+                      ? 'border-primary bg-primary/10 text-primary'
                       : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground')
                   }
                   title={soloCampus
@@ -430,40 +356,95 @@ function PantallaDeReportes() {
                 valor={range}
                 alElegir={(r) => setRange(r.from && r.to ? r : rangoPorDefecto())}
                 esteAno
-                className={RANGO_EN_GRIS}
               />
               <input
                 type="date"
                 value={range.from}
                 onChange={e => setRange({ ...range, from: e.target.value })}
                 aria-label="Fecha desde"
-                className="h-8 w-[8.5rem] px-2 rounded-[7px] border border-border bg-card text-[13px] tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className="h-9 px-3 rounded-md border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
               />
-              <span className="text-xs text-muted-foreground" aria-hidden="true">–</span>
+              <span className="text-xs text-muted-foreground">hasta</span>
               <input
                 type="date"
                 value={range.to}
                 onChange={e => setRange({ ...range, to: e.target.value })}
                 aria-label="Fecha hasta"
-                className="h-8 w-[8.5rem] px-2 rounded-[7px] border border-border bg-card text-[13px] tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className="h-9 px-3 rounded-md border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
               />
-      </div>
+              {data && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => exportReportCSV(data, nombreAmbito, range, panelResumen, panelSeguimiento, panelFeedback)}
+                    aria-label="Exportar reporte a CSV"
+                    title="Exportar CSV"
+                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors text-xs font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  >
+                    <DownloadSimple size={14} weight="bold" /> <span className="hidden sm:inline">CSV</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await exportReportPDF({ ...data, _panel: panelResumen, _seguimiento: panelSeguimiento }, nombreAmbito, range);
+                      } catch (err) {
+                        toast({ title: 'Error generando PDF', description: err?.message || 'Inesperado', variant: 'destructive' });
+                      }
+                    }}
+                    aria-label="Exportar reporte a PDF"
+                    title="Exportar PDF"
+                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors text-xs font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  >
+                    <FilePdf size={14} weight="bold" /> <span className="hidden sm:inline">PDF</span>
+                  </button>
+                </>
+              )}
+            </div>
+          ) : null
+        }
+      />
 
-      {/* Lo primero, las cifras del periodo, de borde a borde. */}
-      <FranjaCifras etiqueta="Cifras del periodo" recorrido="reportes-cifras">
-        <CifraFranja titulo="Total prospectos" cifra={data.leads.total} />
-        {/* Aquí había una tarjeta «Tasa conversión» (`data.tasa_conversion`, los
-            leads marcados a mano): al lado de la tasa de cierre daban dos
-            porcentajes distintos de lo mismo (#39). Queda el recuento. */}
-        <CifraFranja titulo="Marcados convertidos" cifra={data.leads.convertido} />
-        <CifraFranja titulo="Ventas cobradas" cifra={fmt(data.conversions.cobrado)}
-          detalle="de las ventas cerradas en el periodo" />
-        <CifraFranja titulo="Por cobrar" cifra={fmt(data.conversions.por_cobrar)} />
-      </FranjaCifras>
+      {/* Qué periodo se está viendo, dicho con palabras (#325): las cifras de esta pantalla
+          no coincidían con «el mes en curso» ni con «los últimos 30 días» porque nadie decía
+          cuál usaba. Arranca en «Este mes» y cada cifra de abajo es de este periodo. */}
+      {range.from && range.to && (
+        <p className="text-xs text-muted-foreground" data-testid="periodo-del-informe">
+          Periodo que estás viendo: <strong className="text-foreground">
+            {new Date(`${range.from}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
+            {' – '}
+            {new Date(`${range.to}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
+          </strong>
+          {atajoActivo ? ` (${ATAJOS.find((a) => a.clave === atajoActivo)?.etiqueta})` : ' (a medida)'}.
+          {' '}Al abrir Reportes empieza en «Este mes»; las cifras de abajo son de este periodo, no del histórico.
+        </p>
+      )}
 
-      {/* Cada bloque del informe, de borde a borde y separado por una línea:
-          sin tarjetas (pasada 3). La regla está en BLOQUES_PLANOS. */}
-      <div className={BLOQUES_PLANOS} data-recorrido="reportes-bloques">
+      {/* Tabs — solo mostrar Análisis IA si es proyecto IA */}
+      {isIaProject && (
+        <div className="flex border-b border-border" role="tablist">
+          <button
+            role="tab"
+            aria-selected={tab === 'crm'}
+            onClick={() => setTab('crm')}
+            className={`flex items-center gap-2 px-3 py-2 text-sm font-semibold border-b-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ${tab === 'crm' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+          >
+            <ChartLineUp size={14} /> Datos CRM
+          </button>
+          <button
+            role="tab"
+            aria-selected={tab === 'ia'}
+            onClick={() => setTab('ia')}
+            className={`flex items-center gap-2 px-3 py-2 text-sm font-semibold border-b-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ${tab === 'ia' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+          >
+            <Sparkle size={14} /> Análisis IA
+          </button>
+        </div>
+      )}
+
+      {tab === 'ia' && isIaProject && <ReportsIAView project={activeProject} />}
+
+      {tab === 'crm' && <>
       {/* Actividad por comercial (#203, parte B): arriba del todo, «es lo
           primero que se mira por la mañana». Con sus propios atajos (Ayer por
           defecto), aparte del periodo del resto del informe. */}
@@ -480,6 +461,33 @@ function PantallaDeReportes() {
         from={range.from}
         to={range.to}
       />
+
+      {/* KPIs */}
+      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3">
+        <KpiCard icon={Users} label="Total prospectos" value={data.leads.total} />
+        {/* Aquí había una tarjeta «Tasa conversión» con `data.tasa_conversion`,
+            que es OTRA cuenta: los leads en estado «convertido», un campo que
+            se pone a mano. Al lado de la tasa de cierre daban dos porcentajes
+            distintos de lo que el lector entiende como lo mismo, y el #39 lo
+            señala como la razón de que no se crea ninguno de los dos.
+            Se queda uno solo, el verificado, y aquí va el dato que faltaba:
+            cuántos están marcados como convertidos —que es un recuento, no un
+            porcentaje, y no compite con nada—. */}
+        <KpiCard icon={TrendUp} label="Marcados convertidos" value={data.leads.convertido} tone="success" />
+        <KpiCard icon={CurrencyEur} label="Ventas cobradas" value={fmt(data.conversions.cobrado)} tone="success" />
+        <KpiCard icon={Wallet} label="Por cobrar" value={fmt(data.conversions.por_cobrar)} tone="warning" />
+      </div>
+      {/* Que cuenta esta fila, escrito.
+          La misma pantalla daba tres cifras de «ingresos» sin decir que cada
+          una cuenta una cosa: aqui las ventas cerradas en el periodo, en
+          «Resumen del periodo» el dinero que entro, y en «Asesoras» lo que
+          diga su propio interruptor. Las tres pueden ser correctas a la vez;
+          lo que no puede es no saberse cual es cual. */}
+      <p className="text-xs text-muted-foreground -mt-1">
+        Cuenta las <strong className="text-foreground">ventas cerradas en el periodo</strong>, por su fecha de
+        venta. «Ventas cobradas» es lo que se ha cobrado <em>de esas</em> ventas — no el dinero que entró en el
+        periodo, que es lo que mide «Resumen del periodo» más abajo.
+      </p>
 
       {/* Cuanto pone cada campus (#120).
           Con una sociedad elegida, «82.395 EUR» no dice de donde salen. Solo
@@ -619,8 +627,8 @@ function PantallaDeReportes() {
           tablas repetidas». */}
 
       {/* Pipeline de leads + ingresos mensual */}
-      <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-2">
-        <div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div className="bg-card border border-border rounded-lg p-4">
           <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><UserList size={16} /> Prospectos por estado</h3>
           {data.leads.total === 0 ? (
             <EmptyState icon={Users} title="Sin prospectos" description="No hay prospectos en el rango seleccionado." />
@@ -639,7 +647,7 @@ function PantallaDeReportes() {
           )}
         </div>
 
-        <div>
+        <div className="bg-card border border-border rounded-lg p-4">
           <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><ChartBar size={16} /> Ingresos mensuales (12 meses)</h3>
           {(data.ingresos_mensual || []).length === 0 ? (
             <EmptyState icon={CurrencyEur} title="Sin ingresos" description="No hay ingresos registrados." />
@@ -658,8 +666,8 @@ function PantallaDeReportes() {
       </div>
 
       {/* Por canal + por gestor */}
-      <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-2">
-        <div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div className="bg-card border border-border rounded-lg p-4">
           <h3 className="font-semibold text-sm mb-3 flex items-center gap-2"><Megaphone size={16} /> Prospectos por canal</h3>
           {(data.leads_por_canal || []).length === 0 ? (
             <EmptyState icon={Megaphone} title="Sin datos" description="No hay prospectos clasificados por canal." />
@@ -683,8 +691,7 @@ function PantallaDeReportes() {
 
       {/* AQUI ESTABA «Top productos por ventas»: el mismo ranking que
           «Formaciones más vendidas», en el panel de rankings de arriba. (28/09) */}
-      </div>
       </>}
-    </Pantalla>
+    </div>
   );
 }

@@ -4,7 +4,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import client from '@/shared/api/client';
-import { formatDate, formatCurrency } from '@/shared/lib/format';
+import { formatDate } from '@/shared/lib/format';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
 // El recorrido guiado de la pantalla (#941): señala, paso a paso, cada parte.
@@ -44,7 +44,10 @@ const PAYMENT_METHODS = [
 
 function fmt(n: number | string): string {
   // Con centimos: es el importe exacto que va a ir en una factura.
-  return formatCurrency(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', {
+    style: 'currency', currency: 'EUR',
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
+  }).format(Number(n || 0));
 }
 
 // Las fechas de venta llegan como DATE («2026-10-12»): `new Date()` las lee

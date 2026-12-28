@@ -10,7 +10,6 @@ import RegistroDeCambios from '../components/RegistroDeCambios';
 import * as api from '../api/permissions.api';
 import type { ApunteDelRegistro, Catalogo, ListaDeRoles, SystemDefaults } from '../api/permissions.api';
 import { accionesDe, cambiadas, roturasNuevas } from '../lib/permisos';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Configuración › Roles (#423). Como en Shopify: a la izquierda los roles —los
@@ -138,7 +137,7 @@ export default function RolesPage() {
         subtitle="Qué puede hacer cada rol. Lo de una persona suelta, en su ficha de Usuarios."
         actions={puedeCambiar ? (
           <button type="button" onClick={() => setCreando({ nombre: '', base: 'gestor' })}
-            className={buttonVariants()}>
+            className="flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3 text-normal font-bold text-primary-foreground sm:px-4">
             <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Nuevo rol a medida</span>
           </button>
         ) : null}
@@ -159,7 +158,7 @@ export default function RolesPage() {
               {roles?.fijos.filter((r) => r.editable).map((r) => <option key={r.clave} value={r.clave}>Parte de {r.nombre}</option>)}
             </select>
             <button type="button" onClick={crear} disabled={!creando.nombre.trim()}
-              className={buttonVariants()}>Crear</button>
+              className="h-9 rounded-lg bg-primary px-4 text-normal font-semibold text-primary-foreground disabled:opacity-50">Crear</button>
             <button type="button" onClick={() => setCreando(null)} className="h-9 rounded-lg border border-border px-3 text-normal">Cancelar</button>
           </div>
         </section>
@@ -251,7 +250,7 @@ export default function RolesPage() {
                         </div>
                       )}
                       <button type="button" onClick={guardar} disabled={!sucio || guardando || roturas.length > 0}
-                        className={buttonVariants()}>
+                        className="h-9 rounded-lg bg-primary px-4 text-normal font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
                         {guardando ? 'Guardando…' : 'Guardar'}
                       </button>
                       <button type="button" onClick={() => setBorrador(null)} disabled={!sucio || guardando}

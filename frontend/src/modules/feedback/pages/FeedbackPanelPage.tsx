@@ -276,7 +276,7 @@ export default function FeedbackPanelPage() {
         </div>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[480px] text-sm">
-            <thead className="text-[11px] text-muted-foreground">
+            <thead className="text-[11px] uppercase tracking-wide text-muted-foreground">
               <tr>
                 <th className="py-2 text-left font-semibold">{{ gestora: 'Gestora', campus: 'Campus', empresa: 'Empresa', disparador: 'Cuándo se envió' }[pestaña]}</th>
                 <th className="py-2 text-right font-semibold">Enviados</th>
@@ -349,7 +349,7 @@ export default function FeedbackPanelPage() {
         <section className="rounded-lg border border-border bg-card p-4">
           <h2 className="text-base font-semibold">Mes a mes</h2>
           <table className="mt-3 w-full text-sm">
-            <thead className="text-[11px] text-muted-foreground">
+            <thead className="text-[11px] uppercase tracking-wide text-muted-foreground">
               <tr><th className="py-2 text-left font-semibold">Mes</th><th className="py-2 text-right font-semibold">Enviados</th>
                 <th className="py-2 text-right font-semibold">Respondidos</th><th className="py-2 text-right font-semibold">%</th></tr>
             </thead>
@@ -381,7 +381,7 @@ function Cifra({ etiqueta, valor, cargando, onClick }: {
   return (
     <Tag type={onClick ? 'button' : undefined} onClick={onClick}
       className={`rounded-lg border border-border bg-card p-4 text-left ${onClick ? 'hover:bg-muted/40 focus:outline-none focus:ring-2 focus:ring-ring/40' : ''}`}>
-      <span className="block text-xs font-semibold text-muted-foreground">{etiqueta}</span>
+      <span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">{etiqueta}</span>
       <span className="mt-1 block text-3xl font-bold tabular-nums">{cargando ? '…' : (valor ?? '—')}</span>
     </Tag>
   );
@@ -488,7 +488,7 @@ function ListaDeDetras({ detalle, base, textoMotivo, disparadores, onCerrar }: {
           {filas && filas.length === 0 && <p className="p-4 text-sm text-muted-foreground">Nadie.</p>}
           {filas && filas.length > 0 && (
             <table className="w-full min-w-[640px] text-sm">
-              <thead className="sticky top-0 bg-card text-[11px] text-muted-foreground">
+              <thead className="sticky top-0 bg-card text-[11px] uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2 text-left font-semibold">Persona</th>
                   <th className="px-2 py-2 text-left font-semibold">Campus · gestora</th>

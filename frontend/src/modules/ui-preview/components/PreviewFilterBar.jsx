@@ -8,7 +8,6 @@ import {
   X,
 } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 const PERIOD_OPTIONS = [
   { value: '7d', label: 'Ultimos 7 dias' },
@@ -52,7 +51,7 @@ function activePills(filters, options, defaults) {
 function SelectField({ label, value, onChange, options }) {
   return (
     <label className="grid gap-1.5">
-      <span className="text-[11px] font-semibold text-muted-foreground">
+      <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </span>
       <select
@@ -193,7 +192,7 @@ export default function PreviewFilterBar({
               <div className="max-h-[70vh] overflow-y-auto p-3">
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                   <label className="grid gap-1.5 md:col-span-2 xl:col-span-3">
-                    <span className="text-[11px] font-semibold text-muted-foreground">
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                       Busqueda
                     </span>
                     <div className="relative">
@@ -218,7 +217,7 @@ export default function PreviewFilterBar({
                   {showDateRange && (
                     <>
                       <label className="grid gap-1.5">
-                        <span className="text-[11px] font-semibold text-muted-foreground">Desde</span>
+                        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Desde</span>
                         <input
                           type="date"
                           value={value.dateFrom || ''}
@@ -227,7 +226,7 @@ export default function PreviewFilterBar({
                         />
                       </label>
                       <label className="grid gap-1.5">
-                        <span className="text-[11px] font-semibold text-muted-foreground">Hasta</span>
+                        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Hasta</span>
                         <input
                           type="date"
                           value={value.dateTo || ''}
@@ -284,7 +283,7 @@ export default function PreviewFilterBar({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className={buttonVariants()}
+                  className="h-8 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
                 >
                   Aplicar
                 </button>
@@ -336,7 +335,7 @@ export default function PreviewFilterBar({
           <button
             type="button"
             onClick={onRefresh}
-            className={buttonVariants({ size: 'lg' })}
+            className="h-10 inline-flex items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
           >
             <ArrowClockwise size={14} weight="bold" />
             Actualizar

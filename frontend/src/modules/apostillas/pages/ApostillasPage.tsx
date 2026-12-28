@@ -14,7 +14,6 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import BarraDePasos from '../components/BarraDePasos';
 import ApostillaDialog from '../components/ApostillaDialog';
 import CifrasApostillas from '../components/CifrasApostillas';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /*
   Clientes › Apostillas de La Haya (CRM#1130 / CRM-ISEIE#786).
@@ -142,7 +141,7 @@ export default function ApostillasPage() {
             )}
             {puedeAsociar && (
               <button type="button" data-recorrido="apostillas-nueva" onClick={() => setNueva(nueva ? null : { projectId: '', leadId: '', formacion: '' })}
-                className={buttonVariants()}>
+                className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md bg-primary text-primary-foreground text-[12px] font-semibold">
                 <Plus size={14} weight="bold" /> Nueva apostilla
               </button>
             )}
@@ -189,13 +188,13 @@ export default function ApostillasPage() {
           </div>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setNueva(null)} className="h-8 px-3 rounded-md border border-border text-[12px] font-semibold hover:bg-muted">Cancelar</button>
-            <button type="button" onClick={crear} className={buttonVariants()}>Crear</button>
+            <button type="button" onClick={crear} className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-[12px] font-semibold">Crear</button>
           </div>
         </section>
       )}
 
       {/* CÓMO FUNCIONA (CRM#1298): de dónde sale cada apostilla y qué toca en cada paso. */}
-      <details className="border-b border-border pb-3 text-sm" data-recorrido="apostillas-como" open={total === 0 && !cargando}>
+      <details className="rounded-md border border-border bg-card p-3 text-sm" data-recorrido="apostillas-como" open={total === 0 && !cargando}>
         <summary className="cursor-pointer font-semibold">Cómo funciona</summary>
         <div className="mt-2 space-y-2 text-[12px]">
           <p className="text-muted-foreground">
@@ -219,10 +218,10 @@ export default function ApostillasPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2" data-recorrido="apostillas-filtros">
-        <div role="tablist" aria-label="Qué apostillas" className="inline-flex rounded-md bg-muted p-0.5">
+        <div role="tablist" aria-label="Qué apostillas" className="inline-flex rounded-md border border-border p-0.5">
           {([['todas', 'Todas'], ['sin_asociar', 'Sin asociar']] as const).map(([k, t]) => (
             <button key={k} type="button" role="tab" aria-selected={pestana === k} onClick={() => setPestana(k)}
-              className={cn('h-7 px-3 rounded text-[12px] font-semibold', pestana === k ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+              className={cn('h-7 px-3 rounded text-[12px] font-semibold', pestana === k ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
               {t}
             </button>
           ))}

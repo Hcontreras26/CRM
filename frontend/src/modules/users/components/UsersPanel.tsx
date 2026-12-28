@@ -25,7 +25,6 @@ import InviteLinkBanner from './InviteLinkBanner';
 import AvailabilityDialog from './AvailabilityDialog';
 import usePermission from '@/shared/hooks/usePermission';
 import { esCuentaDeTutor } from '../cuentaDeTutor';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 export default function UsersPanel() {
   const { projects, user: me } = useAuth();
@@ -285,7 +284,7 @@ export default function UsersPanel() {
           <button
             onClick={() => setDialogo({ modo: 'crear' })}
             aria-label="Crear usuario"
-            className={buttonVariants({ className: 'flex-shrink-0' })}
+            className="flex-shrink-0 flex items-center gap-2 h-9 px-3 sm:px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
           >
             <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Crear usuario</span>
           </button>

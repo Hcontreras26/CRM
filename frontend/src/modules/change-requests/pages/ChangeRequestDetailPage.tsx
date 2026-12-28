@@ -5,7 +5,6 @@ import { ArrowLeft, PaperPlaneTilt, FloppyDisk, FilePdf, Trash, PaperclipHorizon
 import { useAuth } from '@/contexts/AuthContext';
 import { rfcApi, RfcDetail, ESTADO_LABELS, ESTADO_COLORS } from '../api/changeRequests.api';
 import { toast } from '@/shared/hooks/useToast';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 const SignaturePad = lazy(() => import('../components/SignaturePad'));
 const RfcPrintTemplate = lazy(() => import('../components/RfcPrintTemplate'));
@@ -197,7 +196,7 @@ export default function ChangeRequestDetailPage() {
         <div className="flex gap-2 flex-shrink-0">
           {hasChanges && (
             <button onClick={save} disabled={saving}
-              className={buttonVariants()}>
+              className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
               <FloppyDisk size={14} weight="bold" /> {saving ? 'Guardando…' : 'Guardar cambios'}
             </button>
           )}
@@ -233,7 +232,7 @@ export default function ChangeRequestDetailPage() {
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div className="min-w-0">
               <h2 className="text-base font-bold text-info-soft-foreground mb-1">
-                Esta RFC espera tu firma como CEO
+                🖋️ Esta RFC espera tu firma como CEO
               </h2>
               <p className="text-sm text-info-soft-foreground/80">
                 Revisa el análisis del PM y la propuesta. Cuando firmes, el RFC queda <strong>Aprobado / Rechazado / Diferido</strong> según tu decisión.
@@ -345,7 +344,7 @@ export default function ChangeRequestDetailPage() {
               onChange={(v) => setField('recomendacion_justif', v as any)} />
           </div>
         </div>
-        <h4 className="text-xs font-boldr text-muted-foreground mt-4 mb-2">Plan de implementación (si se aprueba)</h4>
+        <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mt-4 mb-2">Plan de implementación (si se aprueba)</h4>
         <TextArea label="Alcance / piloto" disabled={!canEditPM}
           value={(getField('plan_alcance') as string) || ''}
           onChange={(v) => setField('plan_alcance', v as any)} />
@@ -355,7 +354,7 @@ export default function ChangeRequestDetailPage() {
         <TextArea label="Responsables" disabled={!canEditPM}
           value={(getField('plan_responsables') as string) || ''}
           onChange={(v) => setField('plan_responsables', v as any)} />
-        <h4 className="text-xs font-boldr text-muted-foreground mt-4 mb-2">Línea base de versiones</h4>
+        <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mt-4 mb-2">Línea base de versiones</h4>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <Field label="Versión Alcance" disabled={!canEditPM}>
             <input type="text" disabled={!canEditPM} placeholder="ej. S-1.0"

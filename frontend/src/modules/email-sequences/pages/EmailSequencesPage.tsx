@@ -14,7 +14,6 @@ import { emailTemplatesApi, type EmailTemplate } from '@/modules/email-templates
 import { lista } from '@/shared/lib/lista';
 // El recorrido guiado de la pantalla (#941, tanda H).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 
@@ -105,7 +104,7 @@ export default function EmailSequencesPage() {
               data-recorrido="email-nueva"
               onClick={() => setEditing({ nombre: '', trigger_event: 'lead_created', trigger_filter: {}, steps: [{ delay_hours: 0, subject: '', body: '' }], active: true })}
               aria-label="Nueva secuencia"
-              className={buttonVariants()}
+              className="flex items-center gap-1 h-9 px-3 sm:px-4 rounded-xl bg-primary text-primary-foreground text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Nueva secuencia</span>
             </button>
@@ -340,7 +339,7 @@ function SequenceEditor({ seq, onSave, onClose }: SequenceEditorProps) {
             <button
               type="button"
               onClick={guardar}
-              className={buttonVariants()}
+              className="flex items-center gap-1 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <FloppyDisk size={14} weight="bold" /> Guardar
             </button>

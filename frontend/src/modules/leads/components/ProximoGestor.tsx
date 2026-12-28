@@ -77,7 +77,7 @@ function Avatar({ g, destacado = false }: { g: Gestor; destacado?: boolean }) {
   return (
     <span
       aria-hidden
-      className={`w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[10px] font-bold
+      className={`w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[11px] font-bold
         ${destacado ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}
     >
       {iniciales(g.nombre)}
@@ -211,7 +211,7 @@ export default function ProximoGestor({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-2 min-w-0">
           <Users size={15} weight="duotone" className="text-muted-foreground shrink-0" />
-          <span className="text-[11px] font-medium text-muted-foreground shrink-0">
+          <span className="text-xs font-medium text-muted-foreground shrink-0">
             Próximo prospecto
           </span>
           <ArrowRight size={13} className="text-muted-foreground shrink-0" />
@@ -221,12 +221,12 @@ export default function ProximoGestor({
               <span className="text-sm font-bold truncate">{estado.next_gestor.nombre}</span>
             </span>
           ) : (
-            <span className="text-sm text-muted-foreground">nadie</span>
+            <span className="text-sm text-muted-foreground">Nadie</span>
           )}
         </div>
 
         {estado.last_gestor && (
-          <div className="flex items-center gap-1.5 min-w-0 text-[11px] text-muted-foreground">
+          <div className="flex items-center gap-1.5 min-w-0 text-xs text-muted-foreground">
             <span className="shrink-0">Último:</span>
             <Avatar g={estado.last_gestor} />
             <span className="truncate">{estado.last_gestor.nombre}</span>

@@ -230,7 +230,7 @@ export default function SaludDeLasConexiones({ deTodos = false }: { deTodos?: bo
           <tbody key={g.id ?? 'sin'} data-testid={conEmpresas ? 'grupo-empresa' : undefined}>
             {conEmpresas && (
               <tr className="bg-muted/40 border-b border-border">
-                <th scope="colgroup" colSpan={salud.conexiones.length + 1} className="px-5 py-1.5 text-left text-[11px] font-bold text-muted-foreground sticky left-0">
+                <th scope="colgroup" colSpan={salud.conexiones.length + 1} className="px-5 py-1.5 text-left text-[11px] font-bold uppercase tracking-wide text-muted-foreground sticky left-0">
                   {g.nombre}
                 </th>
               </tr>

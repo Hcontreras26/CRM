@@ -15,7 +15,6 @@ import usePermission from '@/shared/hooks/usePermission';
 import { nombreDelPais } from '@/shared/lib/paises';
 import { inputClass } from '@/shared/lib/ui';
 import { cn } from '@/shared/lib/utils';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 export interface WebCatalogo {
   id: number;
@@ -193,7 +192,7 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
                       type="button"
                       onClick={() => importar(w)}
                       disabled={w.ultimo_estado === 'importando'}
-                      className={buttonVariants()}
+                      className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50"
                     >
                       <ArrowsClockwise size={13} className={w.ultimo_estado === 'importando' ? 'animate-spin' : ''} />
                       {w.ultimo_estado === 'importando' ? 'Importando…' : 'Importar ahora'}
@@ -279,7 +278,7 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
               type="button"
               onClick={anadir}
               disabled={guardando || !nueva.store_url.trim() || !paisValido}
-              className={buttonVariants()}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50"
             >
               <Plus size={14} weight="bold" /> Añadir web
             </button>

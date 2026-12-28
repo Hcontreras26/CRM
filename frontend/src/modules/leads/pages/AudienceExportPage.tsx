@@ -96,11 +96,11 @@ export default function AudienceExportPage() {
         actions={
           <button
             onClick={() => setFiltersOpen(true)}
-            className="lg:hidden inline-flex items-center gap-2 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
+            className="lg:hidden inline-flex items-center gap-2 h-8 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
           >
             <Funnel size={14} weight="bold" /> Filtros
             {(wizard.filters.statuses.length + wizard.filters.canales.length) > 0 && (
-              <span className="text-[10px] font-medium bg-primary text-primary-foreground rounded-full px-1.5 py-0.5">
+              <span className="text-[11px] font-medium bg-primary text-primary-foreground rounded-full px-1.5 py-0.5">
                 {wizard.filters.statuses.length + wizard.filters.canales.length}
               </span>
             )}
@@ -145,7 +145,7 @@ export default function AudienceExportPage() {
                       className="text-left p-2 rounded-md border border-border bg-muted/30 hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
                     >
                       <div className="text-xs font-semibold">{p.label}</div>
-                      <div className="text-[10px] text-muted-foreground mt-0.5">{p.desc}</div>
+                      <div className="text-xs text-muted-foreground mt-0.5">{p.desc}</div>
                     </button>
                   ))}
                 </div>

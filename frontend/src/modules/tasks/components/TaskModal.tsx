@@ -453,7 +453,7 @@ export function TaskModal({
           {/* Cabecera */}
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-border bg-muted/30">
             <div className="flex items-center gap-3">
-              <span className="text-xs font-boldr text-muted-foreground">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 {editando ? `Tarea #${task?.id ?? '…'}` : 'Nueva tarea'}
               </span>
               {editando && (
@@ -521,7 +521,7 @@ export function TaskModal({
               <div className="py-12 text-center text-sm text-muted-foreground">Cargando datos de la tarea…</div>
             ) : tab === 'historial' && task ? (
               <div className="space-y-3">
-                <h3 className="text-xs font-semibold text-muted-foreground">Actividad registrada</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Actividad registrada</h3>
                 {task.events.length === 0 && <p className="text-sm text-muted-foreground">No hay eventos guardados.</p>}
                 <ul className="divide-y divide-border border border-border rounded-lg">
                   {task.events.map((ev) => (
@@ -788,7 +788,7 @@ export function TaskModal({
                     <fieldset disabled={!puedeComentar} className="space-y-0 min-w-0">
                     {/* Lista de comprobación */}
                     <section className="pt-4 border-t border-border space-y-2">
-                      <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
                         <CheckSquare size={14} /> Lista de comprobación
                         {task.checklist.length > 0 && (
                           <span className="tabular-nums normal-case">
@@ -861,7 +861,7 @@ export function TaskModal({
                     {/* Etiquetas: como los demás campos, de quien edita la tarea. */}
                     <fieldset disabled={soloLectura} className="space-y-0 min-w-0">
                     <section className="pt-4 border-t border-border space-y-2">
-                      <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
                         <Tag size={14} /> Etiquetas
                       </h3>
                       <div className="flex flex-wrap gap-1.5 items-center">
@@ -916,7 +916,7 @@ export function TaskModal({
                     {/* Enlaces: como los comentarios. */}
                     <fieldset disabled={!puedeComentar} className="space-y-0 min-w-0">
                     <section className="pt-4 border-t border-border space-y-2">
-                      <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
                         <LinkSimple size={14} /> Enlaces
                       </h3>
                       <ul className="space-y-1">
@@ -970,7 +970,7 @@ export function TaskModal({
 
                     {/* Comentarios: los puede escribir cualquiera que la vea. */}
                     <section className="pt-4 border-t border-border space-y-2">
-                      <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
                         <ChatCircle size={14} /> Comentarios
                         {task.comments.length > 0 && <span className="tabular-nums normal-case">· {task.comments.length}</span>}
                       </h3>

@@ -14,7 +14,6 @@ import {
   type Conector, type TipoConector, type DestinoConector, type AlcanceConector, type Campus,
 } from '../api/connectors.api';
 import GuiaConector from './GuiaConector';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * El primer paso de «Nuevo conector»: cuál. Diego, 29/09: «es mejor que
@@ -188,7 +187,7 @@ export default function DialogoConector({
           {/* PASO 1 · cuál. */}
           {!tipo && (
             <div className="p-5 space-y-2">
-              <p className="text-[11px] font-boldr text-muted-foreground">Traer datos de fuera al CRM</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Traer datos de fuera al CRM</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {TIPOS_DE_DATOS.map(({ id, icono: Icono, que }) => (
                   <button key={id} type="button" onClick={() => elegirTipo(id)}
@@ -308,7 +307,7 @@ export default function DialogoConector({
             {tipo && (
               <button type="button" onClick={guardar} disabled={guardando || falta || !etiqueta.trim()}
                 title={falta ? 'Faltan campos obligatorios' : undefined}
-                className={buttonVariants()}>
+                className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
                 {guardando ? 'Guardando…' : esAlta ? 'Crear' : 'Guardar'}
               </button>
             )}

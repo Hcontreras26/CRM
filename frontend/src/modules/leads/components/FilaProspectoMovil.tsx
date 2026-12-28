@@ -17,7 +17,7 @@ export default function FilaProspectoMovil({ onAbrir, acciones, children }: {
     <div
       onClick={onAbrir}
       {...pulsacion}
-      className="relative grid cursor-pointer select-none grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/60 px-4 py-3.5 text-[14px] leading-[1.45] transition-colors [-webkit-touch-callout:none] active:bg-muted/50"
+      className="relative grid cursor-pointer select-none grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/60 px-4 py-3.5 text-sm leading-[1.45] transition-colors [-webkit-touch-callout:none] active:bg-muted/50"
     >
       {children}
       <div className="absolute right-4 top-1/2 -translate-y-1/2" onClick={(e) => e.stopPropagation()}>

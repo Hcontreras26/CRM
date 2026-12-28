@@ -37,7 +37,7 @@ export default function EstadoDeCursos({ valor, cursos, onChange }: {
               activa ? 'border-primary bg-primary/5 ring-1 ring-primary/30' : 'border-border hover:border-foreground/25 hover:bg-muted/40',
             )}
           >
-            <span className="flex min-w-0 items-center gap-1 text-[11px] font-medium tracking-normal sm: text-muted-foreground sm:gap-2 sm:text-xs">
+            <span className="flex min-w-0 items-center gap-1 text-[11px] font-medium uppercase tracking-normal sm:tracking-wide text-muted-foreground sm:gap-2 sm:text-xs">
               <span aria-hidden="true" className={cn('h-2 w-2 shrink-0 rounded-full', o.punto)} />
               {o.etiqueta}
             </span>

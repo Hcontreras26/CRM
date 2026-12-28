@@ -26,6 +26,7 @@ import { tipoDelMenu } from '@/shared/lib/proyectosIA';
 import { rolesDe } from '@/shared/lib/roles';
 import client from '@/shared/api/client';
 import { abrirChatCrm } from '@/shared/lib/abrirChatCrm';
+import { useLinksPagoEncendidos } from '@/shared/lib/linksPago';
 import Iniciales from '@/shared/components/ui/Iniciales';
 import { euros as importe } from '@/shared/lib/format';
 import { STATUS_LABELS, STATUS_STYLES } from '@/shared/components/ui/StatusBadge';
@@ -356,6 +357,7 @@ export function legible(valor, etiquetas = {}) {
 export default function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const linksEncendidos = useLinksPagoEncendidos();
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [recents, setRecents] = useState(() => getRecents());
   const inputRef = useRef(null);
@@ -653,7 +655,7 @@ export default function CommandPalette() {
     // cobrarle, escribirle o apuntarle una nota. Cada una, con el permiso que pide en la ficha.
     const primera = leadResults[0];
     const conPersona = primera ? [
-      can('links_pago.crear') && { id: 'persona-cobrar', label: `Enviar link de pago a ${primera.nombre}`, icon: LinkSimple,
+      linksEncendidos && can('links_pago.crear') && { id: 'persona-cobrar', label: `Enviar link de pago a ${primera.nombre}`, icon: LinkSimple,
         run: () => navigate(`/prospectos/${primera.id}?accion=cobrar`) },
       primera.telefono && { id: 'persona-whatsapp', label: `Escribir por WhatsApp a ${primera.nombre}`, icon: ChatCircle,
         run: () => { abrirChatCrm({ leadId: primera.id, telefono: primera.telefono }).then((d) => navigate(d || `/prospectos/${primera.id}`)); } },
@@ -724,7 +726,7 @@ export default function CommandPalette() {
       sublabel: [c.nombre_corto, c.categoria, legible(c.estado)].filter(Boolean).join(' · '),
     }));
     return out;
-  }, [query, recents, quickActions, projectActions, pages, busca, can, navigate, activeProject?.modules, activeProject?.type, activeProject?.sidebar_labels, leadResults, productResults, otros, projects]);
+  }, [query, recents, quickActions, projectActions, pages, busca, can, linksEncendidos, navigate, activeProject?.modules, activeProject?.type, activeProject?.sidebar_labels, leadResults, productResults, otros, projects]);
 
   const flatItems = useMemo(() => groups.flatMap((g) => g.items), [groups]);
 
@@ -779,8 +781,8 @@ export default function CommandPalette() {
   let runningIdx = 0;
   return (
     <div role="dialog" aria-label="Búsqueda rápida" className="fixed inset-0 !m-0 z-[60] flex items-start justify-center pt-[110px] max-sm:pt-[12vh]">
-      {/* El velo, del color del texto al 32 %: oscurece sin tapar del todo lo de detrás. */}
-      <div className="absolute inset-0 bg-foreground/[.32]" onClick={() => setOpen(false)} />
+      {/* El velo, del color del texto al 32 %: oscurece sin tapar del todo lo de detrás. En oscuro, negro: el color del texto aclaraba. */}
+      <div className="absolute inset-0 bg-foreground/[.32] dark:bg-black/60" onClick={() => setOpen(false)} />
       <div className="relative mx-4 w-full max-w-[640px] overflow-hidden rounded-2xl border border-border bg-card shadow-dialog">
         {/* La búsqueda: 52 px, letra de 15 y la lupa a 18. */}
         <div className="flex h-[52px] items-center gap-2.5 border-b border-border px-3 sm:px-[18px]">
@@ -795,9 +797,9 @@ export default function CommandPalette() {
             aria-expanded="true"
             aria-controls="command-palette-results"
             aria-activedescendant={flatItems[selectedIdx] ? `command-palette-opcion-${selectedIdx}` : undefined}
-            className="h-full min-w-0 w-full bg-transparent text-[15px] outline-none placeholder:text-tenue"
+            className="h-full min-w-0 w-full bg-transparent text-base outline-none placeholder:text-tenue"
           />
-          {searching && <span className="hidden sm:inline text-[11px] text-tenue animate-pulse flex-shrink-0">buscando…</span>}
+          {searching && flatItems.length > 0 && <span className="hidden sm:inline text-xs text-tenue animate-pulse flex-shrink-0">Buscando…</span>}
           <kbd className="hidden sm:inline-flex flex-shrink-0 items-center rounded border border-border bg-card px-1 font-sans text-[11px] font-normal text-tenue">
             Esc
           </kbd>
@@ -845,7 +847,7 @@ export default function CommandPalette() {
                     >
                       {/* Una persona lleva sus iniciales en gris; lo demás, su icono. */}
                       {item.type === 'lead'
-                        ? <Iniciales nombre={item.label} tamano="xs" neutro className="h-[22px] w-[22px] text-[9px]" />
+                        ? <Iniciales nombre={item.label} tamano="xs" neutro className="h-[22px] w-[22px] text-xs" />
                         : <Icon size={16} weight="regular" className="flex-shrink-0 text-tenue" />}
                       {/* Rediseño #1441: una línea por resultado; el estado junto al nombre y el detalle, a la derecha. */}
                       <span className="min-w-0 truncate text-left">{item.label}</span>
@@ -856,7 +858,7 @@ export default function CommandPalette() {
                       )}
                       <span className="flex-1" />
                       {item.sublabel && (
-                        <span className="max-w-[45%] truncate text-[12.5px] text-tenue">{item.sublabel}</span>
+                        <span className="max-w-[45%] truncate text-xs text-tenue">{item.sublabel}</span>
                       )}
                     </button>
                   );
@@ -876,7 +878,7 @@ export default function CommandPalette() {
             : <span className="flex items-center gap-1"><kbd className="rounded border border-border px-1 font-sans text-[11px] font-normal">?</kbd> atajos</span>}
           {/* Con un solo campus no hace falta decir en cuál se busca. */}
           {activeProject?.nombre && (projects || []).length > 1 && (
-            <span className="ml-auto truncate min-w-0">en <strong>{activeProject.nombre}</strong></span>
+            <span className="ml-auto truncate min-w-0">En <strong>{activeProject.nombre}</strong></span>
           )}
         </div>
       </div>

@@ -402,7 +402,7 @@ export default function DisputasStripePage() {
           {/* `relative`: el `sr-only` de la cabecera es absoluto; sin esto se escapa y en móvil la página se desplaza de lado. */}
           <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-left text-[11px] text-muted-foreground">
+              <thead className="text-left text-[11px] uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-medium">Fecha</th>
                   <th className="px-3 py-2 font-medium">Cliente</th>

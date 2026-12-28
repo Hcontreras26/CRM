@@ -75,13 +75,8 @@ export default function FinanzasLayout() {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Rediseño (#1441): solo las pestañas de la entrada del menú en la que se está (Resumen,
-          Cobros, Facturación, Pagos y equipo), no las quince de antes en una fila con scroll.
-          Los proyectos IA siguen con las suyas. */}
-      {conSubmenu && <SubNav conMenu={!esProyectoIA(activeProject)} tabs={tabs} sectionLabel="Finanzas" sectionIcon={Calculator} />}
-      {/* Rediseño (#1441): las pantallas de dentro sangran hasta el borde con -mx/-mt (Seccion);
-          esta caja con scroll las recortaba. Mismo patrón que ProspectosLayout. */}
-      <div className="-mx-4 -mt-4 -mb-4 flex-1 overflow-y-auto px-4 pb-4 pt-4 lg:-mx-6 lg:-mt-5 lg:-mb-6 lg:px-6 lg:pb-6 lg:pt-5">
+      {conSubmenu && <SubNav tabs={tabs} sectionLabel="Finanzas" sectionIcon={Calculator} />}
+      <div className="flex-1 overflow-y-auto">
         <Outlet />
       </div>
     </div>

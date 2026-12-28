@@ -3,7 +3,6 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { ChartPieSlice } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
-import { formatCurrencyShort } from '@/shared/lib/format';
 // De qué se compone lo vendido, en dos repartos: qué se vende (máster, curso,
 // diplomado, servicio) y de dónde viene el dinero (matrícula o cuota del plan).
 //
@@ -23,7 +22,9 @@ function usaTemaOscuro() {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
 }
 
-const eur = (n) => formatCurrencyShort(Number(n) || 0);
+const eur = (n) => new Intl.NumberFormat('es-ES', {
+  style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
+}).format(Number(n) || 0);
 
 function Aviso({ activo, payload, total }) {
   if (!activo || !payload?.length) return null;
@@ -44,14 +45,14 @@ function Tarta({ titulo, datos, colores, campoN }) {
   if (!datos.length || total === 0) {
     return (
       <div className="flex-1 min-w-[260px]">
-        <h4 className="text-xs font-bold text-muted-foreground mb-2">{titulo}</h4>
+        <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">{titulo}</h4>
         <p className="text-xs text-muted-foreground/70 py-8 text-center">Sin datos en este periodo.</p>
       </div>
     );
   }
   return (
     <div className="flex-1 min-w-[260px]">
-      <h4 className="text-xs font-bold text-muted-foreground mb-2">{titulo}</h4>
+      <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">{titulo}</h4>
       <div className="h-[168px]">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>

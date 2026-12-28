@@ -18,7 +18,6 @@ import StatusBadge, { STATUS_LABELS } from '@/shared/components/ui/StatusBadge';
 import ChannelBadge from '@/shared/components/ui/ChannelBadge';
 import PreviewFilterBar, { PreviewMetricsRow } from '../components/PreviewFilterBar';
 import { cn } from '@/shared/lib/utils';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 const STATUS_FILTERS = [
   { key: '', label: 'Todos los estados' },
@@ -370,7 +369,7 @@ export default function LeadsUiPreviewPage() {
             <button
               type="button"
               onClick={() => navigate('/prospectos?new=1')}
-              className={buttonVariants()}
+              className="h-9 inline-flex items-center gap-2 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               <Plus size={15} weight="bold" />
               Nuevo prospecto
@@ -432,7 +431,7 @@ export default function LeadsUiPreviewPage() {
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[940px] text-sm">
-              <thead className="bg-muted/40 text-xs text-muted-foreground">
+              <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 text-left font-semibold">Prospecto</th>
                   <th className="px-4 py-3 text-left font-semibold">Estado</th>
@@ -600,7 +599,7 @@ export default function LeadsUiPreviewPage() {
                 <button
                   type="button"
                   onClick={() => navigate(`/prospectos/${selectedLead.id}`)}
-                  className={buttonVariants({ className: 'w-full' })}
+                  className="h-9 w-full inline-flex items-center justify-center gap-2 rounded-md bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
                 >
                   Abrir ficha actual
                   <ArrowRight size={14} weight="bold" />

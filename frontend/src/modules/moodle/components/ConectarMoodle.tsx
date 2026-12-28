@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { CheckCircle, Copy, Eye, EyeSlash, WarningCircle } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import { moodleApi, type CampusMoodle, type ResultadoConexion } from '../api/moodle.api';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Conectar el Moodle de un campus, aquí mismo y sin salir de la pantalla. Dos modos:
@@ -52,7 +51,7 @@ function AyudaToken({ funciones }: { funciones: string[] }) {
       {funciones.length > 0 && (
         <div className="mt-5">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="text-xs font-semibold text-muted-foreground">Funciones del servicio</h4>
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Funciones del servicio</h4>
             <button type="button" onClick={copiar} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
               <Copy size={13} /> Copiar todas
             </button>
@@ -122,7 +121,7 @@ export default function ConectarMoodle({ campus, funciones, modo = 'primera', on
             <p className="mt-1.5 text-xs">Añádelas al servicio en Moodle y vuelve a conectar; no hace falta cambiar el token.</p>
           </div>
         )}
-        <button type="button" onClick={onConectado} className={buttonVariants({ size: 'lg' })}>
+        <button type="button" onClick={onConectado} className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
           {cambiar ? 'Listo' : 'Ver los cursos'}
         </button>
       </div>
@@ -171,7 +170,7 @@ export default function ConectarMoodle({ campus, funciones, modo = 'primera', on
     <button
       type="submit"
       disabled={probando || !token.trim() || (pideUrl && !cambiar && !url.trim())}
-      className={buttonVariants({ size: 'lg' })}
+      className="inline-flex h-11 items-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
     >
       {probando ? 'Probando la conexión…' : cambiar ? 'Probar y guardar' : 'Probar y conectar'}
     </button>

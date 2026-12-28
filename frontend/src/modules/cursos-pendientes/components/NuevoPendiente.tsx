@@ -5,7 +5,6 @@ import Field from '@/shared/components/ui/Field';
 import { inputClass } from '@/shared/lib/ui';
 import { toast } from '@/shared/hooks/useToast';
 import { cursosApi, TIPOS, type ResumenCampus, type TipoCurso } from '../api/cursosPendientes.api';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Un pendiente nuevo: para cuando se vende algo que todavía no existe en el campus.
@@ -65,7 +64,7 @@ export default function NuevoPendiente({ campus, campusInicial, onCerrar, onCrea
           <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
             <button type="button" onClick={onCerrar} className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-bold hover:bg-muted">Cancelar</button>
             <button type="button" onClick={guardar} disabled={guardando || !proyecto || !nombre.trim()}
-              className={buttonVariants()}>
+              className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
               {guardando ? 'Guardando…' : 'Crear'}
             </button>
           </div>

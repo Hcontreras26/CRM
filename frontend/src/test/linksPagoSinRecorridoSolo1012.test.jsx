@@ -126,8 +126,7 @@ describe('#1390 · la cabecera no parte sus botones', () => {
   it('«Crear link de pago» del mismo alto que los demás, y los botones en una fila', async () => {
     pintar();
     const crear = await screen.findByRole('button', { name: /Crear link de pago/ });
-    // Del alto de los botones de la cabecera (32 px desde la pasada 2).
-    expect(crear.className).toMatch(/\bh-8\b/);
+    expect(crear.className).toMatch(/\bh-9\b/);
     expect(crear.className).toMatch(/whitespace-nowrap/);
     // Su contenedor no salta de línea ni se encoge: es el subtítulo el que cede.
     expect(crear.parentElement.className).not.toMatch(/(^|\s)flex-wrap/) /* en el móvil sí parten (max-sm:flex-wrap, QA #1413) */;

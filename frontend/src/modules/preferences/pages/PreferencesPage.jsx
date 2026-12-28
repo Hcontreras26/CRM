@@ -11,7 +11,7 @@ export default function PreferencesPage() {
   const { preferences, update, loading } = usePreferences(activeProject?.id);
 
   return (
-    <div className="mx-auto space-y-0 pb-8 max-w-3xl">
+    <div className="space-y-6 pb-8 max-w-3xl mx-auto">
       <PageHeader
         title="Mis preferencias"
         subtitle="Personaliza como ves el CRM. Solo afecta a tu cuenta."
@@ -24,7 +24,7 @@ export default function PreferencesPage() {
 
       <MisEquipos />
 
-      <div className="space-y-4 border-b border-border py-6">
+      <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Sliders size={18} weight="duotone" className="text-primary" />
           <h3 className="font-bold">Densidad de tablas</h3>
@@ -39,7 +39,7 @@ export default function PreferencesPage() {
         </div>
       </div>
 
-      <div className="space-y-4 border-b border-border py-6">
+      <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Eye size={18} weight="duotone" className="text-primary" />
           <h3 className="font-bold">Tema preferido</h3>
@@ -60,7 +60,7 @@ export default function PreferencesPage() {
 
       <MiVista preferences={preferences} update={update} />
 
-      <div className="border-b border-border py-6">
+      <div className="bg-card border border-border rounded-2xl p-5">
         <h3 className="font-bold mb-2">Filtros guardados</h3>
         <p className="text-xs text-muted-foreground mb-3">Filtros personalizados de listados.</p>
         {preferences.saved_filters.length === 0 ? (

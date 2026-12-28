@@ -174,17 +174,17 @@ export default function DialogoRepartoVenta({
               </button>
             </div>
             <span className={`text-xs font-semibold tabular-nums ${sumaOk ? 'text-muted-foreground' : 'text-destructive'}`}>
-              suma {Math.round(suma * 100) / 100}%
+              Suma {Math.round(suma * 100) / 100}%
             </span>
           </div>
 
           {!sumaOk && (
-            <p className="text-[11px] text-destructive">
+            <p className="text-xs text-destructive">
               Los porcentajes tienen que sumar 100%.
             </p>
           )}
           {repetidas && (
-            <p className="text-[11px] text-destructive">Hay una persona repetida.</p>
+            <p className="text-xs text-destructive">Hay una persona repetida.</p>
           )}
 
           <div>

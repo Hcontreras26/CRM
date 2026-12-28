@@ -81,12 +81,12 @@ export default function ReminderQuickDialog({ open, lead, onClose, onSaved }: Pr
         <div>
           <label htmlFor="recordatorio-fecha" className="text-xs text-muted-foreground mb-1 block">Fecha</label>
           <input id="recordatorio-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} data-autofocus
-            className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm" />
+            className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm" />
         </div>
         <div>
           <label htmlFor="recordatorio-hora" className="text-xs text-muted-foreground mb-1 block">Hora</label>
           <input id="recordatorio-hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)}
-            className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm" />
+            className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm" />
         </div>
       </div>
       <div>

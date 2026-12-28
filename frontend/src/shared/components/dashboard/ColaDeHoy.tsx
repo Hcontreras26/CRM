@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChatCircle, CreditCard, Phone, EnvelopeSimple, Clock, Check } from '@phosphor-icons/react';
+import { conMayuscula } from '@/shared/lib/fechas';
 import { toast } from '@/shared/hooks/useToast';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
@@ -151,15 +152,16 @@ interface FilaPorCobrar {
 
 function deCobro(r: FilaPorCobrar): TareaDeHoy {
   const que = r.tipo === 'cuota' && r.cuota_numero
-    ? `Cuota ${r.cuota_numero}${r.cuotas_total ? ` de ${r.cuotas_total}` : ''} vencida`
-    : 'Pago pendiente, vencido';
+    ? `cuota ${r.cuota_numero}${r.cuotas_total ? ` de ${r.cuotas_total}` : ''} vencida`
+    : 'pago pendiente, vencido';
   return {
     clave: `cobro-${r.tipo}-${r.ref_id}`,
     leadId: Number(r.lead_id),
     nombre: r.cliente || 'Sin nombre',
     tipo: 'cobro',
     canal: null,
-    detalle: `${que} ${haceDias(r.vence)} · ${euros(r.importe)}`,
+    // El importe, lo primero: si la fila es estrecha, se corta la fecha y no el dinero.
+    detalle: `${euros(r.importe)} · ${que} ${haceDias(r.vence)}`,
     cuando: diaYMes(r.vence),
     conversionId: r.conversion_id,
   };
@@ -397,7 +399,7 @@ export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir
       <div className="min-w-0">
       {conCola && (<section aria-label="La cola de hoy">
       {mostradas.length === 0 ? (
-        <p className="border-b border-border/60 px-4 py-3.5 text-[13px] text-muted-foreground lg:px-6">
+        <p className="border-b border-border/60 px-4 py-3.5 text-sm text-muted-foreground lg:px-6">
           {filtro === 'todo' ? 'Nada en la cola para hoy.' : 'Nada de esto para hoy.'}
         </p>
       ) : (
@@ -427,7 +429,7 @@ export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir
                       {NOMBRE_TIPO[t.tipo]}
                     </Badge>
                   </div>
-                  <p className="text-[13px] text-muted-foreground lg:truncate">{t.detalle}</p>
+                  <p className="text-sm text-muted-foreground lg:truncate">{t.detalle}</p>
                   {/* En el móvil, las dos primeras llevan su acción debajo (34 px), con
                       «Posponer» y «Hecho»; el resto se abre tocando la fila. */}
                   {i < 2 && (
@@ -459,7 +461,7 @@ export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir
                       <Check size={16} aria-hidden="true" />
                     </Button>
                   </>)}
-                  <span className="w-[62px] text-right text-xs tabular-nums text-tenue">{t.cuando}</span>
+                  <span className="w-[62px] text-right text-xs tabular-nums text-tenue">{conMayuscula(t.cuando)}</span>
                 </div>
               </li>
             );
@@ -467,7 +469,7 @@ export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir
         </ul>
       )}
       {quedan > 0 && (
-        <p className="px-4 py-3.5 text-[13px] text-tenue lg:px-6">
+        <p className="px-4 py-3.5 text-sm text-tenue lg:px-6">
           {quedan} más · <Link to="/prospectos/cola" className="text-primary hover:underline">Ver todas</Link>
         </p>
       )}

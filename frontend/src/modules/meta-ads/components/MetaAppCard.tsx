@@ -6,7 +6,6 @@ import {
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * LA APP DE META, DE TODO EL CRM (CRM#1209).
@@ -392,7 +391,7 @@ export default function MetaAppCard() {
 
         <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
           <button type="button" onClick={guardar} disabled={guardando || !puedeGuardar || data.falta_migracion}
-            className={buttonVariants()}>
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
             <FloppyDisk size={14} weight="bold" /> {guardando ? 'Guardando…' : 'Guardar'}
           </button>
           <button type="button" onClick={probar} disabled={probando || (!probarFormulario && !app.configurada)}
@@ -439,7 +438,7 @@ export default function MetaAppCard() {
 
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => guardarAjustes()} disabled={guardandoAjustes || !!errorAjustes || !ajustesCambian || data.falta_migracion}
-              className={buttonVariants()}>
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50">
               <FloppyDisk size={12} weight="bold" /> {guardandoAjustes ? 'Guardando…' : 'Guardar la renovación'}
             </button>
             {hayAjustesEnPantalla && (

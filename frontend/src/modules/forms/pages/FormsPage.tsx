@@ -13,7 +13,6 @@ import { Globe, Plus, Trash, Copy, X, FloppyDisk, Code, Power } from '@phosphor-
 import { toast } from '@/shared/hooks/useToast';
 // El recorrido guiado de la pantalla (#941, tanda H).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 
@@ -124,7 +123,7 @@ export default function FormsPage() {
               data-recorrido="forms-nuevo"
               onClick={() => setEditing({ nombre: '', kind: 'form', template_kind: 'contacto_basico', config: { color: '#4361ee', button_label: 'Enviar', success_msg: 'Gracias!' }, schema: {}, field_mapping: {}, active: true })}
               aria-label="Nuevo form"
-              className={buttonVariants()}
+              className="inline-flex items-center gap-1.5 h-9 px-3 sm:px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Nuevo form</span>
             </button>
@@ -240,7 +239,7 @@ function FormEditor({ form, onSave, onClose }: FormEditorProps) {
 
           <div className="flex justify-end gap-2 pt-3 border-t border-border">
             <button onClick={onClose} className="px-4 py-2 rounded-lg text-xs font-bold">Cancelar</button>
-            <button onClick={saveAndClose} className={buttonVariants()}><FloppyDisk size={14} weight="bold" /> Guardar</button>
+            <button onClick={saveAndClose} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold"><FloppyDisk size={14} weight="bold" /> Guardar</button>
           </div>
         </div>
       </div>

@@ -20,7 +20,6 @@ import EstadoDeCursos from '../components/EstadoDeCursos';
 import TablaCursos from '../components/TablaCursos';
 import DetalleCurso from '../components/DetalleCurso';
 import ParaRevisar from '../components/ParaRevisar';
-import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Conexión → Moodle → un campus (#335): sus cursos.
@@ -244,7 +243,7 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
             title="Este campus no tiene Moodle conectado"
             description={`${campus.nombre} no tiene su Moodle conectado. Se conecta en Integraciones › Moodle, con la dirección del campus y su token.`}
             action={(
-              <Link to={enlaceIntegraciones(id)} className={buttonVariants()}>
+              <Link to={enlaceIntegraciones(id)} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
                 <PlugsConnected size={15} weight="bold" /> Ir a Integraciones › Moodle
               </Link>
             )}

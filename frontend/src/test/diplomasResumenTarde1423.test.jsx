@@ -79,8 +79,7 @@ const { diplomasApi } = await import('@/modules/certifex/api/certifex.api');
 const PROYECTOS = [{ id: 2, nombre: 'Psiko Aprende', slug: 'psiko-aprende' }, { id: 5, nombre: 'ACADEMIA IA', slug: 'academia-ia' }];
 afterEach(() => { cleanup(); ctx.valor = null; });
 // La tarjeta (el rótulo también titula la sección de la tabla).
-// Con el rediseño (#1441) el rótulo va en una fila con su icono: se sube hasta la tarjeta entera.
-const cifra = (rotulo) => { const el = screen.getAllByText(rotulo)[0]; return (el.closest('.bg-card') || el.parentElement).textContent; };
+const cifra = (rotulo) => screen.getAllByText(rotulo)[0].parentElement.textContent;
 
 describe('las tarjetas de Diplomas', () => {
   it('con un campus arriba, son de ese campus aunque el resumen de todos llegue tarde', async () => {

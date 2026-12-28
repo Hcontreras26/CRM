@@ -6,7 +6,7 @@ import { cn } from '@/shared/lib/utils';
 const buttonVariants = cva(
   // Rediseño #1441: 32 px de alto (28 el pequeño), letra de 13, esquinas de 7 px y 7 px entre icono y texto.
   // Pasada 2: todo icono dentro de un botón mide 16 (regla 10), lo pida como lo pida.
-  'inline-flex items-center justify-center gap-[7px] whitespace-nowrap rounded-md text-[13px] [&_svg]:size-4 [&_svg]:shrink-0 font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center gap-[7px] whitespace-nowrap rounded-md text-sm [&_svg]:size-4 [&_svg]:shrink-0 font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {

@@ -90,7 +90,7 @@ export default class ErrorBoundary extends Component {
             <button
               type="button"
               onClick={this.handleReset}
-              className="h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted transition-colors"
+              className="h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted transition-colors"
             >
               Volver a intentar
             </button>

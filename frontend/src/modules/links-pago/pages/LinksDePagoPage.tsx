@@ -2,8 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LinkSimple, Plus, Copy, XCircle, ArrowSquareOut } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import { Pantalla } from '@/shared/components/ui/Seccion';
-import Chip from '@/shared/components/ui/Chip';
 import PromptDialog from '@/shared/components/ui/PromptDialog';
 import Paginacion from '@/shared/components/ui/Paginacion';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
@@ -117,9 +115,7 @@ export default function LinksDePagoPage() {
   }
 
   return (
-    // La forma nueva (pasada 2): los avisos y las dos formas de cobrar con el borde de la
-    // página, el estado como filtros de la barra y la lista de borde a borde.
-    <Pantalla>
+    <div className="space-y-5">
       <PageHeader
         title="Links de pago"
         subtitle="Elige el curso y si paga de una vez o en cuotas, y manda el link. Al pagarlo, el CRM crea la ficha y la venta solo."
@@ -128,15 +124,14 @@ export default function LinksDePagoPage() {
             <VerRecorrido id="links-pago" listo={!cargando} compacto />
             {puedeCrear && (
               <button type="button" onClick={() => setCreando('unico')} data-recorrido="links-pantalla-crear"
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90 whitespace-nowrap">
-                <Plus size={16} aria-hidden="true" /> Crear link de pago
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 whitespace-nowrap">
+                <Plus size={16} weight="bold" aria-hidden="true" /> Crear link de pago
               </button>
             )}
           </span>
         )}
       />
 
-      <div className="space-y-6 px-4 py-6 lg:px-6">
       {conectar?.activo === false && <AvisoCobroAutoApagado motivo={conectar.motivo} />}
       {conectar?.activo === true && Array.isArray(conectar.campus) && conectar.campus.length > 0 && (
         <AvisoConectarStripe campus={conectar.campus} proyectos={projects} />
@@ -163,21 +158,20 @@ export default function LinksDePagoPage() {
 
       {/* El resumen por gestora y por campus (CRM#987). */}
       <EmbudoLinks ambito={ambitoComoObjeto({ activeIssuerId: activeIssuerId ?? null, activeProject: { id: proyectoId } })} />
-      </div>
 
-      {/* El estado, con el chip de los filtros (no píldoras azules): es lo que filtra la lista. */}
-      <div className="flex flex-wrap gap-1.5 border-y border-border bg-card px-4 py-3 lg:px-6" role="group" aria-label="Filtrar por estado" data-recorrido="links-pantalla-filtros">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por estado" data-recorrido="links-pantalla-filtros">
         {FILTROS.map((f) => (
-          <Chip key={f.v || 'todos'} onClick={() => { setEstado(f.v); setPagina(1); }}
-            aria-pressed={estado === f.v} activo={estado === f.v}>
+          <button key={f.v || 'todos'} type="button" onClick={() => { setEstado(f.v); setPagina(1); }}
+            aria-pressed={estado === f.v}
+            className={`h-8 px-3 rounded-full text-xs font-semibold border ${estado === f.v ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border hover:bg-muted'}`}>
             {f.t}
-          </Chip>
+          </button>
         ))}
       </div>
 
-      {error && <p role="alert" className="mx-4 mt-4 text-sm rounded-md border border-destructive/40 bg-destructive-soft text-destructive-soft-foreground px-3 py-2 lg:mx-6">{error}</p>}
+      {error && <p role="alert" className="text-sm rounded-md border border-destructive/40 bg-destructive-soft text-destructive-soft-foreground px-3 py-2">{error}</p>}
 
-      <div className="border-b border-border bg-card" data-recorrido="links-pantalla-lista">
+      <div className="bg-card rounded-lg border border-border" data-recorrido="links-pantalla-lista">
         {cargando && <p className="p-4 text-sm text-muted-foreground">Cargando…</p>}
         {!cargando && links.length === 0 && !error && (
           <div className="p-8 text-center space-y-3">
@@ -269,16 +263,12 @@ export default function LinksDePagoPage() {
       </div>
 
       {total > limite && (
-        <div className="px-4 py-3 lg:px-6">
-          <Paginacion pagina={pagina} limite={limite} total={total} onPagina={setPagina}
-            onLimite={(n) => { setLimite(n); setPagina(1); }} unidad="links" />
-        </div>
+        <Paginacion pagina={pagina} limite={limite} total={total} onPagina={setPagina}
+          onLimite={(n) => { setLimite(n); setPagina(1); }} unidad="links" />
       )}
 
       {/* ─── CRM#1019: los links creados directamente en Stripe y sus cobros por vincular ─── */}
-      <div className="px-4 py-6 lg:px-6">
-        <LinksDeStripe ambito={ambitoComoObjeto({ activeIssuerId: activeIssuerId ?? null, activeProject: { id: proyectoId } })} />
-      </div>
+      <LinksDeStripe ambito={ambitoComoObjeto({ activeIssuerId: activeIssuerId ?? null, activeProject: { id: proyectoId } })} />
       {/* ─── fin CRM#1019 ─── */}
 
       {creando && (
@@ -299,6 +289,6 @@ export default function LinksDePagoPage() {
         onConfirm={confirmarAnular}
         onCancel={() => setAnulando(null)}
       />
-    </Pantalla>
+    </div>
   );
 }
