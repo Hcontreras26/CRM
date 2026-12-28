@@ -61,7 +61,7 @@ export async function list(req, res, next) {
 export async function getById(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const project = await model.findById(id);
     if (!project) throw new AppError('Proyecto no encontrado', 404, 'NOT_FOUND');
     // Un campus que no es suyo, como si no existiera (igual que la lista).
@@ -98,7 +98,7 @@ async function exigirTipoQueLaBaseAcepte(tipo) {
   const hay = await tiposEnLaBase();
   if (!hay.includes(tipo)) {
     throw new AppError(
-      `El tipo «${tipo}» todavia no esta habilitado en la base de datos. Falta aplicar la migracion 140.`,
+      `El tipo «${tipo}» todavía no está habilitado en la base de datos. Falta aplicar la migración 140.`,
       409, 'TIPO_NO_DISPONIBLE'
     );
   }
@@ -120,7 +120,7 @@ export async function create(req, res, next) {
 export async function update(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const parsed = updateProjectSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
     await exigirQuePuedaConfigurar(req, id, parsed.data);
@@ -147,7 +147,7 @@ function extMime(ext) {
 export async function uploadLogo(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     if (!req.file) throw new AppError('Imagen requerida (campo file)', 400, 'FILE_REQUIRED');
 
     const project = await model.findById(id);
@@ -170,7 +170,7 @@ export async function uploadLogo(req, res, next) {
 export async function getLogo(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const project = await model.findById(id);
     if (!project?.logo_key) return res.status(404).end();
 
@@ -192,7 +192,7 @@ export async function getLogo(req, res, next) {
 export async function deleteLogo(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const project = await model.findById(id);
     if (!project) throw new AppError('Proyecto no encontrado', 404, 'NOT_FOUND');
     if (project.logo_key) {
@@ -222,7 +222,7 @@ export async function createSociedad(req, res, next) {
 export async function regenerateKey(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirQuePuedaConfigurar(req, id);
     const newKey = await model.regenerateWebhookKey(id);
     if (!newKey) throw new AppError('Proyecto no encontrado', 404, 'NOT_FOUND');

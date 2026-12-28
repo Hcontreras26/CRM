@@ -109,7 +109,7 @@ describe('lo que NO se deja hacer sin la migracion', () => {
     // Quien lo lea tiene que saber que hacer: aplicar la migracion.
     await expect(
       modelo.upsert({ project_id: 1, service: 'brevo', value: 'x', entorno: 'pruebas' })
-    ).rejects.toThrow(/migracion/i);
+    ).rejects.toThrow(/migración/i);
   });
 });
 

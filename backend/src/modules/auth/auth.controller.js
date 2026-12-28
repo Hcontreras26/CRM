@@ -101,7 +101,7 @@ export async function logout(req, res, next) {
     await authService.logout(refreshToken, userId, ip);
     clearRefreshCookie(res);
 
-    res.json({ success: true, data: { message: 'Sesion cerrada' } });
+    res.json({ success: true, data: { message: 'Sesión cerrada' } });
   } catch (err) {
     next(err);
   }
@@ -358,7 +358,7 @@ export async function forgotPassword(req, res, next) {
     res.json({
       success: true,
       data: {
-        message: 'Si ese correo tiene una cuenta activa, le llegara un enlace para poner una contrasena nueva.',
+        message: 'Si ese correo tiene una cuenta activa, le llegará un enlace para poner una contraseña nueva.',
       },
     });
   } catch (err) {
