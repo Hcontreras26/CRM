@@ -23,6 +23,7 @@ export const DE_DONDE_VINO: Record<string, string> = {
   referido: 'Recomendado por alguien',
   web: 'La web',
   whatsapp: 'WhatsApp',
+  meta_whatsapp: 'Un anuncio de Meta, por WhatsApp',
   instagram: 'Instagram',
   otro: 'Otro sitio',
 };
