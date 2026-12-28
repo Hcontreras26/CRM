@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 /**
@@ -47,6 +47,8 @@ describe('#1390 · Análisis de ventas, los detalles', () => {
   it('cada etiqueta de los filtros va junto a su control', async () => {
     render(<MemoryRouter><SalesAnalysisPage /></MemoryRouter>);
     // Las dos fechas van en el mismo campo (EntreFechas): no se separan al partirse la fila.
+    // Salen al elegir «Elegir fechas» en el desplegable del periodo (rediseño #1441).
+    fireEvent.change(screen.getByLabelText('Periodo'), { target: { value: 'fechas' } });
     const desde = screen.getByLabelText('Desde');
     expect(desde.parentElement).toBe(screen.getByLabelText('Hasta').parentElement);
     expect(desde.parentElement.className).toMatch(/inline-flex/);

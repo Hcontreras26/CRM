@@ -139,7 +139,7 @@ export default function ClientsFiltersBar(props: Props) {
         </button>
 
         {open && (
-          <div className="absolute right-0 top-full mt-2 z-40 w-[540px] max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:w-auto bg-card border border-border rounded-lg shadow-xl overflow-hidden">
+          <div className="absolute right-0 top-full mt-2 z-40 w-[540px] max-sm:fixed max-sm:inset-x-4 max-sm:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-sm:top-auto max-sm:mt-0 max-sm:w-auto bg-card border border-border rounded-lg shadow-xl overflow-hidden">
             <div className="max-h-[70vh] overflow-y-auto">
               {/* Sin buscador aquí: ya está en la fila de arriba, y dos buscadores
                   eran dos sitios donde escribir y dos que limpiar. */}

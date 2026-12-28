@@ -100,7 +100,7 @@ export default function ResumenVentas({ projectId, issuerId = null, from, to, re
           ventas estan saldadas. */}
       <Cifra etiqueta="Cobrado de esas ventas" valor={eur(d.cobrado)}
         pie={d.cobrado_cuotas > 0
-          ? `${eur(d.cobrado_matricula)} de la venta · ${eur(d.cobrado_cuotas)} en cuotas`
+          ? `${eur(d.cobrado_matricula)} + ${eur(d.cobrado_cuotas)} en cuotas`
           : `${num(d.liquidadas)} ${d.liquidadas === 1 ? 'venta saldada' : 'ventas saldadas'}`} />
       <Cifra etiqueta="Pendiente" valor={eur(d.pendiente)}
         pie={`${num(d.con_saldo)} con saldo`} />

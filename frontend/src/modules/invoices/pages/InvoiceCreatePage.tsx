@@ -34,7 +34,7 @@ interface LeadHit { id: number; nombre: string; email?: string | null; telefono?
 // #1391: los importes, como en el resto del CRM («360,00 €»). Con `toFixed`
 // salían con punto («360.00 €») justo en la pantalla donde se hace la factura.
 const importe = (n: number | string | null | undefined) =>
-  (Number(n) || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  (Number(n) || 0).toLocaleString('es-ES', { useGrouping: 'always' as unknown as boolean, minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function InvoiceCreatePage() {
   const { activeProject, projects } = useProjectContext() as {

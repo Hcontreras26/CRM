@@ -42,7 +42,7 @@ const DECISION: Record<string, string> = {
   pending: 'Sin decidir', accept_refund: 'Aceptar el reembolso', contest: 'Disputarla', won: 'Ganada', lost: 'Perdida',
 };
 const dinero = (n: number, moneda: string) => {
-  try { return n.toLocaleString('es-ES', { style: 'currency', currency: moneda || 'EUR' }); } catch { return `${n} ${moneda}`; }
+  try { return n.toLocaleString('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: moneda || 'EUR' }); } catch { return `${n} ${moneda}`; }
 };
 
 /** «Apaga el cobro automático de las cuotas y cancela la suscripción en Stripe.» */

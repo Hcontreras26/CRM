@@ -9,7 +9,7 @@ import Field from '@/shared/components/ui/Field';
 import { inputClass } from '@/shared/lib/ui';
 import { cn } from '@/shared/lib/utils';
 
-import { formatCurrency } from '@/shared/lib/format';
+import { formatCurrency, formatDate } from '@/shared/lib/format';
 const fmt = (n: number | string | null) => formatCurrency(Number(n || 0));
 
 interface ClienteHit { id: number; nombre: string; email?: string | null; telefono?: string | null; identificacion_fiscal?: string | null }
@@ -146,7 +146,7 @@ export default function AsociarVentaDialog({ invoice, onClose, onSaved }: { invo
                 <span>
                   <span className="font-medium">{v.producto_contratado || v.producto_nombre || 'Venta'}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {fmt(v.importe_total)} · {v.fecha_conversion ? String(v.fecha_conversion).slice(0, 10) : 's/f'}
+                    {fmt(v.importe_total)} · {v.fecha_conversion ? formatDate(v.fecha_conversion) : 'Sin fecha'}
                     {invoice.conversion_id === v.id ? ' · (actual)' : ''}
                   </span>
                 </span>

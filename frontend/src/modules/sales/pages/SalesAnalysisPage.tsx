@@ -8,7 +8,7 @@ import { mesDe } from '../components/FiltroPeriodo';
 const MyGoalCard = lazy(() => import('../components/MyGoalCard'));
 const TopProductsCard = lazy(() => import('../components/TopProductsCard'));
 const GestoresStatsTable = lazy(() => import('../components/GestoresStatsTable'));
-import RangoRapido from '@/shared/components/ui/RangoRapido';
+import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
 import { useNavigate } from 'react-router-dom';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -20,7 +20,7 @@ import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import { Button } from '@/shared/components/ui/button';
-import { RANGO_EN_GRIS, SELECT_PASTILLA } from '@/shared/lib/pastillas';
+import { SELECT_PASTILLA } from '@/shared/lib/pastillas';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { toast } from '@/shared/hooks/useToast';
@@ -31,7 +31,6 @@ import {
   CurrencyEur, Receipt, UsersThree, User,
   MagnifyingGlass, WarningCircle, Calendar,
 } from '@phosphor-icons/react';
-import EntreFechas from '@/shared/components/ui/EntreFechas';
 import { ROLE_LABELS } from '@/modules/users/lib/usersUi';
 
 // «1.800 €», como la propuesta (pasada 2): con el punto de los miles siempre (es-ES
@@ -215,16 +214,9 @@ export default function SalesAnalysisPage() {
 
       {/* Filtros comunes a las tres vistas: pastillas en una fila, sin recuadro, y el buscador a la derecha. */}
       <div data-recorrido="analisis-filtros" className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
-        {/* Los mismos atajos que en Facturacion: un solo componente para que no
-            acaben comportandose distinto en cada pantalla. */}
-        <RangoRapido valor={rango} alElegir={(r) => filtrar({ desde: r.from, hasta: r.to })} className={RANGO_EN_GRIS} />
-        {/* Cada etiqueta con su control (#1390, como Ingresos en el #886):
-            sueltos, al partirse la fila «Reparto» se quedaba al final de una y
-            su desplegable saltaba a la siguiente. */}
-        <EntreFechas desde={rango.from} hasta={rango.to}
-          onDesde={(d) => filtrar({ desde: d })}
-          onHasta={(d) => filtrar({ hasta: d })}
-          idDesde="analisis-desde" idHasta="analisis-hasta" />
+        {/* El periodo en un desplegable, con los mismos atajos que en Facturación y
+            las dos fechas al elegir «Elegir fechas»: los filtros caben en una fila. */}
+        <SelectorPeriodo id="analisis" valor={rango} alElegir={(r) => filtrar({ desde: r.from, hasta: r.to })} />
         <span className="inline-flex items-center">
           <label className="sr-only" htmlFor="analisis-compartidas">Reparto</label>
           <select

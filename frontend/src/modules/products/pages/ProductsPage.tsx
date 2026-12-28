@@ -225,7 +225,7 @@ export default function ProductsPage() {
     setDesactivando(true);
     try {
       await deactivate(deleteTarget.id);
-      toast({ title: 'Producto desactivado', description: deleteTarget.nombre, variant: 'destructive' });
+      toast({ title: 'Producto desactivado', description: deleteTarget.nombre });
       setDeleteTarget(null);
     } catch (err: any) {
       toast({ title: 'Error', description: err.message, variant: 'destructive' });
@@ -565,7 +565,7 @@ export default function ProductsPage() {
                       onClick={() => setDeleteTarget(product)}
                       aria-label={`Desactivar ${product.nombre}`}
                       title="Desactivar"
-                      className="p-2 rounded-md text-destructive hover:bg-destructive-soft transition-colors"
+                      className="p-2 rounded-md text-muted-foreground hover:bg-destructive-soft hover:text-destructive transition-colors"
                     >
                       <Trash size={15} />
                     </button>
@@ -650,7 +650,7 @@ export default function ProductsPage() {
                           onClick={() => setDeleteTarget(product)}
                           aria-label={`Desactivar ${product.nombre}`}
                           title="Desactivar"
-                          className="inline-flex items-center justify-center h-8 px-2.5 rounded-md border text-destructive hover:bg-destructive-soft"
+                          className="inline-flex items-center justify-center h-8 px-2.5 rounded-md border text-muted-foreground hover:bg-destructive-soft hover:text-destructive"
                         >
                           <Trash size={13} />
                         </button>

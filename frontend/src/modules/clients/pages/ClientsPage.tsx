@@ -487,7 +487,7 @@ export default function ClientsPage() {
       {vista === 'resumen' && (
       <section data-recorrido="clientes-cobros" className="space-y-6 px-4 py-6 lg:px-6">
         {veCobros && (
-          <div className="grid gap-x-12 gap-y-8 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-12 gap-y-8 xl:grid-cols-2">
             <SaludDeCobro
               tramos={tramos}
               onVerPorCobrar={() => navigate('/finanzas/por-cobrar')}

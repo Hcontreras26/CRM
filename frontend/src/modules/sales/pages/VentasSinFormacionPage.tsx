@@ -53,7 +53,7 @@ interface Datos {
   cobrado: number;
 }
 
-const eur = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+const eur = (n: number) => n.toLocaleString('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' });
 
 export default function VentasSinFormacionPage() {
   const { activeProject } = useProjectContext() as { activeProject: { id?: number | null; nombre?: string } | null };
@@ -140,9 +140,7 @@ export default function VentasSinFormacionPage() {
           {/* Por qué esto importa, en una línea: sin esto la lista parece
               una tarea administrativa y es dinero que alguien no cobra. */}
           <div data-recorrido="sinformacion-aviso" className="border-b border-border bg-warning-soft px-4 py-2.5 text-sm text-warning-soft-foreground lg:px-6">
-            Mientras una venta no diga de qué formación es, <strong>su profesor no cobra comisión</strong> por
-            ella y en los informes sale como «servicio académico». Las sugerencias se confirman una a una: atar
-            un cobro a la formación equivocada se le paga a quien no era.
+            Sin formación, <strong>su profesor no cobra comisión</strong>. Confirma cada propuesta antes de atarla.
           </div>
 
           <div data-recorrido="sinformacion-lista" className="border-b border-border bg-card">
@@ -179,7 +177,6 @@ export default function VentasSinFormacionPage() {
                         <Button
                           variant="outline" size="sm"
                           onClick={() => atar(f)} disabled={atando === f.id}
-                          className="border-success/40 text-success hover:bg-success-soft hover:text-success"
                         >
                           <Check size={12} weight="bold" aria-hidden="true" /> {atando === f.id ? '…' : 'Atar'}
                         </Button>
@@ -203,8 +200,7 @@ export default function VentasSinFormacionPage() {
           {sinSugerencia > 0 && (
             <p data-recorrido="sinformacion-a-mano" className="flex items-start gap-1.5 px-4 py-3 text-xs text-muted-foreground lg:px-6">
               <WarningCircle size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
-              Las {sinSugerencia} de «sin candidato único» son las que hay que mirar con Diego: o no dicen
-              nada, o su texto encaja con más de un curso del catálogo y no se puede adivinar cuál.
+              «Sin candidato único»: la venta no dice nada o su texto encaja con más de un curso. Ábrela y ponle la formación.
             </p>
           )}
         </>

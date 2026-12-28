@@ -26,7 +26,7 @@ import usePermission from '@/shared/hooks/usePermission';
 import CobrosDeIA from '@/modules/ia-dashboard/components/CobrosDeIA';
 import { PROYECTOS_IA } from '@/shared/lib/proyectosIA';
 
-import { formatCurrency } from '@/shared/lib/format';
+import { formatCurrency, formatDate } from '@/shared/lib/format';
 type Payment = {
   id: number;
   stripe_id: string;
@@ -776,7 +776,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
                         <span className={pend > 0.01 ? 'text-warning font-semibold' : 'text-success'}>
                           {pend > 0.01 ? `Pendiente ${fmt(pend)}` : 'Saldada'}
                         </span>
-                        {v.fecha_conversion ? ` · ${String(v.fecha_conversion).slice(0, 10)}` : ''}
+                        {v.fecha_conversion ? ` · ${formatDate(v.fecha_conversion)}` : ''}
                       </div>
                       <div className="text-xs text-primary mt-0.5">{linking === v.id ? 'Asociando…' : 'Asociar a esta venta'}</div>
                     </button>

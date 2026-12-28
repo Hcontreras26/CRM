@@ -139,8 +139,8 @@ describe('#1389 · cuadrícula o lista', () => {
     const filas = screen.getAllByRole('listitem').map((li) => li.textContent);
     expect(filas.some((t) => /MPI-01 · .*Dossier v2/.test(t))).toBe(true);
     expect(filas.some((t) => /CLE-05 · .*Sin dossier/.test(t))).toBe(true);
-    // es-ES no pone punto de miles con cuatro cifras: «1200,00 €», como ISEIE.
-    expect(screen.getByText(/^1200,00\s€$/)).toBeInTheDocument();
+    // Con el punto de los miles también a cuatro cifras (rediseño #1441).
+    expect(screen.getByText(/^1\.200,00\s€$/)).toBeInTheDocument();
     fireEvent.click(screen.getByText('Máster en Psicología Infantil'));
     expect(await screen.findByText('FICHA DEL PRODUCTO')).toBeInTheDocument();
   });
@@ -175,7 +175,7 @@ describe('#1389 · la tarjeta', () => {
   it('precio con su moneda, modalidad y subcategoría', async () => {
     await pintar();
     const tarjeta = screen.getByText('Máster en Psicología Infantil').closest('a');
-    expect(tarjeta).toHaveTextContent(/1200,00\s€/);
+    expect(tarjeta).toHaveTextContent(/1\.200,00\s€/);
     expect(tarjeta).toHaveTextContent('online');
     expect(tarjeta).toHaveTextContent('Psicología infantil');
     expect(tarjeta).toHaveTextContent('MPI-01');

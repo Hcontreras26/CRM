@@ -8,7 +8,7 @@ import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { formatNumber, formatDate } from '@/shared/lib/format';
+import { formatDate } from '@/shared/lib/format';
 import { soloFecha } from '@/shared/lib/fechas';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 // El recorrido guiado de la pantalla (#941): señala, paso a paso, cada parte.
@@ -36,8 +36,14 @@ const TIPO_STYLES: Record<string, string> = {
   abono_parcial: 'bg-warning-soft text-warning-soft-foreground',
 };
 
+// Con el punto de los miles siempre (es-ES no lo pone a cuatro cifras) y los
+// céntimos, con sus dos cifras, solo cuando los hay: «8.900», «1.112,50».
 function fmt(n: number | string | null | undefined): string {
-  return formatNumber(n);
+  const v = Number(n || 0);
+  const decimales = Math.round(v * 100) % 100 === 0 ? 0 : 2;
+  return new Intl.NumberFormat('es-ES', {
+    useGrouping: 'always', minimumFractionDigits: decimales, maximumFractionDigits: decimales,
+  } as unknown as Intl.NumberFormatOptions).format(v);
 }
 
 // Las fechas de venta llegan como DATE («2026-10-12»): `new Date()` las lee
@@ -166,16 +172,16 @@ export default function RevenuePage() {
             <button type="button" onClick={() => setIntento((n) => n + 1)} className="mt-3 inline-flex items-center h-8 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>
           </div>
         ) : recent.length === 0 ? (
-          <div className="px-5 py-12 text-center text-muted-foreground">No hay conversiones para este proyecto aun.</div>
+          <div className="px-5 py-12 text-center text-muted-foreground">Aún no hay conversiones en este proyecto.</div>
         ) : (
           <>
             <div className="hidden md:block">
               <table className="w-full text-sm">
                 <thead className="border-y">
                   <tr>
-                    <th className="px-4 py-2.5 first:pl-4 lg:first:pl-6 text-left text-xs text-muted-foreground">Lead</th>
+                    <th className="px-4 py-2.5 first:pl-4 lg:first:pl-6 text-left text-xs text-muted-foreground">Prospecto</th>
                     <th className="px-4 py-2.5 first:pl-4 lg:first:pl-6 text-left text-xs text-muted-foreground">Producto</th>
-                    <th className="px-4 py-2.5 first:pl-4 lg:first:pl-6 text-left text-xs text-muted-foreground">Monto</th>
+                    <th className="px-4 py-2.5 first:pl-4 lg:first:pl-6 text-left text-xs text-muted-foreground">Importe</th>
                     <th className="px-4 py-2.5 first:pl-4 lg:first:pl-6 text-left text-xs text-muted-foreground">Tipo</th>
                     <th className="px-4 py-2.5 first:pl-4 lg:first:pl-6 text-left text-xs text-muted-foreground">Fecha</th>
                   </tr>

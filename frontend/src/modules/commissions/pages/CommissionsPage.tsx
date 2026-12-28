@@ -232,7 +232,7 @@ export default function CommissionsPage() {
       <FranjaCifras etiqueta="Las comisiones del periodo" recorrido="comisiones-tarjetas">
         {/* Sin datos (cargando o con la carga caída) va una raya, no un cero que parezca un total. */}
         <Tarjeta label="Total a pagar" value={stats ? fmt(stats.pendiente || 0) : '—'} hint="Pendiente en el periodo" tono="pendiente" />
-        <Tarjeta label="Pagado en el periodo" value={stats ? fmt(stats.pagado || 0) : '—'} hint={!stats ? 'En el periodo' : pagadas === 1 ? '1 comisión' : `${pagadas} comisiones`} tono="pagado" />
+        <Tarjeta label="Pagado en el periodo" value={stats ? fmt(stats.pagado || 0) : '—'} hint={!stats || (estado && estado !== 'pagado') ? 'En el periodo' : pagadas === 1 ? '1 comisión' : `${pagadas} comisiones`} tono="pagado" />
         <Tarjeta label="Comisiones" value={stats ? String(cantidad) : '—'} hint="En el periodo" />
         <Tarjeta label="Importe medio" value={stats ? fmt(cantidad > 0 ? Number(stats.total || 0) / cantidad : 0) : '—'} hint="Por comisión" />
       </FranjaCifras>

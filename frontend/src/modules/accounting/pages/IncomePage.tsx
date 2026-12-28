@@ -191,6 +191,20 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
   // «Filtros» (pasada 3): el campus, la gestora, el curso, el reparto y las fechas, en un panel;
   // a la vista, el periodo y una pastilla por cada filtro puesto.
   const [verFiltros, setVerFiltros] = useState(false);
+  // Escape cierra «Filtros» y deja el foco en su botón; pulsar fuera, también.
+  const filtrosRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!verFiltros) return undefined;
+    const fuera = (e: MouseEvent) => { if (!filtrosRef.current?.contains(e.target as Node)) setVerFiltros(false); };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setVerFiltros(false);
+      filtrosRef.current?.querySelector<HTMLElement>('button[aria-haspopup]')?.focus();
+    };
+    document.addEventListener('mousedown', fuera);
+    document.addEventListener('keydown', tecla);
+    return () => { document.removeEventListener('mousedown', fuera); document.removeEventListener('keydown', tecla); };
+  }, [verFiltros]);
   // Pulsar fuera lo cierra. Con un clic en el documento y no con una capa
   // `fixed` encima: en la cabecera (#79 punto 3) el `backdrop-blur` del Topbar
   // encierra esa capa en la propia cabecera y el resto de la pantalla no la toca.
@@ -542,7 +556,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
           {/* Una sola fila (pasada 3, como Cobros en la propuesta): el periodo en un desplegable,
               «Filtros» con lo demás dentro y, por cada filtro puesto, su pastilla con «×». */}
           <SelectorPeriodo id="ingresos" valor={rango} alElegir={setRango} />
-          <div className="relative">
+          <div ref={filtrosRef} className="relative">
             <Chip
               activo={verFiltros}
               className="max-sm:rounded-full"
@@ -555,8 +569,6 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
             </Chip>
             {/* El panel queda montado y oculto: los filtros siguen en la página (y en sus pruebas) aunque esté cerrado. */}
             <>
-            {/* Pulsar fuera lo cierra. */}
-            {verFiltros && <div className="fixed inset-0 z-10" aria-hidden="true" onClick={() => setVerFiltros(false)} />}
             <div hidden={!verFiltros}
               role="dialog"
               aria-label="Filtros de las ventas"
