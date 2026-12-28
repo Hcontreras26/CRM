@@ -53,12 +53,12 @@ export default function CifrasClientes({
       />
       <CifraFranja
         titulo="Cobrado"
-        cifra={<span className="text-success">{euros(cobrado)}</span>}
+        cifra={euros(cobrado)}
         detalle={facturado > 0 ? `${pctCobrado}% de lo facturado` : 'Todavía nada'}
       />
       <CifraFranja
         titulo="Pendiente"
-        cifra={<span className={pendiente > 0 ? 'text-warning' : undefined}>{euros(pendiente)}</span>}
+        cifra={euros(pendiente)}
         detalle={pendiente > 0 ? `${100 - pctCobrado}% sin cobrar` : 'Todo al día'}
 
       />

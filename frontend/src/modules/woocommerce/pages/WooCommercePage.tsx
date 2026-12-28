@@ -428,7 +428,7 @@ export default function WooCommercePage() {
             {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
           <p className="text-xs text-muted-foreground mt-1">
-            Se aplicará a TODOS los productos importados de esta tienda. WooCommerce no expone la moneda por producto en su API estándar.
+            Se aplicará a todos los productos importados de esta tienda. WooCommerce no expone la moneda por producto en su API estándar.
           </p>
         </label>
 

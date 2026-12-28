@@ -214,6 +214,8 @@ describe('Ventas (/ventas) · los filtros en la dirección', () => {
     await waitFor(() => expect(primera.busqueda().get('gestora')).toBe('9'));
     fireEvent.change(screen.getByLabelText('País de entrada'), { target: { value: 'MX' } });
     await waitFor(() => expect(primera.busqueda().get('pais')).toBe('MX'));
+    fireEvent.change(screen.getByLabelText('Periodo'), { target: { value: 'fechas' } });
+    await screen.findByLabelText('Desde');
     fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-03-01' } });
     await waitFor(() => expect(primera.busqueda().get('desde')).toBe('2026-03-01'));
     fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-03-31' } });

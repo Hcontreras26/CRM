@@ -119,7 +119,7 @@ describe('Nueva factura y su ficha (#1391)', () => {
     await abrir();
     const quitar = screen.getByRole('button', { name: 'Quitar el concepto 1' });
     expect(quitar.className).toMatch(/min-h-8/);
-    expect(screen.getByRole('button', { name: '+ añadir concepto' }).className).toMatch(/min-h-8/);
+    expect(screen.getByRole('button', { name: '+ Añadir concepto' }).className).toMatch(/min-h-8/);
   });
 
   // QA (#1443), ronda 2 · al editar una factura que no existe, o con el servidor
