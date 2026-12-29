@@ -91,6 +91,16 @@ describe('Producto (#106)', () => {
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('payment_links');
   });
 
+  it('las plazas y los módulos en blanco se mandan en blanco, no como 0 (#234)', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const { container } = await abrir(onSubmit);
+    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: 'Máster TCC' } });
+    fireEvent.change(screen.getByLabelText('Profesorado'), { target: { value: 'Lucía Prado' } });
+    await enviar(container);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ profesores_texto: 'Lucía Prado', num_modulos: '', plazas_totales: '', plazas_ocupadas_previas: '' });
+  });
+
   it('sin nombre y con un número mal: los dos en el mismo aviso', async () => {
     const onSubmit = vi.fn();
     const { container } = await abrir(onSubmit);

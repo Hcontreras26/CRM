@@ -31,7 +31,7 @@ const etiquetaCanal = (c) => CANALES[c] || c || 'Sin origen';
 // Lo de dentro de «IA» y de «Otros» (#1248): la web de la que llegó o el canal guardado.
 const CANALES_FINOS = {
   tiktok_ads: 'TikTok (anuncio)', whatsapp: 'WhatsApp', instagram: 'Instagram', web: 'Web', otro: 'Otro',
-  meta_ads: 'Meta Ads', google_ads: 'Google Ads', organico: 'Orgánico', directo: 'Directo', referido: 'Referido', chatgpt_ia: 'ChatGPT IA',
+  meta_ads: 'Meta Ads', meta_whatsapp: 'Meta · WhatsApp', google_ads: 'Google Ads', organico: 'Orgánico', directo: 'Directo', referido: 'Referido', chatgpt_ia: 'ChatGPT IA',
 };
 const etiquetaDentro = (padre, d) => (padre.desglose_por === 'web'
   ? (d.clave || 'Sin web de origen')
