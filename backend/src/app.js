@@ -112,6 +112,7 @@ import { startStripePaymentsSyncScheduler } from './jobs/stripePaymentsSyncSched
 import { startPaypalCobrosSyncScheduler } from './jobs/paypalCobrosSyncScheduler.js';
 import { startMonitaskSyncScheduler } from './jobs/monitaskSyncScheduler.js';
 import { startZadarmaSaldoScheduler } from './jobs/zadarmaSaldoScheduler.js';
+import { startStripeSinAsociarCorreo } from './jobs/stripeSinAsociarCorreo.js';
 import { startStripeDisputasScheduler } from './jobs/stripeDisputasScheduler.js';
 import { startImpagoScheduler } from './jobs/impagoScheduler.js';
 import { startDocumentOrphanScheduler } from './jobs/documentOrphanScheduler.js';
@@ -606,6 +607,7 @@ if (process.env.NODE_ENV !== 'test') {
     startMonitaskSyncScheduler();
     // Zadarma: un correo al día a quien diga la tarjeta cuando queda poco saldo.
     startZadarmaSaldoScheduler();
+    startStripeSinAsociarCorreo();
     // Disputas de Stripe (#396): traerlas de cada cuenta y avisar a los admins. Solo con STRIPE_DISPUTAS_ACTIVO=1.
     startStripeDisputasScheduler();
     startImpagoScheduler();

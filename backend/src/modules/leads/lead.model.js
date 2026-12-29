@@ -9,6 +9,7 @@ import { gestoresDelReparto } from './reparto.js';
 import { comoIds, esRolDeGestora } from '../../shared/utils/roles.js';
 import { paisDeEntrada, sqlPaisDelLead, paisDelFormulario } from './pais.js';
 import { telefonoParaGuardar } from '../../shared/utils/normalizePhone.js';
+import { VENTA_VENCIDA } from '../conversions/venta-vencida.js';
 
 // ============================================================
 // WEBHOOK + ROUND-ROBIN
@@ -669,15 +670,15 @@ export async function createLeadWithRoundRobin({ projectId, nombre, email, telef
     if (
       utms && (
         utms.utm_source || utms.utm_medium || utms.utm_campaign ||
-        utms.canal_detectado || utms.landing_url || utms.referrer || utms.gclid || utms.ttclid ||
+        utms.canal_detectado || utms.landing_url || utms.referrer || utms.gclid || utms.ttclid || utms.ctwa_clid ||
         utms.fbc || utms.fbp || utms.client_ip || utms.user_agent
       )
     ) {
       await client.query(
-        `INSERT INTO lead_utms (lead_id, utm_source, utm_medium, utm_campaign, utm_content, utm_term, landing_url, canal_detectado, referrer, fbc, fbp, client_ip, user_agent, gclid, ttclid)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+        `INSERT INTO lead_utms (lead_id, utm_source, utm_medium, utm_campaign, utm_content, utm_term, landing_url, canal_detectado, referrer, fbc, fbp, client_ip, user_agent, gclid, ttclid, ctwa_clid)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
         [lead.id, utms.utm_source, utms.utm_medium, utms.utm_campaign, utms.utm_content, utms.utm_term, utms.landing_url, utms.canal_detectado, utms.referrer || null,
-         utms.fbc || null, utms.fbp || null, utms.client_ip || null, utms.user_agent || null, utms.gclid || null, utms.ttclid || null]
+         utms.fbc || null, utms.fbp || null, utms.client_ip || null, utms.user_agent || null, utms.gclid || null, utms.ttclid || null, utms.ctwa_clid || null]
       );
     }
 
@@ -1672,8 +1673,8 @@ export async function getTodaySummary({ userId, role, soloSuyo, alcanceIds, proj
      FROM conversions c
      LEFT JOIN leads l ON l.id = c.lead_id
      WHERE c.importe_pagado < c.importe_total
-       AND c.fecha_compromiso_pago IS NOT NULL
-       AND c.fecha_compromiso_pago < CURRENT_DATE
+       -- Con plan, por sus cuotas; sin plan, por el compromiso, salvo suscripción activa (CRM#1570).
+       AND ${VENTA_VENCIDA('c')}
        AND ($1::int[] IS NULL OR l.responsable_id = ANY($1::int[]))
        AND ($2::int[] IS NULL OR c.project_id = ANY($2::int[]))`,
     [userIdParam, pidParam]

@@ -181,7 +181,7 @@ export default function ProductsPage() {
     try {
       if (editingProduct) {
         await update(editingProduct.id, data);
-        toast({ title: 'Producto actualizado', description: data.nombre });
+        toast({ title: 'Producto actualizado', description: data.nombre || editingProduct.nombre });
       } else {
         await create(data);
         toast({ title: 'Producto creado', description: data.nombre });
