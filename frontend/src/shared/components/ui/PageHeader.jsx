@@ -26,7 +26,8 @@ import { cn } from '@/shared/lib/utils';
  *  - title, subtitle, actions, breadcrumbs, className
  *  - backTo / backLabel: el enlace de vuelta de las pantallas que cuelgan de
  *    otra (las ocho de Configuracion). Dentro del marco es la flecha
- *    a la izquierda del titulo, la misma de las fichas.
+ *    a la izquierda del titulo, la misma de las fichas. `recorridoVolver`: su ancla
+ *    para el recorrido guiado de la pantalla.
  *  - detalle: un dato corto que SÍ se ve al lado del título, en gris (el día en
  *    «Hoy»). El subtítulo no se ve en la barra; este sí, y solo lo pone quien lo pide.
  *  - alVolver, persona, estado: la cabecera de una FICHA (una venta, un cliente),
@@ -41,6 +42,7 @@ export default function PageHeader({
   breadcrumbs = null,
   backTo = null,
   backLabel = 'Volver',
+  recorridoVolver = undefined,
   alVolver = null,
   persona = null,
   estado = null,
@@ -60,6 +62,7 @@ export default function PageHeader({
   const volver = backTo && (
     <Link
       to={backTo}
+      data-recorrido={recorridoVolver}
       className="inline-flex min-h-8 items-center gap-1 -ml-1 px-1 rounded text-secundario font-medium text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
     >
       <CaretLeft size={16} aria-hidden="true" />
@@ -82,7 +85,7 @@ export default function PageHeader({
       <CaretLeft size={18} aria-hidden="true" />
     </button>
   ) : backTo ? (
-    <Link to={backTo} title={rotuloVolver} className={FLECHA}>
+    <Link to={backTo} title={rotuloVolver} data-recorrido={recorridoVolver} className={FLECHA}>
       <CaretLeft size={18} aria-hidden="true" />
       <span className="sr-only">{backLabel}</span>
     </Link>

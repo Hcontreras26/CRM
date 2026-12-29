@@ -67,13 +67,16 @@ describe('Catálogo con la red lenta', () => {
 
   it('si el servidor rechaza el guardado, lo dice y el formulario sigue abierto, sin errores sueltos', async () => {
     ['products.edit', 'products.delete'].forEach((k) => permisos.add(k));
-    api.get.mockImplementation(datos);
+    // «Editar» trae la ficha entera antes de dejar guardar (#234).
+    api.get.mockImplementation(async (url) => (/^\/products\/1(\?|$)/.test(String(url)) ? { success: true, data: PRODUCTOS[0] } : datos(url)));
     api.patch.mockRejectedValue(Object.assign(new Error('El responsable tiene que ser un tutor o un tutor redactor activo'), { status: 400 }));
     const sueltos = []; const recoger = (e) => sueltos.push(e); process.on('unhandledRejection', recoger);
     try {
       pintar();
       fireEvent.click(await screen.findByRole('button', { name: 'Editar Máster en Psicología Infantil' }));
-      fireEvent.click(await screen.findByRole('button', { name: /Guardar cambios/ }));
+      const guardar = await screen.findByRole('button', { name: /Guardar cambios/ });
+      fireEvent.change(screen.getByDisplayValue('1200'), { target: { value: '1300' } });
+      fireEvent.click(guardar);
       await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Error' })));
       await new Promise((r) => setTimeout(r, 50));
       expect(screen.getByRole('dialog', { name: /Editar/ })).toBeTruthy();
