@@ -25,6 +25,7 @@ const STATUS_OPTIONS = [
 
 const CANAL_OPTIONS = [
   { v: 'meta_ads', label: 'Meta Ads' },
+  { v: 'meta_whatsapp', label: 'Meta · WhatsApp' },
   { v: 'google_ads', label: 'Google Ads' },
   { v: 'tiktok_ads', label: 'TikTok Ads' },
   { v: 'organico', label: 'Orgánico' },
@@ -42,7 +43,7 @@ const STATUS_COLORS = Object.fromEntries(
 const PRESETS = [
   { id: 'no-convertidos', label: 'No convertidos', desc: 'Ideal para retargeting', filter: { statuses: ['nuevo', 'por_contactar', 'contactado', 'en_seguimiento'] } },
   { id: 'convertidos', label: 'Convertidos', desc: 'Excluir o upsell', filter: { statuses: ['convertido'] } },
-  { id: 'paid', label: 'Solo pagado', desc: 'Meta + Google', filter: { canales: ['meta_ads', 'google_ads', 'tiktok_ads'] } },
+  { id: 'paid', label: 'Solo pagado', desc: 'Meta + Google', filter: { canales: ['meta_ads', 'meta_whatsapp', 'google_ads', 'tiktok_ads'] } },
   { id: 'organico', label: 'Orgánico', desc: 'SEO + directo', filter: { canales: ['organico', 'directo'] } },
 ];
 
