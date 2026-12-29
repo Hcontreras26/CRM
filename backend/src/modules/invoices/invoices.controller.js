@@ -683,13 +683,13 @@ export async function rectificar(req, res, next) {
       throw new AppError('Solo puedes emitir abonos de tus propias facturas.', 403, 'FORBIDDEN');
     }
     const { motivo, parcial, issuerId } = req.body || {};
-    const rect = await model.createRectificativa(id, {
+    const { abono, factura } = await model.rectificarConAutoAnulacion(id, {
       motivo,
       parcial: parcial != null && parcial !== '' ? Number(parcial) : null,
       overrideIssuerId: issuerId ? Number(issuerId) : null,
       userId: req.user?.userId,
     });
-    res.json({ success: true, data: rect });
+    res.json({ success: true, data: { ...abono, anulada_automaticamente: !!factura } });
   } catch (e) {
     logger.error({ e: e.message }, 'rectificar invoice failed');
     next(e);
@@ -863,6 +863,35 @@ export async function ventasSinFactura(req, res, next) {
       personas: await alcanceDeFacturas(req.user) }) });
   } catch (e) { next(e); }
 }
+
+
+
+// GET /pendientes-de-anular — CRM#1434. Facturas con abono por el
+// total pero sin marcar anuladas (el hueco histórico), para revisar y marcar.
+export async function pendientesDeAnular(req, res, next) {
+  try {
+    const pid = projectId(req);
+    const personas = await alcanceDeFacturas(req.user);
+    res.json({ success: true, data: await model.listFacturasConAbonoTotalSinAnular(pid, { personas }) });
+  } catch (e) { next(e); }
+}
+
+// POST /:id/marcar-anulada-por-abono — CRM#1434. Marca a mano una de
+// la lista de arriba, tras revalidar en el servidor que sigue cumpliendo.
+export async function marcarAnuladaPorAbono(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    if (!(await model.esFacturaQueGestiona(req.user.userId, req.user.role, id))) {
+      throw new AppError('Solo puedes anular tus propias facturas.', 403, 'FORBIDDEN');
+    }
+    const factura = await model.marcarAnuladaPorAbono(id, req.user?.userId);
+    res.json({ success: true, data: factura });
+  } catch (e) {
+    logger.error({ e: e.message }, 'marcar anulada por abono failed');
+    next(e);
+  }
+}
+
 
 export async function listSequences(req, res, next) {
   try {
