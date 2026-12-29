@@ -8,6 +8,7 @@ import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import KpiCard from '@/shared/components/ui/KpiCard';
 import EmptyState from '@/shared/components/ui/EmptyState';
+import NoHaCargado from '@/modules/consultas/components/NoHaCargado';
 import { toast } from '@/shared/hooks/useToast';
 import {
   Users, CurrencyEur, Wallet, TrendUp, ChartBar, Package, Megaphone, UserList, DownloadSimple,
@@ -244,6 +245,8 @@ function PantallaDeReportes() {
     || 'la sociedad';
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [fallo, setFallo] = useState<string | null>(null);
+  const [intento, setIntento] = useState(0);
   // Arranca en el MES en curso. Antes era el ano entero, que es lo que casi
   // nadie quiere mirar al abrir: se venia a ver como va el mes y habia que
   // acotar a mano cada vez.
@@ -260,20 +263,28 @@ function PantallaDeReportes() {
 
 
   useEffect(() => {
+    let vivo = true;
     async function load() {
       setLoading(true);
+      setFallo(null);
       try {
         const p = new URLSearchParams({ from: range.from, to: range.to });
         ponerAmbito(p, { activeIssuerId: issuerEfectivo, activeProject: proyectoEfectivo });
         const qs = p.toString();
         const res = await client.get(`/informes/overview?${qs}`);
-        if (res.success) setData(conNombreDeCanal(res.data));
+        if (!vivo) return;
+        if (!res.success) throw new Error(res.error || 'El servidor no ha dado el informe.');
+        setData(conNombreDeCanal(res.data));
       } catch (err) {
-        toast({ title: 'Error cargando reportes', description: err?.data?.error || err.message, variant: 'destructive' });
-      } finally { setLoading(false); }
+        if (!vivo) return;
+        // Fuera lo anterior: si no, quedaban las cifras de otro campus o de otras fechas con el nombre nuevo.
+        setData(null);
+        setFallo(err?.data?.error || err?.message || 'Vuelve a intentarlo.');
+      } finally { if (vivo) setLoading(false); }
     }
     load();
-  }, [activeProject?.id, issuerEfectivo, range.from, range.to]);
+    return () => { vivo = false; };
+  }, [activeProject?.id, issuerEfectivo, range.from, range.to, intento]);
 
   // Una sociedad sin campus asignados da un informe vacio A PROPOSITO. Sin
   // decirlo, una tabla en blanco se lee como una averia y alguien acaba
@@ -308,7 +319,15 @@ function PantallaDeReportes() {
       </div>
     );
   }
-  if (!data) return null;
+  if (!data) {
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Reportes" subtitle={nombreAmbito} />
+        <NoHaCargado titulo="No se ha podido cargar el informe" motivo={fallo || 'Vuelve a intentarlo.'}
+          onReintentar={() => setIntento((n) => n + 1)} />
+      </div>
+    );
+  }
 
   const pipelineData = [
     { estado: 'Nuevo', total: Number(data.leads.nuevo), color: PIPELINE_COLORS.nuevo },
