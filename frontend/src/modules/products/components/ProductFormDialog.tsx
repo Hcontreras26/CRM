@@ -79,6 +79,8 @@ export default function ProductFormDialog({ open, onClose, product: fila, onSubm
   // Enlaces de pago multiples (CRM-140). El primero queda como stripe_link
   // legacy si el backend aún no soporta product_payment_links.
   const [paymentLinks, setPaymentLinks] = useState([]);
+  // Como se cargaron: al guardar se compara con esto para saber si se han tocado.
+  const enlacesAlAbrir = useRef<any[]>([]);
   const [linkErrors, setLinkErrors] = useState({});
   // Estado de imagen — visible solo en modo edicion (necesita product.id para subir).
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -170,12 +172,13 @@ export default function ProductFormDialog({ open, onClose, product: fila, onSubm
       // Sincronizar links: usa product.payment_links si viene del backend (CRM-140),
       // sino bootstrap con stripe_link si existe.
       if (Array.isArray(product?.payment_links) && product.payment_links.length > 0) {
-        setPaymentLinks(product.payment_links);
+        enlacesAlAbrir.current = product.payment_links;
       } else if (product?.stripe_link) {
-        setPaymentLinks([{ label: 'Pago completo', url: product.stripe_link, tipo: 'completo' }]);
+        enlacesAlAbrir.current = [{ label: 'Pago completo', url: product.stripe_link, tipo: 'completo' }];
       } else {
-        setPaymentLinks([]);
+        enlacesAlAbrir.current = [];
       }
+      setPaymentLinks(enlacesAlAbrir.current);
       setLinkErrors({});
     }
   }, [open, product, reset]);
@@ -299,8 +302,10 @@ export default function ProductFormDialog({ open, onClose, product: fila, onSubm
     ['stripe_link', 'sku', 'duracion', 'url_info'].forEach(k => { if (!payload[k]) payload[k] = null; });
     // Al editar, solo lo que se ha tocado: lo demás se queda como está guardado (#234).
     if (isEdit) {
+      // Los enlaces tienen su propia lista, fuera del formulario: van los dos campos o ninguno.
+      const enlacesTocados = JSON.stringify(paymentLinks) !== JSON.stringify(enlacesAlAbrir.current);
       for (const k of Object.keys(payload)) {
-        const tocado = k in data ? !!dirtyFields[k] : payload[k] !== (k === 'sin_desarrollar' ? !!product[k] : product[k] ?? null);
+        const tocado = k === 'stripe_link' || k === 'payment_links' ? enlacesTocados : k in data ? !!dirtyFields[k] : payload[k] !== (k === 'sin_desarrollar' ? !!product[k] : product[k] ?? null);
         if (!tocado) delete payload[k];
       }
       if (!Object.keys(payload).length) { toast({ title: 'No hay cambios que guardar' }); onClose(); return; }
