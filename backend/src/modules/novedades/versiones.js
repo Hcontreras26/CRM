@@ -65,7 +65,7 @@ const LISTA = [
               "admin",
               "gestor"
             ],
-            "ruta": "/impagos",
+            "ruta": "/finanzas/impagos",
             "boton": "Ir a Impagos"
           },
           {
@@ -76,7 +76,7 @@ const LISTA = [
               "superadmin",
               "admin"
             ],
-            "ruta": "/impagos",
+            "ruta": "/finanzas/impagos",
             "boton": "Ir a Impagos"
           }
         ]
