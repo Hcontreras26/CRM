@@ -78,7 +78,7 @@ export async function uploadImage(id, projectId, file) {
   }
 
   if (!isR2Configured()) {
-    throw new AppError('R2 no esta configurado en este entorno', 503, 'STORAGE_UNAVAILABLE');
+    throw new AppError('R2 no está configurado en este entorno', 503, 'STORAGE_UNAVAILABLE');
   }
 
   const ext = extOf(file.mimetype);
