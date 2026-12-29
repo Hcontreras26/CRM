@@ -5,6 +5,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import CorteDeFacturacion from '../components/CorteDeFacturacion';
 import ProyectosIAConectados from '../components/ProyectosIAConectados';
 import PanelDeConexiones, { type Seccion } from '../components/PanelDeConexiones';
+import { bajarHasta } from '@/shared/lib/bajarHasta';
 import { agruparPorEmpresa, type ProyectoConEmpresa } from '@/shared/lib/campusPorEmpresa';
 import SaludDeLasConexiones from '../components/SaludDeLasConexiones';
 import { TODOS_LOS_PROYECTOS, ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
@@ -147,16 +148,14 @@ export default function IntegrationsPage() {
   }, [campusPedido, projects, activeProject?.id, vistaGeneral, switchProject]);
   useEffect(() => {
     if (!irALinks) return undefined;
-    const t = setTimeout(() => document.getElementById('integracion-links-pago')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 80);
-    return () => clearTimeout(t);
+    return bajarHasta('integracion-links-pago');
   }, [irALinks]);
   // «Moodle › Conexión del campus» (apartado Moodle, Diego 25/11) trae aquí con
   // `?seccion=moodle`: con un campus elegido, baja hasta su tarjeta Moodle, marcada.
   const irAMoodle = params.get('seccion') === 'moodle' && !!pid && (!campusPedido || pid === campusPedido);
   useEffect(() => {
     if (!irAMoodle) return undefined;
-    const t = setTimeout(() => document.getElementById('integracion-moodle')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 80);
-    return () => clearTimeout(t);
+    return bajarHasta('integracion-moodle');
   }, [irAMoodle]);
   /*
     PANEL DE CONEXIONES (Diego, 04/12): «Conectar» lleva a la tarjeta de esa
@@ -164,14 +163,17 @@ export default function IntegrationsPage() {
     campus; al pintarse sus tarjetas, se baja hasta la pedida y se marca.
   */
   const [marcada, setMarcada] = useState<Seccion | null>(null);
+  // Al guardar, probar o quitar el campus en su tarjeta, el panel de arriba se vuelve a leer:
+  // si no, seguía diciendo «Con error» de un campus que ya conecta hasta recargar la página.
+  const [cambios, setCambios] = useState(0);
+  const alCambiar = useCallback(() => setCambios((n) => n + 1), []);
   const irA = (campusId: number | null, seccion: Seccion) => {
     setMarcada(seccion);
     if (campusId && campusId !== pid && switchProject) switchProject(campusId);
   };
   useEffect(() => {
     if (!marcada || (!['monitask', 'zadarma'].includes(marcada) && !pid)) return undefined;
-    const t = setTimeout(() => document.getElementById(`integracion-${marcada}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 150);
-    return () => clearTimeout(t);
+    return bajarHasta(`integracion-${marcada}`, { espera: 150 });
   }, [marcada, pid]);
   // La conexión pedida se marca con una línea de color a la izquierda, sin caja.
   const anillo = (s: Seccion, tambien = false) => `scroll-mt-4 ${marcada === s || tambien ? 'relative before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-primary' : ''}`;
@@ -209,7 +211,7 @@ export default function IntegrationsPage() {
       {/* Un panel apagado (PayPal, Monitask) no deja una franja vacía. */}
       <div className={`${BLOQUES_PLANOS} [&>*:empty]:hidden`}>
       {/* Lo primero, el panel de conexiones (04/12): qué funciona y qué falta. */}
-      <PanelDeConexiones params={paramsDelPanel} alElegir={irA} agrupar={vistaGeneral ? agrupar : undefined} />
+      <PanelDeConexiones params={paramsDelPanel} alElegir={irA} agrupar={vistaGeneral ? agrupar : undefined} recarga={cambios} />
 
       {/* Lo técnico, plegado (04/12): primero el panel, que es lo que se usa. */}
       <details className="text-sm group">
@@ -253,7 +255,9 @@ export default function IntegrationsPage() {
         </div>
       ) : (
         <>
-          <div id="integracion-stripe" className={anillo('stripe')}><StripeCard projectId={pid} /></div>
+          <div id="integracion-stripe" className={anillo('stripe')}>{/* Cada tarjeta lleva el campus en su `key`: al cambiarlo se monta otra, y una respuesta que
+              llega tarde del anterior ya no pisa los datos ni el formulario del elegido. */}
+            <StripeCard key={`stripe-${pid}`} projectId={pid} /></div>
           {/* Links de pago (#680): la clave de escritura, aparte de la de
               lectura de arriba. Sale si el servidor los tiene encendidos: en
               producción, con LINKS_PAGO_EN_PRODUCCION=1. */}
@@ -267,12 +271,12 @@ export default function IntegrationsPage() {
           )}
           {/* Supabase solo en los proyectos IA: es donde vive su app. En un
               proyecto CRM la tarjeta no diría nada. */}
-          {esIA && <div id="integracion-supabase" className={anillo('supabase')}><SupabaseCard projectId={pid} /></div>}
+          {esIA && <div id="integracion-supabase" className={anillo('supabase')}><SupabaseCard key={`supabase-${pid}`} projectId={pid} /></div>}
           {/* PayPal (#766): solo si el servidor tiene encendido PAYPAL_COBROS_ACTIVO. */}
           <div id="integracion-paypal" className={anillo('paypal')}><PaypalSiEstaEncendido key={`paypal-${pid}`} projectId={pid} /></div>
-          <div id="integracion-brevo" className={anillo('brevo')}><BrevoCard projectId={pid} /></div>
+          <div id="integracion-brevo" className={anillo('brevo')}><BrevoCard key={`brevo-${pid}`} projectId={pid} /></div>
           <div id="integracion-moodle" data-testid="integracion-moodle" className={anillo('moodle', irAMoodle)}>
-            <MoodleCard projectId={pid} />
+            <MoodleCard key={`moodle-${pid}`} projectId={pid} alCambiar={alCambiar} />
           </div>
           <div id="integracion-moodle-ritmo"><RitmoDeLlamadasMoodle /></div>
           {/* Google Analytics 4 y Search Console del campus (CRM#1099): la cuenta de
@@ -1177,9 +1181,13 @@ function PaypalCard({ projectId }: { projectId: number }) {
 // Consultas de alumnos (#187): el campus del proyecto. La dirección va en
 // config_public.url y el token, cifrado, como las demás claves. Con él, el CRM
 // comprueba que el correo de cada tutor es usuario del campus.
-function MoodleCard({ projectId }: { projectId: number }) {
+function MoodleCard({ projectId, alCambiar }: { projectId: number; alCambiar: () => void }) {
   // El plugin del CRM: en /testeo y en local, o si el servidor lo tiene aprobado (#850).
-  const pluginMoodle = usePluginMoodle();
+  // El estado del plugin solo lo da el servidor a quien gestiona las consultas: a quien solo mira
+  // las integraciones no se le pide (daba 403) ni se le manda a un botón que no tiene.
+  const { can } = usePermission();
+  const pluginEncendido = usePluginMoodle();
+  const pluginMoodle = pluginEncendido && can('consultas.gestionar');
   const [data, setData] = useState<Integration | null>(null);
   const [loading, setLoading] = useState(true);
   const [showHelp, setShowHelp] = useState(false);
@@ -1210,6 +1218,7 @@ function MoodleCard({ projectId }: { projectId: number }) {
     } catch {/* ignore */} finally { setLoading(false); }
   }, [projectId]);
   useEffect(() => { load(); }, [load]);
+  const alConectar = useCallback(() => { load(); alCambiar(); }, [load, alCambiar]);
 
   async function save() {
     if (!url.trim()) {
@@ -1232,6 +1241,7 @@ function MoodleCard({ projectId }: { projectId: number }) {
         setData(res.data);
         setUrl((res.data?.config_public?.url as string) || url.trim());
         setToken('');
+        alCambiar();
         toast({ title: 'Campus guardado', description: 'El token queda cifrado. Pulsa «Probar conexión».' });
       }
     } catch (e: unknown) {
@@ -1253,6 +1263,7 @@ function MoodleCard({ projectId }: { projectId: number }) {
         toast({ title: 'La prueba ha fallado', description: res.data?.message || (res as { error?: string }).error || 'El campus no ha contestado.', variant: 'destructive' });
       }
       await load();
+      alCambiar();
     } catch (e: unknown) {
       const err = e as { data?: { error?: string } };
       toast({ title: 'La prueba ha fallado', description: err?.data?.error || 'Error de red', variant: 'destructive' });
@@ -1265,6 +1276,7 @@ function MoodleCard({ projectId }: { projectId: number }) {
       await client.delete(`/integrations/moodle?projectId=${projectId}`);
       toast({ title: 'Campus quitado' });
       setData(EMPTY('moodle')); setToken(''); setUrl('');
+      alCambiar();
     } catch (e: unknown) {
       const err = e as { message?: string };
       toast({ title: 'No se ha podido quitar', description: err?.message, variant: 'destructive' });
@@ -1288,7 +1300,7 @@ function MoodleCard({ projectId }: { projectId: number }) {
             solo con PLUGIN_MOODLE_EN_PRODUCCION=1 en el servidor (`shared/lib/pluginMoodle`). */}
         {pluginMoodle && (
           <>
-            <PluginDelCrm projectId={projectId} alConectar={load} />
+            <PluginDelCrm projectId={projectId} alConectar={alConectar} />
             <p className="text-xs font-semibold text-muted-foreground">O, sin el plugin, a mano:</p>
           </>
         )}
@@ -1583,12 +1595,22 @@ function queDijoMoodle(codigo?: string): string {
  * hace falta para conectar un campus (el plugin con su código, o el token a mano), no otro flujo.
  * El aviso de la campana lleva aquí (`?campus=N&seccion=moodle`) y se retira solo al volver a valer.
  */
+/**
+ * Cuándo vuelve a probar. Pasada la espera ya no hay fecha que dar: lo hace la próxima tarea
+ * que lea el campus (antes decía «no antes de 03 dic» el 04/12, revisión de Novedades).
+ */
+export function proximoIntento(proximoAt?: string | null, ahora: Date = new Date()): string {
+  if (!proximoAt) return 'Cuando se renueve el token';
+  if (new Date(proximoAt) <= ahora) return 'En la próxima lectura del campus';
+  return `No antes de ${fmt(proximoAt)}`;
+}
+
 function TokenRechazado({ rechazo, conPlugin, verTutorial }: { rechazo: RechazoDelToken; conPlugin: boolean; verTutorial: () => void }) {
   const datos: Array<[string, string]> = [
-    ['Desde', rechazo.desde ? fmt(rechazo.desde) : 'hace un tiempo'],
+    ['Desde', rechazo.desde ? fmt(rechazo.desde) : 'Hace un tiempo'],
     ['Último error', queDijoMoodle(rechazo.codigo)],
     ['Último intento', rechazo.ultimo_at ? fmt(rechazo.ultimo_at) : '—'],
-    ['Próximo intento', rechazo.proximo_at ? `no antes de ${fmt(rechazo.proximo_at)}` : 'cuando se renueve el token'],
+    ['Próximo intento', proximoIntento(rechazo.proximo_at)],
   ];
   return (
     <div role="alert" data-testid="token-rechazado"
@@ -1598,7 +1620,7 @@ function TokenRechazado({ rechazo, conPlugin, verTutorial }: { rechazo: RechazoD
         <div className="min-w-0 text-xs space-y-2">
           <p className="font-semibold">Sin conexión: el token no vale</p>
           <p className="break-words">
-            El CRM no puede entrar al Moodle de este campus, así que <strong>no lee sus consultas ni su campus</strong>. Ha dejado de insistir para no llenar el registro de Moodle.
+            El CRM no puede entrar al Moodle de este campus, así que <strong>no lee sus consultas ni su campus</strong>. Espera cada vez más entre intentos para no llenar el registro de Moodle.
           </p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
             {datos.map(([k, v]) => (

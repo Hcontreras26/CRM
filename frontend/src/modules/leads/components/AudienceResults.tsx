@@ -3,6 +3,10 @@ import { MIN_AUDIENCE_SIZE } from '../hooks/useAudienceWizard';
 import type { AudienceLeadSample } from '../api/audiences.api';
 import { conMayuscula } from '@/shared/lib/fechas';
 import { STATUS_LABELS } from '@/shared/components/ui/StatusBadge';
+import { CHANNEL_LABELS } from '@/shared/components/ui/ChannelBadge';
+
+/** El canal con su nombre, como en las casillas de al lado. */
+const nombreCanal = (c: string) => (CHANNEL_LABELS as Record<string, string>)[c] || conMayuscula(c);
 
 const fmtNum = (n: number | string | null | undefined) => new Intl.NumberFormat('es-ES').format(Number(n || 0));
 
@@ -90,7 +94,7 @@ export function BreakdownCard({ title, data, colors }: BreakdownCardProps) {
           const color = colors?.[k] || 'hsl(var(--muted-foreground))';
           return (
             <div key={k} className="flex items-center gap-3">
-              <span className="text-xs w-28 truncate text-muted-foreground">{k.replace(/_/g, ' ')}</span>
+              <span className="text-xs w-28 truncate text-muted-foreground">{(CHANNEL_LABELS as Record<string, string>)[k] || k.replace(/_/g, ' ')}</span>
               <div className="flex-1 h-1.5 rounded bg-muted overflow-hidden">
                 <div className="h-full rounded" style={{ width: `${pct}%`, backgroundColor: color }} />
               </div>
@@ -128,7 +132,7 @@ export function SampleTable({ sample, totalCount }: { sample: AudienceLeadSample
                 <td className="px-4 py-2.5 text-muted-foreground">{l.email}</td>
                 <td className="px-4 py-2.5 text-muted-foreground tabular-nums">{l.telefono}</td>
                 <td className="px-4 py-2.5"><span className="px-2 py-0.5 rounded text-[11px] font-medium bg-muted">{(STATUS_LABELS as Record<string, string>)[l.estado] || conMayuscula(l.estado)}</span></td>
-                <td className="px-4 py-2.5 text-muted-foreground">{conMayuscula(l.canal)}</td>
+                <td className="px-4 py-2.5 text-muted-foreground">{nombreCanal(l.canal)}</td>
               </tr>
             ))}
           </tbody>
@@ -141,7 +145,7 @@ export function SampleTable({ sample, totalCount }: { sample: AudienceLeadSample
             <div className="text-xs text-muted-foreground">{l.email}</div>
             <div className="flex items-center gap-2 text-xs">
               <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-muted">{(STATUS_LABELS as Record<string, string>)[l.estado] || conMayuscula(l.estado)}</span>
-              <span className="text-muted-foreground">{conMayuscula(l.canal)}</span>
+              <span className="text-muted-foreground">{nombreCanal(l.canal)}</span>
             </div>
           </div>
         ))}

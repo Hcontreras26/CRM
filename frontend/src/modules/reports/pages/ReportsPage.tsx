@@ -11,12 +11,14 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Pantalla, BLOQUES_PLANOS } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import EmptyState from '@/shared/components/ui/EmptyState';
+import NoHaCargado from '@/modules/consultas/components/NoHaCargado';
 import { toast } from '@/shared/hooks/useToast';
 import {
   Users, CurrencyEur, Package, Megaphone, DownloadSimple, FilePdf, ChartLineUp, FileText, Buildings,
 } from '@phosphor-icons/react';
 import ReportsIAView from '@/modules/reports-ia/components/ReportsIAView';
 import { exportReportPDF } from '../lib/exportPdf';
+import { conNombreDeCanal } from '../lib/canales';
 import ReportsDownloadSection from '../components/ReportsDownloadSection';
 import AsesorasPanel from '../components/AsesorasPanel';
 import RankingsPanel from '@/shared/components/RankingsPanel';
@@ -246,6 +248,8 @@ function PantallaDeReportes() {
     || 'la sociedad';
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [fallo, setFallo] = useState<string | null>(null);
+  const [intento, setIntento] = useState(0);
   // Arranca en el MES en curso. Antes era el ano entero, que es lo que casi
   // nadie quiere mirar al abrir: se venia a ver como va el mes y habia que
   // acotar a mano cada vez.
@@ -262,20 +266,28 @@ function PantallaDeReportes() {
 
 
   useEffect(() => {
+    let vivo = true;
     async function load() {
       setLoading(true);
+      setFallo(null);
       try {
         const p = new URLSearchParams({ from: range.from, to: range.to });
         ponerAmbito(p, { activeIssuerId: issuerEfectivo, activeProject: proyectoEfectivo });
         const qs = p.toString();
         const res = await client.get(`/informes/overview?${qs}`);
-        if (res.success) setData(res.data);
+        if (!vivo) return;
+        if (!res.success) throw new Error(res.error || 'El servidor no ha dado el informe.');
+        setData(conNombreDeCanal(res.data));
       } catch (err) {
-        toast({ title: 'Error cargando reportes', description: err?.data?.error || err.message, variant: 'destructive' });
-      } finally { setLoading(false); }
+        if (!vivo) return;
+        // Fuera lo anterior: si no, quedaban las cifras de otro campus o de otras fechas con el nombre nuevo.
+        setData(null);
+        setFallo(err?.data?.error || err?.message || 'Vuelve a intentarlo.');
+      } finally { if (vivo) setLoading(false); }
     }
     load();
-  }, [activeProject?.id, issuerEfectivo, range.from, range.to]);
+    return () => { vivo = false; };
+  }, [activeProject?.id, issuerEfectivo, range.from, range.to, intento]);
 
   // Una sociedad sin campus asignados da un informe vacio A PROPOSITO. Sin
   // decirlo, una tabla en blanco se lee como una averia y alguien acaba
@@ -310,7 +322,15 @@ function PantallaDeReportes() {
       </div>
     );
   }
-  if (!data) return null;
+  if (!data) {
+    return (
+      <Pantalla>
+        <PageHeader title="Reportes" subtitle={nombreAmbito} />
+        <NoHaCargado titulo="No se ha podido cargar el informe" motivo={fallo || 'Vuelve a intentarlo.'}
+          onReintentar={() => setIntento((n) => n + 1)} />
+      </Pantalla>
+    );
+  }
 
   const pipelineData = [
     { estado: 'Nuevo', total: Number(data.leads.nuevo), color: PIPELINE_COLORS.nuevo },
@@ -453,23 +473,28 @@ function PantallaDeReportes() {
 
       {/* Cada bloque del informe, de borde a borde y separado por una línea:
           sin tarjetas (pasada 3). La regla está en BLOQUES_PLANOS. */}
-      <div className={BLOQUES_PLANOS} data-recorrido="reportes-bloques">
+      <div className={BLOQUES_PLANOS}>
       {/* Actividad por comercial (#203, parte B): arriba del todo, «es lo
           primero que se mira por la mañana». Con sus propios atajos (Ayer por
           defecto), aparte del periodo del resto del informe. */}
-      <ActividadPorComercial ambito={ambitoComoObjeto({ activeIssuerId: issuerEfectivo, activeProject: proyectoEfectivo })} />
+      {/* Las envolturas con `data-recorrido` (#941, tanda J) se esconden si su panel no pinta nada. */}
+      <div data-recorrido="reportes-actividad" className="empty:hidden">
+        <ActividadPorComercial ambito={ambitoComoObjeto({ activeIssuerId: issuerEfectivo, activeProject: proyectoEfectivo })} />
+      </div>
       {/* Las llamadas de la centralita (#137): solo si algún campus del ámbito tiene Zadarma. */}
       <LlamadasZadarma ambito={ambitoComoObjeto({ activeIssuerId: issuerEfectivo, activeProject: proyectoEfectivo })} />
 
       {/* La tasa de cierre (#39). Justo debajo de la actividad: es la pregunta
           que se hace al abrir Reportes, y lleva su propio «¿de dónde sale?»:
           el número se puede comprobar sin salir de aquí. */}
-      <TasaDeCierre
-        activeProject={proyectoEfectivo}
-        activeIssuerId={issuerEfectivo}
-        from={range.from}
-        to={range.to}
-      />
+      <div data-recorrido="reportes-cierre" className="empty:hidden">
+        <TasaDeCierre
+          activeProject={proyectoEfectivo}
+          activeIssuerId={issuerEfectivo}
+          from={range.from}
+          to={range.to}
+        />
+      </div>
 
       {/* Cuanto pone cada campus (#120).
           Con una sociedad elegida, «82.395 EUR» no dice de donde salen. Solo
@@ -598,7 +623,9 @@ function PantallaDeReportes() {
       <FeedbackEnReportes from={range.from} to={range.to} issuerId={issuerEfectivo}
         project={proyectoEfectivo} onDatos={setPanelFeedback} />
 
-      <ReportsDownloadSection projectId={proyectoEfectivo?.id} issuerId={issuerEfectivo} projectName={nombreAmbito} from={range.from} to={range.to} />
+      <div data-recorrido="reportes-descargas" className="empty:hidden">
+        <ReportsDownloadSection projectId={proyectoEfectivo?.id} issuerId={issuerEfectivo} projectName={nombreAmbito} from={range.from} to={range.to} />
+      </div>
 
       {/* El informe del mes por equipo y comercial, y el ZIP de facturas para la gestoría (#772). */}
       <InformeMensual issuerId={issuerEfectivo} />

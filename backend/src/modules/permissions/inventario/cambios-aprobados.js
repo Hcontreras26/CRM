@@ -827,7 +827,7 @@ export const CAMBIOS_DE_MENU = [
     perfiles: Object.fromEntries(['superadmin', 'admin', 'soporte', 'gestora+admin']
       .map((perfil) => [perfil, ['+ Más › Informes › Cifras']])),
     rutas: { 'Más › Informes › Cifras': null },
-    aprobadoPor: 'Pendiente de Diego (CRM#1441)',
+    aprobadoPor: 'Diego, 28/12 (CRM#1441)',
   },
   {
     id: 'menu-lectura-de-mensajes-con-ia',
