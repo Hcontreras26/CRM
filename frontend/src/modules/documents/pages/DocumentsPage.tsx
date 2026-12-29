@@ -326,7 +326,8 @@ export default function DocumentsPage() {
                             {TYPE_LABEL[doc.type]}
                           </span>
                         </Td>
-                        <Td className="text-muted-foreground">{doc.client_nombre || '—'}</Td>
+                        {/* La columna se queda con el sitio que sobra y corta el nombre: uno largo sacaba la tabla de la pantalla. */}
+                        <Td className="w-full max-w-0 truncate text-muted-foreground" title={doc.client_nombre || undefined}>{doc.client_nombre || '—'}</Td>
                         <Td className="text-muted-foreground text-xs">
                           {new Date(doc.created_at).toLocaleDateString('es-ES')}
                         </Td>
