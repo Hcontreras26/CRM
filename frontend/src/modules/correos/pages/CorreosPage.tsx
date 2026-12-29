@@ -419,13 +419,13 @@ export default function CorreosPage() {
                     <span className={`flex-none text-xs font-medium ${COLOR[c.estado] || ''}`}>{ROTULO[c.estado] || c.estado}</span>
                 {/* El buzón por el que entró, cuando hay varios (#1032). */}
                 {c.buzon_nombre && (
-                  <span className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0"
-                    title={c.buzon_direccion || undefined}>
+                  <span className="max-w-full truncate rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
+                    title={[c.buzon_nombre, c.buzon_direccion].filter(Boolean).join(' · ')}>
                     {c.buzon_nombre}
                   </span>
                 )}
                 {c.campus && (
-                  <span className="text-xs text-tenue shrink-0">{c.campus}</span>
+                  <span className="max-w-full truncate text-xs text-tenue" title={c.campus}>{c.campus}</span>
                 )}
                 {c.intentos > 1 && (
                   <span className="text-xs text-muted-foreground shrink-0">{c.intentos} intentos</span>
