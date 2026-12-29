@@ -24,10 +24,11 @@ import { useProjectContext } from '@/contexts/ProjectContext';
 import { useProyectosDelAmbito } from '@/shared/hooks/useAmbito';
 import usePermission from '@/shared/hooks/usePermission';
 import client from '@/shared/api/client';
-import { traerCola, traerResumen, type PasoEnCola, type ResumenCola, type FormacionDeLaLista } from '../api/agenda.api';
+import { traerCola, traerPrioridadesIA, traerResumen, type PasoEnCola, type ResumenCola, type FormacionDeLaLista } from '../api/agenda.api';
 import { iconoDeCanal, nombreDeCanal } from '../lib/canales';
 import { contarPorPaso, trasSacar } from '../lib/cola';
 import PanelDeCola from '../components/PanelDeCola';
+import PrioridadesIA from '../components/PrioridadesIA';
 // El seguimiento de WhatsApp de hoy (CRM#1572).
 import SeguimientoWhatsapp from '@/modules/whatsapp/components/SeguimientoWhatsapp';
 import StatusBadge, { STATUS_LABELS } from '@/shared/components/ui/StatusBadge';
@@ -200,6 +201,18 @@ export default function ColaDelDiaPage() {
     return () => { vivo = false; };
   }, [proyecto, projectIds, gestoraId, tramo, pagina, estado, buscaLenta, producto, desdeFecha, hastaFecha]);
 
+  // Las prioridades según la IA van aparte: no dependen del tramo ni de los
+  // filtros de abajo, y si fallan la cola sale igual.
+  const [prioridades, setPrioridades] = useState<PasoEnCola[] | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    setPrioridades(null);
+    traerPrioridadesIA({ projectId: proyecto, projectIds, gestoraId })
+      .then((f) => { if (vivo) setPrioridades(f); })
+      .catch(() => { /* sin el bloque y ya */ });
+    return () => { vivo = false; };
+  }, [proyecto, projectIds, gestoraId]);
+
   // La lista de gestoras, solo para quien puede filtrar por ellas.
   useEffect(() => {
     if (!esAdmin) return;
@@ -227,6 +240,8 @@ export default function ColaDelDiaPage() {
   // cambia debajo al ir sacando gente, y guardar la fila dejaría el panel
   // enseñando a alguien que ya no está.
   const [enFoco, setEnFoco] = useState<number | null>(null);
+  // De qué lista es ese índice: la de siempre o la de la IA.
+  const [focoIA, setFocoIA] = useState(false);
   const [apuntando, setApuntando] = useState(false);
 
   const porTramo = useMemo(() => {
@@ -248,11 +263,14 @@ export default function ColaDelDiaPage() {
     [porTramo, paso],
   );
 
+  // La lista por la que se avanza con el panel abierto.
+  const enCurso = focoIA ? (prioridades || []) : visibles;
+
   // Si el filtro deja la lista sin la fila que se estaba atendiendo, se cierra
   // el panel en vez de enseñar a otra persona en su sitio.
   useEffect(() => {
-    if (enFoco !== null && enFoco >= visibles.length) setEnFoco(null);
-  }, [visibles.length, enFoco]);
+    if (enFoco !== null && enFoco >= enCurso.length) setEnFoco(null);
+  }, [enCurso.length, enFoco]);
 
   /**
    * Apunta el contacto, marca hecho el paso de la fila y pasa al siguiente.
@@ -265,7 +283,7 @@ export default function ColaDelDiaPage() {
    */
   async function apuntarContacto(tipo: string, nota: string) {
     if (enFoco === null) return;
-    const fila = visibles[enFoco];
+    const fila = enCurso[enFoco];
     if (!fila) return;
     setApuntando(true);
     try {
@@ -278,7 +296,8 @@ export default function ColaDelDiaPage() {
       // Se saca de la lista aquí mismo en vez de recargar: recargar 300 filas
       // para quitar una parpadea y pierde el sitio donde ibas.
       setCola((c) => c.filter((x) => x.lead_id !== fila.lead_id));
-      setEnFoco(trasSacar(visibles.length, enFoco));
+      setPrioridades((c) => c && c.filter((x) => x.lead_id !== fila.lead_id));
+      setEnFoco(trasSacar(enCurso.length, enFoco));
       // Si ya habia apuntado algo suyo en esta persona, el servidor no crea
       // otro contacto: solo sale de la lista (Diego, 29/10).
       // Lo dice solo si el servidor lo ha marcado de verdad.
@@ -372,6 +391,18 @@ export default function ColaDelDiaPage() {
           </div>
         )}
       />
+
+      {/* PRIORIDADES SEGÚN LA IA (Diego, 29/12/2026): a quién atender primero. */}
+      {prioridades && (
+        <PrioridadesIA
+          filas={prioridades}
+          conCampus={mezcla}
+          conGestora={esAdmin && !gestoraId}
+          supervisa={esAdmin}
+          puedeConectar={can('whatsapp.evaluar_ia')}
+          onAbrir={(i) => { setFocoIA(true); setEnFoco(i); }}
+        />
+      )}
 
       {/* EL WHATSAPP DE HOY (CRM#1572): a quién contestar y a quién volver a
           escribir. El suyo o, con una gestora elegida en el filtro, el de ella. */}
@@ -621,7 +652,7 @@ export default function ColaDelDiaPage() {
                 // Abre el panel, no la ficha. Salir a la ficha por cada persona
                 // es lo que rompía el hilo: se hacía uno, atrás, y a buscar por
                 // dónde ibas. La ficha entera sigue a un clic, dentro.
-                onClick={() => setEnFoco(i)}
+                onClick={() => { setFocoIA(false); setEnFoco(i); }}
                 className={
                   'w-full text-left rounded-lg border bg-card p-3 transition-colors hover:bg-muted/50 '
                   + 'focus:outline-none focus:ring-2 focus:ring-primary/40 '
@@ -786,18 +817,18 @@ export default function ColaDelDiaPage() {
       )}
 
 
-      {enFoco !== null && visibles[enFoco] && (
+      {enFoco !== null && enCurso[enFoco] && (
         <PanelDeCola
-          fila={visibles[enFoco]}
+          fila={enCurso[enFoco]}
           posicion={enFoco + 1}
-          total={visibles.length}
+          total={enCurso.length}
           guardando={apuntando}
           onContactado={(tipo, nota) => apuntarContacto(tipo, nota)}
-          onPlantillaCopiada={(nombre) => apuntarCopia(visibles[enFoco].lead_id, nombre)}
+          onPlantillaCopiada={(nombre) => apuntarCopia(enCurso[enFoco].lead_id, nombre)}
           historialAbierto={historialAbierto}
           onAlternarHistorial={() => setHistorialAbierto((x) => !x)}
           onAnterior={() => setEnFoco((n) => (n === null ? null : Math.max(0, n - 1)))}
-          onSiguiente={() => setEnFoco((n) => (n === null ? null : Math.min(visibles.length - 1, n + 1)))}
+          onSiguiente={() => setEnFoco((n) => (n === null ? null : Math.min(enCurso.length - 1, n + 1)))}
           onCerrar={() => setEnFoco(null)}
         />
       )}
