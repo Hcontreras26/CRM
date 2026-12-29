@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { accountingApi } from '../api/accounting.api';
 import { ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
@@ -61,6 +61,9 @@ export default function ReceivablePage() {
   const [gestoras, setGestoras] = useState<{ id: number; nombre: string }[]>([]);
   const [resumen, setResumen] = useState<{ total_pendiente: number; total_vencido: number; count: number; count_vencidas: number } | null>(null);
   const [loading, setLoading] = useState(true);
+  // Si la carga falla se dice: antes quedaba «Nada por cobrar», como si no hubiera nada (CRM#1570).
+  const [fallo, setFallo] = useState(false);
+  const peticion = useRef(0);
 
   const [view, setView] = useState<'lista' | 'calendario'>('lista');
   const [projectId, setProjectId] = useState<string>(''); // '' = proyecto activo
@@ -72,6 +75,7 @@ export default function ReceivablePage() {
   const [selDay, setSelDay] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    const mia = ++peticion.current;
     setLoading(true);
     try {
       // El campus elegido a mano en esta pantalla manda sobre el de arriba;
@@ -87,12 +91,18 @@ export default function ReceivablePage() {
       if (view === 'lista' && from) params.from = from;
       if (view === 'lista' && to) params.to = to;
       const res = await accountingApi.receivable(params);
-      if (res.success && res.data) {
-        setItems(res.data.items || []);
-        setGestoras(res.data.gestoras || []);
-        setResumen(res.data.resumen || null);
-      }
-    } finally { setLoading(false); }
+      if (mia !== peticion.current) return; // llegó tarde: ya hay otra con otros filtros
+      if (!res.success || !res.data) throw new Error('sin datos');
+      setItems(res.data.items || []);
+      setGestoras(res.data.gestoras || []);
+      setResumen(res.data.resumen || null);
+      setFallo(false);
+    } catch {
+      if (mia !== peticion.current) return;
+      setItems([]);
+      setResumen(null);
+      setFallo(true);
+    } finally { if (mia === peticion.current) setLoading(false); }
   }, [projectId, gestoraId, from, to, view, activeProject?.id, activeIssuerId]);
   useEffect(() => { load(); }, [load]);
 
@@ -154,12 +164,14 @@ export default function ReceivablePage() {
       />
 
       {/* KPIs */}
+      {!fallo && (
       <div data-recorrido="cobrar-tarjetas" className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <KpiCard icon={Receipt} iconBg="bg-info-soft text-info-soft-foreground" label="Cobros pendientes" numericValue={resumen?.count ?? visibles.length} />
         <KpiCard icon={Wallet} iconBg="bg-warning-soft text-warning-soft-foreground" label="Total pendiente" numericValue={totalPend} format={fmt} />
         <KpiCard icon={WarningCircle} iconBg={(resumen?.count_vencidas || 0) > 0 ? 'bg-destructive-soft text-destructive-soft-foreground' : 'bg-muted text-muted-foreground'} label="Vencidas" numericValue={resumen?.count_vencidas ?? 0} />
         <KpiCard icon={Coins} iconBg="bg-destructive-soft text-destructive-soft-foreground" label="Importe vencido" numericValue={resumen?.total_vencido ?? 0} format={fmt} />
       </div>
+      )}
 
       {/* Filtros */}
       <div data-recorrido="cobrar-filtros" className="bg-card border border-border rounded-lg p-3 flex flex-wrap items-end gap-3">
@@ -210,6 +222,16 @@ export default function ReceivablePage() {
 
       {loading ? (
         <SkeletonTable rows={5} columns={6} />
+      ) : fallo ? (
+        <div role="alert" className="bg-card rounded-lg border border-border">
+          <EmptyState icon={WarningCircle} title="No se han podido cargar los cobros"
+            description="No quiere decir que no haya nada por cobrar. Vuelve a intentarlo en un momento."
+            action={(
+              <button type="button" onClick={() => load()} className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
+                Reintentar
+              </button>
+            )} />
+        </div>
       ) : view === 'calendario' ? (
         <div data-recorrido="cobrar-calendario" className="bg-card border border-border rounded-lg p-3">
           {/* Nav mes */}
