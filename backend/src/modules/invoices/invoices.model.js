@@ -470,6 +470,20 @@ export async function createRectificativa(originalId, { motivo, userId, parcial 
     if (orig.estado === 'borrador') throw new AppError('Un borrador no se rectifica: edítalo o anúlalo.', 400, 'DRAFT_CANNOT_RECTIFY');
     // Una anulada ya tiene su abono: otro la dejaría en negativo.
     if (orig.anulada_at) throw new AppError(`La factura ${orig.codigo || ''} está anulada y ya tiene su abono.`, 409, 'YA_ANULADA');
+    // Ni abonar dos veces (21/12/2026, abono 1654 de la proforma 1645): lo que
+    // queda por abonar es el total menos los abonos vivos que ya tenga, como en
+    // `anularEmitida`. Si ya no queda nada, otro abono la dejaría en negativo.
+    const { rows: [ab] } = await client.query(
+      `SELECT COALESCE(SUM(total), 0) AS abonado FROM invoices
+        WHERE rectifica_id = $1 AND tipo = 'rectificativa' AND estado <> 'cancelada'`, [originalId]);
+    const abonado = Number(ab?.abonado || 0);
+    const pendiente = Math.round((Number(orig.total || 0) + abonado) * 100) / 100;
+    if (Math.abs(abonado) > 0.005 && pendiente <= 0.005) {
+      throw new AppError(`La factura ${orig.codigo || ''} ya está abonada entera: otro abono la dejaría en negativo.`, 409, 'YA_ABONADA');
+    }
+    if (parcial != null && Math.abs(Number(parcial)) > pendiente + 0.005) {
+      throw new AppError(`El abono pasa de lo que queda por abonar de la factura ${orig.codigo || ''} (${pendiente.toFixed(2)}).`, 409, 'ABONO_SUPERA_PENDIENTE');
+    }
 
     const ano = anoEnMadrid();
     // La serie del abono se CONTINUA, no se estrena.
@@ -590,7 +604,7 @@ export async function createRectificativa(originalId, { motivo, userId, parcial 
       ]
     );
     const abono = rows[0];
-    // Una factura normal abonada ENTERA queda anulada sola,
+    // Una factura normal abonada ENTERA queda anulada sola
     // solo si viene de `rectificarConAutoAnulacion` (`autoAnularNormal`): una
     // normal abonada a mano por `createRectificativa` sigue vigente hasta que
     // alguien pulse «Anular» (CRM#1230) — no se infiere de que el abono cuadre.
@@ -2801,7 +2815,6 @@ export async function listProformasPendientes(projectId, { personas = null } = {
   );
   return rows;
 }
-
 
 // Facturas emitidas, normales (nunca proformas), con un abono que ya cubre
 // el total pero sin marcar anuladas (CRM#1434) — el hueco histórico de
