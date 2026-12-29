@@ -26,6 +26,7 @@ import CobrarProformaDialog from '../components/CobrarProformaDialog';
 import AnularFacturaDialog from '../components/AnularFacturaDialog';
 import EliminarPorErrorDialog from '../components/EliminarPorErrorDialog';
 import DevolverAColaDialog, { devolverAColaEstado, AYUDA_DEVOLVER_A_COLA, NO_ES_LA_ULTIMA } from '../components/DevolverAColaDialog';
+import FacturasPorRevisar from '../components/FacturasPorRevisar';
 import TutorialButton from '../components/TutorialButton';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import VerComoFunciona from '@/shared/components/ui/VerComoFunciona';
@@ -211,6 +212,9 @@ export default function InvoicesPage() {
   const nombreSociedad = (i?: { razon_social?: string; alias?: string | null } | null): string =>
     i ? (i.alias ? `${i.razon_social} · ${i.alias}` : (i.razon_social || '')) : '';
   const [ventasSinFactura, setVentasSinFactura] = useState<VentaSinFactura[]>([]);
+  // Facturas con abono por el total pero sin marcar anuladas (CRM#1434): el
+  // hueco histórico de antes de que existiera el auto-marcado al rectificar.
+  const [pendientesAnular, setPendientesAnular] = useState<Array<Pick<Invoice, 'id' | 'codigo' | 'total' | 'fecha_emision' | 'cliente_nombre'> & { abonado: number | string }>>([]);
   // Cobros de Stripe cobrados pero SIN cliente asociado: salen aquí igual que en
   // Pagos Stripe, porque hasta asociarlos no generan factura.
   const [stripeSinAsociar, setStripeSinAsociar] = useState<Array<{ id: number; customer_name: string | null; customer_email: string | null; amount: number; stripe_created_at: string }>>([]);
@@ -280,7 +284,7 @@ export default function InvoicesPage() {
         : todos
           ? { ...filtros, tipo: tipoTab, page, limit: PER_PAGE }
           : { projectId: pid, ...filtros, tipo: tipoTab, page, limit: PER_PAGE };
-      const [r1, r2, r3, r4] = await Promise.all([
+      const [r1, r2, r3, r4, r5] = await Promise.all([
         invoicesApi.list(listParams),
         (porSociedad
           ? invoicesApi.stats({ issuerId: Number(filterIssuer), projectId: filterProject ? Number(filterProject) : null, ...periodo })
@@ -294,6 +298,7 @@ export default function InvoicesPage() {
         invoicesApi.ventasSinFactura(porSociedad
           ? { issuerId: Number(filterIssuer) }
           : (todos ? {} : { projectId: pid }), periodo).catch(() => ({ success: false, data: [] as VentaSinFactura[] })),
+        invoicesApi.pendientesDeAnular(pid).catch(() => ({ success: false, data: [] as Array<Pick<Invoice, 'id' | 'codigo' | 'total' | 'fecha_emision' | 'cliente_nombre'> & { abonado: number | string }> })),
       ]);
       if (r1.success) {
         setInvoices(r1.data || []);
@@ -303,6 +308,7 @@ export default function InvoicesPage() {
       if (r2.success) setStats(r2.data || null);
       if (r3.success) setIssuers(r3.data || []);
       if (r4.success) setVentasSinFactura(r4.data || []);
+      if (r5.success) setPendientesAnular(r5.data || []);
       // Cobros Stripe sin asociar del proyecto (no bloqueante).
       // `sinEquivalente=1`: aqui solo los huecos DE VERDAD. Un cargo sin enlazar
       // que ya tiene su cobro apuntado a mano no es dinero que falte, y salia
@@ -404,6 +410,23 @@ export default function InvoicesPage() {
       const res = await invoicesApi.rectificar(inv.id, { motivo: motivo || 'Anulación', issuerId });
       if (res.success && res.data) {
         toast({ title: '✓ Rectificativa creada', description: res.data.codigo });
+        await load();
+      } else {
+        toast({ title: 'Error', description: (res as { error?: string }).error, variant: 'destructive' });
+      }
+    } catch (e: unknown) {
+      const err = e as { data?: { error?: string }; message?: string };
+      toast({ title: 'Error', description: err?.data?.error || err?.message, variant: 'destructive' });
+    }
+  }
+
+  // Marcar a mano una factura histórica con abono por el total (CRM#1434).
+  async function marcarAnuladaPorAbono(id: number, codigo: string | null) {
+    if (!confirm(`¿Marcar ${codigo || 'esta factura'} como Anulada?\n\nYa tiene un abono por el total. Si esta factura no tiene cobro propio enlazado y venía cubriendo cobros de la venta, esos cobros volverán a la cola de facturación.`)) return;
+    try {
+      const res = await invoicesApi.marcarAnuladaPorAbono(id);
+      if (res.success) {
+        toast({ title: '✓ Anulada', description: codigo || undefined });
         await load();
       } else {
         toast({ title: 'Error', description: (res as { error?: string }).error, variant: 'destructive' });
@@ -661,6 +684,11 @@ export default function InvoicesPage() {
           </div>
         </div>
       )}
+
+  {!esProformas && !esAbonos && puedeCorregir && (
+  <FacturasPorRevisar items={pendientesAnular} onMarcar={marcarAnuladaPorAbono} />
+)}
+
 
       {/* LOS FILTROS, AQUI Y NO ARRIBA.
 
