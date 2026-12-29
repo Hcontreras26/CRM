@@ -35,6 +35,7 @@ export const CHANNEL_LABELS = {
   referido: 'Referido',
   web: 'Web',
   whatsapp: 'WhatsApp',
+  meta_whatsapp: 'Meta · WhatsApp',
   // Canal propio desde la migración 284 (atribución de Meta).
   instagram: 'Instagram',
   otro: 'Otro',
@@ -50,6 +51,7 @@ const CHANNEL_ICONS = {
   referido: UsersThree,
   web: Globe,
   whatsapp: WhatsappLogo,
+  meta_whatsapp: WhatsappLogo,
   instagram: InstagramLogo,
   otro: DotsThree,
 };
