@@ -323,7 +323,7 @@ export default function CorreosPage() {
       />
 
       {/* Filtros */}
-      <div data-recorrido="correos-pestanas" className="flex gap-0.5 overflow-x-auto border-b border-border bg-card px-1.5 sin-barra lg:px-3.5">
+      <div data-recorrido="correos-pestanas" className="flex gap-0.5 overflow-x-auto overflow-y-hidden border-b border-border bg-card px-1.5 sin-barra lg:px-3.5">
           {PESTANAS.map(({ clave, rotulo, icono: Icono }) => (
             <button
               key={clave}
