@@ -169,7 +169,7 @@ export default function ExternalPanelsTab({ project, onSaved }: Props) {
           <button
             type="submit"
             disabled={saving || !draft.label || !draft.url}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50"
           >
             <Plus size={14} weight="bold" /> Agregar panel
           </button>
@@ -229,7 +229,7 @@ export default function ExternalPanelsTab({ project, onSaved }: Props) {
                     <>
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold text-sm">{p.label}</span>
-                        <span className="px-1.5 py-0.5 rounded text-secundario font-bold bg-primary/10 text-primary">
+                        <span className="px-1.5 py-0.5 rounded text-secundario font-semibold bg-primary/10 text-primary">
                           {p.open_in === 'tab' ? 'Pestaña' : 'Iframe'}
                         </span>
                         {p.icon && <span className="font-mono text-secundario text-muted-foreground">{p.icon}</span>}

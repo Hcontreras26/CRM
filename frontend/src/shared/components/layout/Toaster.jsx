@@ -46,7 +46,7 @@ export default function Toaster() {
     <div
       role="region"
       aria-label="Avisos"
-      className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-4 sm:w-[380px] z-[100] flex flex-col gap-2 pointer-events-none"
+      className="fixed bottom-4 max-lg:bottom-20 inset-x-4 sm:inset-x-auto sm:right-4 sm:w-[380px] z-[100] flex flex-col gap-2 pointer-events-none"
     >
       {toasts.map((t, i) => (
         <div
@@ -66,12 +66,12 @@ export default function Toaster() {
         >
           <div className="flex-shrink-0 mt-0.5">
             {t.variant === 'destructive'
-              ? <WarningCircle size={18} weight="regular" className="text-destructive" />
+              ? <WarningCircle size={16} weight="regular" className="text-destructive" />
               : t.variant === AVISO
-                ? <Warning size={18} weight="regular" className="text-warning" />
+                ? <Warning size={16} weight="regular" className="text-warning" />
                 : t.variant === 'info'
-                  ? <Info size={18} weight="regular" className="text-info" />
-                  : <CheckCircle size={18} weight="regular" className="text-success" />
+                  ? <Info size={16} weight="regular" className="text-info" />
+                  : <CheckCircle size={16} weight="regular" className="text-success" />
             }
           </div>
           <div className="flex-1 min-w-0">
@@ -82,7 +82,7 @@ export default function Toaster() {
           </div>
           <button type="button" onClick={() => dismiss(t.id)} aria-label="Cerrar aviso"
             className="flex-shrink-0 rounded text-muted-foreground hover:text-foreground transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
-            <X size={14} weight="bold" aria-hidden="true" />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
       ))}

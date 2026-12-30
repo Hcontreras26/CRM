@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Plus, Gear } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import client from '@/shared/api/client';
+import { buttonVariants } from '@/shared/components/ui/button';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import ProjectSettingsDialog from '../ProjectSettingsDialog';
 import ProjectDialog from './ProjectDialog';
@@ -34,14 +35,14 @@ export default function ProjectsTab() {
   useEffect(() => { load(); }, []);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-seccion">Proyectos</h2>
-          <p className="text-normal text-muted-foreground mt-0.5">Campus y empresas del CRM</p>
+          <h2 className="text-base font-semibold leading-tight">Proyectos</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">Campus y empresas del CRM</p>
         </div>
         {canCreate && (
-          <button onClick={() => { setEditing(null); setDialogOpen(true); }} className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 whitespace-nowrap flex-shrink-0">
+          <button onClick={() => { setEditing(null); setDialogOpen(true); }} className={buttonVariants({ className: 'flex-shrink-0' })}>
             <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Nuevo proyecto</span><span className="sm:hidden">Nuevo</span>
           </button>
         )}
@@ -50,30 +51,29 @@ export default function ProjectsTab() {
       {loading ? (
         <SkeletonTable rows={3} columns={1} />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="-mx-4 grid grid-cols-1 border-y border-border md:grid-cols-2 lg:-mx-6 [&>*]:border-border/60 [&>*+*]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(odd):not(:last-child)]:border-r">
           {projects.map((p) => (
-            <div key={p.id} className="bg-card rounded-lg border border-border overflow-hidden hover:border-foreground/20 transition-colors">
-              <div className="p-5 flex items-start gap-4">
-                <ProjectAvatar project={p} size="lg" soloIniciales />
+            <div key={p.id} className="flex min-w-0 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40 lg:px-6">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <ProjectAvatar project={p} size="md" soloIniciales />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <p className="font-bold text-sm truncate">{p.nombre}</p>
-                    <span className={`px-1.5 py-0.5 rounded text-secundario font-medium ${p.type === 'ia' ? 'bg-primary/10 text-primary' : 'bg-info-soft text-info-soft-foreground'}`}>{p.type}</span>
-                    <span className={`px-1.5 py-0.5 rounded text-secundario font-medium ${p.active ? 'bg-success-soft text-success' : 'bg-destructive-soft text-destructive'}`}>
-                      {p.active ? 'activo' : 'inactivo'}
+                    <p className="text-sm font-medium truncate">{p.nombre}</p>
+                    {/* Tipo y estado en texto, sin dos píldoras de color por tarjeta:
+                        solo «inactivo» se tiñe, que es lo que pide mirarlo. */}
+                    <span className="text-secundario text-muted-foreground">
+                      {p.type} · <span className={p.active ? '' : 'font-medium text-destructive'}>{p.active ? 'Activo' : 'Inactivo'}</span>
                     </span>
                   </div>
-                  <p className="text-secundario text-muted-foreground font-mono">/{p.slug}</p>
-                  <p className="text-secundario text-muted-foreground mt-1">
-                    {p.producto_label_plural || 'Productos'} &middot; Alerta {p.dias_alerta_inactividad}d
+                  <p className="truncate text-xs text-tenue">
+                    /{p.slug} · {p.producto_label_plural || 'Productos'} &middot; Alerta {p.dias_alerta_inactividad}d
                   </p>
                 </div>
               </div>
               {canCreate && (
-                <div className="border-t border-border bg-muted/20 px-5 py-2.5 flex items-center justify-between">
-                  <span className="text-secundario text-muted-foreground">Gestión completa del proyecto</span>
+                <div className="flex-none">
                   {/* Con el nombre del campus (#1424): todos se llamaban «Configurar». */}
-                  <button onClick={() => setConfigProject(p)} aria-label={`Configurar ${p.nombre}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 shadow">
+                  <button onClick={() => setConfigProject(p)} aria-label={`Configurar ${p.nombre}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
                     <Gear size={13} weight="bold" /> Configurar
                   </button>
                 </div>

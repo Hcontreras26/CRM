@@ -11,18 +11,12 @@ import {
 import { Users, Receipt, CurrencyEur, ChartLineUp, TrendUp, TrendDown } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
-
-const ACCENT = {
-  sky: { bg: 'bg-sky-50 dark:bg-sky-950/40', text: 'text-sky-600 dark:text-sky-400' },
-  emerald: { bg: 'bg-emerald-50 dark:bg-emerald-950/40', text: 'text-emerald-600 dark:text-emerald-400' },
-  violet: { bg: 'bg-violet-50 dark:bg-violet-950/40', text: 'text-violet-600 dark:text-violet-400' },
-  amber: { bg: 'bg-amber-50 dark:bg-amber-950/40', text: 'text-amber-600 dark:text-amber-400' },
-};
+import { euros, formatCurrencyShort } from '@/shared/lib/format';
 
 const fmt = (n) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(Number(n || 0));
-const fmtMoney = (n) => new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
-}).format(Number(n || 0));
+// La cifra, en el formato común («1.800 €», decimales solo si los hay); el eje de la
+// gráfica, redondeado.
+const fmtMoney = euros;
 
 function Sparkline({ data, color = 'currentColor', height = 28 }) {
   const series = useMemo(() => (data || []).map((v, i) => ({ i, v: Number(v || 0) })), [data]);
@@ -36,26 +30,24 @@ function Sparkline({ data, color = 'currentColor', height = 28 }) {
   );
 }
 
-function Kpi({ icon: Icon, label, value, trend, spark, accent = 'sky' }) {
-  const c = ACCENT[accent];
+// El icono, en gris y sin cuadrado de color (pasada 2): el color queda para lo que significa.
+function Kpi({ icon: Icon, label, value, trend, spark }) {
   const TrendIcon = trend >= 0 ? TrendUp : TrendDown;
   const trendCls = trend >= 0
-    ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 dark:text-emerald-400'
-    : 'text-rose-600 bg-rose-50 dark:bg-rose-950/30 dark:text-rose-400';
+    ? 'text-success-soft-foreground bg-success-soft'
+    : 'text-destructive bg-destructive-soft';
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
+    <div className="rounded-lg border border-border bg-card p-4">
       <div className="flex items-center justify-between mb-2">
-        <div className={`w-8 h-8 rounded-md ${c.bg} ${c.text} flex items-center justify-center`}>
-          <Icon size={15} weight="duotone" />
-        </div>
+        <Icon size={16} className="text-muted-foreground" aria-hidden="true" />
         {trend != null && (
-          <span className={`inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${trendCls}`}>
-            <TrendIcon size={9} weight="bold" />
+          <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${trendCls}`}>
+            <TrendIcon size={9} />
             {Math.abs(trend)}%
           </span>
         )}
       </div>
-      <div className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground mb-1">{label}</div>
+      <div className="text-secundario font-medium text-muted-foreground mb-1">{label}</div>
       <div className="text-xl font-semibold tabular-nums tracking-tight">{value}</div>
       {spark?.length > 0 && (
         <div className="mt-2 -mx-1 text-primary">
@@ -72,11 +64,11 @@ function HeroTooltip({ active, payload, label, formatea, color, prevValue }) {
   const delta = prevValue > 0 ? Math.round(((v - prevValue) / prevValue) * 100) : null;
   return (
     <div className="rounded-lg border border-border bg-card/95 backdrop-blur shadow-popover px-3 py-2 min-w-[140px]">
-      <div className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground mb-1">{label}</div>
+      <div className="text-secundario font-medium text-muted-foreground mb-1">{label}</div>
       <div className="flex items-baseline gap-2">
         <span className="text-base font-semibold tabular-nums tracking-tight" style={{ color }}>{formatea(v)}</span>
         {delta != null && delta !== 0 && (
-          <span className={`text-[10px] font-bold tabular-nums ${delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+          <span className={`text-xs font-bold tabular-nums ${delta >= 0 ? 'text-success-soft-foreground' : 'text-destructive'}`}>
             {delta >= 0 ? '+' : ''}{delta}%
           </span>
         )}
@@ -133,13 +125,13 @@ export default function PanelResumen({ projectId, issuerId, projectName, from, t
   // arriba dan dos cifras distintas de «ingresos» sin decir por que: aquellos
   // miran las ventas cerradas en el periodo, y este el dinero que entro.
   const HERO_SERIES = {
-    leads: { label: 'Prospectos', campo: 'prospectos', color: 'hsl(199 89% 48%)', fmt,
+    leads: { label: 'Prospectos', campo: 'prospectos', color: 'hsl(var(--primary))', fmt,
       nota: 'por su fecha de entrada' },
-    ventas: { label: 'Ventas', campo: 'ventas', color: 'hsl(160 84% 39%)', fmt,
+    ventas: { label: 'Ventas', campo: 'ventas', color: 'hsl(var(--primary))', fmt,
       nota: 'cerradas en el periodo, por fecha de venta' },
-    ingresos: { label: 'Ingresos', campo: 'ingresos', color: 'hsl(258 90% 66%)', fmt: fmtMoney,
+    ingresos: { label: 'Ingresos', campo: 'ingresos', color: 'hsl(var(--primary))', fmt: formatCurrencyShort,
       nota: 'dinero que ENTRÓ en el periodo, incluidas cuotas de ventas anteriores' },
-    tasa: { label: 'Tasa conv.', campo: 'tasa', color: 'hsl(43 96% 56%)', fmt: (v) => `${Math.round(v)}%`,
+    tasa: { label: 'Tasa conv.', campo: 'tasa', color: 'hsl(var(--primary))', fmt: (v) => `${Math.round(v)}%`,
       nota: 'ventas del periodo sobre prospectos del periodo' },
   };
   const heroActive = HERO_SERIES[heroSerie] || HERO_SERIES.ingresos;
@@ -175,11 +167,11 @@ export default function PanelResumen({ projectId, issuerId, projectName, from, t
 
   const TrendIcon = (trendRango ?? 0) >= 0 ? TrendUp : TrendDown;
   const deltaCls = (trendRango ?? 0) >= 0
-    ? 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200/60 dark:border-emerald-900/60'
-    : 'text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-300 border-rose-200/60 dark:border-rose-900/60';
+    ? 'text-success-soft-foreground bg-success-soft border-success/60'
+    : 'text-destructive-soft-foreground bg-destructive-soft border-destructive/60';
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+    <div className="rounded-lg border border-border bg-card p-5 sm:p-6">
       <div className="flex items-start justify-between mb-4">
         <div>
           <h2 className="font-semibold tracking-tight">Resumen del periodo</h2>
@@ -193,32 +185,32 @@ export default function PanelResumen({ projectId, issuerId, projectName, from, t
 
       {cargando ? (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[1, 2, 3, 4].map((i) => <div key={i} className="h-32 rounded-xl bg-muted/40 animate-pulse" />)}
+          {[1, 2, 3, 4].map((i) => <div key={i} className="h-32 rounded-lg bg-muted/40 animate-pulse" />)}
         </div>
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-            <Kpi icon={Users} label="Prospectos" value={fmt(leads.value)} trend={leads.trend} spark={leads.spark} accent="sky" />
-            <Kpi icon={Receipt} label="Ventas" value={fmt(ventas.value)} trend={ventas.trend} spark={ventas.spark} accent="emerald" />
-            <Kpi icon={CurrencyEur} label="Ingresos" value={fmtMoney(ingresos.value)} trend={ingresos.trend} spark={ingresos.spark} accent="violet" />
-            <Kpi icon={ChartLineUp} label="Tasa conv." value={`${Math.round(Number(tasa.value || 0))}%`} trend={tasa.trend} spark={tasa.spark} accent="amber" />
+            <Kpi icon={Users} label="Prospectos" value={fmt(leads.value)} trend={leads.trend} spark={leads.spark} />
+            <Kpi icon={Receipt} label="Ventas" value={fmt(ventas.value)} trend={ventas.trend} spark={ventas.spark} />
+            <Kpi icon={CurrencyEur} label="Ingresos" value={fmtMoney(ingresos.value)} trend={ingresos.trend} spark={ingresos.spark} />
+            <Kpi icon={ChartLineUp} label="Tasa conv." value={`${Math.round(Number(tasa.value || 0))}%`} trend={tasa.trend} spark={tasa.spark} />
           </div>
 
-          <div className="relative rounded-2xl border border-border bg-gradient-to-br from-card via-card to-muted/20 overflow-hidden">
+          <div className="relative rounded-lg border border-border bg-gradient-to-br from-card via-card to-muted/20 overflow-hidden">
             <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-4 flex-wrap">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full"
-                    style={{ background: heroActive.color, boxShadow: `0 0 12px ${heroActive.color}` }} />
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    style={{ background: heroActive.color }} />
+                  <span className="text-secundario font-medium text-muted-foreground">
                     {heroActive.label} · {etiquetaRango}
                   </span>
                 </div>
                 {heroActive.nota && (
-                  <p className="text-[11px] text-muted-foreground">{heroActive.nota}</p>
+                  <p className="text-xs text-muted-foreground">{heroActive.nota}</p>
                 )}
                 {heroSerie === 'ingresos' && (deVentas > 0 || deCuotas > 0) && (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     <strong className="text-foreground tabular-nums">{fmtMoney(deVentas)}</strong> de ventas
                     <span className="opacity-40"> · </span>
                     <strong className="text-foreground tabular-nums">{fmtMoney(deCuotas)}</strong> de cuotas
@@ -227,19 +219,19 @@ export default function PanelResumen({ projectId, issuerId, projectName, from, t
                 )}
                 <div className="flex items-baseline gap-3 flex-wrap">
                   {/* Manda lo filtrado, no el último punto de la serie. */}
-                  <span className="text-3xl sm:text-4xl font-bold tabular-nums tracking-tight"
-                    style={{ color: heroActive.color }}>
+                  <span className="text-3xl sm:text-4xl font-semibold tabular-nums tracking-tight text-foreground"
+                    >
                     {heroActive.fmt(heroRango)}
                   </span>
                   {trendRango != null && (
                     <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${deltaCls}`}>
-                      <TrendIcon size={11} weight="bold" />
+                      <TrendIcon size={11} />
                       {trendRango >= 0 ? '+' : ''}{trendRango}%
                       <span className="opacity-60 ml-1">vs periodo anterior</span>
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-3 text-[11px] text-muted-foreground flex-wrap">
+                <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
                   <span>Último {unidad}: <strong className="text-foreground tabular-nums">{heroActive.fmt(heroLast)}</strong></span>
                   <span className="opacity-40">·</span>
                   <span>Media por {unidad}: <strong className="text-foreground tabular-nums">{heroActive.fmt(Math.round(heroAvg))}</strong></span>
@@ -304,7 +296,7 @@ export default function PanelResumen({ projectId, issuerId, projectName, from, t
                 </ResponsiveContainer>
               ) : (
                 <div className="h-full flex flex-col items-center justify-center text-center px-6">
-                  <ChartLineUp size={32} weight="duotone" className="text-muted-foreground/40 mb-2" />
+                  <ChartLineUp size={32} className="text-muted-foreground/40 mb-2" />
                   <div className="font-medium text-sm">Sin datos para el periodo</div>
                   <p className="text-xs text-muted-foreground max-w-xs mt-1">
                     El gráfico se rellenará cuando haya actividad en {heroActive.label.toLowerCase()}.

@@ -377,10 +377,10 @@ function MetricCard({ icon: Icon, label, value, detail, tone = 'default' }) {
   return (
     <div className={cn('min-w-0 rounded-lg border p-4 shadow-sm', tones[tone])}>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</span>
+        <span className="text-xs font-semibold text-slate-500">{label}</span>
         <Icon size={18} weight="bold" className="shrink-0 text-slate-500" />
       </div>
-      <div className="mt-3 truncate text-2xl font-bold tabular-nums text-slate-950">{value}</div>
+      <div className="mt-3 truncate text-[24px] font-bold tabular-nums text-slate-950">{value}</div>
       <div className="mt-1 truncate text-xs text-slate-500">{detail}</div>
     </div>
   );
@@ -393,7 +393,7 @@ function SidebarModuleItem({ item, active, onClick }) {
       type="button"
       onClick={onClick}
       className={cn(
-        'group flex min-h-9 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors',
+        'group flex min-h-9 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[14px] transition-colors',
         active
           ? 'bg-white text-slate-950 shadow-sm'
           : 'text-slate-300 hover:bg-white/10 hover:text-white',
@@ -437,7 +437,7 @@ function DashboardQuickCard({ item, onClick }) {
         <Icon size={19} weight="bold" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-bold text-slate-950">{item.label}</span>
+        <span className="block truncate text-[14px] font-bold text-slate-950">{item.label}</span>
         <span className="mt-1 block text-xs leading-5 text-slate-500">{item.detail}</span>
       </span>
       <ArrowRight size={14} weight="bold" className="mt-1 shrink-0 text-slate-300 transition-colors group-hover:text-cyan-600" />
@@ -483,7 +483,7 @@ function AreaCard({ area, active, onClick }) {
         <Icon size={18} weight="bold" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-bold text-slate-950">{area.label}</span>
+        <span className="block truncate text-[14px] font-bold text-slate-950">{area.label}</span>
         <span className="mt-1 block text-xs leading-5 text-slate-500">{area.detail}</span>
       </span>
     </button>
@@ -510,7 +510,7 @@ function PipelineCard({ lead, selected, onSelect, onOpen }) {
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-slate-950">{lead.producto_nombre || lead.producto_interes || lead.nombre || 'Deal sin nombre'}</p>
+          <p className="truncate text-[14px] font-bold text-slate-950">{lead.producto_nombre || lead.producto_interes || lead.nombre || 'Deal sin nombre'}</p>
           <p className="mt-1 truncate text-xs text-slate-500">{lead.nombre || 'Contacto sin nombre'}</p>
         </div>
         <DotsThreeVertical size={17} weight="bold" className="shrink-0 text-slate-400" />
@@ -519,7 +519,7 @@ function PipelineCard({ lead, selected, onSelect, onOpen }) {
         <span className="rounded bg-cyan-50 px-2 py-0.5 text-[11px] font-bold uppercase text-cyan-700">
           {STATUS_LABELS[lead.estado || lead.status] || lead.estado || 'Open'}
         </span>
-        <span className="text-sm font-bold tabular-nums text-slate-900">{money(leadValue(lead), lead.producto_moneda || 'EUR')}</span>
+        <span className="text-[14px] font-bold tabular-nums text-slate-900">{money(leadValue(lead), lead.producto_moneda || 'EUR')}</span>
       </div>
       <div className="mt-3 flex items-center justify-between gap-2 text-xs text-slate-500">
         <span className="inline-flex min-w-0 items-center gap-1">
@@ -574,7 +574,7 @@ function AutomationCard({ icon: Icon, title, text, state, tone, onClick }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h3 className="truncate text-sm font-bold text-slate-950">{title}</h3>
+            <h3 className="truncate text-[14px] font-bold text-slate-950">{title}</h3>
             <span className={cn('ml-auto shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase', toneClass)}>
               {state}
             </span>
@@ -609,7 +609,7 @@ function ModuleButton({ item, active, onClick }) {
         <Icon size={18} weight="bold" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-bold text-slate-950">{item.label}</span>
+        <span className="block truncate text-[14px] font-bold text-slate-950">{item.label}</span>
         <span className="mt-1 block text-xs leading-5 text-slate-500">{item.detail}</span>
       </span>
       {item.route ? <ArrowRight size={14} weight="bold" className="mt-1 shrink-0 text-slate-300 transition-colors group-hover:text-cyan-600" /> : null}
@@ -621,8 +621,8 @@ function EmptyState() {
   return (
     <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center">
       <Sparkle size={24} weight="bold" className="mx-auto text-cyan-600" />
-      <h2 className="mt-3 text-base font-bold text-slate-950">Sin registros para este filtro</h2>
-      <p className="mt-1 text-sm text-slate-500">Cambia los filtros o actualiza la vista para leer los datos de testeo.</p>
+      <h2 className="mt-3 text-[16px] font-bold text-slate-950">Sin registros para este filtro</h2>
+      <p className="mt-1 text-[14px] text-slate-500">Cambia los filtros o actualiza la vista para leer los datos de testeo.</p>
     </div>
   );
 }
@@ -785,7 +785,7 @@ export default function SuiteDashCrmPreviewPage() {
               <Package size={19} weight="bold" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold">Suite Dash</p>
+              <p className="truncate text-[14px] font-bold">Suite Dash</p>
               <p className="truncate text-xs text-slate-400">CRM workspace</p>
             </div>
           </div>
@@ -800,7 +800,7 @@ export default function SuiteDashCrmPreviewPage() {
                 CRM
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold text-white">{projectLabel}</span>
+                <span className="block truncate text-[14px] font-bold text-white">{projectLabel}</span>
                 <span className="block truncate text-[11px] text-slate-400">Proyecto activo</span>
               </span>
             </button>
@@ -809,7 +809,7 @@ export default function SuiteDashCrmPreviewPage() {
           <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
             {SUITEDASH_NAV_SECTIONS.map((section) => (
               <div key={section.label} className="space-y-1">
-                <p className="px-3 text-[10px] font-bold uppercase tracking-wide text-slate-500">{section.label}</p>
+                <p className="px-3 text-secundario font-bold text-slate-500">{section.label}</p>
                 {section.items.map((item) => {
                   const isActive = activeArea === (item.area || item.label);
                   return (
@@ -848,31 +848,31 @@ export default function SuiteDashCrmPreviewPage() {
           <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
             <div className="flex min-h-16 flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between lg:px-6">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-cyan-700">
+                <div className="flex items-center gap-2 text-xs font-bold text-cyan-700">
                   <Sparkle size={14} weight="bold" />
                   CRM + funnels + client portal
                 </div>
-                <h1 className="mt-1 truncate text-xl font-bold text-slate-950 md:text-2xl">Dashboard</h1>
+                <h1 className="mt-1 truncate text-xl font-bold text-slate-950 md:text-[24px]">Dashboard</h1>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => navigate('/prospectos')}
-                  className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                  className="h-9 rounded-md border border-slate-200 bg-white px-3 text-[14px] font-bold text-slate-700 hover:bg-slate-50"
                 >
                   /testeo2
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('/prospectos')}
-                  className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                  className="h-9 rounded-md border border-slate-200 bg-white px-3 text-[14px] font-bold text-slate-700 hover:bg-slate-50"
                 >
                   Vista actual
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('/prospectos?new=1')}
-                  className="inline-flex h-9 items-center gap-2 rounded-md bg-cyan-600 px-3 text-sm font-bold text-white hover:bg-cyan-700"
+                  className="inline-flex h-9 items-center gap-2 rounded-md bg-cyan-600 px-3 text-[14px] font-bold text-white hover:bg-cyan-700"
                 >
                   <Plus size={15} weight="bold" />
                   Nuevo lead
@@ -898,13 +898,13 @@ export default function SuiteDashCrmPreviewPage() {
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     placeholder="Buscar contacto, programa o email"
-                    className="h-10 w-full rounded-md border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100"
+                    className="h-10 w-full rounded-md border border-slate-200 bg-slate-50 pl-9 pr-3 text-[14px] outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100"
                   />
                 </label>
                 <select
                   value={filterEstado}
                   onChange={(event) => setFilterEstado(event.target.value)}
-                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100"
+                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-[14px] font-semibold text-slate-700 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100"
                 >
                   {STATUS_OPTIONS.map((option) => (
                     <option key={option.value || option.label} value={option.value}>{option.label}</option>
@@ -913,7 +913,7 @@ export default function SuiteDashCrmPreviewPage() {
                 <select
                   value={filterOrigen}
                   onChange={(event) => setFilterOrigen(event.target.value)}
-                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100"
+                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-[14px] font-semibold text-slate-700 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100"
                 >
                   {CHANNEL_OPTIONS.map((option) => (
                     <option key={option.value || option.label} value={option.value}>{option.label}</option>
@@ -922,7 +922,7 @@ export default function SuiteDashCrmPreviewPage() {
                 <select
                   value={sortMode}
                   onChange={(event) => setSortMode(event.target.value)}
-                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100"
+                  className="h-10 rounded-md border border-slate-200 bg-white px-3 text-[14px] font-semibold text-slate-700 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100"
                 >
                   <option value="recent_value">Reciente + valor</option>
                   <option value="urgency">Urgencia</option>
@@ -933,7 +933,7 @@ export default function SuiteDashCrmPreviewPage() {
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="inline-flex h-10 items-center gap-2 rounded-md border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex h-10 items-center gap-2 rounded-md border border-slate-200 bg-white px-3 text-[14px] font-bold text-slate-700 hover:bg-slate-50"
                   >
                     <SlidersHorizontal size={15} weight="bold" />
                     Limpiar
@@ -941,7 +941,7 @@ export default function SuiteDashCrmPreviewPage() {
                   <button
                     type="button"
                     onClick={refetch}
-                    className="inline-flex h-10 items-center gap-2 rounded-md bg-slate-950 px-3 text-sm font-bold text-white hover:bg-slate-800"
+                    className="inline-flex h-10 items-center gap-2 rounded-md bg-slate-950 px-3 text-[14px] font-bold text-white hover:bg-slate-800"
                   >
                     <ArrowClockwise size={15} weight="bold" />
                     Actualizar
@@ -951,7 +951,7 @@ export default function SuiteDashCrmPreviewPage() {
             </section>
 
             {error && !usingFallback ? (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-700">
+              <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-[14px] font-semibold text-rose-700">
                 {error}
               </div>
             ) : null}
@@ -967,8 +967,8 @@ export default function SuiteDashCrmPreviewPage() {
               <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-bold text-slate-950">Salud comercial</h2>
-                    <p className="text-sm text-slate-500">Estados y canales de los contactos visibles.</p>
+                    <h2 className="text-[18px] font-bold text-slate-950">Salud comercial</h2>
+                    <p className="text-[14px] text-slate-500">Estados y canales de los contactos visibles.</p>
                   </div>
                   <button
                     type="button"
@@ -991,11 +991,11 @@ export default function SuiteDashCrmPreviewPage() {
                     ))}
                   </div>
                   <div className="space-y-3">
-                    <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Canales principales</p>
+                    <p className="text-xs font-bold text-slate-500">Canales principales</p>
                     {channelBreakdown.map((item) => (
                       <div key={item.channel} className="flex items-center justify-between gap-3 rounded-md bg-slate-50 px-3 py-2">
                         <ChannelBadge channel={item.channel} />
-                        <span className="text-sm font-bold tabular-nums text-slate-950">{item.count}</span>
+                        <span className="text-[14px] font-bold tabular-nums text-slate-950">{item.count}</span>
                       </div>
                     ))}
                   </div>
@@ -1005,8 +1005,8 @@ export default function SuiteDashCrmPreviewPage() {
               <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-bold text-slate-950">Siguientes acciones</h2>
-                    <p className="text-sm text-slate-500">Seguimientos ordenados por urgencia.</p>
+                    <h2 className="text-[18px] font-bold text-slate-950">Siguientes acciones</h2>
+                    <p className="text-[14px] text-slate-500">Seguimientos ordenados por urgencia.</p>
                   </div>
                   <CalendarBlank size={22} weight="bold" className="text-cyan-600" />
                 </div>
@@ -1027,7 +1027,7 @@ export default function SuiteDashCrmPreviewPage() {
                           {initials(lead.nombre)}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-bold text-slate-950">{lead.nombre || 'Sin nombre'}</span>
+                          <span className="block truncate text-[14px] font-bold text-slate-950">{lead.nombre || 'Sin nombre'}</span>
                           <span className="block truncate text-xs text-slate-500">{lead.producto_nombre || lead.producto_interes || 'Sin programa'}</span>
                         </span>
                         <span
@@ -1050,8 +1050,8 @@ export default function SuiteDashCrmPreviewPage() {
               <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-bold text-slate-950">Accesos clave</h2>
-                    <p className="text-sm text-slate-500">El resto vive en el sidebar.</p>
+                    <h2 className="text-[18px] font-bold text-slate-950">Accesos clave</h2>
+                    <p className="text-[14px] text-slate-500">El resto vive en el sidebar.</p>
                   </div>
                   <SquaresFour size={22} weight="bold" className="text-slate-400" />
                 </div>
@@ -1072,8 +1072,8 @@ export default function SuiteDashCrmPreviewPage() {
                 <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
                   <div className="flex flex-col gap-3 border-b border-slate-200 p-4 md:flex-row md:items-center md:justify-between">
                     <div className="min-w-0">
-                      <h2 className="text-lg font-bold text-slate-950">Deal Stages Pipeline</h2>
-                      <p className="text-sm text-slate-500">Vista Kanban para mover ventas, forecast y onboarding.</p>
+                      <h2 className="text-[18px] font-bold text-slate-950">Deal Stages Pipeline</h2>
+                      <p className="text-[14px] text-slate-500">Vista Kanban para mover ventas, forecast y onboarding.</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <button type="button" onClick={() => setPipelineView('board')} className={viewButtonClass('board')}>Board</button>
@@ -1098,8 +1098,8 @@ export default function SuiteDashCrmPreviewPage() {
                     <div className="p-4"><EmptyState /></div>
                   ) : pipelineView === 'table' ? (
                     <div className="overflow-x-auto p-4">
-                      <table className="w-full min-w-[760px] text-sm">
-                        <thead className="text-xs uppercase tracking-wide text-slate-500">
+                      <table className="w-full min-w-[760px] text-[14px]">
+                        <thead className="text-xs text-slate-500">
                           <tr>
                             <th className="px-3 py-2 text-left font-bold">Deal</th>
                             <th className="px-3 py-2 text-left font-bold">Estado</th>
@@ -1134,8 +1134,8 @@ export default function SuiteDashCrmPreviewPage() {
                             className="rounded-md border border-slate-200 bg-slate-50 p-4 text-left hover:bg-white"
                           >
                             <span className={cn('block h-1 w-10 rounded-full', stage.stripe)} />
-                            <span className="mt-3 block text-sm font-bold text-slate-950">{stage.label}</span>
-                            <span className="mt-2 block text-2xl font-bold tabular-nums text-slate-950">{money(stageValue)}</span>
+                            <span className="mt-3 block text-[14px] font-bold text-slate-950">{stage.label}</span>
+                            <span className="mt-2 block text-[24px] font-bold tabular-nums text-slate-950">{money(stageValue)}</span>
                             <span className="mt-1 block text-xs text-slate-500">{stageLeads.length} oportunidades</span>
                           </button>
                         );
@@ -1152,7 +1152,7 @@ export default function SuiteDashCrmPreviewPage() {
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2">
                                   <span className={cn('h-2.5 w-2.5 rounded-full', stage.stripe)} />
-                                  <h3 className="truncate text-sm font-bold text-slate-950">{stage.label}</h3>
+                                  <h3 className="truncate text-[14px] font-bold text-slate-950">{stage.label}</h3>
                                 </div>
                                 <p className="mt-1 text-xs text-slate-500">{stage.helper}</p>
                               </div>
@@ -1186,20 +1186,20 @@ export default function SuiteDashCrmPreviewPage() {
                 <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
                   <div className="flex items-center justify-between gap-3 border-b border-slate-200 p-4">
                     <div>
-                      <h2 className="text-lg font-bold text-slate-950">Directorio CRM</h2>
-                      <p className="text-sm text-slate-500">Lista compacta de leads, clientes y siguientes acciones.</p>
+                      <h2 className="text-[18px] font-bold text-slate-950">Directorio CRM</h2>
+                      <p className="text-[14px] text-slate-500">Lista compacta de leads, clientes y siguientes acciones.</p>
                     </div>
                     <button
                       type="button"
                       onClick={exportCsv}
-                      className="hidden h-9 items-center gap-2 rounded-md border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:bg-slate-50 md:inline-flex"
+                      className="hidden h-9 items-center gap-2 rounded-md border border-slate-200 bg-white px-3 text-[14px] font-bold text-slate-700 hover:bg-slate-50 md:inline-flex"
                     >
                       Export
                     </button>
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[920px] text-sm">
-                      <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                    <table className="w-full min-w-[920px] text-[14px]">
+                      <thead className="bg-slate-50 text-xs text-slate-500">
                         <tr>
                           <th className="px-4 py-3 text-left font-bold">Contacto</th>
                           <th className="px-4 py-3 text-left font-bold">Tipo</th>
@@ -1251,33 +1251,33 @@ export default function SuiteDashCrmPreviewPage() {
                 <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <h2 className="text-lg font-bold text-slate-950">Ficha rapida</h2>
-                      <p className="text-sm text-slate-500">Lectura sin salir del workspace.</p>
+                      <h2 className="text-[18px] font-bold text-slate-950">Ficha rapida</h2>
+                      <p className="text-[14px] text-slate-500">Lectura sin salir del workspace.</p>
                     </div>
                     <UserCircle size={24} weight="bold" className="text-slate-400" />
                   </div>
                   {selectedLead ? (
                     <div className="mt-4 space-y-4">
                       <div className="flex items-start gap-3">
-                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-slate-950 text-sm font-bold text-white">
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-slate-950 text-[14px] font-bold text-white">
                           {initials(selectedLead.nombre)}
                         </span>
                         <div className="min-w-0">
-                          <h3 className="truncate text-base font-bold text-slate-950">{selectedLead.nombre}</h3>
-                          <p className="truncate text-sm text-slate-500">{selectedLead.email || selectedLead.telefono || 'Sin contacto'}</p>
+                          <h3 className="truncate text-[16px] font-bold text-slate-950">{selectedLead.nombre}</h3>
+                          <p className="truncate text-[14px] text-slate-500">{selectedLead.email || selectedLead.telefono || 'Sin contacto'}</p>
                         </div>
                       </div>
-                      <div className="grid gap-2 text-sm">
+                      <div className="grid gap-2 text-[14px]">
                         <div className="rounded-md bg-slate-50 p-3">
-                          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Programa</p>
+                          <p className="text-xs font-bold text-slate-500">Programa</p>
                           <p className="mt-1 font-bold text-slate-950">{selectedLead.producto_nombre || selectedLead.producto_interes || 'Sin programa'}</p>
                         </div>
                         <div className="rounded-md bg-slate-50 p-3">
-                          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Siguiente evento</p>
+                          <p className="text-xs font-bold text-slate-500">Siguiente evento</p>
                           <p className="mt-1 font-bold text-slate-950">{reminderLabel(selectedLead.next_reminder_at).label}</p>
                         </div>
                         <div className="rounded-md bg-slate-50 p-3">
-                          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Creado</p>
+                          <p className="text-xs font-bold text-slate-500">Creado</p>
                           <p className="mt-1 font-bold text-slate-950">{dateLabel(selectedLead.created_at)}</p>
                         </div>
                       </div>
@@ -1285,7 +1285,7 @@ export default function SuiteDashCrmPreviewPage() {
                         type="button"
                         onClick={() => openLead(selectedLead)}
                         disabled={String(selectedLead.id).startsWith('demo-')}
-                        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-cyan-600 px-3 text-sm font-bold text-white hover:bg-cyan-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-cyan-600 px-3 text-[14px] font-bold text-white hover:bg-cyan-700 disabled:cursor-not-allowed disabled:bg-slate-300"
                       >
                         Abrir ficha actual
                         <ArrowRight size={14} weight="bold" />
@@ -1297,8 +1297,8 @@ export default function SuiteDashCrmPreviewPage() {
                 <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <h2 className="text-lg font-bold text-slate-950">Onboarding FLOWs</h2>
-                      <p className="text-sm text-slate-500">Automatizaciones conectadas al CRM.</p>
+                      <h2 className="text-[18px] font-bold text-slate-950">Onboarding FLOWs</h2>
+                      <p className="text-[14px] text-slate-500">Automatizaciones conectadas al CRM.</p>
                     </div>
                     <Pulse size={22} weight="bold" className="text-cyan-600" />
                   </div>
@@ -1313,8 +1313,8 @@ export default function SuiteDashCrmPreviewPage() {
                 <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <h2 className="text-lg font-bold text-slate-950">Actividad reciente</h2>
-                      <p className="text-sm text-slate-500">Ultimos contactos captados.</p>
+                      <h2 className="text-[18px] font-bold text-slate-950">Actividad reciente</h2>
+                      <p className="text-[14px] text-slate-500">Ultimos contactos captados.</p>
                     </div>
                     <Clock size={22} weight="bold" className="text-slate-400" />
                   </div>
@@ -1333,7 +1333,7 @@ export default function SuiteDashCrmPreviewPage() {
                           {initials(lead.nombre)}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-bold text-slate-950">{lead.nombre || 'Sin nombre'}</span>
+                          <span className="block truncate text-[14px] font-bold text-slate-950">{lead.nombre || 'Sin nombre'}</span>
                           <span className="block truncate text-xs text-slate-500">{dateLabel(lead.created_at)}</span>
                         </span>
                         <StatusBadge status={lead.estado || lead.status} />

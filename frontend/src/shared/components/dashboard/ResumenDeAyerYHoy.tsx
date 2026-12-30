@@ -51,7 +51,7 @@ export default function ResumenDeAyerYHoy({ projectIds }: { projectIds: number[]
 
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-xs uppercase tracking-wide text-muted-foreground">
+          <tr className="text-xs text-muted-foreground">
             <th className="text-left font-medium pb-1.5" scope="col">&nbsp;</th>
             <th className="text-right font-medium pb-1.5 w-20" scope="col">Ayer</th>
             <th className="text-right font-medium pb-1.5 w-20" scope="col">Hoy</th>
@@ -68,7 +68,7 @@ export default function ResumenDeAyerYHoy({ projectIds }: { projectIds: number[]
                 </td>
                 <td
                   className={`text-right tabular-nums py-1.5 font-medium ${
-                    duele && hoy > 0 ? 'text-orange-600 dark:text-orange-400' : ''
+                    duele && hoy > 0 ? 'text-warning-soft-foreground' : ''
                   }`}
                 >
                   {hoy}

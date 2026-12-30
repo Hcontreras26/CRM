@@ -95,7 +95,7 @@ describe('Nueva factura y su ficha (#1391)', () => {
     const casilla = screen.getByLabelText('Número de esta factura');
     fireEvent.change(casilla, { target: { value: '9' } });
     expect(screen.getByText(/su número de ahora queda como un hueco en la serie/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'dejar el suyo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dejar el suyo' }));
     expect(casilla.value).toBe('');
     expect(screen.getByText(/Déjalo vacío para que lo siga siendo/)).toBeTruthy();
   });
@@ -119,7 +119,7 @@ describe('Nueva factura y su ficha (#1391)', () => {
     await abrir();
     const quitar = screen.getByRole('button', { name: 'Quitar el concepto 1' });
     expect(quitar.className).toMatch(/min-h-8/);
-    expect(screen.getByRole('button', { name: '+ añadir concepto' }).className).toMatch(/min-h-8/);
+    expect(screen.getByRole('button', { name: '+ Añadir concepto' }).className).toMatch(/min-h-8/);
   });
 
   // QA (#1443), ronda 2 · al editar una factura que no existe, o con el servidor

@@ -155,7 +155,7 @@ export const RECORRIDOS_GESTORA_H: Record<IdRecorridoGestoraH, RecorridoGestoraH
       {
         donde: anclaje('reportes-periodo'),
         titulo: 'El periodo',
-        texto: 'Empieza en «Este mes». Elige otro atajo o pon las fechas a mano: cambian todas las cifras de abajo. Justo debajo dice qué periodo estás viendo.',
+        texto: 'Empieza en «Este mes». Elige otro atajo o pon las fechas a mano: cambian todas las cifras de abajo. Al lado del título dice qué periodo estás viendo.',
       },
       {
         donde: anclaje('reportes-exportar'),
@@ -265,7 +265,7 @@ export const RECORRIDOS_GESTORA_H: Record<IdRecorridoGestoraH, RecorridoGestoraH
       {
         donde: anclaje('novedades-envio'),
         titulo: 'Mandarla',
-        texto: '«Mandar prueba» te la envía a ti. «Enviar a todo el equipo» manda el aviso y el correo una sola vez; en producción sale sola al subir la versión.',
+        texto: '«Mandar prueba» te la envía a ti. Después elige a quién va, pon el día y la hora y pulsa «Programar»: sale sola. «Enviar ahora» la manda en el momento. Una vez por versión.',
       },
       {
         donde: anclaje('novedades-indice'),

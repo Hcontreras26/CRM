@@ -212,7 +212,7 @@ export default function PlantillaDelPaso({
           <button
             type="button"
             onClick={() => setVerMias((v) => !v)}
-            className="text-[11px] font-semibold text-primary hover:underline"
+            className="text-xs font-semibold text-primary hover:underline"
           >
             {verMias ? 'Ocultar' : 'Ver'} mis plantillas sueltas ({miasSueltas.length})
           </button>
@@ -221,8 +221,8 @@ export default function PlantillaDelPaso({
               {miasSueltas.map((m) => (
                 <div key={m.id} className="flex items-start justify-between gap-2 rounded-md border border-dashed border-border px-2 py-1.5">
                   <div className="min-w-0">
-                    <p className="truncate text-[11px] font-semibold">{m.label}</p>
-                    <p className="line-clamp-2 text-[11px] text-muted-foreground">
+                    <p className="truncate text-xs font-semibold">{m.label}</p>
+                    <p className="line-clamp-2 text-xs text-muted-foreground">
                       {rellenar(m.body, datos, nombreProyecto)}
                     </p>
                   </div>
@@ -252,14 +252,14 @@ export default function PlantillaDelPaso({
             // relleno, la plantilla nacería escrita para esta persona.
             body: suyas[0]?.body || '',
           })}
-          className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
         >
           <Plus size={11} weight="bold" /> Escribir una plantilla mía para este paso
         </button>
       ) : (
         <div className="space-y-1.5 rounded-md border border-border bg-card p-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-semibold">Tuya, y solo para este paso</p>
+            <p className="text-xs font-semibold">Tuya, y solo para este paso</p>
             <button type="button" onClick={() => setNueva(null)} aria-label="Cerrar"
               className="text-muted-foreground hover:text-foreground">
               <X size={13} weight="bold" />
@@ -269,16 +269,16 @@ export default function PlantillaDelPaso({
             value={nueva.label}
             onChange={(e) => setNueva({ ...nueva, label: e.target.value })}
             placeholder="Cómo la llamas: «Día 4 · mi versión»"
-            className="w-full rounded border border-border bg-background px-2 py-1 text-[12px] focus:outline-none focus:ring-2 focus:ring-ring/40"
+            className="w-full rounded border border-border bg-background px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-ring/40"
           />
           <textarea
             value={nueva.body}
             onChange={(e) => setNueva({ ...nueva, body: e.target.value })}
             rows={5}
             placeholder="El texto, con sus huecos: {nombre}, {producto}..."
-            className="w-full rounded border border-border bg-background px-2 py-1 text-[12px] leading-snug focus:outline-none focus:ring-2 focus:ring-ring/40"
+            className="w-full rounded border border-border bg-background px-2 py-1 text-xs leading-snug focus:outline-none focus:ring-2 focus:ring-ring/40"
           />
-          <p className="text-[10px] leading-snug text-muted-foreground">
+          <p className="text-xs leading-snug text-muted-foreground">
             Déjale los huecos entre llaves. El CRM los rellena con los datos de cada
             persona; si los escribes ya rellenos, mañana no sirve para nadie más.
           </p>
@@ -321,7 +321,7 @@ export default function PlantillaDelPaso({
         return (
           <div key={p.id} className="rounded-md border border-border bg-muted/30">
             <div className="flex items-start justify-between gap-2 border-b border-border/60 px-2.5 py-1.5">
-              <p className="min-w-0 truncate text-[11px] font-semibold">
+              <p className="min-w-0 truncate text-xs font-semibold">
                 {/* Los días 2 y 3 son TRES mensajes seguidos, no uno largo, y
                     el orden es parte de la instrucción. */}
                 {suyas.length > 1 && (
@@ -340,12 +340,12 @@ export default function PlantillaDelPaso({
               </button>
             </div>
 
-            <p className="whitespace-pre-wrap px-2.5 py-2 text-[12px] leading-snug">{texto}</p>
+            <p className="whitespace-pre-wrap px-2.5 py-2 text-xs leading-snug">{texto}</p>
 
             {/* La letra pequeña del documento: se lee mientras se elige y NO se
                 manda. Antes solo estaba en el PDF, que nadie tiene abierto. */}
             {(p.pista || p.pide_adjunto) && (
-              <p className="flex items-start gap-1 px-2.5 pb-1.5 text-[11px] text-muted-foreground">
+              <p className="flex items-start gap-1 px-2.5 pb-1.5 text-xs text-muted-foreground">
                 {p.pide_adjunto && <ImageSquare size={11} weight="bold" className="mt-0.5 shrink-0" />}
                 {p.pista}
               </p>
@@ -354,7 +354,7 @@ export default function PlantillaDelPaso({
             {/* Con icono además del color: un texto ámbar a secas no lo
                 distingue quien no ve bien el color. */}
             {huecos.length > 0 && (
-              <p className="flex items-start gap-1 px-2.5 pb-2 text-[11px] font-medium text-warning-soft-foreground">
+              <p className="flex items-start gap-1 px-2.5 pb-2 text-xs font-medium text-warning-soft-foreground">
                 <WarningCircle size={12} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>Falta {huecos.map((h) => `{${h}}`).join(', ')} — complétalo antes de mandarlo</span>
               </p>

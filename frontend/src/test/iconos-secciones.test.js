@@ -59,11 +59,15 @@ describe('los encabezados de sección del menú', () => {
 
   it('se pintan del mismo tamaño y peso que los de las entradas', () => {
     // Diego lo pidió así para que ordenen sin competir. Las entradas usan
-    // `size={18} weight="regular"`, y el encabezado tiene que ir igual.
+    // `size={16} weight="regular"` desde el rediseño (#1441; antes 18), y el
+    // encabezado tiene que ir igual.
     const pintadas = FUENTE.match(/<SectionIcon size=\{(\d+)\} weight="(\w+)"/g) || [];
-    expect(pintadas.length).toBe(2); // desplegado y plegado
+    // Desde el menú corto (#1441) el encabezado desplegado lleva la flecha de
+    // plegar en lugar del icono, como en la propuesta; el icono queda en el menú
+    // plegado, donde es lo único que dice qué bloque empieza.
+    expect(pintadas.length).toBe(1);
     for (const uso of pintadas) {
-      expect(uso).toContain('size={18}');
+      expect(uso).toContain('size={16}');
       expect(uso).toContain('weight="regular"');
     }
   });

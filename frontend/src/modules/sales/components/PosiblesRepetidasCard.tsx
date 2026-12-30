@@ -56,12 +56,12 @@ export default function PosiblesRepetidasCard({ projectId }: { projectId: number
 
   return (
     // `data-recorrido`: la señala el recorrido de las ventas repetidas (#928).
-    <section data-recorrido="ventas-repetidas-lista" className="bg-card border border-border rounded-lg">
+    <section data-recorrido="ventas-repetidas-lista" className="border-b border-border bg-card">
       <button
         type="button"
         onClick={() => setAbierta((v) => !v)}
         aria-expanded={abierta}
-        className="w-full flex items-center gap-2 px-4 py-3 text-left"
+        className="flex w-full items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-muted/40 lg:px-6"
       >
         <CopySimple size={16} className="text-warning" />
         <span className="font-semibold text-sm flex-1">
@@ -73,7 +73,7 @@ export default function PosiblesRepetidasCard({ projectId }: { projectId: number
       </button>
 
       {abierta && (
-        <div className="border-t border-border px-4 py-3 space-y-3 text-sm">
+        <div className="space-y-3 border-t border-border/60 px-4 py-3 text-sm lg:px-6">
           {error && <p className="text-destructive">{error}</p>}
           {!error && !grupos && <p className="text-muted-foreground">Buscando…</p>}
           {grupos && grupos.length === 0 && (
@@ -85,7 +85,7 @@ export default function PosiblesRepetidasCard({ projectId }: { projectId: number
             </p>
           )}
           {grupos?.map((g) => (
-            <div key={g.ventas.map((v) => v.id).join('-')} className="rounded-md border border-border">
+            <div key={g.ventas.map((v) => v.id).join('-')} className="rounded-[7px] border border-border">
               <div className="px-3 py-2 bg-muted/40 flex flex-wrap gap-x-2 gap-y-0.5 items-baseline">
                 <span className="font-medium">{g.alumno || '—'}</span>
                 <span className="text-muted-foreground">· {g.programa || '—'}</span>
@@ -99,9 +99,9 @@ export default function PosiblesRepetidasCard({ projectId }: { projectId: number
                     <span className="text-muted-foreground">{v.fecha || ''}</span>
                     <span className="truncate max-w-[14rem]" title={v.email || undefined}>{v.alumno}</span>
                     <span className="tabular-nums">{formatCurrency(v.cobrado)} de {formatCurrency(v.total)}</span>
-                    {v.pendiente > 0.005 && <span className="text-xs text-warning tabular-nums">pendiente {formatCurrency(v.pendiente)}</span>}
+                    {v.pendiente > 0.005 && <span className="text-xs text-warning tabular-nums">Pendiente {formatCurrency(v.pendiente)}</span>}
                     {v.gestora && <span className="text-xs text-muted-foreground">{v.gestora}</span>}
-                    {v.forzada_por && <span className="text-xs text-muted-foreground">creada igualmente por {v.forzada_por}</span>}
+                    {v.forzada_por && <span className="text-xs text-muted-foreground">Creada igualmente por {v.forzada_por}</span>}
                   </li>
                 ))}
               </ul>

@@ -6,6 +6,8 @@ import {
   type Icon,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Button } from '@/shared/components/ui/button';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import client from '@/shared/api/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/shared/hooks/useToast';
@@ -179,23 +181,24 @@ export default function ShortcutsConfigPage() {
 
   if (!isAdmin) {
     return (
-      <div className="space-y-6 pb-8">
+      <Pantalla>
         <PageHeader title="Atajos rápidos" backTo="/configuracion" backLabel="Configuración" subtitle="Acciones rápidas configurables por proyecto" />
-        <div className="bg-card border border-border rounded-xl p-8 flex items-start gap-4">
-          <ShieldWarning size={28} className="text-warning shrink-0" />
+        <div className="flex items-start gap-3 border-b border-border bg-card px-4 py-6 lg:px-6">
+          <ShieldWarning size={22} className="shrink-0 text-warning" />
           <div>
-            <h2 className="font-semibold">Acceso restringido</h2>
-            <p className="text-sm text-muted-foreground mt-1">
+            <h2 className="text-sm font-semibold">Acceso restringido</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
               Solo Administradores y Superadmin pueden gestionar los atajos por proyecto.
             </p>
           </div>
         </div>
-      </div>
+      </Pantalla>
     );
   }
 
+  // Rediseño #1441: de borde a borde, sin tarjetas; cada proyecto en su sección, dos por fila en el PC.
   return (
-    <div className="space-y-6 pb-8">
+    <Pantalla>
       <PageHeader
         title="Atajos rápidos"
         backTo="/configuracion"
@@ -204,39 +207,42 @@ export default function ShortcutsConfigPage() {
       />
 
       {error && (
-        <div className="bg-destructive-soft border border-destructive/50 rounded-xl p-4 text-sm text-destructive-soft-foreground">
+        <div className="border-b border-border bg-destructive-soft px-4 py-2 text-sm text-destructive-soft-foreground lg:px-6">
           {error}
         </div>
       )}
 
       {loading && (
-        <div className="grid gap-3 md:grid-cols-2">
-          {[1, 2].map(i => <div key={i} className="h-72 bg-muted/30 rounded-xl animate-pulse" />)}
+        <div className="grid border-b border-border lg:grid-cols-2 lg:[&>*:nth-child(odd)]:border-r [&>*]:border-border" aria-busy="true">
+          {[1, 2].map(i => <div key={i} className="h-72 animate-pulse bg-muted/30" />)}
         </div>
       )}
 
       {!loading && catalog && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid lg:grid-cols-2 lg:[&>section:nth-child(odd)]:border-r [&>section]:border-border">
           {adminProjects.map(p => {
             const inner = projectShortcuts.get(p.id) || new Map<string, string[]>();
             const isDirty = dirty.has(p.id);
             const isSaving = saving === p.id;
             return (
-              <article key={p.id} className="bg-card border border-border rounded-xl overflow-hidden">
-                <div className="px-4 py-3 border-b border-border bg-muted/30 flex items-center justify-between gap-3">
-                  <h3 className="font-semibold text-sm truncate">{p.nombre}</h3>
-                  <span className="text-secundario text-muted-foreground tabular-nums shrink-0">
+              <Seccion
+                key={p.id}
+                titulo={<span className="block truncate">{p.nombre}</span>}
+                sinRelleno
+                accion={(
+                  <span className="tabular-nums text-muted-foreground">
                     {inner.size} / {catalog.length} activos
                   </span>
-                </div>
-                <ul className="divide-y divide-border">
+                )}
+              >
+                <ul className="divide-y divide-border/60 border-t border-border/60">
                   {catalog.map(item => {
                     const Icon = iconFor(item.icon);
                     const itemRoles = inner.get(item.id);
                     const isOn = itemRoles !== undefined;
                     const showAll = isOn && (!itemRoles || itemRoles.length === 0);
                     return (
-                      <li key={item.id} className="px-4 py-2.5 hover:bg-muted/30 transition-colors">
+                      <li key={item.id} className="px-4 py-2.5 transition-colors hover:bg-muted/40 lg:px-6">
                         <div className="flex items-center gap-3">
                           <input
                             type="checkbox"
@@ -245,21 +251,21 @@ export default function ShortcutsConfigPage() {
                             onChange={() => toggle(p.id, item.id)}
                             className="h-4 w-4 cursor-pointer accent-primary shrink-0"
                           />
-                          <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                          <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] ${
                             isOn ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
                           }`}>
                             <Icon size={14} weight="duotone" />
                           </span>
                           <div className="min-w-0 flex-1">
-                            <div className="text-sm font-medium truncate">{item.label}</div>
-                            <div className="text-secundario text-muted-foreground truncate">
+                            <div className="truncate text-sm font-medium">{item.label}</div>
+                            <div className="truncate text-xs text-tenue">
                               {item.route || item.action || ''}
                             </div>
                           </div>
                         </div>
                         {isOn && (
-                          <div className="mt-2 ml-7 pl-3 flex items-center flex-wrap gap-1.5 border-l border-border/60">
-                            <span className="text-secundario text-muted-foreground mr-0.5">Visible para:</span>
+                          <div className="ml-8 mt-2 flex flex-wrap items-center gap-1.5 border-l border-border/60 pl-3">
+                            <span className="mr-0.5 text-xs text-muted-foreground">Visible para:</span>
                             {ROLES.map(r => {
                               const checked = showAll || (itemRoles?.includes(r.id) ?? false);
                               return (
@@ -268,10 +274,10 @@ export default function ShortcutsConfigPage() {
                                   type="button"
                                   onClick={() => toggleRole(p.id, item.id, r.id)}
                                   title={`${r.full}${showAll ? ' (todos seleccionados — clic restringe solo a este)' : ''}`}
-                                  className={`text-secundario font-semibold h-5 px-1.5 rounded border transition-all ${
+                                  className={`inline-flex h-[22px] items-center rounded-[6px] border px-1.5 text-xs font-medium transition-colors ${
                                     checked
-                                      ? 'bg-primary/15 border-primary/40 text-primary'
-                                      : 'bg-muted border-border text-muted-foreground hover:border-primary/40'
+                                      ? 'border-primary bg-info-soft text-primary'
+                                      : 'border-border bg-card text-muted-foreground hover:text-foreground'
                                   }`}
                                 >
                                   {r.label}
@@ -279,7 +285,7 @@ export default function ShortcutsConfigPage() {
                               );
                             })}
                             {showAll && (
-                              <span className="text-secundario text-success ml-1">todos</span>
+                              <span className="ml-1 text-xs text-success">Todos</span>
                             )}
                           </div>
                         )}
@@ -287,40 +293,39 @@ export default function ShortcutsConfigPage() {
                     );
                   })}
                 </ul>
-                <div className="px-4 py-3 border-t border-border bg-muted/20 flex items-center justify-end gap-2">
+                <div className="flex items-center justify-end gap-2 border-t border-border/60 px-4 py-2.5 lg:px-6">
                   {isDirty && !isSaving && (
-                    <span className="text-secundario text-warning">Cambios sin guardar</span>
+                    <span className="text-xs text-warning">Cambios sin guardar</span>
                   )}
-                  <button
-                    type="button"
+                  <Button
+                    size="sm"
                     onClick={() => save(p.id)}
                     disabled={!isDirty || isSaving}
-                    className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-primary/40"
                   >
                     {isSaving ? <ArrowsClockwise size={12} className="animate-spin" /> : <FloppyDisk size={12} />}
                     {isSaving ? 'Guardando…' : 'Guardar'}
-                  </button>
+                  </Button>
                 </div>
-              </article>
+              </Seccion>
             );
           })}
         </div>
       )}
 
       {!loading && catalog && adminProjects.length === 0 && (
-        <div className="bg-muted/40 border border-border rounded-xl p-8 text-center text-sm text-muted-foreground">
-          <Lightning size={28} weight="duotone" className="mx-auto mb-2 text-muted-foreground/50" />
+        <div className="border-b border-border px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">
+          <Lightning size={28} weight="duotone" className="mx-auto mb-2 text-tenue" />
           No hay proyectos disponibles para gestionar atajos.
         </div>
       )}
 
-      <section className="bg-muted/40 border border-border rounded-xl p-5 flex items-start gap-3">
-        <Check size={18} weight="regular" className="text-success flex-shrink-0 mt-0.5" />
-        <div className="text-sm text-muted-foreground space-y-1.5">
-          <p className="font-semibold text-foreground">Cómo aparecen</p>
+      <section className="flex items-start gap-3 border-b border-border px-4 py-3 lg:px-6">
+        <Check size={16} weight="regular" className="mt-0.5 flex-shrink-0 text-success" />
+        <div className="max-w-4xl space-y-1.5 text-sm text-muted-foreground">
+          <p className="font-medium text-foreground">Cómo aparecen</p>
           <p>
-            Los atajos activos se mostrarán en el botón flotante (FAB) de cada proyecto y en el
-            panel lateral. Los cambios surten efecto al cambiar de proyecto activo o tras un
+            Los atajos activos salen en el rayo del pie del menú lateral (en el móvil, en
+            «Más» › «Atajos»), según el rol de cada persona. Los cambios surten efecto al cambiar de proyecto activo o tras un
             refresh de la página.
           </p>
           <p>
@@ -330,6 +335,6 @@ export default function ShortcutsConfigPage() {
           </p>
         </div>
       </section>
-    </div>
+    </Pantalla>
   );
 }

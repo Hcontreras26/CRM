@@ -11,6 +11,6 @@ describe('Catálogo: el nombre del producto se lee', () => {
     expect(catalogo).toMatch(/<h3 title=\{product\.nombre\} className="font-semibold text-sm leading-tight line-clamp-2 min-w-0 flex-1">/);
   });
   it('en la lista, cortado en una línea pero entero al pasar el ratón', () => {
-    expect(catalogo).toMatch(/<span className="truncate" title=\{product\.nombre\}>\{product\.nombre\}<\/span>/);
+    expect(catalogo).toMatch(/<h3 className="truncate text-sm font-medium" title=\{product\.nombre\}>\{product\.nombre\}<\/h3>/);
   });
 });

@@ -159,7 +159,7 @@ export default function FieldsTab({ project, onSaved }) {
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="font-semibold">{bf.label}</span>
                   <span className="font-mono text-secundario text-muted-foreground">{bf.key}</span>
-                  {bf.alwaysRequired && <span className="px-1.5 py-0.5 rounded text-secundario font-bold bg-destructive-soft text-destructive-soft-foreground">SIEMPRE REQ</span>}
+                  {bf.alwaysRequired && <span className="px-1.5 py-0.5 rounded text-secundario font-medium bg-destructive-soft text-destructive-soft-foreground">Siempre obligatorio</span>}
                 </div>
                 <div className="flex items-center gap-4">
                   <label className={`flex items-center gap-1.5 text-xs ${bf.key === 'nombre' || bf.key === 'email' ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
@@ -275,8 +275,8 @@ export default function FieldsTab({ project, onSaved }) {
                             <span className="font-semibold text-sm">{f.label}</span>
                             <span className="font-mono text-secundario text-muted-foreground">{f.field_key}</span>
                             <span className="px-1.5 py-0.5 rounded text-secundario font-medium bg-primary/10 text-primary">{FIELD_TYPES.find(t => t.v === f.type)?.label || f.type}</span>
-                            {f.required && <span className="px-1.5 py-0.5 rounded text-secundario font-bold bg-destructive-soft text-destructive">REQ</span>}
-                            {f.grupo && <span className="px-1.5 py-0.5 rounded text-secundario font-bold bg-warning-soft text-warning-soft-foreground">{f.grupo}</span>}
+                            {f.required && <span className="px-1.5 py-0.5 rounded text-secundario font-semibold bg-destructive-soft text-destructive">REQ</span>}
+                            {f.grupo && <span className="px-1.5 py-0.5 rounded text-secundario font-semibold bg-warning-soft text-warning-soft-foreground">{f.grupo}</span>}
                           </div>
                           {Array.isArray(f.options) && f.options.length > 0 && (
                             <p className="text-secundario text-muted-foreground mt-1 truncate">Opciones: {f.options.join(', ')}</p>

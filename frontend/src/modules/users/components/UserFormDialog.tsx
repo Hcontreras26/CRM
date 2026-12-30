@@ -21,6 +21,7 @@ import { motivoNoAsignable, porRol } from '../lib/rolesAsignables';
 import ProjectSelector from './ProjectSelector';
 import PermisosDePersona from '@/modules/permissions/components/PermisosDePersona';
 import PermisosDelAlta from '@/modules/permissions/components/PermisosDelAlta';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 export interface UserFormValues {
   nombre: string;
@@ -260,7 +261,7 @@ export default function UserFormDialog({
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+        <div className="fixed inset-0 !m-0 bg-black/40" onClick={onClose} />
         <div
           ref={ventana}
           role="dialog"
@@ -564,14 +565,14 @@ export default function UserFormDialog({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted transition-colors"
+                className="h-8 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted transition-colors"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+                className={buttonVariants()}
               >
                 {loading ? 'Guardando…' : esEdicion ? 'Guardar cambios' : 'Crear usuario'}
               </button>

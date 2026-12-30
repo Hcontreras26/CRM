@@ -79,7 +79,7 @@ describe('Ventas: «Ver recorrido» en vez de «Tutoriales» (#941)', () => {
 
   it('no sale solo (#1012); con «Ver recorrido» se recorre entero sin saltarse nada', async () => {
     pintar();
-    await screen.findByText('Mi meta del mes', {}, { timeout: 5000 });
+    await screen.findAllByText('Ana Pérez', {}, { timeout: 5000 });
     await new Promise((r) => setTimeout(r, 900));
     expect(screen.queryByRole('dialog', { name: 'Las ventas del periodo' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Ver recorrido: Ventas' }));
@@ -97,7 +97,7 @@ describe('Ventas: «Ver recorrido» en vez de «Tutoriales» (#941)', () => {
     expect(vistos).toEqual(titulos);
     expect(vistos).toEqual(expect.arrayContaining([
       'Los filtros', 'Cuotas facturadas', 'Ventas por facturar', 'Por proyecto', 'Ventas que esperan factura',
-      'Facturas que no son ventas de ahora', 'Mi meta del mes', 'Programas más vendidos', 'Nueva venta',
+      'Facturas que no son ventas de ahora', 'Nueva venta',
     ]));
     fireEvent.click(screen.getByRole('button', { name: 'Entendido' }));
     expect(screen.queryByRole('dialog', { name: /./ })).toBeNull();
@@ -106,7 +106,7 @@ describe('Ventas: «Ver recorrido» en vez de «Tutoriales» (#941)', () => {
   it('«Atrás» vuelve al paso anterior y Escape lo cierra', async () => {
     localStorage.setItem(claveRecorrido('ventas', 41), '1');
     pintar();
-    await screen.findByText('Mi meta del mes', {}, { timeout: 5000 });
+    await screen.findAllByText('Ana Pérez', {}, { timeout: 5000 });
     fireEvent.click(screen.getByRole('button', { name: 'Ver recorrido: Ventas' }));
     fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));
     expect(screen.getByRole('dialog', { name: 'Los filtros' })).toBeInTheDocument();
@@ -119,12 +119,12 @@ describe('Ventas: «Ver recorrido» en vez de «Tutoriales» (#941)', () => {
   it('lo señalado deja sitio a la barra fija de arriba al subir hasta ello (margen de scroll)', async () => {
     localStorage.setItem(claveRecorrido('ventas', 41), '1');
     pintar();
-    await screen.findByText('Mi meta del mes', {}, { timeout: 5000 });
+    await screen.findAllByText('Ana Pérez', {}, { timeout: 5000 });
     const pantalla = document.querySelector('[data-recorrido="ventas-filtros"]').parentElement;
-    expect(pantalla.className).toContain('[&_[data-recorrido]]:scroll-mt-40');
+    expect(pantalla.className).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
     expect(pantalla.className).toContain('max-sm:[&_[data-recorrido]]:scroll-mt-64');
     // Todos los sitios del recorrido cuelgan de ella (salvo «Nueva venta», que va en la barra).
-    for (const n of ['ventas-tarjetas', 'ventas-por-proyecto', 'ventas-lista', 'mi-meta', 'programas-mas-vendidos']) {
+    for (const n of ['ventas-tarjetas', 'ventas-por-proyecto', 'ventas-lista']) {
       expect(pantalla.contains(document.querySelector(`[data-recorrido="${n}"]`)), n).toBe(true);
     }
   });
@@ -132,7 +132,7 @@ describe('Ventas: «Ver recorrido» en vez de «Tutoriales» (#941)', () => {
   it('el recorrido se pinta en el body, no dentro de la cabecera (en el PC se corría el ancho del menú)', async () => {
     localStorage.setItem(claveRecorrido('ventas', 41), '1');
     pintar();
-    await screen.findByText('Mi meta del mes', {}, { timeout: 5000 });
+    await screen.findAllByText('Ana Pérez', {}, { timeout: 5000 });
     const boton = screen.getByRole('button', { name: 'Ver recorrido: Ventas' });
     fireEvent.click(boton);
     const cartel = screen.getByRole('dialog', { name: 'Las ventas del periodo' });
@@ -145,7 +145,7 @@ describe('Ventas: «Ver recorrido» en vez de «Tutoriales» (#941)', () => {
   it('ya visto, no vuelve a salir solo', async () => {
     localStorage.setItem(claveRecorrido('ventas', 41), '1');
     pintar();
-    await screen.findByText('Mi meta del mes', {}, { timeout: 5000 });
+    await screen.findAllByText('Ana Pérez', {}, { timeout: 5000 });
     await new Promise((r) => setTimeout(r, 1200));
     expect(screen.queryByRole('dialog', { name: 'Las ventas del periodo' })).toBeNull();
   });
@@ -153,7 +153,7 @@ describe('Ventas: «Ver recorrido» en vez de «Tutoriales» (#941)', () => {
   it('sin permiso para ver ventas, ni botón ni recorrido', async () => {
     permisos.delete('ventas.view');
     pintar();
-    await screen.findByText('Mi meta del mes', {}, { timeout: 5000 });
+    await screen.findAllByText('Ana Pérez', {}, { timeout: 5000 });
     await new Promise((r) => setTimeout(r, 1200));
     expect(screen.queryByRole('button', { name: /Ver recorrido/ })).toBeNull();
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Las ventas del periodo' })).toBeNull());

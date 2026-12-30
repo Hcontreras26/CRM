@@ -54,7 +54,7 @@ const LETRA = {
   'text-destructive': 'destructive-text',
   'text-success': 'success',
   'text-info': 'info',
-  'text-primary': 'primary',
+  'text-primary': 'primary-text',
   'text-muted-foreground': 'muted-foreground',
 };
 const PAREJAS = [

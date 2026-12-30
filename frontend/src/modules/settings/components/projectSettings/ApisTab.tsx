@@ -76,7 +76,7 @@ export default function ApisTab({ project }) {
                     <span className={`px-2 py-0.5 rounded-full text-secundario font-medium ${
                       cred.last_test_result === 'ok'
                         ? 'bg-success-soft text-success' : 'bg-warning-soft text-warning'
-                    }`}>{cred.last_test_result || 'sin probar'}</span>
+                    }`}>{cred.last_test_result || 'Sin probar'}</span>
                     <button onClick={() => handleTest(cred.id)} className="text-secundario px-2 py-1 rounded bg-info-soft text-info font-semibold">Test</button>
                     <button onClick={() => setDialogSvc(svc)} className="text-secundario px-2 py-1 rounded border border-border font-semibold">Editar</button>
                     <button onClick={() => handleDelete(cred.id)} aria-label="Eliminar credencial" className="p-1 rounded hover:bg-destructive-soft text-destructive"><X size={14} /></button>
@@ -133,7 +133,7 @@ function CredentialQuickDialog({ project, service, existing, onClose, onSaved })
           <p className="text-xs text-muted-foreground">{service.description}</p>
           <div>
             <label className="text-secundario font-medium text-muted-foreground block mb-1">
-              {existing ? 'Nuevo valor (si no lo cambias, deja vacio y cancela)' : 'API Key / Token'}
+              {existing ? 'Nuevo valor (si no lo cambias, deja vacío y cancela)' : 'API Key / Token'}
             </label>
             <input
               type="password" required value={value} onChange={e => setValue(e.target.value)}

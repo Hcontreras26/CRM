@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { ArrowRight } from '@phosphor-icons/react';
-import Card from '@/shared/components/ui/Card';
 import { cn } from '@/shared/lib/utils';
 
 /**
@@ -49,8 +48,10 @@ export default function RepartoEnBarras({
   // tabla de abajo ya avisa de que no hay nada que ver.
   if (total === 0) return null;
 
+  // Rediseño #1441 (pasada 3): sin tarjeta. Va en la franja de la pantalla, al
+  // lado de «Próximos cobros» / «Siguientes acciones», separados por aire.
   return (
-    <Card>
+    <section aria-label={titulo}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-seccion">{titulo}</h2>
@@ -60,9 +61,9 @@ export default function RepartoEnBarras({
           <button
             type="button"
             onClick={accion.onClick}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-secundario font-semibold hover:bg-muted"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[7px] px-2 text-secundario font-medium text-primary hover:bg-primary/10"
           >
-            {accion.texto} <ArrowRight size={12} weight="bold" />
+            {accion.texto} <ArrowRight size={16} />
           </button>
         )}
       </div>
@@ -92,6 +93,6 @@ export default function RepartoEnBarras({
           );
         })}
       </div>
-    </Card>
+    </section>
   );
 }

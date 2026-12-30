@@ -819,6 +819,17 @@ export const CAMBIOS_DE_MENU = [
     aprobadoPor: 'Diego, 19/12',
   },
   {
+    id: 'menu-cifras-1441',
+    que: '«Más › Informes › Cifras»: el ranking del equipo, los productos vendidos, el embudo y la actividad que antes iban plegados debajo de «Hoy». Los mismos datos y los mismos permisos que «Hoy»; la gestora llega desde el enlace «Ver cifras» de su «Hoy».',
+    motivo: 'Rediseño (CRM#1441, pasada 3): «Hoy» se queda con lo del día y lo demás pasa a su pantalla. No cambia el acceso: la pantalla usa las mismas consultas que «Hoy».',
+    // Solo menú: la página pide lo mismo que «Hoy», sin ruta nueva en el servidor.
+    soloMenu: true,
+    perfiles: Object.fromEntries(['superadmin', 'admin', 'soporte', 'gestora+admin']
+      .map((perfil) => [perfil, ['+ Más › Informes › Cifras']])),
+    rutas: { 'Más › Informes › Cifras': null },
+    aprobadoPor: 'Diego, 28/12 (CRM#1441)',
+  },
+  {
     id: 'menu-lectura-de-mensajes-con-ia',
     que: 'Entrada nueva «Lectura de mensajes con IA», junto a MCP y Conectores: conectar el Claude que lee los chats de WhatsApp de una empresa, y quién lo ha pedido.',
     motivo: 'Diego (23/12): una empresa por Claude, con su archivo de instrucciones y su horario desde el CRM. La ve quien ya ve Conectores (`connectors.view`).',

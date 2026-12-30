@@ -91,7 +91,7 @@ export default function ProductCombobox({ value, onChange, products, projectId, 
               >
                 <span>{p.nombre}</span>
                 {p.categoria_nombre && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{p.categoria_nombre}</span>
+                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{p.categoria_nombre}</span>
                 )}
               </button>
             ))}
@@ -183,7 +183,7 @@ function NewProductDialog({ projectId, projectLabel, initialName = '', onClose, 
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+        <div className="fixed inset-0 !m-0 bg-black/40" onClick={onClose} />
         <form onSubmit={handleSubmit} className="relative bg-card rounded-lg border border-border w-full max-w-md p-6 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold">Nuevo {projectLabel.toLowerCase()}</h3>

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import ProjectAvatar, { inicialesDe, resolverLogoSrc } from '@/shared/components/ui/ProjectAvatar';
+import ProjectAvatar, { inicialesDe, resolverLogoSrc, fuentesDelAvatar } from '@/shared/components/ui/ProjectAvatar';
 
 describe('inicialesDe', () => {
   it('toma la primera letra de cada palabra si hay más de una', () => {
@@ -88,5 +88,29 @@ describe('ProjectAvatar component', () => {
     const project = { id: 4, nombre: 'Campus Virtual', emoji: '🎓' };
     render(<ProjectAvatar project={project} size="lg" />);
     expect(screen.getByText('🎓')).toBeInTheDocument();
+  });
+});
+
+describe('ProjectAvatar: la marca local del campus va antes que logo_url', () => {
+  it('con marca por slug, enseña la marca aunque haya logo_url', () => {
+    const project = { id: 6, nombre: 'ISAEG', slug: 'isaeg', logo_url: 'https://web.example/logo-apaisado.png' };
+    const { container } = render(<ProjectAvatar project={project} size="sm" />);
+    expect(container.querySelector('img').getAttribute('src')).toMatch(/\/projects\/marcas\/isaeg\.webp$/);
+    expect(container.querySelector('[data-marca="campus"]')).not.toBeNull();
+  });
+
+  it('si la marca no carga, pasa a logo_url y luego a las iniciales', () => {
+    const project = { id: 7, nombre: 'ISECD', slug: 'isecd', logo_url: 'https://web.example/isecd.png' };
+    const { container } = render(<ProjectAvatar project={project} size="sm" />);
+    fireEvent.error(container.querySelector('img'));
+    expect(container.querySelector('img').getAttribute('src')).toBe('https://web.example/isecd.png');
+    fireEvent.error(container.querySelector('img'));
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByText('EC')).toBeInTheDocument();
+  });
+
+  it('ICTESS US usa la marca de ICTESS; un slug sin marca sigue con logo_url', () => {
+    expect(fuentesDelAvatar({ slug: 'ictess-us' })[0]).toMatch(/marcas\/ictess\.webp$/);
+    expect(fuentesDelAvatar({ slug: 'otra', logo_url: 'https://web.example/x.png' })).toEqual(['https://web.example/x.png']);
   });
 });

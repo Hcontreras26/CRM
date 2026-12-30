@@ -217,7 +217,7 @@ export default function GoogleSincronizacion<E>({
     <div className="rounded-md border border-border p-3 space-y-3" data-testid={`sincronizacion-${servicio}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-0.5 text-xs">
-          <p className="text-[11px] font-semibold text-muted-foreground">Sincronización</p>
+          <p className="text-xs font-semibold text-muted-foreground">Sincronización</p>
           {a ? (
             <>
               <p data-testid="automatica-origen">{deDonde(a)}</p>
@@ -244,7 +244,7 @@ export default function GoogleSincronizacion<E>({
             </label>
             <button type="button" onClick={sincronizarAhora} disabled={sincronizando}
               title="Una vuelta ya para este campus. No cambia la automática."
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
               <ArrowsClockwise size={14} weight="bold" className={sincronizando ? 'animate-spin' : ''} />
               {sincronizando ? 'Sincronizando…' : 'Sincronizar ahora'}
             </button>
@@ -253,12 +253,12 @@ export default function GoogleSincronizacion<E>({
       </div>
       {puede && a?.origen === 'pantalla' && (
         <button type="button" onClick={() => ponerAutomatica(null)} disabled={cambiando}
-          className="text-[11px] text-primary hover:underline disabled:opacity-50">
+          className="text-xs text-primary hover:underline disabled:opacity-50">
           Dejar que lo decida el servidor ({a.variable})
         </button>
       )}
       {sincronizando && (
-        <p role="status" className="text-[11px] text-muted-foreground">
+        <p role="status" className="text-xs text-muted-foreground">
           Sincronizando… La primera vez trae meses de datos y puede tardar unos minutos. Puedes cerrar la pantalla: sigue en el servidor.
         </p>
       )}
@@ -270,8 +270,8 @@ export default function GoogleSincronizacion<E>({
 
       {servicio === 'gsc' && umbrales && texto && (
         <div className="pt-3 border-t border-border space-y-2" data-testid="umbrales-aviso">
-          <p className="text-[11px] font-semibold text-muted-foreground">Aviso de caída de los lunes</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs font-semibold text-muted-foreground">Aviso de caída de los lunes</p>
+          <p className="text-xs text-muted-foreground">
             Cada lunes se compara la última semana con la anterior y, si cae más de lo que pongas, avisa en la campana a quien ve Search Console en este campus.
             {umbrales.cambiado_por && <> Cambiados por {umbrales.cambiado_por}{umbrales.cambiado_at && <> el {fecha(umbrales.cambiado_at)}</>}.</>}
           </p>
@@ -281,7 +281,7 @@ export default function GoogleSincronizacion<E>({
               const err = errores?.[c.k];
               return (
                 <div key={c.k}>
-                  <label htmlFor={id} className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1.5">
+                  <label htmlFor={id} className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
                     {c.etiqueta} <span className="font-normal">({ORIGEN_UMBRAL[umbrales.origen[c.k]]})</span>
                   </label>
                   {puede ? (
@@ -295,8 +295,8 @@ export default function GoogleSincronizacion<E>({
                   ) : (
                     <p className="mt-1 text-sm font-semibold">{umbrales.valores[c.k].toLocaleString('es-ES')} {c.unidad}</p>
                   )}
-                  {err && <p role="alert" className="text-[11px] text-destructive mt-0.5">{err}</p>}
-                  <p id={`${id}-frase`} className="text-[11px] text-muted-foreground mt-0.5">{c.frase}</p>
+                  {err && <p role="alert" className="text-xs text-destructive mt-0.5">{err}</p>}
+                  <p id={`${id}-frase`} className="text-xs text-muted-foreground mt-0.5">{c.frase}</p>
                 </div>
               );
             })}
@@ -304,12 +304,12 @@ export default function GoogleSincronizacion<E>({
           {puede && (
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => guardarUmbrales()} disabled={guardando || hayErrores || !cambiaUmbral}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
                 <FloppyDisk size={14} weight="bold" /> {guardando ? 'Guardando…' : 'Guardar umbrales'}
               </button>
               {Object.values(umbrales.origen).includes('pantalla') && (
                 <button type="button" onClick={() => guardarUmbrales(true)} disabled={guardando}
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
                   <ArrowCounterClockwise size={14} weight="bold" /> Usar los del servidor o los de serie
                 </button>
               )}

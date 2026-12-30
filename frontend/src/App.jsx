@@ -12,6 +12,7 @@ import { PANTALLAS_IA } from './shared/lib/pantallasIA';
 import ConPermiso from './shared/components/layout/ConPermiso';
 import RedirigeA from './shared/components/RedirigeA';
 import { MARCA } from '@/shared/config/marca';
+import { EsqueletoDeLaApp } from '@/shared/components/ui/EsqueletoDePantalla';
 const APP_BASE_URL = import.meta.env.BASE_URL || '';
 const IS_TESTEO_PREVIEW_BASE = APP_BASE_URL.startsWith('/testeo/');
 const IS_TESTEO2_BASE = APP_BASE_URL.startsWith('/testeo2/');
@@ -269,7 +270,7 @@ const FINANZAS_SIN_PREFIJO = [
 
 function App() {
   return (
-    <Suspense fallback={<div className="flex h-screen items-center justify-center text-muted-foreground">Cargando…</div>}>
+    <Suspense fallback={<EsqueletoDeLaApp />}>
       <ScrollToTop />
       <DocumentTitle />
       <Routes>
@@ -482,6 +483,8 @@ function App() {
           <Route path="/configuracion/documentos" element={<DocumentsConfigPage />} />
           <Route path="/configuracion/plantillas-email" element={<EmailTemplatesPage />} />
           <Route path="/informes" element={<ReportsPage />} />
+          {/* «Cifras» (rediseño #1441, pasada 3): lo que iba plegado debajo de «Hoy». */}
+          <Route path="/informes/cifras" element={<DashboardPage vista="cifras" />} />
           {/* Las pantallas de IA del CRM (#30) están apagadas (Diego, 10/11/2026:
               se usa Claude por el MCP). Quien entre por su dirección va al
               inicio, sin error. Se encienden con `PANTALLAS_IA`. */}

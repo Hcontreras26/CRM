@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft } from '@phosphor-icons/react';
+import { CaretLeft } from '@phosphor-icons/react';
 import TicketDetail from '../components/TicketDetail';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 
 /**
  * La ficha de un ticket en su propia página (CRM#1307): /soporte/:id. Es la
@@ -10,13 +11,16 @@ import TicketDetail from '../components/TicketDetail';
 export default function TicketPage() {
   const { id = '' } = useParams();
   return (
-    <div className="space-y-3 pb-8 max-w-3xl mx-auto">
-      <Link to="/soporte" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-        <ArrowLeft size={12} weight="bold" /> Todos los tickets
-      </Link>
-      <div className="bg-card border border-border rounded-lg flex flex-col">
+    // Rediseño #1441: de borde a borde, sin tarjeta; el volver en su franja.
+    <Pantalla>
+      <div className="border-b border-border px-4 py-2.5 lg:px-6">
+        <Link to="/soporte" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground">
+          <CaretLeft size={16} aria-hidden="true" /> Todos los tickets
+        </Link>
+      </div>
+      <div className="flex flex-col border-b border-border bg-card">
         <TicketDetail key={id} id={id} />
       </div>
-    </div>
+    </Pantalla>
   );
 }

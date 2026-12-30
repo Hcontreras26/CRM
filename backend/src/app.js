@@ -114,6 +114,7 @@ import { startStripePaymentsSyncScheduler } from './jobs/stripePaymentsSyncSched
 import { startPaypalCobrosSyncScheduler } from './jobs/paypalCobrosSyncScheduler.js';
 import { startMonitaskSyncScheduler } from './jobs/monitaskSyncScheduler.js';
 import { startZadarmaSaldoScheduler } from './jobs/zadarmaSaldoScheduler.js';
+import { startZadarmaAsignarScheduler } from './jobs/zadarmaAsignarScheduler.js';
 import { startStripeSinAsociarCorreo } from './jobs/stripeSinAsociarCorreo.js';
 import { startStripeDisputasScheduler } from './jobs/stripeDisputasScheduler.js';
 import { startImpagoScheduler } from './jobs/impagoScheduler.js';
@@ -145,6 +146,7 @@ import { startLinksPagoSeguimientoScheduler } from './jobs/linksPagoSeguimientoS
 import { startCursosPendientesScheduler } from './jobs/cursosPendientesScheduler.js';
 import { startEntregasSinCorregirScheduler } from './jobs/entregasSinCorregirScheduler.js';
 import { startResumenDiarioScheduler } from './jobs/resumenDiarioScheduler.js';
+import { startPrioridadesCorreoScheduler } from './jobs/prioridadesCorreoScheduler.js';
 import { startReporteSemanalScheduler } from './jobs/reporteSemanalScheduler.js';
 import { startMcpRotacionScheduler } from './jobs/mcpRotacionScheduler.js';
 import { startMoodleAvisosScheduler } from './jobs/moodleAvisosScheduler.js';
@@ -623,6 +625,7 @@ if (process.env.NODE_ENV !== 'test') {
     startMonitaskSyncScheduler();
     // Zadarma: un correo al día a quien diga la tarjeta cuando queda poco saldo.
     startZadarmaSaldoScheduler();
+    startZadarmaAsignarScheduler();
     startStripeSinAsociarCorreo();
     // Disputas de Stripe (#396): traerlas de cada cuenta y avisar a los admins. Solo con STRIPE_DISPUTAS_ACTIVO=1.
     startStripeDisputasScheduler();
@@ -668,6 +671,7 @@ if (process.env.NODE_ENV !== 'test') {
     startMatriculaMoodleScheduler();
     startNovedadesScheduler();
     startResumenDiarioScheduler();
+    startPrioridadesCorreoScheduler();
     startReporteSemanalScheduler();
     startMcpRotacionScheduler();
     startMoodleAvisosScheduler();

@@ -1,5 +1,6 @@
 import { createContext, useState, useContext, useCallback, useEffect, useRef } from 'react';
 import client, { setAccessToken, setOnAuthFailure } from '@/shared/api/client';
+import { borrarCuentas } from '@/shared/lib/cuentasDelMenu';
 
 const AuthContext = createContext(null);
 
@@ -196,6 +197,8 @@ export function AuthProvider({ children }) {
   // Configurar callback de fallo de auth para limpiar estado
   useEffect(() => {
     setOnAuthFailure(() => {
+      // Las cuentas del menú (Hoy, WhatsApp, avisos) eran de esta sesión.
+      borrarCuentas();
       setUser(null);
       setPermissions(null);
       setView(null);
@@ -251,6 +254,8 @@ export function AuthProvider({ children }) {
       // Ignorar errores de logout — limpiar estado igual
     }
     setAccessToken(null);
+    // Las cuentas del menú (Hoy, WhatsApp, avisos) eran de esta sesión.
+    borrarCuentas();
     setUser(null);
     setPermissions(null);
     setView(null);
@@ -264,6 +269,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const switchProject = useCallback((projectId) => {
+    // Lo que queda en Hoy era del campus de antes; la cola lo vuelve a dar.
+    borrarCuentas(['hoy']);
     // Elegir un proyecto sale del modo sociedad: son excluyentes.
     setActiveIssuerId(null);
     localStorage.removeItem(CLAVE_SOCIEDAD);
@@ -294,6 +301,7 @@ export function AuthProvider({ children }) {
   const switchIssuer = useCallback((issuerId) => {
     const tiene = projects.some((p) => Number(p.sociedad_emisora_id) === Number(issuerId));
     if (!tiene && issuerId !== null) return;
+    borrarCuentas(['hoy']);
     setActiveIssuerId(issuerId === null ? null : Number(issuerId));
     setActiveProjectId(ALL_PROJECTS_ID);
     localStorage.setItem('crm_active_project_id', String(ALL_PROJECTS_ID));

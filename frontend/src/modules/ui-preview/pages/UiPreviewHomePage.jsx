@@ -153,11 +153,11 @@ export default function UiPreviewHomePage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-col gap-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+        <p className="text-xs font-medium text-primary">
           REDISENO en testeo
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight">Redisenio de interfaz CRM</h1>
-        <p className="text-sm text-muted-foreground max-w-3xl">
+        <h1 className="text-[24px] font-semibold tracking-tight">Redisenio de interfaz CRM</h1>
+        <p className="text-[14px] text-muted-foreground max-w-3xl">
           Rutas paralelas para validar nuevas pantallas sin reemplazar las vistas actuales. Todas usan
           el mismo bloque de filtros para que Prospectos, Clientes, Finanzas, Productos, Reportes y
           Configuracion se sientan parte del mismo sistema.
@@ -196,7 +196,7 @@ export default function UiPreviewHomePage() {
                   </span>
                   <div className="min-w-0">
                     <h2 className="font-semibold truncate">{item.title}</h2>
-                    <p className="mt-1 text-sm text-muted-foreground leading-5">{item.description}</p>
+                    <p className="mt-1 text-[14px] text-muted-foreground leading-5">{item.description}</p>
                   </div>
                 </div>
                 <ArrowRight size={18} weight="bold" className="mt-2 shrink-0 text-primary" />

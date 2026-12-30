@@ -540,7 +540,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
     return (
       <Portal>
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+          <div className="fixed inset-0 bg-black/40" onClick={onClose} />
           <div role="dialog" aria-modal="true" className="relative bg-card rounded-lg border border-border w-full max-w-md p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-base">Venta registrada</h3>
@@ -549,7 +549,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
             <EmitirFacturaCobro conversionId={ventaConCobro} />
             <QueEsCadaUna />
             <div className="flex justify-end">
-              <button type="button" onClick={onClose} className="h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Cerrar</button>
+              <button type="button" onClick={onClose} className="h-8 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Cerrar</button>
             </div>
           </div>
         </div>
@@ -560,7 +560,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
   return (
     <Portal>
       <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+        <div className="fixed inset-0 bg-black/40" onClick={onClose} />
         <div role="dialog" aria-modal="true" className="relative bg-card rounded-lg border border-border w-full max-w-lg flex flex-col max-h-[90vh]">
           <div className="px-5 py-4 border-b border-border flex items-start gap-3">
             <div className="w-9 h-9 rounded-md bg-success-soft text-success-soft-foreground flex items-center justify-center flex-shrink-0">
@@ -653,7 +653,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                             className="w-full text-left px-3 py-2 hover:bg-muted text-sm border-b last:border-0 border-border"
                           >
                             <p className="font-medium truncate">{c.nombre || 'Sin nombre'}</p>
-                            <p className="text-[11px] text-muted-foreground truncate">{c.email || '—'} {c.telefono ? `· ${c.telefono}` : ''}</p>
+                            <p className="text-xs text-muted-foreground truncate">{c.email || '—'} {c.telefono ? `· ${c.telefono}` : ''}</p>
                           </button>
                         ))}
                       </div>
@@ -733,7 +733,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                             className="w-full text-left px-3 py-2 hover:bg-muted text-sm border-b last:border-0 border-border"
                           >
                             <p className="font-medium truncate">{c.nombre || 'Sin nombre'}</p>
-                            <p className="text-[11px] text-muted-foreground truncate">
+                            <p className="text-xs text-muted-foreground truncate">
                               {c.email || '—'} {c.telefono ? `· ${c.telefono}` : ''}
                               {' · '}{c.responsable_id ? <NombreGestora id={c.responsable_id} nombre={c.responsable_nombre || 'sin gestora'} /> : 'sin gestora'}
                             </p>
@@ -781,11 +781,11 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                 <FilaCampos>
                   <Field label="Email" htmlFor="venta-email">
                     <input autoComplete="off" id="venta-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-                      placeholder="opcional" className={inputClass} />
+                      placeholder="Opcional" className={inputClass} />
                   </Field>
                   <Field label="Teléfono" htmlFor="venta-telefono">
                     <input autoComplete="off" id="venta-telefono" value={telefono} onChange={(e) => setTelefono(e.target.value)}
-                      placeholder="opcional" className={inputClass} />
+                      placeholder="Opcional" className={inputClass} />
                   </Field>
                 </FilaCampos>
               </div>
@@ -834,12 +834,12 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                       type="number" min="1" value={numero}
                       disabled={!pid}
                       onChange={(e) => setNumero(e.target.value)}
-                      placeholder={pid ? (sugerido || 'automático') : 'elige antes el campus'}
+                      placeholder={pid ? (sugerido || 'Automático') : 'Elige antes el campus'}
                       className={`${inputClass} tabular-nums disabled:opacity-60`}
                     />
                   </Field>
                   <p className="mt-1.5 px-1 text-secundario text-warning-soft-foreground">
-                    ⚠ {NUMERO_LO_DA_EL_CRM}
+                    {NUMERO_LO_DA_EL_CRM}
                   </p>
                 </div>
               )}
@@ -925,7 +925,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
               {metodo === 'fraccionado' && (
                 <div className="space-y-3 p-3 rounded-md border border-border bg-muted/20">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="px-1 text-tabla uppercase text-muted-foreground">Plan de cuotas</span>
+                    <span className="px-1 text-tabla text-muted-foreground">Plan de cuotas</span>
                     <button type="button"
                       onClick={() => { setInstallmentsDirty(false); }}
                       className="text-secundario text-primary hover:underline">
@@ -949,7 +949,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                       {/* En el móvil cada cuota va en dos líneas (fecha arriba,
                           importe debajo) y la cabecera sobra: los campos dicen
                           qué son. En pantalla ancha, una línea por cuota (#106). */}
-                      <div className="hidden sm:grid grid-cols-[40px_1fr_1fr] gap-fila text-tabla uppercase text-muted-foreground px-1">
+                      <div className="hidden sm:grid grid-cols-[40px_1fr_1fr] gap-fila text-tabla text-muted-foreground px-1">
                         <span>#</span><span>Vencimiento</span><span className="text-right">Importe €</span>
                       </div>
                       {installments.map((it, idx) => (
@@ -975,7 +975,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                       ))}
                       <div className={`text-secundario text-right pt-1 ${installmentsMismatch ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
                         Suma: {installmentsSum.toFixed(2)} € · Total: {(parseFloat(importeTotal) || 0).toFixed(2)} €
-                        {installmentsMismatch && ' ⚠ no coinciden'}
+                        {installmentsMismatch && ' no coinciden'}
                       </div>
                     </div>
                   )}
@@ -996,11 +996,11 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
 
           <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
             <button onClick={onClose} disabled={saving}
-              className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+              className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
               Cancelar
             </button>
             <button onClick={() => handleSave()} disabled={saving}
-              className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+              className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
               {saving ? 'Guardando…' : 'Registrar venta'}
             </button>
           </div>

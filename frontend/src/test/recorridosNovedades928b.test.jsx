@@ -150,7 +150,7 @@ describe('los recorridos de las novedades del 18/11, segunda tanda (#928)', () =
     expect(r.pasos.filter((p) => p.donde).length).toBeGreaterThanOrEqual(r.pasos.length - 2);
     const codigo = fs.readFileSync(path.join(SRC, r.pantalla[0]), 'utf8');
     expect(codigo).toMatch(new RegExp(`<VerRecorrido id="${id}"`));
-    expect(codigo).toContain('[&_[data-recorrido]]:scroll-mt-40');
+    expect(codigo).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
   });
 
   it('cada uno, con el permiso con el que el servidor deja ver su pantalla', () => {
@@ -308,9 +308,10 @@ describe('Prospectos: los filtros', () => {
     onAssignPending: vi.fn(),
   });
 
-  it('«El filtro de campus» señala «Filtros» solo si dentro está «Proyecto» (más de un campus)', () => {
+  it('«El filtro de campus» señala «Más filtros» solo si dentro está «Proyecto» (más de un campus)', () => {
     const { unmount } = render(<MemoryRouter><LeadsFiltersBar {...props([{ id: 1, nombre: 'Psiko' }, { id: 2, nombre: 'Fono' }])} /></MemoryRouter>);
-    expect(document.querySelector('[data-recorrido="prospectos-campus"]')).toHaveTextContent('Filtros');
+    // Rediseño #1441: el botón se llama «Más filtros» (los de diario van en chips a la vista).
+    expect(document.querySelector('[data-recorrido="prospectos-campus"]')).toHaveTextContent('Más filtros');
     unmount();
     render(<MemoryRouter><LeadsFiltersBar {...props([{ id: 1, nombre: 'Psiko' }])} /></MemoryRouter>);
     expect(document.querySelector('[data-recorrido="prospectos-campus"]')).toBeNull();

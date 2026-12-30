@@ -4,24 +4,52 @@
 
 const LOCALE = 'es-ES';
 
-const eurFormatter = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR' });
-const eurNoDecFormatter = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 const numberFormatter = new Intl.NumberFormat(LOCALE);
 
-/**
- * Importe en EUR con dos decimales: "1.234,56 €"
- * @param {number|string|null|undefined} n
- */
-export function formatCurrency(n) {
-  return eurFormatter.format(Number(n || 0));
+// ── Importes (rediseño, pasada 2) ────────────────────────────────────────────
+// Una sola voz para el dinero: «1.800 €». El punto de miles va a mano porque en
+// español `Intl` no lo pone a los números de cuatro cifras («1800 €» al lado de
+// «12.000 €»), y eso hacía que Hoy dijera «6600 €» y la ficha «1.800 €».
+
+const CIFRAS_0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0, useGrouping: false });
+const CIFRAS_2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
+
+/** El importe con punto de miles, coma decimal y «€» detrás; `decimales` 0 o 2. */
+function importe(n, decimales, espacio) {
+  const v = Number(n || 0);
+  const valor = Number.isFinite(v) ? v : 0;
+  // Las cifras las redondea Intl, como antes (toFixed falla con 1,005); solo el punto va a mano.
+  const [ent, dec] = (decimales ? CIFRAS_2 : CIFRAS_0).format(Math.abs(valor)).split('.');
+  const cero = /^0*$/.test(ent) && (!dec || /^0*$/.test(dec));
+  const miles = ent.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${valor < 0 && !cero ? '-' : ''}${miles}${dec ? ',' + dec : ''}${espacio}€`;
 }
 
 /**
- * Importe en EUR sin decimales: "1.234 €" (KPIs grandes, dashboards).
+ * La forma de escribir un importe en el CRM: «1.800 €», y con dos decimales solo si
+ * los hay («1.800,50 €»). Para cifras, avisos y textos.
+ * @param {number|string|null|undefined} n
+ */
+export function euros(n) {
+  // Redondeado a céntimos; si quedan «,00», fuera.
+  return importe(n, 2, ' ').replace(/,00 €$/, ' €');
+}
+
+/**
+ * Importe en EUR con dos decimales siempre: "1.234,56 €". Para columnas de tablas,
+ * donde los decimales alinean las cifras.
+ * @param {number|string|null|undefined} n
+ */
+export function formatCurrency(n) {
+  return importe(n, 2, '\u00a0');
+}
+
+/**
+ * Importe en EUR redondeado, sin decimales: "1.234 €" (ejes de gráficas, cifras grandes).
  * @param {number|string|null|undefined} n
  */
 export function formatCurrencyShort(n) {
-  return eurNoDecFormatter.format(Number(n || 0));
+  return importe(n, 0, '\u00a0');
 }
 
 /**

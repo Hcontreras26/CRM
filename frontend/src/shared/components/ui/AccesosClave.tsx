@@ -31,11 +31,14 @@ export interface Acceso {
 }
 
 export default function AccesosClave({
-  accesos, titulo = 'Accesos clave', subtitulo = 'El resto vive en el menú.',
+  accesos, titulo = 'Accesos clave', subtitulo = 'El resto vive en el menú.', variante = 'tarjeta',
 }: {
   accesos: Acceso[];
   titulo?: string;
   subtitulo?: string;
+  /** «fila»: una línea de enlaces sin caja, para pantallas donde la columna de
+      accesos empujaba la lista fuera de la vista (Clientes, saturación 17/12). */
+  variante?: 'tarjeta' | 'fila';
 }) {
   const navigate = useNavigate();
   // Un acceso a una pantalla sin permiso no se enseña, con la regla del menú
@@ -43,6 +46,30 @@ export default function AccesosClave({
   const { can } = usePermission();
   const { permissions } = useAuth() as { permissions?: Record<string, boolean> | null };
   const visibles = permissions ? accesos.filter((a) => rutaPermitida(a.to, can)) : accesos;
+
+  if (variante === 'fila') {
+    if (!visibles.length) return null;
+    return (
+      <nav aria-label={titulo} className="flex flex-wrap items-center gap-x-1 gap-y-1 text-secundario">
+        <span className="mr-1 text-muted-foreground">Ir a</span>
+        {visibles.map(({ label, detail, icon: Icon, to, badge }) => (
+          <button
+            key={to}
+            type="button"
+            onClick={() => navigate(to)}
+            title={detail}
+            className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 font-medium text-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring/40"
+          >
+            <Icon size={16} weight="regular" className="text-muted-foreground" aria-hidden="true" />
+            {label}
+            {typeof badge === 'number' && badge > 0 && (
+              <span className="rounded-full bg-warning-soft px-1.5 text-[11px] font-bold text-warning-soft-foreground">{badge}</span>
+            )}
+          </button>
+        ))}
+      </nav>
+    );
+  }
 
   return (
     <Card>

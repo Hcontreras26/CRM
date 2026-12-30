@@ -1,7 +1,4 @@
-import { useId, useLayoutEffect, useRef } from 'react';
-import Portal from './portal';
-import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
-import { X, WarningCircle, Question, Info, CheckCircle } from '@phosphor-icons/react';
+import Dialogo, { tragarClicsSiguientes } from './Dialogo';
 
 // Primera primitiva sobre los tokens de estado (F2 · capa 1). Antes cada tono
 // llevaba su color escrito y su variante `dark:` aparte; ahora una clase sirve
@@ -9,44 +6,17 @@ import { X, WarningCircle, Question, Info, CheckCircle } from '@phosphor-icons/r
 //
 // Es el patrón que se replica en el resto de primitivas: nada de `emerald-50` +
 // `dark:emerald-950/30`, sino `bg-success-soft` + `text-success-soft-foreground`.
+//
+// Rediseño (pasada 2): la forma la pone `Dialogo` (fondo, foco, pie y hoja en el
+// móvil); aquí solo queda el color de la acción. Fuera el cuadrado de color con
+// el icono delante del título.
 const TONE_STYLES = {
-  default: { icon: Question, iconBg: 'bg-primary/10 text-primary', confirmBg: 'bg-primary text-primary-foreground hover:bg-primary/90' },
-  destructive: { icon: WarningCircle, iconBg: 'bg-destructive-soft text-destructive-soft-foreground', confirmBg: 'bg-destructive text-destructive-foreground hover:bg-destructive/90' },
-  warning: { icon: WarningCircle, iconBg: 'bg-warning-soft text-warning-soft-foreground', confirmBg: 'bg-warning text-warning-foreground hover:bg-warning/90' },
-  success: { icon: CheckCircle, iconBg: 'bg-success-soft text-success-soft-foreground', confirmBg: 'bg-success text-success-foreground hover:bg-success/90' },
-  info: { icon: Info, iconBg: 'bg-info-soft text-info-soft-foreground', confirmBg: 'bg-info text-info-foreground hover:bg-info/90' },
+  default: 'bg-primary text-primary-foreground hover:bg-primary/90',
+  destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
+  warning: 'bg-warning text-warning-foreground hover:bg-warning/90',
+  success: 'bg-success text-success-foreground hover:bg-success/90',
+  info: 'bg-info text-info-foreground hover:bg-info/90',
 };
-
-// Doble clic (#1238). Con el diálogo abriéndose o cerrándose en el primer clic,
-// el segundo cae en otra cosa: en el fondo (y lo cancelaba) o, ya cerrado, en
-// lo que hubiera debajo (en Diplomas › Emitidos abría la ficha de otra fila).
-/** Durante este tiempo tras abrir, un clic en el fondo no cierra. */
-const FONDO_INACTIVO_MS = 300;
-/** Durante este tiempo tras pulsar un botón del diálogo, los clics se tragan. */
-const ESCUDO_MS = 400;
-
-/**
- * Se traga los clics que lleguen justo después de este, estén donde estén.
- * Escucha en `window` y en captura, así que funciona aunque el diálogo ya se
- * haya desmontado. Un clic de teclado (Enter/Espacio, `detail` 0) no trae
- * segundo clic detrás: no se protege.
- */
-function tragarClicsSiguientes(e) {
-  if (typeof window === 'undefined' || !e || e.detail === 0) return;
-  const hasta = Date.now() + ESCUDO_MS;
-  const tragar = (ev) => {
-    if (Date.now() > hasta) { quitar(); return; }
-    ev.preventDefault();
-    ev.stopPropagation();
-  };
-  function quitar() {
-    window.removeEventListener('click', tragar, true);
-    window.removeEventListener('dblclick', tragar, true);
-  }
-  window.addEventListener('click', tragar, true);
-  window.addEventListener('dblclick', tragar, true);
-  setTimeout(quitar, ESCUDO_MS);
-}
 
 /**
  * Dialog de confirmacion reutilizable.
@@ -64,27 +34,18 @@ function tragarClicsSiguientes(e) {
  *  - confirmDisabled: boolean (deshabilita confirm sin decir «Procesando…»: falta algo por
  *    hacer, p. ej. marcar «He revisado el temario» en Diplomas, CRM#1340)
  *
- * Accesible: el foco entra al abrir y vuelve al boton al cerrar, Tab no sale del dialogo
- * y Escape cancela (salvo con `loading`). Ver `useModalAccesible`.
+ * Accesible: el foco entra al abrir (en «Cancelar») y vuelve al boton al cerrar, Tab no
+ * sale del dialogo y Escape cancela (salvo con `loading`). Ver `Dialogo`.
  *
- * Doble clic: el fondo solo cierra si el clic empieza y acaba en él y no en los
- * primeros 300 ms; el segundo clic de un doble clic no pulsa los botones del diálogo;
- * tras pulsar un botón, el segundo clic no atraviesa a la página.
+ * Doble clic (#1238): el fondo solo cierra si el clic empieza y acaba en él y no en los
+ * primeros 300 ms (lo hace `Dialogo`); el segundo clic de un doble clic no pulsa los
+ * botones del diálogo; tras pulsar un botón, el segundo clic no atraviesa a la página.
  */
 export default function ConfirmDialog({
   open, title, message,
   confirmLabel = 'Confirmar', cancelLabel = 'Cancelar',
   tone = 'default', onConfirm, onCancel, loading = false, confirmDisabled = false,
 }) {
-  const ref = useRef(null);
-  const tituloId = useId();
-  const abiertoEn = useRef(0);
-  const pulsadoEnFondo = useRef(false);
-  useModalAccesible(ref, { open, onClose: onCancel, bloqueado: loading });
-  useLayoutEffect(() => { if (open) abiertoEn.current = Date.now(); }, [open]);
-  if (!open) return null;
-  const style = TONE_STYLES[tone] || TONE_STYLES.default;
-  const Icon = style.icon;
   // Se pasa el evento como antes (onClick={onCancel} / onClick={onConfirm}).
   // El segundo clic de un doble clic (`detail` 2 o más) no pulsa ningún botón del
   // diálogo: si el diálogo se abrió con el primero, el segundo cae donde estaba el
@@ -93,47 +54,25 @@ export default function ConfirmDialog({
   // fue un botón del diálogo, al segundo ya se lo traga `tragarClicsSiguientes`.
   const cancelar = (e) => { if (e?.detail >= 2) return; tragarClicsSiguientes(e); onCancel?.(e); };
   const confirmar = (e) => { if (e?.detail >= 2) return; tragarClicsSiguientes(e); onConfirm?.(e); };
-  const clicEnFondo = (e) => {
-    const vale = pulsadoEnFondo.current && e.target === e.currentTarget
-      && Date.now() - abiertoEn.current >= FONDO_INACTIVO_MS;
-    pulsadoEnFondo.current = false;
-    if (vale && !loading) { tragarClicsSiguientes(e); onCancel?.(); }
-  };
 
   return (
-    <Portal>
-      <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm"
-          onPointerDown={(e) => { pulsadoEnFondo.current = e.target === e.currentTarget; }}
-          onClick={clicEnFondo} />
-        <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tituloId} className="relative bg-card sm:rounded-lg border border-border w-full max-w-md flex flex-col max-h-[100dvh] sm:max-h-[92vh]">
-          {/* Con mucho que leer (el temario de Diplomas, CRM#1340), se desliza el texto y los botones quedan a la vista. */}
-          <div className="px-5 pt-5 pb-3 min-h-0 overflow-y-auto">
-            <div className="flex items-start gap-3">
-              <div className={`w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0 ${style.iconBg}`}>
-                <Icon size={20} weight="regular" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h2 id={tituloId} className="text-base font-semibold">{title}</h2>
-                {message && <div className="text-sm text-muted-foreground mt-1">{message}</div>}
-              </div>
-              <button type="button" onClick={cancelar} aria-label="Cerrar" disabled={loading} className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground flex-shrink-0">
-                <X size={16} />
-              </button>
-            </div>
-          </div>
-          <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
-            <button type="button" data-autofocus onClick={cancelar} disabled={loading}
-              className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
-              {cancelLabel}
-            </button>
-            <button type="button" onClick={confirmar} disabled={loading || confirmDisabled}
-              className={`inline-flex items-center h-9 px-4 rounded-md text-sm font-semibold disabled:opacity-50 ${style.confirmBg}`}>
-              {loading ? 'Procesando…' : confirmLabel}
-            </button>
-          </div>
-        </div>
-      </div>
-    </Portal>
+    <Dialogo
+      open={open}
+      onClose={onCancel}
+      onCancelar={cancelar}
+      bloqueado={loading}
+      titulo={title}
+      // Con mucho que leer (el temario de Diplomas, CRM#1340), se desliza el texto y
+      // los botones del pie quedan a la vista.
+      ayuda={message}
+      cancelar={cancelLabel}
+      focoEnCancelar
+      accion={{
+        texto: loading ? 'Procesando…' : confirmLabel,
+        onClick: confirmar,
+        disabled: loading || confirmDisabled,
+        className: TONE_STYLES[tone] || TONE_STYLES.default,
+      }}
+    />
   );
 }

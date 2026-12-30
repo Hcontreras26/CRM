@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { UsersThree, X, CaretRight } from '@phosphor-icons/react';
+import { UsersThree, CaretRight } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { formatDateNumeric } from '@/shared/lib/format';
 import { toast } from '@/shared/hooks/useToast';
 import DialogoRepartoVenta, { eur, type Reparto } from './DialogoRepartoVenta';
+import Portal from '@/shared/components/ui/portal';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import { OpcionMenu } from '@/shared/components/ui/MenuAcciones';
 
 /**
  * «Compartir» desde la ficha del prospecto.
@@ -24,7 +27,7 @@ interface VentaDelLead {
   importe_total: string | number;
 }
 
-export default function CompartirVentaBoton({ leadId }: { leadId: number }) {
+export default function CompartirVentaBoton({ leadId, comoOpcion = false }: { leadId: number; comoOpcion?: boolean }) {
   const [cargando, setCargando] = useState(false);
   const [aElegir, setAElegir] = useState<VentaDelLead[] | null>(null);
   const [reparto, setReparto] = useState<Reparto | null>(null);
@@ -69,54 +72,51 @@ export default function CompartirVentaBoton({ leadId }: { leadId: number }) {
 
   return (
     <>
-      <button
-        onClick={alPulsar}
-        disabled={cargando}
-        aria-label="Compartir la venta con otra gestora"
-        title="Atendida entre dos: repartir la venta"
-        className="h-9 px-3 rounded-lg border border-border bg-secondary text-sm font-medium hover:bg-muted transition-colors flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2 disabled:opacity-50"
-      >
-        <UsersThree size={14} weight="bold" className="text-primary" />
-        <span className="hidden sm:inline">{cargando ? 'Abriendo…' : 'Compartir'}</span>
-      </button>
+      {comoOpcion ? (
+        // Dentro del menú «⋮» de la ficha. Sus diálogos van en un portal: el menú se
+        // cierra al elegir y no se los puede llevar con él.
+        <OpcionMenu icono={<UsersThree size={16} aria-hidden="true" />} onClick={alPulsar} disabled={cargando}
+          title="Atendida entre dos: repartir la venta">
+          {cargando ? 'Abriendo…' : 'Compartir la venta'}
+        </OpcionMenu>
+      ) : (
+        <button
+          onClick={alPulsar}
+          disabled={cargando}
+          aria-label="Compartir la venta con otra gestora"
+          title="Atendida entre dos: repartir la venta"
+          className="h-9 px-3 rounded-lg border border-border bg-secondary text-sm font-medium hover:bg-muted transition-colors flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2 disabled:opacity-50"
+        >
+          <UsersThree size={14} weight="bold" className="text-primary" />
+          <span className="hidden sm:inline">{cargando ? 'Abriendo…' : 'Compartir'}</span>
+        </button>
+      )}
 
+      <Portal>
       {aElegir && (
-        <div role="dialog" aria-modal="true" aria-label="Elegir la venta a repartir"
-          className="fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setAElegir(null)} aria-hidden="true" />
-          <div className="relative z-10 flex max-h-full w-full flex-col overflow-hidden rounded-none border border-border bg-card shadow-xl sm:max-w-md sm:rounded-lg">
-            <div className="flex items-start justify-between gap-3 border-b border-border p-4">
-              <div>
-                <h2 className="text-base font-semibold">¿Cuál de sus ventas?</h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Este prospecto tiene {aElegir.length} ventas. El reparto es de una sola.
-                </p>
-              </div>
-              <button type="button" onClick={() => setAElegir(null)} aria-label="Cerrar"
-                className="rounded p-1 hover:bg-muted"><X size={18} /></button>
-            </div>
-            <ul className="divide-y divide-border overflow-y-auto">
-              {aElegir.map((v) => (
-                <li key={v.id}>
-                  <button
-                    type="button"
-                    onClick={() => abrirReparto(v.id)}
-                    className="flex w-full items-center gap-3 p-3 text-left hover:bg-muted"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{v.producto_contratado || 'Sin producto'}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {v.fecha_conversion ? formatDateNumeric(v.fecha_conversion) : '--'}
-                        {' · '}{eur(Number(v.importe_total))}
-                      </p>
-                    </div>
-                    <CaretRight size={14} weight="bold" className="flex-shrink-0 text-muted-foreground" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <Dialogo open onClose={() => setAElegir(null)} capa="z-[70]" titulo="¿Cuál de sus ventas?"
+          ayuda={`Este prospecto tiene ${aElegir.length} ventas. El reparto es de una sola.`}>
+          <ul className="divide-y divide-border">
+            {aElegir.map((v) => (
+              <li key={v.id}>
+                <button
+                  type="button"
+                  onClick={() => abrirReparto(v.id)}
+                  className="flex w-full items-center gap-3 p-3 text-left hover:bg-muted"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{v.producto_contratado || 'Sin producto'}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {v.fecha_conversion ? formatDateNumeric(v.fecha_conversion) : '--'}
+                      {' · '}{eur(Number(v.importe_total))}
+                    </p>
+                  </div>
+                  <CaretRight size={14} weight="bold" className="flex-shrink-0 text-muted-foreground" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Dialogo>
       )}
 
       {reparto && (
@@ -126,6 +126,7 @@ export default function CompartirVentaBoton({ leadId }: { leadId: number }) {
           onGuardado={() => setReparto(null)}
         />
       )}
+      </Portal>
     </>
   );
 }

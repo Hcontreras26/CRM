@@ -1,18 +1,21 @@
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import { useCampaigns } from '../hooks/useCampaigns';
 import { PeriodSelector, ConsolidatedView } from '../components/shared';
 
 /**
  * Vista consolidada Meta + Google (CRM-104).
  * Sub-rutas: /campaigns/meta y /campaigns/google
+ *
+ * Rediseño #1441: de borde a borde, sin tarjetas.
  */
 export default function CampaignsPage() {
   const { activeProject } = useProjectContext();
   const all = useCampaigns(activeProject?.id);
 
   return (
-    <div className="space-y-6 pb-8">
+    <Pantalla>
       <PageHeader
         title="Campañas Publicitarias"
         subtitle={activeProject ? `${activeProject.nombre} — Vista consolidada Meta + Google` : 'Selecciona un proyecto'}
@@ -21,12 +24,10 @@ export default function CampaignsPage() {
       <PeriodSelector all={all} />
 
       {all.loading ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-          {[1, 2, 3, 4].map(i => <div key={i} className="h-28 bg-muted/50 rounded-lg animate-pulse" />)}
-        </div>
+        <div className="h-[74px] animate-pulse border-b border-border bg-muted/40" aria-busy="true" />
       ) : (
         <ConsolidatedView data={all.consolidated} project={activeProject} />
       )}
-    </div>
+    </Pantalla>
   );
 }

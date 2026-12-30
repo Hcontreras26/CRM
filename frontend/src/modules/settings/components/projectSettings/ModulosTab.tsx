@@ -30,7 +30,7 @@ export default function ModulosTab({ project, onSaved }) {
     setSaving(true);
     try {
       await client.patch(`/projects/${project.id}`, { modules });
-      toast({ title: 'Modulos actualizados', description: 'Recarga el navegador para ver el nuevo sidebar' });
+      toast({ title: 'Módulos actualizados', description: 'Recarga el navegador para ver el nuevo sidebar' });
       onSaved?.();
     } catch (err) {
       toast({ title: 'Error', description: err?.data?.error || err.message, variant: 'destructive' });
@@ -40,14 +40,14 @@ export default function ModulosTab({ project, onSaved }) {
   return (
     <div className="space-y-5 max-w-3xl">
       <SectionTitle
-        title="Modulos activos"
-        subtitle="Define que secciones del CRM estan disponibles para este proyecto. El sidebar y los endpoints respetan estos toggles."
+        title="Módulos activos"
+        subtitle="Define qué secciones del CRM están disponibles para este proyecto. El sidebar y los endpoints respetan estos toggles."
       />
 
       <div className="p-3 rounded-md bg-muted/30 border border-border">
         <p className="text-xs font-medium text-muted-foreground mb-2">Aplicar preset</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <button onClick={() => applyPreset('crm')} className="px-3 py-2 rounded-md bg-card border border-border text-xs font-semibold hover:bg-muted">CRM Formacion</button>
+          <button onClick={() => applyPreset('crm')} className="px-3 py-2 rounded-md bg-card border border-border text-xs font-semibold hover:bg-muted">CRM Formación</button>
           <button onClick={() => applyPreset('ia')} className="px-3 py-2 rounded-md bg-card border border-border text-xs font-semibold hover:bg-muted">Plataforma IA</button>
           <button onClick={() => applyPreset('minimal')} className="px-3 py-2 rounded-md bg-card border border-border text-xs font-semibold hover:bg-muted">Minimal</button>
         </div>
@@ -83,7 +83,7 @@ export default function ModulosTab({ project, onSaved }) {
 
       <div className="flex justify-end pt-2">
         <button onClick={handleSave} disabled={saving} className="px-5 py-2.5 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 shadow disabled:opacity-50">
-          {saving ? 'Guardando...' : 'Guardar modulos'}
+          {saving ? 'Guardando...' : 'Guardar módulos'}
         </button>
       </div>
     </div>

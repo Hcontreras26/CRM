@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, act, cleanup, within } from '@testing-library/react';
+import { render, screen, act, cleanup, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 /**
  * #1391 · Facturas, la lista. La misma prueba en el 360 y en ISEIE:
  *   · la cabecera en una fila: el vídeo del tutorial pasa a «Ver cómo funciona» y
- *     «Facturación automática» y «Configuración», a la derecha de las pestañas;
+ *     «Facturación automática» y «Configuración», en el mismo menú;
  *   · «Configuración», solo a quien tiene `facturas.configurar` (a la gestora le
  *     salía y la pantalla la echaba);
  *   · el pie dice que los borradores no cuentan en «Total facturas» (6 arriba,
@@ -74,26 +74,25 @@ const pintar = async () => {
 };
 
 describe('#1391 · Facturas, la lista', () => {
-  it('la cabecera ya no lleva «Tutorial»: el vídeo va en «Ver cómo funciona»', async () => {
+  it('el vídeo va en el menú «Ver cómo funciona», no como botón suelto', async () => {
     await pintar();
     const nueva = screen.getByRole('link', { name: /Nueva factura/ });
-    expect(within(nueva.parentElement).queryByText(/Tutorial/)).toBeNull();
-    const video = screen.getByRole('button', { name: /Vídeo tutorial/ });
-    expect(video.parentElement.textContent).toMatch(/Ver cómo funciona:/);
-    // «Facturación automática» y «Configuración», junto a las pestañas y no en la cabecera.
-    expect(within(nueva.parentElement).queryByText(/Facturación automática|Configuración/)).toBeNull();
-    const otras = screen.getByRole('navigation', { name: 'Otras pantallas de Facturas' });
-    expect(within(otras).getByRole('link', { name: /Facturación automática/ })).toBeTruthy();
-    expect(within(otras).getByRole('link', { name: /Configuración/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /tutorial/i })).toBeNull();
+    const menu = screen.getByRole('menu', { name: 'Más acciones' });
+    expect(within(menu).getByRole('menuitem', { name: /Vídeo tutorial/ })).toBeTruthy();
+    // Las otras pantallas de Facturas, en el mismo menú: a la vista solo queda «Nueva factura».
+    expect(nueva).toBeTruthy();
+    expect(within(menu).getByRole('menuitem', { name: /Facturación automática/ }).getAttribute('href')).toMatch(/automatica$/);
+    expect(within(menu).getByRole('menuitem', { name: /Configuración/ }).getAttribute('href')).toMatch(/configuracion$/);
   });
 
   it('«Configuración», solo con `facturas.configurar`', async () => {
     await pintar();
-    expect(screen.getByRole('link', { name: /Configuración/ })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: /Configuración/ })).toBeTruthy();
     cleanup();
     sesion.permissions = { 'facturas.view': true, 'facturas.create': true, 'facturas.emitir': true };
     await pintar();
-    expect(screen.queryByRole('link', { name: /Configuración/ })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: /Configuración/ })).toBeNull();
   });
 
   it('el pie dice que los borradores no cuentan en el total', async () => {
@@ -109,8 +108,15 @@ describe('#1391 · Facturas, la lista', () => {
 
   it('los filtros llevan los atajos de periodo', async () => {
     await pintar();
-    expect(screen.getByRole('button', { name: 'Hoy' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Mes pasado' })).toBeTruthy();
+    const periodo = screen.getByRole('combobox', { name: 'Periodo' });
+    expect(within(periodo).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Cualquier fecha', 'Hoy', 'Ayer', 'Esta semana', 'Semana pasada', 'Este mes', 'Mes pasado', 'Elegir fechas',
+    ]);
+    get.mockClear();
+    fireEvent.change(periodo, { target: { value: 'hoy' } });
+    await esperar(); await esperar();
+    expect(periodo.value).toBe('hoy');
+    expect(get.mock.calls.some(([u]) => /^\/invoices\?.*from=\d{4}-\d{2}-\d{2}/.test(u))).toBe(true);
   });
 
   // QA (#1443), ronda 1 · a 375 px los botones de una fila se apilaban en una
@@ -118,11 +124,11 @@ describe('#1391 · Facturas, la lista', () => {
   // «sin entregar» medían 20 px, poco para el dedo.
   it('en el móvil: las acciones no se apilan y lo que se pulsa tiene alto para el dedo', async () => {
     await pintar();
-    const acciones = screen.getByText('Jorge Pérez').closest('tr').lastElementChild;
-    expect(acciones.className).toMatch(/min-w-\[15rem\]/);
-    const otras = screen.getByRole('navigation', { name: 'Otras pantallas de Facturas' });
-    for (const a of within(otras).getAllByRole('link')) expect(a.className).toMatch(/min-h-8/);
-    expect(screen.getAllByRole('button', { name: /sin entregar/ })[0].className).toMatch(/min-h-7/);
+    const fila = screen.getByText('Jorge Pérez').closest('tr');
+    expect(fila.className).toMatch(/max-sm:grid /);
+    // En la fila, solo «Ver», lo pendiente y el «⋮»: lo demás va dentro del menú.
+    expect(within(fila.lastElementChild).getAllByRole('button').length).toBeLessThanOrEqual(3);
+    expect(screen.getAllByRole('button', { name: /Sin entregar/ })[0].className).toMatch(/min-h-7/);
   });
 
   // QA (#1443), ronda 3 · con un lector de pantalla los filtros no tenían nombre
@@ -131,11 +137,14 @@ describe('#1391 · Facturas, la lista', () => {
     await pintar();
     expect(screen.getByRole('textbox', { name: 'Buscar factura' })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Estado' })).toBeTruthy();
+    // Las dos casillas salen al pedir «Elegir fechas».
+    expect(screen.queryByLabelText('Desde')).toBeNull();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Periodo' }), { target: { value: 'fechas' } });
     expect(screen.getByLabelText('Desde').getAttribute('type')).toBe('date');
     expect(screen.getByLabelText('Hasta').getAttribute('type')).toBe('date');
-    const pestanas = screen.getByRole('group', { name: 'Tipo de documento' });
-    expect(within(pestanas).getByRole('button', { name: /Facturas/ }).getAttribute('aria-pressed')).toBe('true');
-    expect(within(pestanas).getByRole('button', { name: /Proformas/ }).getAttribute('aria-pressed')).toBe('false');
+    const pestanas = screen.getByRole('tablist', { name: 'Tipo de documento' });
+    expect(within(pestanas).getByRole('tab', { name: /Facturas/ }).getAttribute('aria-selected')).toBe('true');
+    expect(within(pestanas).getByRole('tab', { name: /Proformas/ }).getAttribute('aria-selected')).toBe('false');
   });
 
   // QA (#1443), ronda 4 · si el servidor fallaba al pedir la lista, la pantalla
@@ -179,7 +188,7 @@ describe('#1391 · Facturas, la lista', () => {
   it('en el móvil las cifras de las tarjetas bajan de tamaño y pueden partir de línea', async () => {
     await pintar();
     const c = screen.getByTestId('facturas-totales').className;
-    expect(c).toMatch(/max-sm:\[&_h3\]:text-lg/);
+    expect(c).toMatch(/max-sm:\[&_\.text-xl\]:text-lg/);
     expect(c).toMatch(/overflow-wrap:anywhere/);
   });
 });

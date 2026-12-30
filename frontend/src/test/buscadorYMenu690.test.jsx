@@ -122,8 +122,8 @@ describe('los recientes de las direcciones de antes', () => {
 
   it('el reciente traducido lleva su nombre y su sección de hoy, no «Captación»', () => {
     expect(recienteDeHoy({ label: 'Make', sublabel: 'Captación', to: '/captacion/make' }))
-      // «Conexión» es «Configuración» desde el reparto por bloques (#534, parte 3).
-      .toEqual({ label: 'Webhooks › Make', sublabel: 'Configuración', to: '/conexion/webhooks/make', movido: { entrada: 'Webhooks', pestana: 'Make', seccion: 'Configuración' } });
+      // «Conexión» es «Ajustes › Conexiones» desde el menú corto (#1441).
+      .toEqual({ label: 'Webhooks › Make', sublabel: 'Ajustes › Conexiones', to: '/conexion/webhooks/make', movido: { entrada: 'Webhooks', pestana: 'Make', seccion: 'Ajustes › Conexiones' } });
     expect(recienteDeHoy({ label: 'Webhooks', sublabel: 'Captación', to: '/captacion/webhooks' }).label).toBe('Webhooks › Prospectos');
     // El que no se movió, tal cual.
     const otro = { label: 'Prospectos', sublabel: 'Captación', to: '/prospectos' };
@@ -140,7 +140,7 @@ describe('los recientes de las direcciones de antes', () => {
 
   it('un reciente guardado ya con la dirección nueva (o con `movido: true` de antes) recupera su nombre', () => {
     const viejo = { label: 'Webhooks › Make', sublabel: 'Conexión', to: '/conexion/webhooks/make', movido: true };
-    expect(recienteDeHoy(viejo).movido).toEqual({ entrada: 'Webhooks', pestana: 'Make', seccion: 'Configuración' });
+    expect(recienteDeHoy(viejo).movido).toEqual({ entrada: 'Webhooks', pestana: 'Make', seccion: 'Ajustes › Conexiones' });
     // Uno normal con esa misma dirección (que no se movió) se queda como está.
     const normal = { label: 'Make', sublabel: 'X', to: '/conexion/webhooks/make' };
     expect(recienteDeHoy(normal)).toBe(normal);

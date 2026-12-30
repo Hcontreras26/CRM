@@ -99,7 +99,7 @@ export default function SidebarLabelsTab({ project, onSaved }: Props) {
           return (
             <div key={section} className="border border-border rounded-md overflow-hidden">
               <div className="bg-muted/40 px-4 py-2 border-b border-border flex items-center gap-3">
-                <span className="text-secundario font-bold uppercase tracking-wider text-muted-foreground/80">Sección</span>
+                <span className="text-secundario font-medium text-muted-foreground/80">Sección</span>
                 <input
                   value={sectionOverride || ''}
                   onChange={(e) => setOne(section, e.target.value)}
@@ -114,7 +114,7 @@ export default function SidebarLabelsTab({ project, onSaved }: Props) {
                     aria-label={`Restaurar etiqueta de ${section}`}
                     className="text-secundario text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
                   >
-                    <ArrowCounterClockwise size={11} weight="bold" /> reset
+                    <ArrowCounterClockwise size={11} weight="bold" /> Reset
                   </button>
                 )}
               </div>
@@ -124,7 +124,7 @@ export default function SidebarLabelsTab({ project, onSaved }: Props) {
                   return (
                     <div key={`${section}-${label}-${type}`} className="px-4 py-2 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 text-sm">
                       <div className="flex items-center gap-2 sm:gap-3 sm:contents">
-                        <span className={`text-secundario font-bold uppercase rounded px-1.5 py-0.5 flex-shrink-0 ${
+                        <span className={`text-secundario font-medium rounded px-1.5 py-0.5 flex-shrink-0 ${
                           type === 'group' ? 'bg-warning-soft text-warning-soft-foreground' :
                           type === 'child' ? 'bg-muted text-muted-foreground' :
                           'bg-primary/10 text-primary'
@@ -147,7 +147,7 @@ export default function SidebarLabelsTab({ project, onSaved }: Props) {
                           aria-label={`Restaurar etiqueta de ${label}`}
                           className="text-secundario text-muted-foreground hover:text-foreground inline-flex items-center gap-1 flex-shrink-0 self-start sm:self-auto"
                         >
-                          <ArrowCounterClockwise size={11} weight="bold" /> reset
+                          <ArrowCounterClockwise size={11} weight="bold" /> Reset
                         </button>
                       )}
                     </div>
@@ -171,7 +171,7 @@ export default function SidebarLabelsTab({ project, onSaved }: Props) {
               type="button"
               onClick={handleResetAll}
               disabled={saving}
-              className="h-9 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted disabled:opacity-50"
+              className="h-8 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted disabled:opacity-50"
             >
               Limpiar todo
             </button>
@@ -180,7 +180,7 @@ export default function SidebarLabelsTab({ project, onSaved }: Props) {
             type="button"
             onClick={handleSave}
             disabled={saving || !hasChanges}
-            className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
+            className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
           >
             {saving ? 'Guardando…' : 'Guardar'}
           </button>

@@ -39,7 +39,7 @@ export type IdRecorridoLinks =
 type RecorridoLinks = Omit<RecorridoCobros, 'id'> & { id: IdRecorridoLinks };
 
 /** Dónde se conecta Stripe para los links (el aviso «Conectar Stripe» de cada sitio). */
-const CONECTAR_STRIPE = 'Lo conecta un admin en Configuración › Integraciones › Links de pago (la clave de los links del campus).';
+const CONECTAR_STRIPE = 'Lo conecta un admin en Ajustes › Conexiones › Integraciones › Links de pago (la clave de los links del campus).';
 
 export const RECORRIDOS_LINKS: Record<IdRecorridoLinks, RecorridoLinks> = {
   // ─── Comercial › Links de pago: la pantalla ──────────────────────────────────
@@ -130,7 +130,7 @@ export const RECORRIDOS_LINKS: Record<IdRecorridoLinks, RecorridoLinks> = {
       },
       {
         titulo: 'Cuando lo paga',
-        texto: 'No hay que apuntar nada: el cobro entra en su venta, salda su cuota (con la etiqueta Stripe) y va a la cola de facturación de Finanzas › Facturas, una factura por cobro. El link pasa a «Pagado».',
+        texto: 'No hay que apuntar nada: el cobro entra en su venta, salda su cuota (con la etiqueta Stripe) y va a la cola de facturación de Dinero › Facturación, una factura por cobro. El link pasa a «Pagado».',
       },
       { titulo: 'Y listo', texto: FINAL },
     ],
@@ -235,7 +235,7 @@ export const RECORRIDOS_LINKS: Record<IdRecorridoLinks, RecorridoLinks> = {
         donde: anclaje('ventas-plan-pago'),
         permiso: 'links_pago.crear',
         titulo: 'Generar plan de pago',
-        texto: 'Si va a plazos: un link por cada cuota pendiente, con su importe y su fecha, o el cobro automático (el alumno paga la primera, guarda la tarjeta y Stripe cobra las demás solas). Dentro tiene su propio «Ver recorrido».',
+        texto: 'En el «⋮». Si va a plazos: un link por cada cuota pendiente, con su importe y su fecha, o el cobro automático (el alumno paga la primera, guarda la tarjeta y Stripe cobra las demás solas). Dentro tiene su propio «Ver recorrido».',
       },
       {
         donde: anclaje('links-pago'),
@@ -346,7 +346,7 @@ export const RECORRIDOS_LINKS: Record<IdRecorridoLinks, RecorridoLinks> = {
         donde: anclaje('ventas-plan-pago'),
         permiso: 'links_pago.crear',
         titulo: 'Cómo se activa',
-        texto: '«Generar plan de pago», marca «Cobrar automáticamente con Stripe en las fechas de las cuotas» y «Activar y generar el link de la cuota …». Manda al alumno solo ese link.',
+        texto: '«⋮ › Generar plan de pago», marca «Cobrar automáticamente con Stripe en las fechas de las cuotas» y «Activar y generar el link de la cuota …». Manda al alumno solo ese link.',
       },
       {
         titulo: 'Si el campus no puede',

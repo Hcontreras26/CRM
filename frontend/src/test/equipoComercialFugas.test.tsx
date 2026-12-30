@@ -101,7 +101,7 @@ describe('Facturas: los botones que el servidor le niega a quien lleva equipo', 
     expect(screen.getByTitle('Editar IVA, datos del cliente, concepto o fechas')).toBeTruthy();
     expect(screen.getByTitle('Crear factura rectificativa (de abono)')).toBeTruthy();
     expect(screen.getByTitle('Asociar esta factura a una venta del cliente')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Anular/ })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: /^Anular/ })).toBeTruthy();
     expect(screen.getByTitle('Eliminar: solo si se emitió por error (si no, «Anular»)')).toBeTruthy();
     expect(screen.queryByText(/Llevas un equipo comercial/)).toBeNull();
   });
@@ -116,7 +116,7 @@ describe('Facturas: los botones que el servidor le niega a quien lleva equipo', 
       expect(screen.queryByTitle('Editar IVA, datos del cliente, concepto o fechas')).toBeNull();
       expect(screen.queryByTitle('Crear factura rectificativa (de abono)')).toBeNull();
       expect(screen.queryByTitle('Asociar esta factura a una venta del cliente')).toBeNull();
-      expect(screen.queryByRole('button', { name: /^Anular/ })).toBeNull();
+      expect(screen.queryByRole('menuitem', { name: /^Anular/ })).toBeNull();
       expect(screen.queryByTitle('Eliminar: solo si se emitió por error (si no, «Anular»)')).toBeNull();
       expect(screen.getByText(/Llevas un equipo comercial/)).toBeTruthy();
     } finally {

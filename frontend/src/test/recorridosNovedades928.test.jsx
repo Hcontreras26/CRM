@@ -60,6 +60,7 @@ const { default: DashboardPage } = await import('@/shared/pages/DashboardPage');
 const { default: SalesPage } = await import('@/modules/sales/pages/SalesPage');
 const { default: SaleDetailPage } = await import('@/modules/sales/pages/SaleDetailPage');
 const { default: Sidebar } = await import('@/shared/components/layout/Sidebar');
+const { default: BarraInferior } = await import('@/shared/components/layout/BarraInferior');
 
 const SRC = path.resolve(__dirname, '..');
 
@@ -98,9 +99,10 @@ const responder = async (url) => RESPUESTAS[String(url).split('?')[0]] ?? { succ
 
 const PANTALLAS = {
   'menu-bloques': {
-    // En jsdom no hay `matchMedia`: el menú que se ve es el del cajón (`onNavigate`).
-    pintar: () => <MemoryRouter><Sidebar onNavigate={() => {}} /></MemoryRouter>,
-    cargada: 'Buscar…',
+    // En jsdom no hay `matchMedia`: el menú que se ve es el del móvil, «Más» (#1441),
+    // con la barra de abajo, que es donde vive «Buscar» en el móvil.
+    pintar: () => <MemoryRouter><Sidebar movil onNavigate={() => {}} /><BarraInferior masAbierto /></MemoryRouter>,
+    cargada: 'Más',
     permisos: ['leads.view', 'ventas.view', 'products.view', 'accounting.view', 'integrations.view', 'proceso.view'],
   },
   'hoy-dashboard': {
@@ -150,9 +152,19 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
+/** En el «Más» del móvil (#1441) el del menú va dentro de «Ayuda y manual», cerrada. */
+const abrirAyuda = () => {
+  const ayuda = screen.queryByRole('button', { name: 'Ayuda y manual' });
+  if (ayuda?.getAttribute('aria-expanded') === 'false') fireEvent.click(ayuda);
+};
+
+/** El de la ficha de la venta va dentro del «⋮» en cuanto llega su rediseño; los demás, en su botón. */
+const botonRecorrido = (nombre) => screen.queryByRole('menuitem', { name: nombre }) || screen.getByRole('button', { name: nombre });
+
 /** Desde la #1012 ninguno sale solo: se abre con su botón. */
 const abrir = async (id) => {
-  fireEvent.click(await screen.findByRole('button', { name: `Ver recorrido: ${RECORRIDOS_COBROS[id].titulo}` }, { timeout: 3000 }));
+  abrirAyuda();
+  fireEvent.click(await waitFor(() => botonRecorrido(`Ver recorrido: ${RECORRIDOS_COBROS[id].titulo}`), { timeout: 3000 }));
 };
 
 describe('los recorridos de las novedades (#928, tanda A)', () => {
@@ -180,7 +192,7 @@ describe('los recorridos de las novedades (#928, tanda A)', () => {
 
   it('las pantallas con barra fija arriba dejan margen de scroll a lo señalado', () => {
     for (const f of ['shared/pages/DashboardPage.jsx', 'modules/sales/pages/SalesPage.tsx', 'modules/sales/pages/SaleDetailPage.tsx']) {
-      expect(fs.readFileSync(path.join(SRC, f), 'utf8'), f).toContain('[&_[data-recorrido]]:scroll-mt-40');
+      expect(fs.readFileSync(path.join(SRC, f), 'utf8'), f).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
     }
   });
 });
@@ -211,7 +223,8 @@ describe.each(IDS)('%s: la pantalla de verdad, recorrida entera', (id) => {
     await new Promise((r) => setTimeout(r, 1000));
     const [primero, segundo] = titulos(id, (k) => permisos.has(k));
     expect(screen.queryByRole('dialog', { name: primero })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: `Ver recorrido: ${RECORRIDOS_NOVEDADES[id].titulo}` }));
+    abrirAyuda();
+    fireEvent.click(botonRecorrido(`Ver recorrido: ${RECORRIDOS_NOVEDADES[id].titulo}`));
     fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));
     expect(screen.getByRole('dialog', { name: segundo })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Atrás/ }));
@@ -261,16 +274,17 @@ describe('quién ve qué', () => {
   });
 
   it('el menú: un bloque que esa persona no tiene no se pinta y su paso se salta', async () => {
-    // Una gestora sin Finanzas ni Configuración.
+    // Una gestora sin Dinero ni lo de «Más» (#1441: Configuración pasó a Ajustes, y su
+    // «Mi cuenta» sí la tiene).
     yo.current = { id: 41, role: 'gestor', nombre: 'Marta' };
     for (const p of ['leads.view', 'ventas.view', 'proceso.view']) permisos.add(p);
     render(PANTALLAS['menu-bloques'].pintar());
-    await screen.findAllByText('Buscar…', {}, { timeout: 5000 });
+    await screen.findAllByText('Más', {}, { timeout: 5000 });
     await abrir('menu-bloques');
     await screen.findByRole('dialog', { name: 'El menú, por bloques' }, { timeout: 3000 });
     const vistos = recorrer(8);
-    expect(vistos).not.toContain('Finanzas');
-    expect(vistos).not.toContain('Configuración');
+    expect(vistos).not.toContain('Dinero');
+    expect(vistos).not.toContain('Más');
     expect(vistos).toContain('El bloque Hoy');
     expect(vistos.at(-1)).toBe('Y listo');
   });

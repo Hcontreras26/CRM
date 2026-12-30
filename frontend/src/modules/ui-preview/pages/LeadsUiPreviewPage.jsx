@@ -18,6 +18,7 @@ import StatusBadge, { STATUS_LABELS } from '@/shared/components/ui/StatusBadge';
 import ChannelBadge from '@/shared/components/ui/ChannelBadge';
 import PreviewFilterBar, { PreviewMetricsRow } from '../components/PreviewFilterBar';
 import { cn } from '@/shared/lib/utils';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 const STATUS_FILTERS = [
   { key: '', label: 'Todos los estados' },
@@ -362,14 +363,14 @@ export default function LeadsUiPreviewPage() {
             <button
               type="button"
               onClick={() => navigate('/prospectos')}
-              className="h-9 inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted transition-colors"
+              className="h-9 inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 text-[14px] font-semibold hover:bg-muted transition-colors"
             >
               Vista actual
             </button>
             <button
               type="button"
               onClick={() => navigate('/prospectos?new=1')}
-              className="h-9 inline-flex items-center gap-2 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
+              className={buttonVariants()}
             >
               <Plus size={15} weight="bold" />
               Nuevo prospecto
@@ -409,7 +410,7 @@ export default function LeadsUiPreviewPage() {
       <PreviewMetricsRow summary={filterSummary} />
 
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-[14px] text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
           {error}
         </div>
       )}
@@ -430,8 +431,8 @@ export default function LeadsUiPreviewPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[940px] text-sm">
-              <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+            <table className="w-full min-w-[940px] text-[14px]">
+              <thead className="bg-muted/40 text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 text-left font-semibold">Prospecto</th>
                   <th className="px-4 py-3 text-left font-semibold">Estado</th>
@@ -446,7 +447,7 @@ export default function LeadsUiPreviewPage() {
                   <SkeletonRows />
                 ) : visibleLeads.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-12 text-center text-sm text-muted-foreground">
+                    <td colSpan={6} className="px-4 py-12 text-center text-[14px] text-muted-foreground">
                       No hay prospectos con estos filtros.
                     </td>
                   </tr>
@@ -587,10 +588,10 @@ export default function LeadsUiPreviewPage() {
                   </div>
                   <div className="min-w-0">
                     <h3 className="truncate font-semibold">{selectedLead.nombre}</h3>
-                    <p className="truncate text-sm text-muted-foreground">{selectedLead.email || selectedLead.telefono || 'Sin contacto'}</p>
+                    <p className="truncate text-[14px] text-muted-foreground">{selectedLead.email || selectedLead.telefono || 'Sin contacto'}</p>
                   </div>
                 </div>
-                <div className="space-y-2 text-sm">
+                <div className="space-y-2 text-[14px]">
                   <InfoRow icon={UserCircle} label="Gestor" value={selectedLead.responsable_nombre || selectedLead.gestor || 'Sin asignar'} />
                   <InfoRow icon={CalendarBlank} label="Recordatorio" value={reminderLabel(selectedLead.next_reminder_at).label} />
                   <InfoRow icon={Sparkle} label="Programa" value={selectedLead.producto_nombre || selectedLead.producto_interes || 'Sin programa'} />
@@ -599,20 +600,20 @@ export default function LeadsUiPreviewPage() {
                 <button
                   type="button"
                   onClick={() => navigate(`/prospectos/${selectedLead.id}`)}
-                  className="h-9 w-full inline-flex items-center justify-center gap-2 rounded-md bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
+                  className={buttonVariants({ className: 'w-full' })}
                 >
                   Abrir ficha actual
                   <ArrowRight size={14} weight="bold" />
                 </button>
               </div>
             ) : (
-              <p className="mt-4 text-sm text-muted-foreground">Selecciona un prospecto de la tabla.</p>
+              <p className="mt-4 text-[14px] text-muted-foreground">Selecciona un prospecto de la tabla.</p>
             )}
           </section>
 
           <section className="rounded-lg border border-border bg-card p-4">
             <h2 className="font-semibold">Decisiones UX aplicadas</h2>
-            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+            <ul className="mt-3 space-y-2 text-[14px] text-muted-foreground">
               <li>Filtros principales en una sola franja.</li>
               <li>Tabla densa, con prioridad y siguiente accion visibles.</li>
               <li>Panel lateral de lectura sin abrir modales.</li>

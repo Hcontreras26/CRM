@@ -13,6 +13,19 @@ const PROJECT_LOGO_MAP = {
   'fono-aprende':     { light: `${BASE}/projects/fono-aprende.webp`,        dark: `${BASE}/projects/fono-aprende.webp` },
 };
 
+// La MARCA de cada campus: solo el símbolo de su logo, recortado en cuadrado
+// (frontend/public/projects/marcas/<slug>.webp). Es lo que cabe y se lee en un
+// azulejo de 24-48 px; el logotipo apaisado de la web (`logo_url`) no se lee ahí.
+// ICTESS US comparte la marca de ICTESS.
+const MARCAS = ['academia-ia', 'fono-aprende', 'ictess', 'isaeg', 'isecd', 'isef', 'iseih', 'isslogg', 'psiko-aprende'];
+const MARCA_DE = { 'ictess-us': 'ictess' };
+
+export function getMarcaLocal(slug) {
+  if (!slug) return null;
+  const clave = MARCA_DE[slug] || slug;
+  return MARCAS.includes(clave) ? `${BASE}/projects/marcas/${clave}.webp` : null;
+}
+
 export function getLocalLogo(slug, theme = 'light') {
   const entry = slug ? PROJECT_LOGO_MAP[slug] : null;
   if (!entry) return null;

@@ -41,30 +41,30 @@ function abrir(ruta) {
 describe('la cabecera de Ventas (#79 punto 3)', () => {
   it('en Ventas se ve «Análisis de ventas» y lleva a Análisis de ventas', () => {
     abrir('/finanzas/ventas');
-    // Desde #1390, enlace junto a los filtros (arriba los botones caían en dos filas).
-    const vistas = screen.getByRole('navigation', { name: 'Otras vistas de las ventas' });
-    fireEvent.click(within(vistas).getByRole('link', { name: 'Análisis de ventas' }));
+    // En el «⋮» de la cabecera: a la vista solo queda «Nueva venta».
+    const vistas = screen.getByRole('menu', { name: 'Otras vistas de las ventas' });
+    fireEvent.click(within(vistas).getByRole('menuitem', { name: 'Análisis de ventas' }));
     expect(screen.getByText('pantalla de análisis')).toBeInTheDocument();
   });
 
   it('en Ventas se ve «Ventas sin formación» y lleva a esa pantalla (#41)', () => {
     abrir('/finanzas/ventas');
-    fireEvent.click(screen.getByRole('link', { name: 'Ventas sin formación' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Ventas sin formación' }));
     expect(screen.getByText('ventas sin formación')).toBeInTheDocument();
   });
 
   it('el menú «Nueva venta» se cierra al pulsar fuera', () => {
     abrir('/finanzas/ventas');
     fireEvent.click(screen.getByRole('button', { name: /Nueva venta/ }));
-    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(screen.getByRole('menu', { name: 'Nueva venta' })).toBeInTheDocument();
     fireEvent.mouseDown(document.body);
-    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.queryByRole('menu', { name: 'Nueva venta' })).toBeNull();
   });
 
   it('y pulsar dentro del menú no lo cierra antes de tiempo', () => {
     abrir('/finanzas/ventas');
     fireEvent.click(screen.getByRole('button', { name: /Nueva venta/ }));
-    fireEvent.mouseDown(screen.getByRole('menu'));
-    expect(screen.getByRole('menu')).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('menu', { name: 'Nueva venta' }));
+    expect(screen.getByRole('menu', { name: 'Nueva venta' })).toBeInTheDocument();
   });
 });

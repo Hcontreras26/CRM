@@ -86,7 +86,7 @@ export default function GeneralTab({ project, onSaved }) {
             className={inputClass}
           />
           <p className="text-secundario text-muted-foreground">
-            Si la dejas vacia se muestra el emoji. La URL debe ser publica y servir CORS para imagenes.
+            Si la dejas vacía se muestra el emoji. La URL debe ser pública y servir CORS para imágenes.
           </p>
         </div>
       </div>
@@ -110,7 +110,7 @@ export default function GeneralTab({ project, onSaved }) {
             ariaLabel="Tipo de proyecto"
           />
         </Field>
-        <Field label="Alerta inactividad" hint="Dias sin contacto para avisar">
+        <Field label="Alerta inactividad" hint="Días sin contacto para avisar">
           <input type="number" min="1" max="365" value={form.dias_alerta_inactividad} onChange={e => setForm({ ...form, dias_alerta_inactividad: e.target.value })} className={inputClass} />
         </Field>
       </div>
@@ -182,7 +182,7 @@ export default function GeneralTab({ project, onSaved }) {
           >
             {logoPreviewSrc
               ? <img src={logoPreviewSrc} alt={form.nombre} className="max-h-11 max-w-[200px]" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-              : <span className="text-base font-bold text-[#1d2530]">{form.nombre}</span>}
+              : <span className="text-base font-semibold text-[#1d2530]">{form.nombre}</span>}
           </div>
           <p className="bg-card px-5 py-2 text-xs text-muted-foreground">Vista previa de la cabecera</p>
         </div>
@@ -200,10 +200,10 @@ export default function GeneralTab({ project, onSaved }) {
         </Field>
       </div>
 
-      <SectionTitle title="Terminologia del proyecto" subtitle="Como se llaman &quot;productos&quot; aqui (ej Formacion, Plan, Servicio)" />
+      <SectionTitle title="Terminología del proyecto" subtitle="Cómo se llaman &quot;productos&quot; aquí (ej Formación, Plan, Servicio)" />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="Producto singular">
-          <input value={form.producto_label} onChange={e => setForm({ ...form, producto_label: e.target.value })} className={inputClass} placeholder="Formacion" />
+          <input value={form.producto_label} onChange={e => setForm({ ...form, producto_label: e.target.value })} className={inputClass} placeholder="Formación" />
         </Field>
         <Field label="Producto plural">
           <input value={form.producto_label_plural} onChange={e => setForm({ ...form, producto_label_plural: e.target.value })} className={inputClass} placeholder="Formaciones" />

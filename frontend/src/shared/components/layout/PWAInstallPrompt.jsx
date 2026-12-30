@@ -31,11 +31,9 @@ export default function PWAInstallPrompt() {
   return (
     <div
       role="alert"
-      className="fixed bottom-24 left-4 right-4 sm:left-auto sm:right-5 sm:w-80 z-50 bg-card border border-border rounded-xl shadow-popover p-4 flex items-start gap-3 animate-in slide-in-from-bottom-4 duration-300"
+      className="fixed bottom-24 left-4 right-4 sm:left-auto sm:right-5 sm:w-80 z-50 bg-card border border-border rounded-lg shadow-popover p-4 flex items-start gap-3 animate-in slide-in-from-bottom-4 duration-300"
     >
-      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-        <DeviceMobile size={20} weight="duotone" className="text-primary" />
-      </div>
+      <DeviceMobile size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold text-foreground">Instalar {MARCA}</p>
         <p className="text-xs text-muted-foreground mt-0.5">Accede más rápido desde tu escritorio o móvil.</p>
@@ -43,7 +41,7 @@ export default function PWAInstallPrompt() {
           onClick={promptInstall}
           className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
         >
-          <DownloadSimple size={14} weight="bold" />
+          <DownloadSimple size={16} />
           Instalar app
         </button>
       </div>
@@ -52,7 +50,7 @@ export default function PWAInstallPrompt() {
         aria-label="Cerrar"
         className="text-muted-foreground hover:text-foreground transition-colors flex-shrink-0 mt-0.5"
       >
-        <X size={16} weight="bold" />
+        <X size={16} />
       </button>
     </div>
   );

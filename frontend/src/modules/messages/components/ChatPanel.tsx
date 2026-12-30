@@ -28,12 +28,12 @@ export default function ChatPanel({ conversation, messages, loading, currentUser
     return (
       <div className="flex-1 flex items-center justify-center bg-muted/10">
         <div className="text-center space-y-3 text-muted-foreground">
-          <div className="w-20 h-20 mx-auto rounded-full bg-muted/40 flex items-center justify-center">
-            <ChatCircleText size={40} weight="thin" />
+          <div className="w-14 h-14 mx-auto rounded-full bg-muted/40 flex items-center justify-center">
+            <ChatCircleText size={28} weight="thin" aria-hidden="true" />
           </div>
           <div>
-            <p className="text-lg font-medium text-foreground/70">{MARCA} · Chat</p>
-            <p className="text-xs mt-1">Selecciona una conversación o inicia una nueva</p>
+            <p className="text-base font-semibold text-foreground/80">{MARCA} · Chat</p>
+            <p className="mt-1 text-sm">Selecciona una conversación o inicia una nueva</p>
           </div>
         </div>
       </div>
@@ -46,13 +46,13 @@ export default function ChatPanel({ conversation, messages, loading, currentUser
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-[radial-gradient(circle_at_20%_50%,rgba(120,119,198,0.03),transparent_50%),radial-gradient(circle_at_80%_50%,rgba(120,119,198,0.03),transparent_50%)]">
       {/* Header */}
-      <div className="flex items-center gap-3 px-4 py-2.5 border-b border-border bg-card/80 backdrop-blur-sm">
+      <div className="flex h-[52px] items-center gap-3 border-b border-border bg-card px-4">
         {onBack && (
-          <button onClick={onBack} className="md:hidden p-1.5 rounded-md hover:bg-muted">
+          <button onClick={onBack} aria-label="Volver a los chats" className="md:hidden flex h-8 w-8 items-center justify-center rounded-[7px] hover:bg-muted">
             <ArrowLeft size={18} />
           </button>
         )}
-        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-muted to-muted/60 flex items-center justify-center overflow-hidden">
+        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-muted to-muted/60 flex items-center justify-center overflow-hidden">
           {conversation.other_user?.avatar_url
             ? <img src={conversation.other_user.avatar_url} alt="" className="w-full h-full object-cover" />
             : <UserCircle size={26} weight="fill" className="text-muted-foreground/70" />
@@ -60,9 +60,9 @@ export default function ChatPanel({ conversation, messages, loading, currentUser
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold truncate">{name}</p>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {isOtherTyping ? (
-            <span className="text-success font-medium">escribiendo...</span>
+            <span className="text-success font-medium">Escribiendo...</span>
             ) : (
               conversation.other_user?.email
             )}
@@ -79,7 +79,7 @@ export default function ChatPanel({ conversation, messages, loading, currentUser
         )}
         {!loading && messages.length === 0 && (
           <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-            <p className="text-xs">Sin mensajes. Saluda.</p>
+            <p className="text-sm">Sin mensajes. Saluda.</p>
           </div>
         )}
         {messages.map((m, i) => {
@@ -89,7 +89,7 @@ export default function ChatPanel({ conversation, messages, loading, currentUser
             <div key={m.id}>
               {showDate && (
                 <div className="flex justify-center my-4">
-                  <span className="text-[10px] bg-muted/60 text-muted-foreground px-3 py-1 rounded-full font-medium">
+                  <span className="rounded-[6px] bg-muted/60 px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                     {new Date(m.created_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
                   </span>
                 </div>

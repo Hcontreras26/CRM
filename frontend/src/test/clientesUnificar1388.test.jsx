@@ -70,25 +70,28 @@ const pintar = async () => {
 };
 
 describe('Clientes · columnas (#1388)', () => {
-  it('sin «Compras» ni «Última compra», con «Próximo vencimiento»', async () => {
+  it('sin «Compras» ni «Última compra», con «Próxima cuota» (antes «Próximo vencimiento»)', async () => {
     await pintar();
     const cabecera = screen.getAllByRole('columnheader').map((th) => th.textContent);
     expect(cabecera).not.toContain('Compras');
     expect(cabecera).not.toContain('Última compra');
-    expect(cabecera).toContain('Próximo vencimiento');
-    expect(cabecera.indexOf('Próximo vencimiento')).toBe(cabecera.indexOf('Pendiente') + 1);
+    expect(cabecera).toContain('Próxima cuota');
+    expect(cabecera.indexOf('Próxima cuota')).toBe(cabecera.indexOf('Pendiente') + 1);
   });
 
   // QA de la #1406, ronda 2: un correo muy largo se llevaba el ancho de la tabla
   // y el nombre bajaba a siete líneas. El correo se corta con «…» (entero en el
   // title) y el nombre tiene un ancho mínimo.
-  it('el correo largo se corta y el nombre no se aplasta', async () => {
+  it('el correo largo no ocupa la fila: va al pasar el ratón, y el nombre no se aplasta', async () => {
+    // Rediseño #1441 (pasada 3): filas de una línea. El correo y el teléfono salen al
+    // pasar el ratón por el nombre (y en la ficha, el CSV y la búsqueda).
     await pintar();
     const fila = within(screen.getByRole('table')).getByText('Ana Ruiz').closest('tr');
-    const correo = within(fila).getByText('ana@ejemplo.com');
-    expect(correo).toHaveClass('truncate');
-    expect(correo).toHaveAttribute('title', 'ana@ejemplo.com');
-    expect(within(fila).getByText('Ana Ruiz')).toHaveClass('min-w-[10rem]');
+    expect(within(fila).queryByText('ana@ejemplo.com')).toBeNull();
+    const nombre = within(fila).getByText('Ana Ruiz');
+    expect(nombre).toHaveClass('truncate');
+    expect(nombre.parentElement.getAttribute('title')).toContain('ana@ejemplo.com');
+    expect(nombre.parentElement).toHaveClass('min-w-[11rem]');
   });
 
   // Ronda 4: «Sin contacto» iba al 60 % del gris apagado: 2,37:1 en claro.
@@ -126,8 +129,8 @@ describe('Clientes · columnas (#1388)', () => {
     const tabla = screen.getByRole('table');
     const filaAna = within(tabla).getByText('Ana Ruiz').closest('tr');
     const filaBea = within(tabla).getByText('Bea Gil').closest('tr');
-    expect(within(filaAna).getByText(/vencida/)).toHaveClass('text-destructive');
-    expect(within(filaBea).queryByText(/vencida/)).toBeNull();
+    expect(within(filaAna).getByText(/Vencida/)).toHaveClass('text-destructive');
+    expect(within(filaBea).queryByText(/vencida/i)).toBeNull();
   });
 });
 
