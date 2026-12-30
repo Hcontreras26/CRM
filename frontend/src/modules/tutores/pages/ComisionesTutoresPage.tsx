@@ -283,7 +283,7 @@ export default function ComisionesTutoresPage() {
         <CifraFranja titulo="Cobrado de sus formaciones" cifra={sinCifras ? '—' : euros(total.base)} />
       </FranjaCifras>
 
-      {ajustes && (
+      {ajustes?.aplica_desde && (
         <p className="border-b border-border bg-card px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
           Un porcentaje de lo cobrado, no de lo vendido, desde el{' '}
           <span className="tabular-nums" title="Y nunca antes de la fecha de inicio de cada tutor">{fechaLegible(String(ajustes.aplica_desde))}</span>.
