@@ -106,6 +106,7 @@ import linksPagoModule from './modules/links-pago/index.js';
 import cobrosExternosModule from './modules/cobros-externos/index.js';
 import monitaskModule from './modules/monitask/index.js';
 import horasModule from './modules/horas/index.js';
+import { startHorasBorradoScheduler } from './jobs/horasBorradoScheduler.js';
 import { cuerpoDeCaptura } from './modules/horas/horas.routes.js';
 import { resolveActiveModules } from './bundles/manifest.js';
 import { query } from './shared/config/db.js';
@@ -630,6 +631,8 @@ if (process.env.NODE_ENV !== 'test') {
     startPaypalCobrosSyncScheduler();
     // Monitask (#236): cada noche, solo con MONITASK_ACTIVO=1.
     startMonitaskSyncScheduler();
+    // Control de horas (#1329): las capturas de meses pagados. Apagado de serie: HORAS_BORRADO_ACTIVO.
+    startHorasBorradoScheduler();
     // Zadarma: un correo al día a quien diga la tarjeta cuando queda poco saldo.
     startZadarmaSaldoScheduler();
     startZadarmaAsignarScheduler();
