@@ -48,7 +48,7 @@ export default function ConversationItem({ conversation: c, active, isOnline, on
 
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline justify-between gap-2">
-          <span className={`text-sm truncate ${hasUnread ? 'font-bold' : 'font-medium'}`}>{name}</span>
+          <span className={`text-sm truncate ${hasUnread ? 'font-semibold' : 'font-medium'}`}>{name}</span>
           <span className={`text-xs flex-shrink-0 ${hasUnread ? 'text-success font-semibold' : 'text-muted-foreground'}`}>
             {time}
           </span>
