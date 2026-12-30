@@ -8,6 +8,7 @@ import ResumenDeAyerYHoy from '@/shared/components/dashboard/ResumenDeAyerYHoy';
 import ActividadDeHoy from '@/shared/components/dashboard/ActividadDeHoy';
 import { TarjetaActividad } from '@/modules/reports/components/ActividadPorComercial';
 import { ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
+import PrioridadesEnHoy from '@/modules/proceso/components/PrioridadesEnHoy';
 import ParaHoyYManana from '@/shared/components/dashboard/ParaHoyYManana';
 import CifrasDeHoy from '@/shared/components/dashboard/CifrasDeHoy';
 import TuDiaDeHoy from '@/shared/components/dashboard/TuDiaDeHoy';
@@ -265,6 +266,9 @@ export default function DashboardPage() {
       {/* LAS CIFRAS DE HOY (#534, parte 5): cuatro cifras con su nombre y su
           recuento, y las dos alertas, que llevan a Prospectos ya filtrado. */}
       {muestra('cifras_hoy') && <CifrasDeHoy stats={stats} today={today} />}
+
+      {/* A quién atender primero, según la IA (Diego, 29/12/2026). */}
+      <PrioridadesEnHoy projectId={proyectoReal} projectIds={campusCsv} onAbrir={setDrawerLeadId} />
 
       {/* Lo que toca, de la cola del proceso (#130). Va ANTES del resumen: lo
           primero de la mañana es que hay que hacer, no que paso ayer. */}
