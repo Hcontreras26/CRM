@@ -1,4 +1,5 @@
 import PageHeader from '@/shared/components/ui/PageHeader';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 // El recorrido guiado de la pantalla (#941, tanda I).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { useEffect, useState, useMemo } from 'react';
@@ -138,13 +139,15 @@ export default function ProductsTreePage() {
   const [verArbol, setVerArbol] = useState(false);
 
   // Cargar árbol (o los de cada campus)
+  const [fallo, setFallo] = useState(false);
+  const [intento, setIntento] = useState(0);
   useEffect(() => {
-    setSelected(null); setCampusSel(null);
+    setSelected(null); setCampusSel(null); setFallo(false);
     if (general) {
       setLoadingTree(true);
       client.get('/product-categories/ambito', { params: ambito || {} })
         .then((res: any) => setArboles(res.data || []))
-        .catch(() => setArboles([]))
+        .catch(() => { setArboles([]); setFallo(true); })
         .finally(() => setLoadingTree(false));
       return;
     }
@@ -152,8 +155,9 @@ export default function ProductsTreePage() {
     setLoadingTree(true);
     getTree(projectId)
       .then(setTree)
+      .catch(() => setFallo(true))
       .finally(() => setLoadingTree(false));
-  }, [projectId, general, ambito]);
+  }, [projectId, general, ambito, intento]);
 
   // Cargar productos al cambiar selección
   useEffect(() => {
@@ -167,9 +171,9 @@ export default function ProductsTreePage() {
         : `/products?projectId=${campus}`);
     pedido
       .then((res: any) => setProducts((res.data as Product[]) || []))
-      .catch(() => setProducts([]))
+      .catch(() => { setProducts([]); setFallo(true); })
       .finally(() => setLoadingProducts(false));
-  }, [projectId, selected, general, campusSel, ambito]);
+  }, [projectId, selected, general, campusSel, ambito, intento]);
 
   const filteredProducts = useMemo(() => {
     if (!productSearch) return products;
@@ -287,7 +291,8 @@ export default function ProductsTreePage() {
             <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando productos…</p>
           )}
 
-          {!loadingProducts && filteredProducts.length === 0 && (
+          {!loadingProducts && fallo && <NoSeHaPodidoLeer que="los productos" onReintentar={() => setIntento((n) => n + 1)} />}
+          {!loadingProducts && !fallo && filteredProducts.length === 0 && (
             <EmptyState icon={Package} title={selected ? 'Esta categoría no tiene productos' : 'Sin productos'} />
           )}
 
