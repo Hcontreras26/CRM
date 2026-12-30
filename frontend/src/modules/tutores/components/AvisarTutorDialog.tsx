@@ -25,7 +25,7 @@ import { toast } from '@/shared/hooks/useToast';
 import { tutoresApi, type AvisoAlTutor, type AmbitoDelAviso, type AvisoEnviado } from '../api/tutores.api';
 
 const euros = (n: number | string) =>
-  Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' as unknown as boolean }) + ' €';
 
 const MADRID = { timeZone: 'Europe/Madrid' } as const;
 
@@ -192,7 +192,7 @@ export default function AvisarTutorDialog({ tutorId, periodo, ambito, onClose, o
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[80] flex items-stretch sm:items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={() => !enviando && onClose()} />
+        <div className="fixed inset-0 !m-0 bg-black/40" onClick={() => !enviando && onClose()} />
         <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tituloId}
           className="relative bg-card border border-border sm:rounded-lg shadow-2xl w-full sm:max-w-2xl lg:max-w-5xl h-full sm:h-auto sm:max-h-[90vh] lg:h-[44rem] flex flex-col">
           <div className="flex items-start justify-between gap-3 p-4 border-b border-border shrink-0">

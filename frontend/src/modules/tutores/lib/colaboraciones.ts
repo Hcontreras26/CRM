@@ -266,7 +266,7 @@ export interface FormacionConCampus { id: number; nombre: string; nota: string; 
 const eurosDe = (precio: unknown) => {
   const n = Number(precio);
   return precio == null || precio === '' || !Number.isFinite(n)
-    ? '' : `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+    ? '' : `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' as unknown as boolean })} €`;
 };
 
 /**

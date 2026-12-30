@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { UsersThree } from '@phosphor-icons/react';
 import Casilla from '@/shared/components/ui/Casilla';
 import { toast } from '@/shared/hooks/useToast';
 import { getEquipoComercial, setEquipoComercial, type EquipoComercial as Equipo } from '../api/equipoComercial.api';
@@ -70,7 +69,7 @@ export default function EquipoComercial({ userId }: { userId: number }) {
   return (
     <section className="rounded-lg border border-border p-3" aria-labelledby={`equipo-comercial-${userId}`} data-testid="equipo-comercial">
       <h3 id={`equipo-comercial-${userId}`} className="flex items-center gap-1.5 text-sm font-medium">
-        <UsersThree size={14} weight="bold" /> Equipo comercial a su cargo
+        Equipo comercial a su cargo
       </h3>
       <p className="mt-0.5 text-secundario text-muted-foreground">
         {puedeCambiar

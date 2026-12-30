@@ -109,11 +109,11 @@ export default function TicketsLauncher({ sinBoton = false }: { sinBoton?: boole
 
       {open && (
         <>
-          <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 bg-black/20 backdrop-blur-[1px] z-40 animate-in fade-in duration-150 lg:hidden" />
+          <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 bg-black/20 backdrop-blur-[1px] z-40 max-lg:z-[59] animate-in fade-in duration-150 lg:hidden" />
           <aside
             role="dialog"
             aria-label="Panel de tickets"
-            className="fixed top-0 right-0 bottom-0 z-40 w-full lg:w-[480px] bg-card border-l border-border shadow-2xl flex flex-col animate-in slide-in-from-right duration-200"
+            className="fixed top-0 right-0 bottom-0 z-40 max-lg:z-[60] w-full lg:w-[480px] bg-card border-l border-border shadow-2xl flex flex-col animate-in slide-in-from-right duration-200"
           >
             <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/20 flex-shrink-0">
               <div className="flex items-center gap-2">
@@ -241,8 +241,8 @@ function TicketCard({ ticket, onOpen }: { ticket: TicketDato; onOpen: () => void
         <KindIcon size={14} weight="duotone" className="text-muted-foreground" />
         <span className="text-secundario font-medium text-muted-foreground">{kind.label}</span>
         <span className="text-[11px] font-mono text-muted-foreground">#{ticket.id}</span>
-        {!administra && <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[status.tone]}`}>{status.label}</span>}
-        <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[severity.tone]}`}>{severity.label}</span>
+        {!administra && <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${TONE_BG[status.tone]}`}>{status.label}</span>}
+        <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${TONE_BG[severity.tone]}`}>{severity.label}</span>
         {administra && (
           <div className="ml-auto flex items-center gap-1" onClick={noAbrir} onKeyDown={noAbrir}>
             <div className="w-36"><EstadoTicket ticket={ticket} /></div>
