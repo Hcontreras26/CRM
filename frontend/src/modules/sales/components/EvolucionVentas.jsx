@@ -7,6 +7,8 @@ import { TrendUp, TrendDown, Minus } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
 import { formatCurrencyShort, formatDate } from '@/shared/lib/format';
+import { useTemaOscuro } from '@/shared/hooks/useTemaOscuro';
+
 // Cómo va el periodo, contra el periodo justo anterior del mismo tamaño, y el
 // año mes a mes debajo.
 //
@@ -20,14 +22,6 @@ import { formatCurrencyShort, formatDate } from '@/shared/lib/format';
 
 const AHORA = { claro: '#2a78d6', oscuro: '#3987e5' };
 const ANTES = { claro: '#8a8a8a', oscuro: '#9a9a9a' };
-
-function usaTemaOscuro() {
-  if (typeof document === 'undefined') return false;
-  const t = document.documentElement.getAttribute('data-theme');
-  if (t === 'dark') return true;
-  if (t === 'light') return false;
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-}
 
 const eur = (n) => formatCurrencyShort(Number(n) || 0);
 const num = (n) => new Intl.NumberFormat('es-ES').format(Number(n) || 0);
@@ -94,13 +88,7 @@ export default function EvolucionVentas({ projectId = null, issuerId = null, fro
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [medidaClave, setMedidaClave] = useState('vendido');
-  const [oscuro, setOscuro] = useState(usaTemaOscuro);
-
-  useEffect(() => {
-    const observador = new MutationObserver(() => setOscuro(usaTemaOscuro()));
-    observador.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => observador.disconnect();
-  }, []);
+  const oscuro = useTemaOscuro();
 
   useEffect(() => {
     let vivo = true;
