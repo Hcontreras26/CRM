@@ -20,6 +20,8 @@ import {
 import { Trophy } from '@phosphor-icons/react';
 
 import { formatCurrencyShort } from '@/shared/lib/format';
+import { useTemaOscuro } from '@/shared/hooks/useTemaOscuro';
+
 // La misma paleta de gráficas que el resto del CRM. No se inventa una nueva:
 // el azul de «Evolución de ventas» ya está en producción y en las dos webs.
 const BARRA = { claro: '#2a78d6', oscuro: '#3987e5' };
@@ -29,14 +31,6 @@ const BARRA = { claro: '#2a78d6', oscuro: '#3987e5' };
 const LIDER = { claro: '#0f4c96', oscuro: '#8fc0f7' };
 const REJILLA = { claro: '#e6e6e6', oscuro: '#2d2d2d' };
 const TEXTO = { claro: '#6b6b6b', oscuro: '#9a9a9a' };
-
-function usaTemaOscuro() {
-  if (typeof document === 'undefined') return false;
-  const t = document.documentElement.getAttribute('data-theme');
-  if (t === 'dark') return true;
-  if (t === 'light') return false;
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-}
 
 const eur = (n) => formatCurrencyShort(Number(n) || 0);
 const num = (n) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(Number(n) || 0);
@@ -60,7 +54,7 @@ function corto(nombre) {
 
 export default function RankingGestoras({ asesoras = [], mes }) {
   const [medida, setMedida] = useState('cobrado');
-  const oscuro = usaTemaOscuro();
+  const oscuro = useTemaOscuro();
   const m = MEDIDAS.find((x) => x.clave === medida) || MEDIDAS[0];
 
   const datos = useMemo(() => {
