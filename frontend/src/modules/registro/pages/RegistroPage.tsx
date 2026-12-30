@@ -180,7 +180,7 @@ export default function RegistroPage() {
         title="Registro"
         subtitle="Qué ha pasado en el sistema, y quién lo hizo."
         detalle={vista === 'general'
-          ? 'Lo que ha hecho una persona: cambios en fichas, documentos y accesos.'
+          ? 'Lo que ha hecho una persona: cambios en fichas, documentos, permisos y accesos.'
           : 'Todo, incluidos los sucesos del sistema: tareas programadas, webhooks y errores.'}
         actions={(
           <>
