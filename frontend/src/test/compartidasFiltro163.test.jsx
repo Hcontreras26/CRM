@@ -64,7 +64,7 @@ describe('#163 · Ingresos, «Ver las cuotas» (revisión de Diego, 05/11)', () 
       : { success: true, data: [], pagination: { total: 0 } }));
     render(<MemoryRouter><IncomePage /></MemoryRouter>);
     // El desglose de cuotas sale con unas fechas puestas.
-    fireEvent.click(screen.getByRole('button', { name: 'Este mes' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Periodo' }), { target: { value: 'mes' } });
     fireEvent.change(screen.getByLabelText('Reparto:'), { target: { value: 'solo' } });
     const boton = await screen.findByRole('button', { name: 'Ver las cuotas' });
     fireEvent.click(boton);

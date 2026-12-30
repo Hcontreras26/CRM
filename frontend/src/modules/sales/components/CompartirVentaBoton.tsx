@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { UsersThree, X, CaretRight } from '@phosphor-icons/react';
+import { UsersThree, CaretRight } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { formatDateNumeric } from '@/shared/lib/format';
 import { toast } from '@/shared/hooks/useToast';
 import DialogoRepartoVenta, { eur, type Reparto } from './DialogoRepartoVenta';
 import Portal from '@/shared/components/ui/portal';
+import Dialogo from '@/shared/components/ui/Dialogo';
 import { OpcionMenu } from '@/shared/components/ui/MenuAcciones';
 
 /**
@@ -93,42 +94,29 @@ export default function CompartirVentaBoton({ leadId, comoOpcion = false }: { le
 
       <Portal>
       {aElegir && (
-        <div role="dialog" aria-modal="true" aria-label="Elegir la venta a repartir"
-          className="fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setAElegir(null)} aria-hidden="true" />
-          <div className="relative z-10 flex max-h-full w-full flex-col overflow-hidden rounded-none border border-border bg-card shadow-xl sm:max-w-md sm:rounded-lg">
-            <div className="flex items-start justify-between gap-3 border-b border-border p-4">
-              <div>
-                <h2 className="text-base font-semibold">¿Cuál de sus ventas?</h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Este prospecto tiene {aElegir.length} ventas. El reparto es de una sola.
-                </p>
-              </div>
-              <button type="button" onClick={() => setAElegir(null)} aria-label="Cerrar"
-                className="rounded p-1 hover:bg-muted"><X size={18} /></button>
-            </div>
-            <ul className="divide-y divide-border overflow-y-auto">
-              {aElegir.map((v) => (
-                <li key={v.id}>
-                  <button
-                    type="button"
-                    onClick={() => abrirReparto(v.id)}
-                    className="flex w-full items-center gap-3 p-3 text-left hover:bg-muted"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{v.producto_contratado || 'Sin producto'}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {v.fecha_conversion ? formatDateNumeric(v.fecha_conversion) : '--'}
-                        {' · '}{eur(Number(v.importe_total))}
-                      </p>
-                    </div>
-                    <CaretRight size={14} weight="bold" className="flex-shrink-0 text-muted-foreground" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <Dialogo open onClose={() => setAElegir(null)} capa="z-[70]" titulo="¿Cuál de sus ventas?"
+          ayuda={`Este prospecto tiene ${aElegir.length} ventas. El reparto es de una sola.`}>
+          <ul className="divide-y divide-border">
+            {aElegir.map((v) => (
+              <li key={v.id}>
+                <button
+                  type="button"
+                  onClick={() => abrirReparto(v.id)}
+                  className="flex w-full items-center gap-3 p-3 text-left hover:bg-muted"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{v.producto_contratado || 'Sin producto'}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {v.fecha_conversion ? formatDateNumeric(v.fecha_conversion) : '--'}
+                      {' · '}{eur(Number(v.importe_total))}
+                    </p>
+                  </div>
+                  <CaretRight size={14} weight="bold" className="flex-shrink-0 text-muted-foreground" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Dialogo>
       )}
 
       {reparto && (

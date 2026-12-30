@@ -10,7 +10,7 @@ const sinEspacioDuro = (t) => t.replace(/\u00a0|\u202f/g, ' ');
 
 describe('el precio de un producto, igual en la ficha y en el Catálogo', () => {
   it('con formato español y la moneda del producto', () => {
-    expect(sinEspacioDuro(precioDe({ precio: '1200.00', moneda: 'EUR' }))).toBe('1200,00 €');
+    expect(sinEspacioDuro(precioDe({ precio: '1200.00', moneda: 'EUR' }))).toBe('1.200,00 €');
     expect(sinEspacioDuro(precioDe({ precio: 9999999.99, moneda: 'EUR' }))).toBe('9.999.999,99 €');
     expect(sinEspacioDuro(precioDe({ precio: 290, moneda: 'USD' }))).toMatch(/290,00 US\$/);
     expect(precioDe({ precio: null })).toBe('—');

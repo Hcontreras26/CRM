@@ -44,7 +44,7 @@ export const ESTADOS: Record<EstadoLink, { texto: string; tono: string }> = {
 
 export function dinero(n: unknown, moneda: string) {
   try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: moneda || 'EUR' }).format(Number(n || 0));
+    return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: moneda || 'EUR' }).format(Number(n || 0));
   } catch {
     return `${Number(n || 0).toFixed(2)} ${moneda}`;
   }

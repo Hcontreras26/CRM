@@ -46,7 +46,7 @@ function Rama({
   return (
     <div>
       <div
-        className={`flex items-center gap-1 py-0.5 px-2 rounded text-[13px] transition-colors ${
+        className={`flex items-center gap-1 py-0.5 px-2 rounded text-sm transition-colors ${
           isSelected ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/50'
         }`}
         style={{ paddingLeft: `${depth * 12 + 8}px` }}
@@ -73,7 +73,7 @@ function Rama({
         >
           <span className="truncate flex-1">{node.nombre}</span>
           {node.productos_count > 0 && (
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono">
+            <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono">
               {node.productos_count}
             </span>
           )}

@@ -13,7 +13,7 @@ import { SOLO_EN_PRUEBAS } from '@/shared/lib/soloEnPruebas';
 import { sinFacturasYCobros } from './ConciliacionLayout';
 
 export const TABS = [
-  { label: 'Dashboard', to: '/finanzas', icon: ChartBar },
+  { label: 'Resumen', to: '/finanzas', icon: ChartBar },
   { label: 'Ventas', to: '/finanzas/ventas', icon: Receipt },
   { label: 'Análisis de ventas', to: '/finanzas/ventas-analisis', icon: ChartBar },
   { label: 'Ingresos', to: '/finanzas/ingresos', icon: TrendUp },

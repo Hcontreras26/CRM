@@ -1,15 +1,16 @@
-
-import { inputClass } from '@/shared/lib/ui';import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { commissionsApi, type CommissionRule } from '../api/commissions.api';
 import { reglaQueYaExiste, avisoAlGuardarRegla, pctEscrito } from '../lib/reglas';
-import Portal from '@/shared/components/ui/portal';
-import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import Select from '@/shared/components/ui/Select';
 import { toast } from '@/shared/hooks/useToast';
-import { Gear, X, Plus, Trash } from '@phosphor-icons/react';
+import { Plus, Trash } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import type { User, Project } from '@/shared/types';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 
 interface ProductOption {
@@ -44,10 +45,6 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
   const [faltanProductos, setFaltanProductos] = useState(false);
   const [newRule, setNewRule] = useState<NewRuleForm>({ project_id: '', user_id: '', product_id: '', pct: '', base_calc: 'cobrado' });
   const [pendingDelete, setPendingDelete] = useState<number | null>(null);
-  // Escape lo cierra (#1390), salvo con la confirmación de borrar abierta.
-  // El foco entra, Tab no sale y al cerrar vuelve al botón «Reglas» (QA de la #1413).
-  const ref = useRef<HTMLDivElement>(null);
-  useModalAccesible(ref, { open: pendingDelete === null, onClose });
 
   async function load(): Promise<void> {
     setLoading(true);
@@ -154,125 +151,112 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
   }
 
   return (
-    <Portal>
-      <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-        <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="reglas-comision-titulo" className="relative bg-card sm:rounded-lg border border-border w-full max-w-3xl flex flex-col h-full sm:h-auto sm:max-h-[90vh]">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-            <div>
-              <h2 id="reglas-comision-titulo" className="text-lg font-semibold">Reglas de comisión</h2>
-              <p className="text-xs text-muted-foreground">% que cobra cada gestor por cada producto o formación</p>
+    <>
+      <Dialogo open onClose={onClose} capa="z-[70]" ancho="4xl" className="sm:max-w-3xl" titulo="Reglas de comisión"
+        ayuda="Porcentaje que cobra cada gestora por cada producto o formación." cancelar="Cerrar">
+        {(faltanListas || faltanProductos) && (
+          <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-foreground">
+            {faltanListas
+              ? 'No se han podido cargar las gestoras ni los campus: hasta que carguen no se puede añadir una regla.'
+              : 'No se han podido cargar los productos de este campus: ahora mismo solo se puede elegir «Todas las ventas».'}
+            {faltanListas && <button type="button" onClick={() => load()} className="ml-1 inline-flex h-7 items-center rounded px-1.5 align-middle underline underline-offset-2 font-semibold hover:no-underline hover:bg-destructive/10">Reintentar</button>}
+          </p>
+        )}
+        <form onSubmit={handleAdd} className="space-y-2 border-b border-border pb-4">
+          <h3 className="text-sm font-semibold">Nueva regla</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <Select<string>
+              value={newRule.project_id}
+              onChange={(v) => setNewRule({ ...newRule, project_id: v, product_id: '' })}
+              options={[
+                { value: '', label: 'Proyecto' },
+                ...projects.map(p => ({ value: String(p.id), label: p.nombre })),
+              ]}
+              ariaLabel="Proyecto"
+            />
+            <Select<string>
+              value={newRule.user_id}
+              onChange={(v) => setNewRule({ ...newRule, user_id: v })}
+              options={[
+                { value: '', label: 'Gestor' },
+                ...users.map(u => ({ value: String(u.id), label: u.nombre })),
+              ]}
+              ariaLabel="Gestor"
+            />
+            <Select<string>
+              value={newRule.product_id}
+              onChange={(v) => setNewRule({ ...newRule, product_id: v })}
+              options={[
+                { value: '', label: 'Todas las ventas (genérica)' },
+                ...products.map(p => ({ value: String(p.id), label: p.nombre })),
+              ]}
+              ariaLabel="Producto"
+              disabled={!newRule.project_id}
+            />
+            <div className="flex gap-1">
+              <input type="number" min="0" max="100" step="0.01" placeholder="%" aria-label="Porcentaje de la regla nueva" value={newRule.pct} onChange={e => setNewRule({ ...newRule, pct: e.target.value })} className={cn(inputClass, 'min-w-0 flex-1')} required />
+              <button type="submit" aria-label="Añadir regla" disabled={guardando} aria-busy={guardando} className={buttonVariants({ className: 'disabled:opacity-60 disabled:cursor-wait' })}>
+                <Plus size={12} weight="bold" />
+              </button>
             </div>
-            <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded hover:bg-muted"><X size={18} /></button>
+            <Select<'cobrado' | 'vendido'>
+              value={newRule.base_calc}
+              onChange={(v) => setNewRule({ ...newRule, base_calc: v })}
+              options={[
+                { value: 'cobrado', label: 'Calcular sobre lo cobrado (cuando cliente paga)' },
+                { value: 'vendido', label: 'Calcular sobre lo vendido (al firmar venta)' },
+              ]}
+              ariaLabel="Base de cálculo"
+              className="sm:col-span-2 lg:col-span-4"
+            />
           </div>
+          <p className="text-xs text-muted-foreground">Sin producto, la regla vale para todas las ventas del gestor en ese proyecto. Con un producto, manda sobre la genérica.</p>
+        </form>
 
-          <div className="overflow-y-auto p-6 space-y-5">
-            {(faltanListas || faltanProductos) && (
-              <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-foreground">
-                {faltanListas
-                  ? 'No se han podido cargar las gestoras ni los campus: hasta que carguen no se puede añadir una regla.'
-                  : 'No se han podido cargar los productos de este campus: ahora mismo solo se puede elegir «Todas las ventas».'}
-                {faltanListas && <button type="button" onClick={() => load()} className="ml-1 inline-flex h-7 items-center rounded px-1.5 align-middle underline underline-offset-2 font-semibold hover:no-underline hover:bg-destructive/10">Reintentar</button>}
-              </p>
-            )}
-            <form onSubmit={handleAdd} className="p-4 bg-muted/30 rounded-md border border-border space-y-2">
-              <p className="text-[11px] font-medium text-muted-foreground">Nueva regla</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                <Select<string>
-                  value={newRule.project_id}
-                  onChange={(v) => setNewRule({ ...newRule, project_id: v, product_id: '' })}
-                  options={[
-                    { value: '', label: 'Proyecto' },
-                    ...projects.map(p => ({ value: String(p.id), label: p.nombre })),
-                  ]}
-                  ariaLabel="Proyecto"
-                />
-                <Select<string>
-                  value={newRule.user_id}
-                  onChange={(v) => setNewRule({ ...newRule, user_id: v })}
-                  options={[
-                    { value: '', label: 'Gestor' },
-                    ...users.map(u => ({ value: String(u.id), label: u.nombre })),
-                  ]}
-                  ariaLabel="Gestor"
-                />
-                <Select<string>
-                  value={newRule.product_id}
-                  onChange={(v) => setNewRule({ ...newRule, product_id: v })}
-                  options={[
-                    { value: '', label: 'Todas las ventas (genérica)' },
-                    ...products.map(p => ({ value: String(p.id), label: p.nombre })),
-                  ]}
-                  ariaLabel="Producto"
-                  disabled={!newRule.project_id}
-                />
-                <div className="flex gap-1">
-                  <input type="number" min="0" max="100" step="0.01" placeholder="%" aria-label="Porcentaje de la regla nueva" value={newRule.pct} onChange={e => setNewRule({ ...newRule, pct: e.target.value })} className={inputClass + ' flex-1'} required />
-                  <button type="submit" aria-label="Añadir regla" disabled={guardando} aria-busy={guardando} className="disabled:opacity-60 disabled:cursor-wait px-3 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-primary/40">
-                    <Plus size={12} weight="bold" />
-                  </button>
-                </div>
-                <Select<'cobrado' | 'vendido'>
-                  value={newRule.base_calc}
-                  onChange={(v) => setNewRule({ ...newRule, base_calc: v })}
-                  options={[
-                    { value: 'cobrado', label: 'Calcular sobre lo cobrado (cuando cliente paga)' },
-                    { value: 'vendido', label: 'Calcular sobre lo vendido (al firmar venta)' },
-                  ]}
-                  ariaLabel="Base de cálculo"
-                  className="sm:col-span-2 lg:col-span-4"
-                />
-              </div>
-              <p className="text-[10px] text-muted-foreground">Sin producto, la regla vale para TODAS las ventas del gestor en ese proyecto. Con un producto, manda sobre la genérica.</p>
-            </form>
-
-            {loading ? (
-              <p className="text-sm text-muted-foreground">Cargando…</p>
-            ) : fallo ? (
-              <div className="text-center py-8 border-2 border-dashed border-border rounded-md">
-                <p className="text-sm font-semibold">No se han podido cargar las reglas</p>
-                <p className="text-xs text-muted-foreground">No es que no haya: el servidor no ha respondido.</p>
-                <button type="button" onClick={() => load()} className="mt-3 inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>
-              </div>
-            ) : rules.length === 0 ? (
-              <div className="text-center py-8 border-2 border-dashed border-border rounded-md">
-                <Gear size={32} className="text-muted-foreground/30 mx-auto mb-2" weight="regular" />
-                <p className="text-sm font-semibold">Sin reglas configuradas</p>
-                <p className="text-xs text-muted-foreground">Crea una regla para empezar a generar comisiones automáticamente</p>
-              </div>
-            ) : (
-              <div className="space-y-1">
-                {rules.map(r => (
-                  <div key={r.id} className="flex items-center gap-3 p-3 bg-muted/20 hover:bg-muted/40 rounded-lg group">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="min-w-0 font-semibold text-sm [overflow-wrap:anywhere]">{r.user_nombre}</span>
-                        <span className="text-muted-foreground">→</span>
-                        <span className="min-w-0 text-sm [overflow-wrap:anywhere]">{r.product_nombre || 'Todas las ventas'}</span>
-                        <span className="min-w-0 text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground [overflow-wrap:anywhere]">{r.project_nombre}</span>
-                      </div>
-                    </div>
-                    <input
-                      type="number" min="0" max="100" step="0.01"
-                      defaultValue={r.pct}
-                      aria-label={`Porcentaje de ${r.user_nombre} en ${r.product_nombre || 'todas las ventas'}`}
-                      onBlur={e => { if (Number(e.target.value) !== Number(r.pct)) handleEditPct(r, e.target.value); }}
-                      className="w-20 h-9 px-2 rounded-lg border border-border bg-card text-sm text-right font-bold"
-                      id={`regla-pct-${r.id}`}
-                      onKeyDown={e => { if (e.key === 'Enter') handleEditPct(r, e.currentTarget.value); }}
-                    />
-                    <span className="text-sm font-bold">%</span>
-                    <button type="button" onClick={() => handleDelete(r.id)} aria-label={`Eliminar la regla de ${r.user_nombre} en ${r.product_nombre || 'todas las ventas'}`} title="Eliminar regla" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded hover:bg-destructive-soft text-destructive sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100">
-                      <Trash size={14} />
-                    </button>
+        {loading ? (
+          <p className="text-sm text-muted-foreground">Cargando…</p>
+        ) : fallo ? (
+          <div className="py-8 text-center">
+            <p className="text-sm font-semibold">No se han podido cargar las reglas</p>
+            <p className="text-xs text-muted-foreground">No es que no haya: el servidor no ha respondido.</p>
+            <button type="button" onClick={() => load()} className="mt-3 inline-flex items-center h-8 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>
+          </div>
+        ) : rules.length === 0 ? (
+          <div className="py-8 text-center">
+            <p className="text-sm font-semibold">Sin reglas configuradas</p>
+            <p className="text-xs text-muted-foreground">Crea una regla para empezar a generar comisiones automáticamente</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-border">
+            {rules.map(r => (
+              <div key={r.id} className="group flex items-center gap-3 py-2">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="min-w-0 font-semibold text-sm [overflow-wrap:anywhere]">{r.user_nombre}</span>
+                    <span className="text-muted-foreground">→</span>
+                    <span className="min-w-0 text-sm [overflow-wrap:anywhere]">{r.product_nombre || 'Todas las ventas'}</span>
+                    <span className="min-w-0 text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground [overflow-wrap:anywhere]">{r.project_nombre}</span>
                   </div>
-                ))}
+                </div>
+                <input
+                  type="number" min="0" max="100" step="0.01"
+                  defaultValue={r.pct}
+                  aria-label={`Porcentaje de ${r.user_nombre} en ${r.product_nombre || 'todas las ventas'}`}
+                  onBlur={e => { if (Number(e.target.value) !== Number(r.pct)) handleEditPct(r, e.target.value); }}
+                  className={cn(inputClass, 'w-20 text-right tabular-nums')}
+                  id={`regla-pct-${r.id}`}
+                  onKeyDown={e => { if (e.key === 'Enter') handleEditPct(r, e.currentTarget.value); }}
+                />
+                <span className="text-sm text-muted-foreground">%</span>
+                <button type="button" onClick={() => handleDelete(r.id)} aria-label={`Eliminar la regla de ${r.user_nombre} en ${r.product_nombre || 'todas las ventas'}`} title="Eliminar regla" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded hover:bg-destructive-soft text-destructive sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100">
+                  <Trash size={14} />
+                </button>
               </div>
-            )}
+            ))}
           </div>
-        </div>
-      </div>
+        )}
+      </Dialogo>
       <ConfirmDialog open={pendingDelete !== null} title="¿Eliminar regla?" message="Esta regla de comisión será eliminada permanentemente." onConfirm={doDelete} onCancel={() => setPendingDelete(null)} />
-    </Portal>
+    </>
   );
 }
