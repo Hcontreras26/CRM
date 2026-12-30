@@ -350,9 +350,7 @@ export default function DashboardPage({ vista = 'hoy' }) {
       </div>
 
       {/* A quién atender primero, según la IA (Diego, 29/12/2026). Sin orden de la IA no ocupa nada. */}
-      <div className="px-4 py-4 empty:hidden lg:px-6">
-        <PrioridadesEnHoy projectId={proyectoReal} projectIds={campusCsv} onAbrir={setDrawerLeadId} />
-      </div>
+      <PrioridadesEnHoy projectId={proyectoReal} projectIds={campusCsv} onAbrir={setDrawerLeadId} />
 
       {llevaEquipo ? (
         <>
