@@ -236,7 +236,7 @@ export default function ExportDialog<T>({
           <div><p className="text-xs font-medium text-foreground">Columnas del archivo</p><p className="text-xs text-muted-foreground">Marca las que quieres · arrastra con ↑↓ para ordenar</p></div>
           <div className="flex gap-1.5 text-xs">
             <button type="button" onClick={() => selectAll(true)} className="text-primary hover:underline">Todas</button>
-            <span className="text-muted-foreground/60">·</span>
+            <span className="text-tenue">·</span>
             <button type="button" onClick={() => selectAll(false)} className="text-muted-foreground hover:underline">Ninguna</button>
           </div>
         </div>

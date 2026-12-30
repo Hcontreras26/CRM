@@ -187,7 +187,7 @@ export default function SetPasswordPage() {
           </div>
         )}
 
-        <p className="text-center text-xs text-muted-foreground/60 mt-6">
+        <p className="text-center text-xs text-tenue mt-6">
           &copy; {new Date().getFullYear()} CRM MultiProyecto{ETIQUETA_VERSION ? ` · ${ETIQUETA_VERSION}` : ''}
         </p>
       </div>
