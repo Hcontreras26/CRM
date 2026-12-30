@@ -24,12 +24,14 @@ import { useProjectContext } from '@/contexts/ProjectContext';
 import { useProyectosDelAmbito } from '@/shared/hooks/useAmbito';
 import usePermission from '@/shared/hooks/usePermission';
 import client from '@/shared/api/client';
-import { traerCola, traerResumen, type PasoEnCola, type ResumenCola, type FormacionDeLaLista } from '../api/agenda.api';
+import { traerCola, traerPrioridadesIA, traerResumen, type PasoEnCola, type ResumenCola, type FormacionDeLaLista } from '../api/agenda.api';
+import { useRecorridoActivo } from '@/shared/lib/lanzadorRecorridos';
 import { contarPorPaso, trasSacar } from '../lib/cola';
 import { cuandoToca, diaCorto } from '../lib/cuandoToca';
 import FilaDeCola from '../components/FilaDeCola';
 import FiltrosDeCola, { type ValoresDeFiltro } from '../components/FiltrosDeCola';
 import PanelDeCola from '../components/PanelDeCola';
+import PrioridadesIA, { SinPrioridades } from '../components/PrioridadesIA';
 // El seguimiento de WhatsApp de hoy (CRM#1572).
 import SeguimientoWhatsapp from '@/modules/whatsapp/components/SeguimientoWhatsapp';
 import { toast } from '@/shared/hooks/useToast';
@@ -159,6 +161,18 @@ export default function ColaDelDiaPage() {
     return () => { vivo = false; };
   }, [proyecto, projectIds, gestoraId, tramo, pagina, estado, buscaLenta, producto, desdeFecha, hastaFecha]);
 
+  // Las prioridades según la IA van aparte: no dependen del tramo ni de los
+  // filtros de abajo, y si fallan la cola sale igual.
+  const [prioridades, setPrioridades] = useState<PasoEnCola[] | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    setPrioridades(null);
+    traerPrioridadesIA({ projectId: proyecto, projectIds, gestoraId })
+      .then((f) => { if (vivo) setPrioridades(f); })
+      .catch(() => { if (vivo) setPrioridades([]); });
+    return () => { vivo = false; };
+  }, [proyecto, projectIds, gestoraId]);
+
   // La lista de gestoras, solo para quien puede filtrar por ellas.
   useEffect(() => {
     if (!esAdmin) return;
@@ -186,6 +200,8 @@ export default function ColaDelDiaPage() {
   // cambia debajo al ir sacando gente, y guardar la fila dejaría el panel
   // enseñando a alguien que ya no está.
   const [enFoco, setEnFoco] = useState<number | null>(null);
+  // De qué lista es ese índice: la de siempre o la de la IA.
+  const [focoIA, setFocoIA] = useState(false);
   const [apuntando, setApuntando] = useState(false);
 
   const porTramo = useMemo(() => {
@@ -213,11 +229,14 @@ export default function ColaDelDiaPage() {
     [porTramo, paso],
   );
 
+  // La lista por la que se avanza con el panel abierto.
+  const enCurso = focoIA ? (prioridades || []) : visibles;
+
   // Si el filtro deja la lista sin la fila que se estaba atendiendo, se cierra
   // el panel en vez de enseñar a otra persona en su sitio.
   useEffect(() => {
-    if (enFoco !== null && enFoco >= visibles.length) setEnFoco(null);
-  }, [visibles.length, enFoco]);
+    if (enFoco !== null && enFoco >= enCurso.length) setEnFoco(null);
+  }, [enCurso.length, enFoco]);
 
   /**
    * Apunta el contacto, marca hecho el paso de la fila y pasa al siguiente.
@@ -230,7 +249,7 @@ export default function ColaDelDiaPage() {
    */
   async function apuntarContacto(tipo: string, nota: string) {
     if (enFoco === null) return;
-    const fila = visibles[enFoco];
+    const fila = enCurso[enFoco];
     if (!fila) return;
     setApuntando(true);
     try {
@@ -243,7 +262,8 @@ export default function ColaDelDiaPage() {
       // Se saca de la lista aquí mismo en vez de recargar: recargar 300 filas
       // para quitar una parpadea y pierde el sitio donde ibas.
       setCola((c) => c.filter((x) => x.lead_id !== fila.lead_id));
-      setEnFoco(trasSacar(visibles.length, enFoco));
+      setPrioridades((c) => c && c.filter((x) => x.lead_id !== fila.lead_id));
+      setEnFoco(trasSacar(enCurso.length, enFoco));
       // Si ya habia apuntado algo suyo en esta persona, el servidor no crea
       // otro contacto: solo sale de la lista (Diego, 29/10).
       // Lo dice solo si el servidor lo ha marcado de verdad.
@@ -288,6 +308,15 @@ export default function ColaDelDiaPage() {
   }
 
   const titulo = esAdmin && !gestoraId ? 'La cola del equipo' : 'Tu día';
+
+  // UNA LISTA A LA VEZ (Diego, 29/12: «agrupa mucho en pantalla»). Con orden de
+  // la IA se empieza por él; quien llega con un tramo en el enlace («mañana
+  // tienes 12») va a la cola, que es lo que ha pedido.
+  const [vistaElegida, setVistaElegida] = useState<'ia' | 'todo' | null>(null);
+  const hayOrdenIA = Boolean(prioridades?.length);
+  // El recorrido guiado explica los filtros y la lista: mientras dura, se ven.
+  const enRecorrido = Boolean(useRecorridoActivo().recorrido?.clave.includes('cola-del-dia'));
+  const vista = hayOrdenIA && !enRecorrido ? (vistaElegida ?? (pedido ? 'todo' : 'ia')) : 'todo';
   const hayFiltros = Boolean(busca || producto || estado || desdeFecha || hastaFecha);
   const cambiarFiltros = (c: Partial<ValoresDeFiltro>) => {
     if (c.busca !== undefined) setBusca(c.busca);
@@ -342,7 +371,7 @@ export default function ColaDelDiaPage() {
                 )}
               </div>
             )}
-            <VerRecorrido id="cola-del-dia" listo={!cargando} />
+            {vista === 'ia' ? <VerRecorrido id="prioridades-ia" /> : <VerRecorrido id="cola-del-dia" listo={!cargando} />}
           </div>
         )}
       />
@@ -353,9 +382,49 @@ export default function ColaDelDiaPage() {
         <SeguimientoWhatsapp
           usuarioId={gestoraId}
           abiertoAlEmpezar={params.get('seguimiento') === '1'}
+          plegado={hayOrdenIA}
         />
       )}
 
+      {prioridades && !hayOrdenIA && esAdmin && (
+        <div className="border-b border-border px-4 py-3 lg:px-6"><SinPrioridades puedeConectar={can('whatsapp.evaluar_ia')} /></div>
+      )}
+
+      {hayOrdenIA && (
+        <div data-recorrido="cola-ia-pestanas" role="tablist" aria-label="Qué lista ver" className="flex gap-6 border-b border-border px-4 lg:px-6">
+          {([['ia', 'Prioridades según la IA', prioridades!.length], ['todo', 'Toda la cola', null]] as const).map(([clave, texto, cuantos]) => (
+            <button
+              key={clave}
+              type="button"
+              role="tab"
+              aria-selected={vista === clave}
+              onClick={() => { setEnFoco(null); setVistaElegida(clave); }}
+              className={
+                '-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 text-normal transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 '
+                + (vista === clave ? 'border-primary font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')
+              }
+            >
+              {texto}
+              {cuantos != null && <span className="text-secundario font-normal tabular-nums text-muted-foreground">{cuantos}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {vista === 'ia' ? (
+        <div className="p-4 lg:p-6">
+          <PrioridadesIA
+            filas={prioridades || []}
+            conCampus={mezcla}
+            conGestora={esAdmin && !gestoraId}
+            onAbrir={(i) => { setFocoIA(true); setEnFoco(i); }}
+          />
+        </div>
+      ) : prioridades === null ? (
+        // Hasta saber si hay orden de la IA no se pinta la cola: saltaría de una a otra.
+        <div className="h-40 animate-pulse rounded-lg bg-muted" />
+      ) : (
+        <>
       {/* CÓMO VA EL DÍA (Diego, 15/09): la barra dice el reparto y los contadores, la
           cifra y el filtro. Son lo mismo, así que van juntos; cuántos llegan tarde se
           lee al lado del título. */}
@@ -436,7 +505,7 @@ export default function ColaDelDiaPage() {
                   dia={diaCorto(p.fecha_prevista)}
                   gestora={p.gestora}
                   campus={mezcla ? p.proyecto : null}
-                  onAbrir={() => setEnFoco(i)}
+                  onAbrir={() => { setFocoIA(false); setEnFoco(i); }}
                 />
               </li>
             );
@@ -478,20 +547,21 @@ export default function ColaDelDiaPage() {
           </div>
         </div>
       )}
+        </>
+      )}
 
-
-      {enFoco !== null && visibles[enFoco] && (
+      {enFoco !== null && enCurso[enFoco] && (
         <PanelDeCola
-          fila={visibles[enFoco]}
+          fila={enCurso[enFoco]}
           posicion={enFoco + 1}
-          total={visibles.length}
+          total={enCurso.length}
           guardando={apuntando}
           onContactado={(tipo, nota) => apuntarContacto(tipo, nota)}
-          onPlantillaCopiada={(nombre) => apuntarCopia(visibles[enFoco].lead_id, nombre)}
+          onPlantillaCopiada={(nombre) => apuntarCopia(enCurso[enFoco].lead_id, nombre)}
           historialAbierto={historialAbierto}
           onAlternarHistorial={() => setHistorialAbierto((x) => !x)}
           onAnterior={() => setEnFoco((n) => (n === null ? null : Math.max(0, n - 1)))}
-          onSiguiente={() => setEnFoco((n) => (n === null ? null : Math.min(visibles.length - 1, n + 1)))}
+          onSiguiente={() => setEnFoco((n) => (n === null ? null : Math.min(enCurso.length - 1, n + 1)))}
           onCerrar={() => setEnFoco(null)}
         />
       )}
