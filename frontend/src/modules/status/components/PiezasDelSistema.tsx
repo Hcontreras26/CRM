@@ -4,6 +4,7 @@ import {
   ArrowClockwise, CaretDown,
 } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * «¿Está todo funcionando?», tarea #26.
@@ -84,7 +85,7 @@ function Chapa({ estado }: { estado: Estado }) {
   const p = PINTA[estado] ?? PINTA.sin_datos;
   const Icono = p.icono;
   return (
-    <span className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border shrink-0 ${p.clase}`}>
+    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium gap-1.5 shrink-0 ${p.clase}`}>
       <Icono size={13} weight="fill" aria-hidden="true" /> {p.texto}
     </span>
   );
@@ -124,10 +125,10 @@ function Tareas({ tareas }: { tareas: Tarea[] }) {
                   )}
                 </span>
                 <span className="text-muted-foreground shrink-0 tabular-nums">
-                  {t.corriendo ? 'ahora mismo'
-                    : t.estado === 'esperando' ? 'aún no le toca'
-                    : t.estado === 'apagada' ? 'apagada'
-                    : hace(t.ultima) ?? 'nunca'}
+                  {t.corriendo ? 'Ahora mismo'
+                    : t.estado === 'esperando' ? 'Aún no le toca'
+                    : t.estado === 'apagada' ? 'Apagada'
+                    : hace(t.ultima) ?? 'Nunca'}
                 </span>
               </li>
             );
@@ -168,25 +169,25 @@ export default function PiezasDelSistema() {
   }, [cargar]);
 
   return (
-    <section className="space-y-4">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
+    <section>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-1.5 pt-4 lg:px-6">
         <div className="flex items-center gap-2.5 min-w-0">
-          <h2 className="font-bold">Cómo está ahora mismo</h2>
+          <h2 className="text-sm font-semibold">Cómo está ahora mismo</h2>
           {datos && <Chapa estado={datos.global} />}
         </div>
-        <button
+        <Button
           type="button"
           onClick={cargar}
           disabled={cargando}
-          className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-sm font-medium transition-colors text-muted-foreground disabled:opacity-50"
+          variant="outline"
         >
           <ArrowClockwise size={14} weight="bold" className={cargando ? 'animate-spin' : ''} aria-hidden="true" />
           Comprobar
-        </button>
+        </Button>
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 text-sm bg-card border border-border rounded-xl p-4">
+        <div className="flex items-center gap-2 text-sm border-b border-border py-4 px-4 lg:px-6">
           <WarningCircle size={16} className="text-warning shrink-0" aria-hidden="true" />
           <span className="text-foreground">{error}</span>
           <button type="button" onClick={cargar} className="underline text-muted-foreground">Reintentar</button>
@@ -194,20 +195,20 @@ export default function PiezasDelSistema() {
       )}
 
       {!datos && !error && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-busy="true">
+        <div className="grid grid-cols-1 gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-3 lg:px-6" aria-busy="true">
           <span className="sr-only">Comprobando el sistema…</span>
-          {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-28 rounded-xl bg-muted animate-pulse" />)}
+          {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-28 rounded-lg bg-muted animate-pulse" />)}
         </div>
       )}
 
       {datos && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 border-b border-border sm:grid-cols-2 lg:grid-cols-3 sm:[&>*]:border-r [&>*]:border-border/60">
             {datos.piezas.map((p) => {
               const pinta = PINTA[p.estado] ?? PINTA.sin_datos;
               const cuando = hace(p.desde);
               return (
-                <div key={p.nombre} className={`bg-card border rounded-xl p-5 space-y-2 ${pinta.borde}`}>
+                <div key={p.nombre} className="space-y-2 border-b border-border/60 px-4 py-4 lg:px-6">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-semibold text-sm min-w-0">{p.titulo}</p>
                     <Chapa estado={p.estado} />
@@ -250,7 +251,7 @@ export default function PiezasDelSistema() {
             })}
           </div>
 
-          <p className="text-xs text-muted-foreground">
+          <p className="border-t border-border/60 px-4 py-2.5 text-xs text-muted-foreground lg:px-6">
             Comprobado {hace(datos.comprobado) ?? 'ahora'}, y se repite solo cada minuto.
             {' '}El servidor lleva {hace(new Date(Date.now() - datos.arribaDesdeMs).toISOString())?.replace('hace ', '') ?? 'poco'} en marcha
             {' '}— tras un reinicio, las tareas tardan en tener algo que contar.

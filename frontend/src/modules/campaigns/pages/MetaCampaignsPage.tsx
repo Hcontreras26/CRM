@@ -1,25 +1,26 @@
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import KpiCard from '@/shared/components/ui/KpiCard';
 import MetricLabel from '@/shared/components/ui/MetricLabel';
 import EmptyState from '@/shared/components/ui/EmptyState';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { useCampaigns } from '../hooks/useCampaigns';
 import {
   PeriodSelector, CampaignTable, ErrorState,
   STATUS_STYLES_META, STATUS_LABEL_META,
   fmtMoney, fmtNum, fmtCpa, CPA_ALERT_THRESHOLD,
 } from '../components/shared';
-import {
-  CurrencyEur, MouseSimple, Users, TrendUp, FacebookLogo,
-} from '@phosphor-icons/react';
+import { FacebookLogo } from '@phosphor-icons/react';
 
+// Rediseño #1441: de borde a borde, sin tarjetas. Las cifras en una franja y las
+// campañas en su sección.
 export default function MetaCampaignsPage() {
   const { activeProject } = useProjectContext();
   const all = useCampaigns(activeProject?.id);
   const meta = all.meta;
 
   return (
-    <div className="space-y-6 pb-8">
+    <Pantalla>
       <PageHeader
         title="Campañas Meta Ads"
         subtitle={activeProject ? `${activeProject.nombre} — Facebook + Instagram Ads` : 'Selecciona un proyecto'}
@@ -28,20 +29,19 @@ export default function MetaCampaignsPage() {
       <PeriodSelector all={all} />
 
       {all.loading ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-          {[1, 2, 3, 4].map(i => <div key={i} className="h-28 bg-muted/50 rounded-lg animate-pulse" />)}
-        </div>
+        <div className="h-[74px] animate-pulse border-b border-border bg-muted/40" aria-busy="true" />
       ) : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-            <KpiCard icon={CurrencyEur} label="Inversion" numericValue={meta.totals.spend} format={fmtMoney} />
-            <KpiCard icon={MouseSimple} label="Clicks" numericValue={meta.totals.clicks} format={fmtNum} />
-            <KpiCard icon={Users} label="Prospectos CRM" numericValue={meta.totals.crmLeads} format={fmtNum} tone="success" />
-            <KpiCard icon={TrendUp} label={<MetricLabel term="CPA">CPA real</MetricLabel>} numericValue={meta.totals.cpaReal} format={fmtCpa}
-              tone={meta.totals.cpaReal > CPA_ALERT_THRESHOLD ? 'destructive' : 'default'} />
-          </div>
+          <FranjaCifras etiqueta="Las cifras de Meta Ads">
+            <CifraFranja titulo="Inversion" cifra={fmtMoney(meta.totals.spend)} />
+            <CifraFranja titulo="Clicks" cifra={fmtNum(meta.totals.clicks)} />
+            <CifraFranja titulo="Prospectos CRM" cifra={fmtNum(meta.totals.crmLeads)} />
+            <CifraFranja titulo="CPA real"
+              cifra={<span className={meta.totals.cpaReal > CPA_ALERT_THRESHOLD ? 'text-destructive' : undefined}>{fmtCpa(meta.totals.cpaReal)}</span>}
+              detalle={<MetricLabel term="CPA">Qué es el CPA</MetricLabel>} />
+          </FranjaCifras>
 
-          <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <Seccion titulo="Campañas" sinRelleno>
             {meta.error ? (
               <ErrorState message={meta.error} />
             ) : meta.campaigns.length === 0 ? (
@@ -55,9 +55,9 @@ export default function MetaCampaignsPage() {
                 getSubLabel={(c) => (c as { objective?: string }).objective || ''}
               />
             )}
-          </div>
+          </Seccion>
         </>
       )}
-    </div>
+    </Pantalla>
   );
 }

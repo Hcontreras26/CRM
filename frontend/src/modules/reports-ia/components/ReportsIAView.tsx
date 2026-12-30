@@ -3,7 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { toast } from '@/shared/hooks/useToast';
 import {
-  Sparkle, FileText, ClockCounterClockwise, FilePdf, CircleNotch, WarningCircle,
+  FileText, ClockCounterClockwise, FilePdf, CircleNotch, WarningCircle,
 } from '@phosphor-icons/react';
 import { useReportsIA } from '../hooks/useReportsIA';
 import { useCampusDeLaPantalla } from '@/shared/hooks/useCampusDeLaPantalla';
@@ -12,6 +12,7 @@ import { exportReportPdf } from '../api/reports-ia.api';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import usePermission from '@/shared/hooks/usePermission';
+import { Button } from '@/shared/components/ui/button';
 
 interface Project {
   id: string | number;
@@ -85,20 +86,19 @@ export default function ReportsIAView({ project, showGenerateButton = true, ambi
       {showGenerateButton && isAdmin && can('reports_ia.generar') && (
         <div className="flex flex-wrap items-center justify-end gap-2">
           {general && <ElegirCampus campus={campus} que="el informe nuevo" />}
-          <button
+          <Button
             onClick={handleGenerate}
             disabled={reportsIA.generating || (general && !campus.id)}
             aria-label="Generar reporte con Claude AI"
-            className="inline-flex items-center gap-2 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
           >
-            {reportsIA.generating ? <CircleNotch size={14} className="animate-spin" weight="bold" /> : <Sparkle size={14} weight="bold" />}
+            {reportsIA.generating ? <CircleNotch size={14} className="animate-spin" weight="bold" /> : <FileText size={14} />}
             <span className="hidden sm:inline">{reportsIA.generating ? 'Generando…' : 'Generar ahora'}</span>
-          </button>
+          </Button>
         </div>
       )}
-      <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-3 lg:gap-4">
-        <div className="bg-card border border-border rounded-lg overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-border flex items-center gap-2">
+      <div className="-mx-4 grid grid-cols-1 border-t border-border lg:-mx-6 lg:grid-cols-[260px_1fr]">
+        <div className="border-b border-border lg:border-b-0 lg:border-r">
+          <div className="px-4 py-2.5 border-b border-border flex items-center gap-2 lg:pl-6">
             <ClockCounterClockwise size={16} className="text-muted-foreground" />
             <h3 className="font-semibold text-sm">Historial</h3>
             <span className="ml-auto text-xs text-muted-foreground">{reportsIA.reports.length}</span>
@@ -116,7 +116,7 @@ export default function ReportsIAView({ project, showGenerateButton = true, ambi
               ))}
             </div>
           ) : reportsIA.reports.length === 0 ? (
-            <div className="p-5 text-center">
+            <div className="p-4 text-center">
               <FileText size={28} weight="regular" className="text-muted-foreground mx-auto mb-2" />
               <p className="text-xs text-muted-foreground">Sin reportes aún</p>
               {isAdmin && can('reports_ia.generar') && (
@@ -134,13 +134,13 @@ export default function ReportsIAView({ project, showGenerateButton = true, ambi
                     key={r.id}
                     onClick={() => reportsIA.selectReport(r.id)}
                     aria-label={`Ver reporte ${fmtPeriodo(r.periodo)}`}
-                    className={`w-full text-left p-3 hover:bg-muted/40 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ${active ? 'bg-primary/5 border-l-2 border-primary' : 'border-l-2 border-transparent'}`}
+                    className={`w-full text-left px-4 py-2.5 lg:pl-6 hover:bg-muted/40 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ${active ? 'bg-muted' : ''}`}
                   >
                     <div className="text-sm font-semibold capitalize">{fmtPeriodo(r.periodo)}</div>
                     {general && (r as { proyecto_nombre?: string }).proyecto_nombre && (
-                      <div className="text-[11px] font-medium text-primary/80 truncate">{(r as { proyecto_nombre?: string }).proyecto_nombre}</div>
+                      <div className="text-xs font-medium text-primary/80 truncate">{(r as { proyecto_nombre?: string }).proyecto_nombre}</div>
                     )}
-                    <div className="text-[11px] text-muted-foreground mt-0.5">{fmtDateIA(r.createdAt)} · por {r.generadoPor?.nombre}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">{fmtDateIA(r.createdAt)} · por {r.generadoPor?.nombre}</div>
                   </button>
                 );
               })}
@@ -148,7 +148,7 @@ export default function ReportsIAView({ project, showGenerateButton = true, ambi
           )}
         </div>
 
-        <div className="bg-card border border-border rounded-lg min-w-0">
+        <div className="min-w-0">
           {reportsIA.error ? (
             <div className="p-6 text-center" role="alert">
               <WarningCircle size={28} className="text-destructive mx-auto mb-2" weight="regular" />
@@ -164,14 +164,14 @@ export default function ReportsIAView({ project, showGenerateButton = true, ambi
               </div>
             ) : (
               <EmptyState
-                icon={Sparkle}
+                icon={FileText}
                 title="Sin reporte seleccionado"
                 description={isAdmin ? 'Genera el primer reporte mensual con Claude AI o selecciona uno del historial.' : 'Aún no se ha generado ningún reporte para este periodo.'}
               />
             )
           ) : (
             <>
-              <div className="px-4 lg:px-5 py-3 border-b border-border flex items-start gap-3 flex-wrap">
+              <div className="px-4 py-3 lg:px-6 border-b border-border flex items-start gap-3 flex-wrap">
                 <div className="min-w-0 flex-1">
                   <h2 className="text-base font-semibold capitalize truncate">{fmtPeriodo(reportsIA.selected.periodo)}</h2>
                   <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground flex-wrap">
@@ -185,15 +185,15 @@ export default function ReportsIAView({ project, showGenerateButton = true, ambi
                     )}
                   </div>
                 </div>
-                <button
+                <Button
                   onClick={handleExportPdf}
                   disabled={pdfLoading}
                   aria-label="Exportar reporte a PDF"
-                  className="inline-flex items-center gap-2 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50 whitespace-nowrap flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors"
+                  variant="outline" className="flex-shrink-0"
                 >
                   {pdfLoading ? <CircleNotch size={14} weight="bold" className="animate-spin" /> : <FilePdf size={14} weight="bold" />}
                   <span className="hidden sm:inline">{pdfLoading ? 'Generando…' : 'Exportar PDF'}</span>
-                </button>
+                </Button>
               </div>
               <div className="p-4 lg:p-6 overflow-x-auto">
                 <article className="markdown-body">

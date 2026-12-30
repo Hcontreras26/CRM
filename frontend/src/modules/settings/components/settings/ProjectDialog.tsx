@@ -162,7 +162,7 @@ export default function ProjectDialog({ open, onClose, existing, onSaved }: { op
                 />
               </div>
               <div>
-                <label className="text-secundario font-medium text-muted-foreground mb-1 block">Alerta inactividad (dias)</label>
+                <label className="text-secundario font-medium text-muted-foreground mb-1 block">Alerta inactividad (días)</label>
                 <input type="number" min="1" max="365" value={form.dias_alerta_inactividad} onChange={e => setForm({ ...form, dias_alerta_inactividad: Number(e.target.value) })} className={inputClass} />
               </div>
             </div>
@@ -175,11 +175,11 @@ export default function ProjectDialog({ open, onClose, existing, onSaved }: { op
               {newSoc ? (
                 <div className="grid grid-cols-3 gap-2 items-end">
                   <div className="col-span-2">
-                    <label className="text-secundario font-bold text-muted-foreground mb-1 block">Razón social *</label>
+                    <label className="text-secundario font-semibold text-muted-foreground mb-1 block">Razón social *</label>
                     <input value={newSoc.razon_social} onChange={e => setNewSoc({ ...newSoc, razon_social: e.target.value })} className={inputClass} placeholder="Nueva Sociedad SL" autoFocus />
                   </div>
                   <div>
-                    <label className="text-secundario font-bold text-muted-foreground mb-1 block">Serie</label>
+                    <label className="text-secundario font-semibold text-muted-foreground mb-1 block">Serie</label>
                     <input value={newSoc.serie} onChange={e => setNewSoc({ ...newSoc, serie: e.target.value.toUpperCase() })} className={inputClass + ' font-mono'} placeholder="NUEVA" />
                   </div>
                   <button type="button" onClick={() => setNewSoc(null)} className="col-span-3 text-secundario text-muted-foreground hover:text-foreground text-left">← Elegir una sociedad existente</button>
@@ -209,11 +209,11 @@ export default function ProjectDialog({ open, onClose, existing, onSaved }: { op
                 <p className="text-secundario text-muted-foreground">Personaliza como se llama &quot;Producto&quot; en este proyecto (ej: Formacion, Plan, Servicio)</p>
               </div>
               <div>
-                <label className="text-secundario font-bold text-muted-foreground mb-1 block">Singular</label>
-                <input value={form.producto_label} onChange={e => setForm({ ...form, producto_label: e.target.value })} className={inputClass} placeholder="Formacion" />
+                <label className="text-secundario font-semibold text-muted-foreground mb-1 block">Singular</label>
+                <input value={form.producto_label} onChange={e => setForm({ ...form, producto_label: e.target.value })} className={inputClass} placeholder="Formación" />
               </div>
               <div>
-                <label className="text-secundario font-bold text-muted-foreground mb-1 block">Plural</label>
+                <label className="text-secundario font-semibold text-muted-foreground mb-1 block">Plural</label>
                 <input value={form.producto_label_plural} onChange={e => setForm({ ...form, producto_label_plural: e.target.value })} className={inputClass} placeholder="Formaciones" />
               </div>
             </div>

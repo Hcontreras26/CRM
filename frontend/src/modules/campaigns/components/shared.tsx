@@ -1,19 +1,24 @@
 // Componentes y helpers compartidos entre las paginas de campanas (CRM-101 + CRM-104)
-import KpiCard from '@/shared/components/ui/KpiCard';
 import MetricLabel from '@/shared/components/ui/MetricLabel';
 import EmptyState from '@/shared/components/ui/EmptyState';
+import Chip from '@/shared/components/ui/Chip';
+import { Seccion, SeccionesLadoALado } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
+import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import { PRESET_PERIODS, type Preset } from '../hooks/useCampaigns';
 import type { useCampaigns, CampaignTotals } from '../hooks/useCampaigns';
 import type { MetaCampaign, MetaStatus } from '../api/meta.api';
 import type { GoogleCampaign, GoogleKeyword, GoogleStatus, GoogleType } from '../api/google.api';
 import {
-  CurrencyEur, MouseSimple, Users, TrendUp, FacebookLogo, GoogleLogo, ChartBar, WarningCircle,
+  FacebookLogo, GoogleLogo, ChartBar, WarningCircle,
   type Icon,
 } from '@phosphor-icons/react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell,
 } from 'recharts';
 
+import { formatCurrencyShort } from '@/shared/lib/format';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 export const STATUS_STYLES_META: Record<MetaStatus, string> = {
   ACTIVE: 'bg-success-soft text-success-soft-foreground',
   PAUSED: 'bg-warning-soft text-warning-soft-foreground',
@@ -32,7 +37,7 @@ export const TYPE_LABEL_GOOGLE: Record<GoogleType, string> = { SEARCH: 'Search',
 export const CPA_ALERT_THRESHOLD = 100;
 
 export function fmtMoney(n: number | null | undefined): string {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
+  return formatCurrencyShort(Number(n || 0));
 }
 export function fmtNum(n: number | null | undefined): string {
   return new Intl.NumberFormat('es-ES').format(Number(n || 0));
@@ -45,29 +50,25 @@ export function fmtCpa(n: number | null | undefined): string {
 type CampaignsHook = ReturnType<typeof useCampaigns>;
 
 // ---------- Period Selector compartido ----------
+// Rediseño #1441: una barra de borde a borde con los periodos como Chip.
 export function PeriodSelector({ all }: { all: CampaignsHook }) {
+  const campo = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-1">
-      <span className="text-xs text-muted-foreground flex-shrink-0">Periodo</span>
+    <div className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
+      <span className="flex-shrink-0 text-sm text-muted-foreground">Periodo</span>
       {Object.entries(PRESET_PERIODS).map(([k, v]) => (
-        <button
+        <Chip
           key={k}
+          activo={all.preset === k && !all.customRange}
           onClick={() => { all.setCustomRange(null); all.setPreset(k as Preset); }}
-          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
-            all.preset === k && !all.customRange ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-          }`}
         >
           {v.label}
-        </button>
+        </Chip>
       ))}
-      <div className="flex items-center gap-1 ml-auto flex-shrink-0">
-        <input type="date" value={all.range.fechaDesde}
-          onChange={(e) => all.setCustomRange({ ...all.range, fechaDesde: e.target.value })}
-          className="h-8 px-2 rounded-md border border-border bg-card text-xs" />
-        <span className="text-xs text-muted-foreground">→</span>
-        <input type="date" value={all.range.fechaHasta}
-          onChange={(e) => all.setCustomRange({ ...all.range, fechaHasta: e.target.value })}
-          className="h-8 px-2 rounded-md border border-border bg-card text-xs" />
+      <div className="flex flex-shrink-0 items-center gap-1.5 sm:ml-auto">
+        <EntreFechas desde={all.range.fechaDesde} hasta={all.range.fechaHasta}
+          onDesde={(d) => all.setCustomRange({ ...all.range, fechaDesde: d })}
+          onHasta={(d) => all.setCustomRange({ ...all.range, fechaHasta: d })} />
       </div>
     </div>
   );
@@ -91,7 +92,7 @@ export function ConsolidatedView({ data, project }: { data: ConsolidatedData; pr
 
   if (totals.spend === 0) {
     return (
-      <div className="bg-card border border-border rounded-lg">
+      <div className="border-b border-border">
         <EmptyState icon={ChartBar} title="Sin inversion publicitaria"
           description={project ? `No hay datos de Meta ni Google para ${project.nombre} en este periodo` : 'Selecciona un proyecto'} />
       </div>
@@ -100,30 +101,27 @@ export function ConsolidatedView({ data, project }: { data: ConsolidatedData; pr
 
   return (
     <>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <KpiCard icon={CurrencyEur} label="Inversion total" value={fmtMoney(totals.spend)} />
-        <KpiCard icon={MouseSimple} label="Clicks" value={fmtNum(totals.clicks)} />
-        <KpiCard icon={Users} label="Prospectos CRM" value={fmtNum(totals.crmLeads)} tone="success" />
-        <KpiCard icon={TrendUp} label="CPA real" value={fmtCpa(totals.cpaReal)}
-          tone={totals.cpaReal > CPA_ALERT_THRESHOLD ? 'destructive' : 'default'} />
-      </div>
+      <FranjaCifras etiqueta="Las cifras del periodo">
+        <CifraFranja titulo="Inversion total" cifra={fmtMoney(totals.spend)} />
+        <CifraFranja titulo="Clicks" cifra={fmtNum(totals.clicks)} />
+        <CifraFranja titulo="Prospectos CRM" cifra={fmtNum(totals.crmLeads)} />
+        <CifraFranja titulo="CPA real"
+          cifra={<span className={totals.cpaReal > CPA_ALERT_THRESHOLD ? 'text-destructive' : undefined}>{fmtCpa(totals.cpaReal)}</span>} />
+      </FranjaCifras>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <SeccionesLadoALado>
         <PlatformBarChart title="Inversion por plataforma" subtitle="Comparativa Meta vs Google en el periodo"
           chartData={chartData} dataKey="spend" name="Inversion" valueFormatter={fmtMoney} />
         <PlatformBarChart title="Prospectos CRM por plataforma" subtitle="Atribucion via UTM matching"
           chartData={chartData} dataKey="leads" name="Prospectos" />
-      </div>
+      </SeccionesLadoALado>
 
-      <div className="bg-card border border-border rounded-lg overflow-hidden">
-        <div className="px-4 py-3 border-b border-border">
-          <h3 className="font-semibold">Resumen por plataforma</h3>
+      <Seccion titulo="Resumen por plataforma" sinRelleno>
+        <div className="border-t border-border/60">
+          <PlatformRow icon={FacebookLogo} tono="bg-info-soft text-info" label="Meta Ads" data={breakdown.meta} />
+          <PlatformRow icon={GoogleLogo} tono="bg-warning-soft text-warning" label="Google Ads" data={breakdown.google} />
         </div>
-        <div className="divide-y divide-border">
-          <PlatformRow icon={FacebookLogo} color="#3b82f6" label="Meta Ads" data={breakdown.meta} />
-          <PlatformRow icon={GoogleLogo} color="#f59e0b" label="Google Ads" data={breakdown.google} />
-        </div>
-      </div>
+      </Seccion>
     </>
   );
 }
@@ -137,42 +135,44 @@ interface PlatformBarChartProps {
   valueFormatter?: (v: number) => string;
 }
 
+// Los colores de cada plataforma, del tema (valen en claro y en oscuro).
+const COLOR_META = 'hsl(var(--info))';
+const COLOR_GOOGLE = 'hsl(var(--warning))';
+
 function PlatformBarChart({ title, subtitle, chartData, dataKey, name, valueFormatter }: PlatformBarChartProps) {
   return (
-    <div className="bg-card border border-border rounded-lg p-5">
-      <h3 className="font-semibold mb-1">{title}</h3>
-      <p className="text-xs text-muted-foreground mb-4">{subtitle}</p>
+    <Seccion titulo={title} detalle={subtitle}>
       <ResponsiveContainer width="100%" height={200} minHeight={180}>
         <BarChart data={chartData} margin={{ top: 5, right: 12, left: 0, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="2 4" stroke="#f3f4f6" />
-          <XAxis dataKey="plataforma" stroke="#6b7280" fontSize={12} tickLine={false} axisLine={false} />
-          <YAxis stroke="#9ca3af" fontSize={11} tickLine={false} axisLine={false}
+          <CartesianGrid strokeDasharray="2 4" stroke="hsl(var(--border))" />
+          <XAxis dataKey="plataforma" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+          <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false}
             tickFormatter={v => v >= 1000 ? `${v/1000}k` : v} />
-          <Tooltip cursor={{ fill: '#f9fafb' }}
+          <Tooltip cursor={{ fill: 'hsl(var(--muted))' }}
             formatter={(v) => valueFormatter ? valueFormatter(Number(v)) : fmtNum(Number(v))}
-            contentStyle={{ borderRadius: 6, border: '1px solid #e5e7eb', fontSize: 12 }} />
+            contentStyle={{ borderRadius: 7, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))', fontSize: 12 }} />
           <Bar dataKey={dataKey} name={name} radius={[4, 4, 0, 0]} maxBarSize={64}>
-            <Cell fill="#3b82f6" />
-            <Cell fill="#f59e0b" />
+            <Cell fill={COLOR_META} />
+            <Cell fill={COLOR_GOOGLE} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
-    </div>
+    </Seccion>
   );
 }
 
-function PlatformRow({ icon: Icon, color, label, data }: { icon: Icon; color: string; label: string; data: CampaignTotals }) {
+function PlatformRow({ icon: Icon, tono, label, data }: { icon: Icon; tono: string; label: string; data: CampaignTotals }) {
   return (
-    <div className="px-4 py-3 grid grid-cols-2 md:grid-cols-5 gap-3 items-center">
-      <div className="flex items-center gap-2 col-span-2 md:col-span-1">
-        <div className="w-8 h-8 rounded-md flex items-center justify-center" style={{ backgroundColor: color + '20', color }}>
+    <div className="grid grid-cols-2 items-center gap-3 border-b border-border/60 px-4 py-3 last:border-b-0 md:grid-cols-5 lg:px-6">
+      <div className="col-span-2 flex items-center gap-2 md:col-span-1">
+        <div className={`flex h-8 w-8 items-center justify-center rounded-[7px] ${tono}`}>
           <Icon size={16} weight="bold" />
         </div>
-        <span className="font-semibold text-sm">{label}</span>
+        <span className="text-sm font-semibold">{label}</span>
       </div>
       <div>
         <div className="text-xs text-muted-foreground">Inversion</div>
-        <div className="text-sm tabular-nums font-semibold">{fmtMoney(data.spend)}</div>
+        <div className="text-sm font-semibold tabular-nums">{fmtMoney(data.spend)}</div>
       </div>
       <div>
         <div className="text-xs text-muted-foreground">Clicks</div>
@@ -184,7 +184,7 @@ function PlatformRow({ icon: Icon, color, label, data }: { icon: Icon; color: st
       </div>
       <div>
         <div className="text-xs text-muted-foreground">CPA real</div>
-        <div className={`text-sm tabular-nums font-semibold ${data.cpaReal > CPA_ALERT_THRESHOLD ? 'text-destructive' : ''}`}>{fmtCpa(data.cpaReal)}</div>
+        <div className={`text-sm font-semibold tabular-nums ${data.cpaReal > CPA_ALERT_THRESHOLD ? 'text-destructive' : ''}`}>{fmtCpa(data.cpaReal)}</div>
       </div>
     </div>
   );
@@ -201,63 +201,65 @@ interface CampaignTableProps {
 }
 
 export function CampaignTable({ campaigns, statusStyles, statusLabel, getSubLabel }: CampaignTableProps) {
+  // Rediseño #1441: tabla de borde a borde en el PC y filas de borde a borde en el móvil.
+  const pastilla = 'inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium';
   return (
     <>
-      <div className="hidden md:block overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-[11px] text-muted-foreground">
+      <div className="hidden md:block">
+        <Tabla>
+          <thead>
             <tr>
-              <th className="text-left px-4 py-2.5 font-bold">Campaña</th>
-              <th className="text-left px-4 py-2.5 font-bold">Estado</th>
-              <th className="text-right px-4 py-2.5 font-bold">Gasto</th>
-              <th className="text-right px-4 py-2.5 font-bold">Clicks</th>
-              <th className="text-right px-4 py-2.5 font-bold"><MetricLabel term="CPC">CPC</MetricLabel></th>
-              <th className="text-right px-4 py-2.5 font-bold">Prospectos CRM</th>
-              <th className="text-right px-4 py-2.5 font-bold">Conv.</th>
-              <th className="text-right px-4 py-2.5 font-bold"><MetricLabel term="CPA">CPA real</MetricLabel></th>
+              <Th>Campaña</Th>
+              <Th>Estado</Th>
+              <Th numero>Gasto</Th>
+              <Th numero>Clicks</Th>
+              <Th numero><MetricLabel term="CPC">CPC</MetricLabel></Th>
+              <Th numero>Prospectos CRM</Th>
+              <Th numero>Conv.</Th>
+              <Th numero><MetricLabel term="CPA">CPA real</MetricLabel></Th>
             </tr>
           </thead>
           <tbody>
             {campaigns.map(c => {
               const cpaAlert = c.costPerCrmConversion > CPA_ALERT_THRESHOLD;
               return (
-                <tr key={c.campaignId} className={`border-b last:border-0 hover:bg-muted/30 ${cpaAlert ? 'bg-destructive-soft/40' : ''}`}>
-                  <td className="px-4 py-3">
-                    <div className="font-semibold truncate max-w-[280px]">{c.campaignName}</div>
-                    <div className="text-[10px] text-muted-foreground">{getSubLabel(c)}</div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${statusStyles[c.status] || ''}`}>
+                <Fila key={c.campaignId} className={cpaAlert ? 'bg-destructive-soft/40' : undefined}>
+                  <Td className="h-auto py-2">
+                    <div className="max-w-[280px] truncate font-medium">{c.campaignName}</div>
+                    <div className="text-xs text-muted-foreground">{getSubLabel(c)}</div>
+                  </Td>
+                  <Td>
+                    <span className={`${pastilla} ${statusStyles[c.status] || ''}`}>
                       {statusLabel[c.status] || c.status}
                     </span>
-                  </td>
-                  <td className="px-4 py-3 text-right tabular-nums">{fmtMoney(c.metrics.spend)}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{fmtNum(c.metrics.clicks)}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{fmtCpa(c.metrics.cpc)}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{c.crmLeadCount}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{c.crmConversionCount}</td>
-                  <td className={`px-4 py-3 text-right tabular-nums font-semibold ${cpaAlert ? 'text-destructive' : ''}`}>
+                  </Td>
+                  <Td numero>{fmtMoney(c.metrics.spend)}</Td>
+                  <Td numero>{fmtNum(c.metrics.clicks)}</Td>
+                  <Td numero className="text-muted-foreground">{fmtCpa(c.metrics.cpc)}</Td>
+                  <Td numero>{c.crmLeadCount}</Td>
+                  <Td numero>{c.crmConversionCount}</Td>
+                  <Td numero className={`font-semibold ${cpaAlert ? 'text-destructive' : ''}`}>
                     {cpaAlert && <WarningCircle size={12} weight="fill" className="inline mr-1" />}
                     {fmtCpa(c.costPerCrmConversion)}
-                  </td>
-                </tr>
+                  </Td>
+                </Fila>
               );
             })}
           </tbody>
-        </table>
+        </Tabla>
       </div>
 
-      <div className="md:hidden divide-y divide-border">
+      <div className="md:hidden">
         {campaigns.map(c => {
           const cpaAlert = c.costPerCrmConversion > CPA_ALERT_THRESHOLD;
           return (
-            <div key={c.campaignId} className={`p-4 space-y-2.5 ${cpaAlert ? 'bg-destructive-soft/40' : ''}`}>
+            <div key={c.campaignId} className={`space-y-2 border-b border-border/60 px-4 py-3 ${cpaAlert ? 'bg-destructive-soft/40' : ''}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="font-semibold truncate">{c.campaignName}</div>
-                  <div className="text-[10px] text-muted-foreground">{getSubLabel(c)}</div>
+                  <div className="truncate text-sm font-medium">{c.campaignName}</div>
+                  <div className="text-xs text-muted-foreground">{getSubLabel(c)}</div>
                 </div>
-                <span className={`px-2 py-0.5 rounded text-[10px] font-medium flex-shrink-0 ${statusStyles[c.status]}`}>
+                <span className={`${pastilla} flex-shrink-0 ${statusStyles[c.status]}`}>
                   {statusLabel[c.status] || c.status}
                 </span>
               </div>
@@ -295,7 +297,7 @@ export function CampaignTable({ campaigns, statusStyles, statusLabel, getSubLabe
 
 export function ErrorState({ message }: { message: string }) {
   return (
-    <div className="p-8 text-center text-sm">
+    <div className="px-4 py-8 text-center text-sm lg:px-6">
       <WarningCircle size={28} className="text-destructive mx-auto mb-2" weight="regular" />
       <p className="text-destructive font-semibold mb-1">No se pudieron cargar las campanas</p>
       <p className="text-xs text-muted-foreground">{message}</p>
@@ -306,53 +308,44 @@ export function ErrorState({ message }: { message: string }) {
 // ---------- KeywordsTable (Google) ----------
 export function KeywordsTable({ keywords }: { keywords?: GoogleKeyword[] | null }) {
   if (!keywords?.length) return null;
+  const pastilla = 'inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium';
+  const calidad = (q: number) => (q >= 8 ? 'bg-success-soft text-success-soft-foreground'
+    : q >= 5 ? 'bg-warning-soft text-warning-soft-foreground' : 'bg-destructive-soft text-destructive-soft-foreground');
+  // Rediseño #1441: sección de borde a borde; tabla en el PC y filas en el móvil.
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden">
-      <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-        <h3 className="font-semibold">Top keywords</h3>
-        <span className="text-xs text-muted-foreground">{keywords.length} keywords</span>
-      </div>
-      <div className="hidden md:block overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-[11px] text-muted-foreground">
+    <Seccion titulo="Top keywords" sinRelleno accion={<span className="text-xs text-muted-foreground">{keywords.length} keywords</span>}>
+      <div className="hidden md:block">
+        <Tabla>
+          <thead>
             <tr>
-              <th className="text-left px-4 py-2.5 font-bold">Keyword</th>
-              <th className="text-left px-4 py-2.5 font-bold">Match</th>
-              <th className="text-right px-4 py-2.5 font-bold">Impressions</th>
-              <th className="text-right px-4 py-2.5 font-bold">Clicks</th>
-              <th className="text-right px-4 py-2.5 font-bold"><MetricLabel term="CPC">CPC</MetricLabel></th>
-              <th className="text-right px-4 py-2.5 font-bold">Quality</th>
+              <Th>Keyword</Th>
+              <Th>Match</Th>
+              <Th numero>Impressions</Th>
+              <Th numero>Clicks</Th>
+              <Th numero><MetricLabel term="CPC">CPC</MetricLabel></Th>
+              <Th numero>Quality</Th>
             </tr>
           </thead>
           <tbody>
             {keywords.slice(0, 20).map((k, i) => (
-              <tr key={i} className="border-b last:border-0 hover:bg-muted/30">
-                <td className="px-4 py-3 font-medium truncate max-w-[260px]">{k.keyword}</td>
-                <td className="px-4 py-3"><span className="px-2 py-0.5 rounded text-[10px] font-medium bg-muted">{k.matchType}</span></td>
-                <td className="px-4 py-3 text-right tabular-nums">{fmtNum(k.impressions)}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{fmtNum(k.clicks)}</td>
-                <td className="px-4 py-3 text-right tabular-nums">{fmtCpa(k.cpc)}</td>
-                <td className="px-4 py-3 text-right">
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                    k.qualityScore >= 8 ? 'bg-success-soft text-success-soft-foreground' :
-                    k.qualityScore >= 5 ? 'bg-warning-soft text-warning-soft-foreground' :
-                    'bg-destructive-soft text-destructive-soft-foreground'
-                  }`}>{k.qualityScore}/10</span>
-                </td>
-              </tr>
+              <Fila key={i}>
+                <Td className="max-w-[260px] truncate font-medium">{k.keyword}</Td>
+                <Td><span className={`${pastilla} bg-muted`}>{k.matchType}</span></Td>
+                <Td numero>{fmtNum(k.impressions)}</Td>
+                <Td numero>{fmtNum(k.clicks)}</Td>
+                <Td numero>{fmtCpa(k.cpc)}</Td>
+                <Td numero><span className={`${pastilla} ${calidad(k.qualityScore)}`}>{k.qualityScore}/10</span></Td>
+              </Fila>
             ))}
           </tbody>
-        </table>
+        </Tabla>
       </div>
-      <div className="md:hidden divide-y divide-border">
+      <div className="md:hidden">
         {keywords.slice(0, 20).map((k, i) => (
-          <div key={i} className="p-4 space-y-2">
+          <div key={i} className="space-y-1.5 border-b border-border/60 px-4 py-3 last:border-b-0">
             <div className="flex items-start justify-between gap-2">
-              <div className="font-medium text-sm truncate">{k.keyword}</div>
-              <span className={`px-2 py-0.5 rounded text-[10px] font-semibold flex-shrink-0 ${
-                k.qualityScore >= 8 ? 'bg-success-soft text-success-soft-foreground' :
-                k.qualityScore >= 5 ? 'bg-warning-soft text-warning-soft-foreground' : 'bg-destructive-soft text-destructive-soft-foreground'
-              }`}>QS {k.qualityScore}/10</span>
+              <div className="truncate text-sm font-medium">{k.keyword}</div>
+              <span className={`${pastilla} flex-shrink-0 ${calidad(k.qualityScore)}`}>QS {k.qualityScore}/10</span>
             </div>
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
               <span>{k.matchType}</span>
@@ -364,6 +357,6 @@ export function KeywordsTable({ keywords }: { keywords?: GoogleKeyword[] | null 
           </div>
         ))}
       </div>
-    </div>
+    </Seccion>
   );
 }

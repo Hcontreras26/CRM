@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import { ChatCircleText, WhatsappLogo, EnvelopeSimple, Phone, ArrowsClockwise, Sparkle, PlugsConnected } from '@phosphor-icons/react';
 
 const COMING = [
@@ -30,8 +31,9 @@ const COMING = [
 ];
 
 export default function ChannelsConfigPage() {
+  // Rediseño #1441: de borde a borde, sin tarjetas; lo que viene en filas con una línea entre columnas.
   return (
-    <div className="space-y-6 pb-8">
+    <Pantalla>
       <PageHeader
         title="Canales del proyecto"
         backTo="/configuracion"
@@ -39,60 +41,55 @@ export default function ChannelsConfigPage() {
         subtitle="Configura los canales de comunicación por proyecto: WhatsApp, Email, SMS"
       />
 
-      <div className="bg-gradient-to-br from-primary/5 to-transparent border border-border rounded-2xl p-6 flex items-start gap-4">
-        <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-          <ChatCircleText size={28} weight="duotone" className="text-primary" />
-        </div>
+      <div className="flex items-start gap-3 border-b border-border bg-card px-4 py-4 lg:px-6">
+        <ChatCircleText size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="font-semibold text-base">Backend pendiente</h2>
-            <span className="text-secundario font-bold px-2 py-0.5 rounded-full bg-warning-soft text-warning-soft-foreground uppercase tracking-wide">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-semibold">Backend pendiente</h2>
+            <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-warning-soft text-warning-soft-foreground">
               En breve
             </span>
           </div>
-          <p className="text-sm text-muted-foreground leading-relaxed mt-1">
-            El endpoint <code className="text-xs px-1 py-0.5 rounded bg-muted">/api/project-channels</code> aún no existe.
+          <p className="mt-1 max-w-4xl text-sm leading-relaxed text-muted-foreground">
+            El endpoint <code className="rounded bg-muted px-1 py-0.5 text-xs">/api/project-channels</code> aún no existe.
             Mientras tanto, el panel flotante de la esquina inferior derecha (WhatsApp Web, Webmail) sigue funcionando
             con configuración local en cada navegador.
           </p>
         </div>
       </div>
 
-      <section>
-        <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground/70 mb-3 px-1">
-          Lo que viene
-        </h3>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <Seccion titulo="Lo que viene" sinRelleno>
+        <div className="grid sm:grid-cols-2 sm:[&>*:nth-child(odd)]:border-r [&>*]:border-border/60">
           {COMING.map((c) => {
             const Icon = c.icon;
             return (
               <article
                 key={c.title}
-                className="bg-card border border-border rounded-xl p-4 flex items-start gap-3 hover:border-primary/30 transition-colors"
+                className="flex items-start gap-3 border-t px-4 py-3 lg:px-6"
               >
-                <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${c.iconClass}`}>
-                  <Icon size={18} weight="duotone" />
+                <div className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[7px] ${c.iconClass}`}>
+                  <Icon size={16} weight="duotone" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h4 className="font-semibold text-sm mb-0.5">{c.title}</h4>
-                  <p className="text-xs text-muted-foreground leading-relaxed">{c.desc}</p>
+                  <h4 className="mb-0.5 text-sm font-medium">{c.title}</h4>
+                  <p className="text-xs leading-relaxed text-muted-foreground">{c.desc}</p>
                 </div>
               </article>
             );
           })}
         </div>
-      </section>
+      </Seccion>
 
-      <section className="bg-muted/40 border border-border rounded-xl p-5 flex items-start gap-3">
-        <ArrowsClockwise size={18} weight="regular" className="text-muted-foreground flex-shrink-0 mt-0.5" />
-        <div className="text-sm text-muted-foreground">
-          <p className="font-semibold text-foreground mb-1">Mientras llega...</p>
+      <section className="flex items-start gap-3 border-b border-border px-4 py-3 lg:px-6">
+        <ArrowsClockwise size={16} weight="regular" className="mt-0.5 flex-shrink-0 text-muted-foreground" />
+        <div className="max-w-4xl text-sm text-muted-foreground">
+          <p className="mb-1 font-medium text-foreground">Mientras llega…</p>
           <p>
             Las plantillas de WhatsApp por proyecto se editan desde la <Link to="/prospectos" className="text-primary font-medium hover:underline">página de prospectos</Link> &gt; menú &quot;Editar plantillas&quot;.
             Para conectar WhatsApp Web o el correo de cada proyecto puedes usar el panel flotante (icono <Sparkle size={12} weight="bold" className="inline" /> abajo a la derecha).
           </p>
         </div>
       </section>
-    </div>
+    </Pantalla>
   );
 }

@@ -1,5 +1,6 @@
 import { Check, X, FacebookLogo, CircleNotch, ClockCounterClockwise } from '@phosphor-icons/react';
 import type { MetaUpload, MetaUploadHistoryItem } from '../api/audiences.api';
+import { conMayuscula } from '@/shared/lib/fechas';
 
 const fmtNum = (n: number | string | null | undefined) => new Intl.NumberFormat('es-ES').format(Number(n || 0));
 
@@ -48,7 +49,7 @@ export function UploadStatusCard({ upload, onReset }: { upload: MetaUpload; onRe
                 active ? 'text-info' :
                 'text-muted-foreground'
               }`}>
-                <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
+                <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-semibold ${
                   completed ? 'bg-success-soft text-success-soft-foreground' :
                   active ? 'bg-info-soft text-info-soft-foreground' :
                   'bg-muted'
@@ -91,11 +92,11 @@ export function MetaHistorySection({ history, loading }: { history: MetaUploadHi
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-xs text-muted-foreground">
             <tr>
-              <th className="text-left px-4 py-2 font-bold">Audiencia</th>
-              <th className="text-left px-4 py-2 font-bold">Fecha</th>
-              <th className="text-right px-4 py-2 font-bold">Prospectos</th>
-              <th className="text-right px-4 py-2 font-bold">Match rate</th>
-              <th className="text-left px-4 py-2 font-bold">Estado</th>
+              <th className="text-left px-4 py-2 font-semibold">Audiencia</th>
+              <th className="text-left px-4 py-2 font-semibold">Fecha</th>
+              <th className="text-right px-4 py-2 font-semibold">Prospectos</th>
+              <th className="text-right px-4 py-2 font-semibold">Match rate</th>
+              <th className="text-left px-4 py-2 font-semibold">Estado</th>
             </tr>
           </thead>
           <tbody>
@@ -117,7 +118,7 @@ export function MetaHistorySection({ history, loading }: { history: MetaUploadHi
                     h.status === 'completed' ? 'bg-success-soft text-success-soft-foreground' :
                     h.status === 'error' ? 'bg-destructive-soft text-destructive-soft-foreground' :
                     'bg-info-soft text-info-soft-foreground'
-                  }`}>{h.status}</span>
+                  }`}>{conMayuscula(h.status)}</span>
                 </td>
               </tr>
             ))}
@@ -136,7 +137,7 @@ export function MetaHistorySection({ history, loading }: { history: MetaUploadHi
                 h.status === 'completed' ? 'bg-success-soft text-success-soft-foreground' :
                 h.status === 'error' ? 'bg-destructive-soft text-destructive-soft-foreground' :
                 'bg-info-soft text-info-soft-foreground'
-              }`}>{h.status}</span>
+              }`}>{conMayuscula(h.status)}</span>
             </div>
             <div className="flex items-center gap-3 text-xs">
               <span className="text-muted-foreground">{new Date(h.uploadedAt).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}</span>

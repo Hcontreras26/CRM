@@ -64,7 +64,7 @@ export const MODULES_REGISTRY = {
     items: [
       { key: 'leads', label: 'Prospectos (captura + pipeline)' },
       { key: 'clients', label: 'Clientes (convertidos)', requires: ['leads'] },
-      { key: 'products', label: 'Productos / Catalogo' },
+      { key: 'products', label: 'Productos / Catálogo' },
       { key: 'conversions', label: 'Conversiones (ventas)', requires: ['products'] },
       { key: 'commissions', label: 'Comisiones', requires: ['products', 'conversions'] },
       { key: 'matriculas', label: 'Solicitud de admisión', requires: ['conversions'] },
@@ -96,7 +96,7 @@ export const MODULES_REGISTRY = {
 export const FIELD_TYPES = [
   { v: 'text', label: 'Texto corto' },
   { v: 'textarea', label: 'Texto largo' },
-  { v: 'number', label: 'Numero' },
+  { v: 'number', label: 'Número' },
   { v: 'date', label: 'Fecha' },
   { v: 'select', label: 'Selección' },
   { v: 'boolean', label: 'Si/No' },

@@ -97,10 +97,10 @@ describe('Conectores: cada tipo tiene su guía', () => {
 });
 
 describe('Make', () => {
-  it('de TEST a ACTIVO, con la URL, el secreto y el mapeo', () => {
+  it('de Pruebas a Activo, con la URL, el secreto y el mapeo', () => {
     render(<GuiaMake abiertoAlEmpezar />);
     expect(screen.getByText(/HTTP › Make a request/)).toBeTruthy();
     expect(screen.getAllByText(/X-Make-Secret/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/ACTIVO/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Activo/).length).toBeGreaterThan(0);
   });
 });

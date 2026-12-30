@@ -6,6 +6,7 @@ import { DownloadSimple, FileXls, FileCsv, UsersThree } from '@phosphor-icons/re
 import { toast } from '@/shared/hooks/useToast';
 import { downloadLeadsReport } from '../lib/leadsReport';
 import type { ExportFormat } from '@/shared/lib/export';
+import { Button } from '@/shared/components/ui/button';
 
 interface Props {
   projectId?: number;
@@ -42,11 +43,9 @@ export default function LeadsVentasDownload({ projectId, projectName, range }: P
   }
 
   return (
-    <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
+    <section className="rounded-lg border border-border bg-card p-4 sm:p-4">
       <div className="flex items-start gap-3">
-        <div className="h-9 w-9 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
-          <UsersThree size={18} weight="bold" />
-        </div>
+        <UsersThree size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold text-foreground">Prospectos + Ventas (descargable)</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -68,15 +67,14 @@ export default function LeadsVentasDownload({ projectId, projectName, range }: P
           </div>
 
           <div className="flex flex-wrap items-center gap-2 mt-3">
-            <button type="button" disabled={busy !== null} onClick={() => handle('xlsx')}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/40">
+            <Button type="button" disabled={busy !== null} onClick={() => handle('xlsx')}>
               <FileXls size={14} weight="bold" /> {busy === 'xlsx' ? 'Generando…' : 'Descargar Excel'}
-            </button>
-            <button type="button" disabled={busy !== null} onClick={() => handle('csv')}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground disabled:opacity-60 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-primary/40">
+            </Button>
+            <Button type="button" disabled={busy !== null} onClick={() => handle('csv')}
+              variant="outline">
               <FileCsv size={14} weight="bold" /> {busy === 'csv' ? 'Generando…' : 'CSV'}
-            </button>
-            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+            </Button>
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <DownloadSimple size={12} /> {projectName || 'Todos los proyectos'}
             </span>
           </div>

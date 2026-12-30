@@ -3,11 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { PlugsConnected, Plus } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import client from '@/shared/api/client';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { toast } from '@/shared/hooks/useToast';
 import GuiaMake from '../components/GuiaMake';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 interface MakeWebhook {
   id: number;
@@ -62,7 +64,7 @@ export default function MakeWebhooksPage() {
   }
 
   return (
-    <div className="space-y-5 pb-8">
+    <Pantalla>
       <PageHeader
         title="Make Webhooks"
         subtitle={`Conectores desde Make.com hacia ${activeProject?.nombre || 'este proyecto'}`}
@@ -70,19 +72,19 @@ export default function MakeWebhooksPage() {
           <button
             onClick={createNew}
             disabled={creating || !activeProject?.id}
-            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
+            className={buttonVariants()}
           >
             <Plus size={14} weight="bold" /> Nuevo conector
           </button>
         }
       />
 
-      <div className="bg-card border border-border rounded-lg p-4">
+      <div className="border-b border-border py-4 px-4 lg:px-6">
         <GuiaMake abiertoAlEmpezar={!loading && items.length === 0} />
       </div>
 
       {loading ? (
-        <SkeletonTable rows={3} columns={1} />
+        <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={3} columns={1} className="border-0" /></div>
       ) : items.length === 0 ? (
         <EmptyState
           icon={PlugsConnected}
@@ -90,27 +92,27 @@ export default function MakeWebhooksPage() {
           description="Crea uno para recibir leads desde un escenario de Make.com con la asesora ya asignada."
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 border-b border-border lg:grid-cols-2 lg:[&>*:nth-child(odd)]:border-r [&>*]:border-border/60">
           {items.map((w) => (
             <button
               key={w.id}
               onClick={() => navigate(`/conexion/webhooks/make/${w.id}`)}
-              className="text-left bg-card border border-border rounded-lg p-4 hover:border-primary/40 transition-colors"
+              className="border-b border-border/60 px-4 py-4 text-left transition-colors hover:bg-muted/40 lg:px-6"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold text-sm truncate">{w.label}</p>
-                  <p className="text-[11px] text-muted-foreground font-mono truncate">/{w.slug}</p>
+                  <p className="text-xs text-muted-foreground font-mono truncate">/{w.slug}</p>
                 </div>
-                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${
                   w.mode === 'active'
                     ? 'bg-success-soft text-success-soft-foreground'
                     : 'bg-warning-soft text-warning-soft-foreground'
                 }`}>
-                  {w.mode === 'active' ? 'ACTIVO' : 'TEST'}
+                  {w.mode === 'active' ? 'Activo' : 'Pruebas'}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-2 mt-3 text-[11px]">
+              <div className="grid grid-cols-3 gap-2 mt-3 text-xs">
                 <div>
                   <p className="text-muted-foreground">Recibidos</p>
                   <p className="font-semibold tabular-nums">{w.total_received}</p>
@@ -125,7 +127,7 @@ export default function MakeWebhooksPage() {
                 </div>
               </div>
               {w.last_received_at && (
-                <p className="text-[10px] text-muted-foreground mt-2">
+                <p className="text-xs text-muted-foreground mt-2">
                   Último: {new Date(w.last_received_at).toLocaleString('es-ES')}
                 </p>
               )}
@@ -133,6 +135,6 @@ export default function MakeWebhooksPage() {
           ))}
         </div>
       )}
-    </div>
+    </Pantalla>
   );
 }

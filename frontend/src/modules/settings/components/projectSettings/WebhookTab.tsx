@@ -87,20 +87,20 @@ export default function WebhookTab({ project }) {
       <SectionTitle title="Como usar el webhook" />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-secundario">
         <div className="p-3 rounded-lg bg-muted/40">
-          <p className="font-bold mb-1">1. Campos aceptados</p>
+          <p className="font-semibold mb-1">1. Campos aceptados</p>
           <p className="text-muted-foreground"><code className="font-mono text-secundario">nombre, email, telefono, canal, utm_source, utm_campaign, producto_interes</code></p>
         </div>
         <div className="p-3 rounded-lg bg-muted/40">
-          <p className="font-bold mb-1">2. Autenticación</p>
+          <p className="font-semibold mb-1">2. Autenticación</p>
           <p className="text-muted-foreground">Header <code className="font-mono text-secundario">X-API-Key</code> o <code className="font-mono text-secundario">Authorization: Bearer</code></p>
         </div>
         <div className="p-3 rounded-lg bg-muted/40">
-          <p className="font-bold mb-1">3. Asignación automática</p>
+          <p className="font-semibold mb-1">3. Asignación automática</p>
           <p className="text-muted-foreground">Round-robin entre gestores activos del proyecto</p>
         </div>
         <div className="p-3 rounded-lg bg-muted/40">
-          <p className="font-bold mb-1">4. Notificación</p>
-          <p className="text-muted-foreground">Email automatico via Brevo al gestor asignado (no bloquea la respuesta)</p>
+          <p className="font-semibold mb-1">4. Notificación</p>
+          <p className="text-muted-foreground">Email automático via Brevo al gestor asignado (no bloquea la respuesta)</p>
         </div>
       </div>
       {confirmDialog}

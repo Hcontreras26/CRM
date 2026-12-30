@@ -229,7 +229,7 @@ export default function ExternalPanelsTab({ project, onSaved }: Props) {
                     <>
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold text-sm">{p.label}</span>
-                        <span className="px-1.5 py-0.5 rounded text-secundario font-bold bg-primary/10 text-primary">
+                        <span className="px-1.5 py-0.5 rounded text-secundario font-semibold bg-primary/10 text-primary">
                           {p.open_in === 'tab' ? 'Pestaña' : 'Iframe'}
                         </span>
                         {p.icon && <span className="font-mono text-secundario text-muted-foreground">{p.icon}</span>}
