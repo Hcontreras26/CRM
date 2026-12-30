@@ -257,7 +257,7 @@ export default function SelectorProyecto({ compacto = false, chip = false, later
                             activeIssuer?.id === Number(p.sociedad_emisora_id) && 'bg-secondary',
                           )}
                         >
-                          <span title={soc} className="min-w-0 flex-1 truncate text-xs text-muted-foreground/70">
+                          <span title={soc} className="min-w-0 flex-1 truncate text-xs text-tenue">
                             {soc}
                           </span>
                           <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-secundario font-semibold text-muted-foreground">
@@ -267,7 +267,7 @@ export default function SelectorProyecto({ compacto = false, chip = false, later
                       </li>
                     ) : (
                       // «Sin sociedad» no es una sociedad: no hay nada que sumar.
-                      <div className="select-none px-2 pb-0.5 pt-2 text-xs text-muted-foreground/70">
+                      <div className="select-none px-2 pb-0.5 pt-2 text-xs text-tenue">
                         {soc || 'Sin sociedad'}
                       </div>
                     )

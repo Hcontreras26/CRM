@@ -65,7 +65,7 @@ export default function KeyboardShortcutsModal({ open, onClose }) {
       {GROUPS.map((group) => (
         <div key={group.label}>
           <div className="mb-2.5">
-            <p className="text-xs font-medium text-muted-foreground/60">
+            <p className="text-xs font-medium text-tenue">
               {group.label}
             </p>
             {group.description && (
@@ -79,7 +79,7 @@ export default function KeyboardShortcutsModal({ open, onClose }) {
                 <div className="flex items-center gap-1">
                   {item.keys.map((k, i) => (
                     <span key={i} className="flex items-center gap-1">
-                      {i > 0 && <span className="text-xs text-muted-foreground/60 mx-0.5">luego</span>}
+                      {i > 0 && <span className="text-xs text-tenue mx-0.5">luego</span>}
                       <Kbd>{k}</Kbd>
                     </span>
                   ))}
