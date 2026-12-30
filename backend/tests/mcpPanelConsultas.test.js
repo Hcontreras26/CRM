@@ -13,7 +13,8 @@ import jwt from 'jsonwebtoken';
 const { default: pool } = await import('../src/shared/config/db.js');
 const { default: mcp } = await import('../src/modules/mcp/index.js');
 const { errorHandler } = await import('../src/shared/middleware/errorHandler.js');
-const { HERRAMIENTAS, GRUPO_DE_CONSULTA } = await import('../src/modules/mcp/mcp.tools.js');
+const { HERRAMIENTAS } = await import('../src/modules/mcp/mcp.tools.js');
+const { TODAS, FICHAS } = await import('../src/modules/mcp/mcp.catalogo.js');
 
 const app = express();
 app.use(express.json());
@@ -38,17 +39,18 @@ afterAll(async () => {
 
 describe('cada consulta tiene su apartado', () => {
   it('ninguna cae en «Otras»: al añadir una consulta hay que decir dónde se enseña', () => {
-    const sinGrupo = HERRAMIENTAS.map((h) => h.nombre).filter((n) => !GRUPO_DE_CONSULTA[n]);
+    // «informe» va en su apartado propio: la ficha la lleva cada informe.
+    const sinGrupo = TODAS.map((h) => h.nombre).filter((n) => n !== 'informe' && !FICHAS[n]?.grupo);
     expect(sinGrupo).toEqual([]);
   });
 
   it('y el mapa no habla de consultas que ya no existen', () => {
-    const nombres = new Set(HERRAMIENTAS.map((h) => h.nombre));
-    expect(Object.keys(GRUPO_DE_CONSULTA).filter((n) => !nombres.has(n))).toEqual([]);
+    const nombres = new Set(TODAS.map((h) => h.nombre));
+    expect(Object.keys(FICHAS).filter((n) => !nombres.has(n))).toEqual([]);
   });
 
   it('las cuatro de Moodle van juntas', () => {
-    const moodle = HERRAMIENTAS.filter((h) => h.nombre.startsWith('moodle_')).map((h) => GRUPO_DE_CONSULTA[h.nombre]);
+    const moodle = HERRAMIENTAS.filter((h) => h.nombre.startsWith('moodle_')).map((h) => FICHAS[h.nombre].grupo);
     expect(moodle).toHaveLength(4);
     expect(new Set(moodle)).toEqual(new Set(['Moodle de los campus']));
   });
@@ -60,6 +62,10 @@ describe('GET /api/mcp/panel', () => {
       .set('Authorization', `Bearer ${jwt.sign({ userId: ADMIN.id, role: ADMIN.role }, process.env.JWT_SECRET, { expiresIn: '10m' })}`);
     expect(r.status).toBe(200);
     for (const h of r.body.data.herramientas) expect(h.grupo, h.nombre).toBeTruthy();
+    expect(r.body.data.herramientas.find((h) => h.nombre === 'informe').grupo).toBe('Informes');
+    // Las que de verdad tiene su Claude (#1711): las de cambiar, sin encenderlas, no salen.
+    expect(r.body.data.herramientas.length).toBeGreaterThan(20);
+    expect(r.body.data.herramientas.some((h) => h.nombre === 'mover_paso_prospecto')).toBe(false);
     expect(r.body.data.herramientas.find((h) => h.nombre === 'moodle_cursos').grupo).toBe('Moodle de los campus');
   });
 });

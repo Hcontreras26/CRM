@@ -28,6 +28,9 @@ panel.patch('/conexiones/:id', ctrl.decidirConexion);
 // super admin y admin.
 panel.get('/personas', puede('mcp.administrar'), ctrl.personas);
 panel.patch('/personas/:id', puede('mcp.administrar'), ctrl.cambiarAcceso);
+// Qué herramientas tiene el Claude de cada persona (#1711).
+panel.get('/personas/:id/herramientas', puede('mcp.administrar'), ctrl.verHerramientas);
+panel.patch('/personas/:id/herramientas', puede('mcp.administrar'), ctrl.cambiarHerramientas);
 // Actividad: quién consultó qué con Claude (#195).
 panel.get('/actividad', puede('mcp.administrar'), ctrl.actividad);
 // Interruptor de emergencia (#196): solo super admin.

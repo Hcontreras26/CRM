@@ -2,9 +2,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { logger } from '../../shared/utils/logger.js';
 import { HERRAMIENTAS } from './mcp.tools.js';
-import { HERRAMIENTAS_IA, INSTRUCCIONES_IA, puedeEvaluarIA } from './mcp.seguimiento.js';
-import { HERRAMIENTAS_ESCRITURA, INSTRUCCIONES_ESCRITURA, puedeEscribirProspectos } from './mcp.escritura.js';
-import { HERRAMIENTAS_COBROS, INSTRUCCIONES_COBROS, puedeAsociarCobros } from './mcp.cobros.js';
+import { BLOQUES, tipoDe } from './mcp.catalogo.js';
+import { estadoDe, herramientasPara, motivoDeRechazo } from './mcp.permisos.js';
 import * as model from './mcp.model.js';
 import { z } from 'zod';
 import * as desbloqueo from './mcp.desbloqueo.js';
@@ -46,14 +45,16 @@ const RESPUESTA_APAGADO = {
   content: [{ type: 'text', text: `${MENSAJE_APAGADO}. ${ACLARACION_APAGADO}` }],
 };
 
-export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, apagado = false, seguimientoIA = false, escrituraProspectos = false, asociarCobros = false }) {
-  // CRM#1572: las del seguimiento con IA, solo con su permiso y nunca con el MCP apagado.
-  const conIA = seguimientoIA === true && !apagado;
-  // CRM#1622: las que cambian prospectos, igual: solo con su permiso y nunca apagado.
-  const conEscritura = escrituraProspectos === true && !apagado;
-  // Tarea 2059: asociar cobros de Stripe, con su propio permiso.
-  const conCobros = asociarCobros === true && !apagado;
-  const cambios = [conEscritura && 'los de prospectos', conCobros && 'asociar cobros de Stripe'].filter(Boolean).join(' y ');
+/**
+ * `herramientas`: las que puede usar esta persona, ya recortadas por sus permisos
+ * del CRM y por el panel (CRM#1711). Lo que no viene aquí no existe para su Claude.
+ */
+export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, apagado = false, herramientas = [] }) {
+  const tiene = new Set(herramientas.map((h) => h.nombre));
+  const bloques = apagado ? [] : BLOQUES.filter((b) => b.herramientas.some((h) => tiene.has(h.nombre)));
+  const cambios = bloques.map((b) => b.cambios).filter(Boolean).join(' y ');
+  // Con un bloque a medias, sus instrucciones nombran herramientas que no tiene.
+  const quitadas = bloques.flatMap((b) => b.herramientas).filter((h) => !tiene.has(h.nombre)).map((h) => `«${h.nombre}»`);
   const server = new McpServer(
     { name: 'crm-iseih', version: VERSION_ACTUAL.version },
     {
@@ -66,14 +67,11 @@ export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, a
         + 'díselo a la persona; nunca lo cuentes como cero cursos o cero alumnos. '
         + 'Los correos y teléfonos salen enmascarados y, en los listados, los clientes con nombre abreviado: '
         + 'pide datos_completos: true solo si la persona necesita contactar a alguien (queda registrado).'
-        + (conIA ? ` ${INSTRUCCIONES_IA}` : '')
-        + (conEscritura ? ` ${INSTRUCCIONES_ESCRITURA}` : '')
-        + (conCobros ? ` ${INSTRUCCIONES_COBROS}` : ''),
+        + bloques.map((b) => ` ${b.instrucciones}`).join('')
+        + (quitadas.length ? ` No tienes disponibles: ${quitadas.join(', ')}; las activa un administrador en el CRM.` : ''),
     }
   );
 
-  // Todas son consultas salvo la que guarda la evaluación del seguimiento
-  // (`soloLectura: false`), que solo existe con su permiso.
   const registrar = (h) => {
     server.registerTool(
       h.nombre,
@@ -82,10 +80,10 @@ export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, a
         description: h.descripcion,
         inputSchema: h.entrada,
         annotations: {
-          readOnlyHint: h.soloLectura !== false,
+          readOnlyHint: tipoDe(h) === 'ver',
           // Unir duplicados no se deshace desde Claude: que el cliente lo trate con cuidado.
           destructiveHint: h.destructiva === true,
-          idempotentHint: h.soloLectura !== false,
+          idempotentHint: tipoDe(h) === 'ver',
           openWorldHint: false,
         },
       },
@@ -142,10 +140,8 @@ export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, a
       }
     );
   };
-  for (const h of HERRAMIENTAS) registrar(h);
-  if (conIA) for (const h of HERRAMIENTAS_IA) registrar(h);
-  if (conEscritura) for (const h of HERRAMIENTAS_ESCRITURA) registrar(h);
-  if (conCobros) for (const h of HERRAMIENTAS_COBROS) registrar(h);
+  // Apagado, las consultas de siempre, que solo contestan que está apagado.
+  for (const h of (apagado ? HERRAMIENTAS : herramientas)) registrar(h);
 
   // Solo con el código obligatorio: si no, Claude ve las mismas herramientas
   // que antes y no se le ofrece una que no sirve. Y nunca con el MCP apagado
@@ -269,27 +265,48 @@ function registrarDesbloquear(server, { ambito, tokenId, conexion, origen }) {
   );
 }
 
+/**
+ * Las llamadas a algo que esta persona no puede usar (CRM#1711): su Claude puede
+ * recordar una herramienta que se le apagó después. Se rechazan aquí, antes de
+ * crear nada, para decir por qué y dejarlo anotado: el protocolo contestaría
+ * «no existe», y sin apunte.
+ */
+async function rechazarLoApagado({ ambito, tokenId, origen }, estado, body) {
+  const mensajes = Array.isArray(body) ? body : [body];
+  const rechazos = [];
+  for (const m of mensajes) {
+    if (m?.method !== 'tools/call') continue;
+    const motivo = motivoDeRechazo(estado, m.params?.name, m.params?.arguments);
+    if (!motivo) continue;
+    rechazos.push({ jsonrpc: '2.0', id: m.id ?? null, result: { isError: true, content: [{ type: 'text', text: motivo }] } });
+    await model.registrarAuditoria({
+      userId: ambito.userId, tokenId, herramienta: m.params.name, parametros: m.params.arguments || null,
+      ok: false, error: motivo, duracionMs: 0, origen,
+    }).catch((err) => logger.warn({ err: err.message }, 'MCP: no se pudo guardar la auditoria'));
+  }
+  return rechazos;
+}
+
 /** POST /api/mcp — una peticion MCP (JSON-RPC) de Claude. */
 export async function atenderPeticion(req, res) {
   const apagado = req.mcpApagado === true;
-  // El permiso se lee en cada petición: quitarlo cierra la puerta en la siguiente.
-  let seguimientoIA = false;
+  // Sus permisos y lo que diga el panel, en cada petición: apagar algo vale desde
+  // la siguiente. Si no se puede leer, no se da nada.
+  let herramientas = [];
   if (!apagado && req.mcp?.ambito?.userId) {
-    seguimientoIA = await puedeEvaluarIA(req.mcp.ambito.userId)
-      .catch((err) => { logger.warn({ err: err.message }, 'MCP: no se pudo mirar el permiso del seguimiento con IA'); return false; });
+    try {
+      const estado = await estadoDe(req.mcp.ambito.userId);
+      const rechazos = await rechazarLoApagado(req.mcp, estado, req.body);
+      // Una sola llamada: se contesta ya. En un lote, el protocolo rechaza la suya
+      // (no está registrada) y atiende las demás.
+      if (rechazos.length && !Array.isArray(req.body)) return res.json(rechazos[0]);
+      herramientas = herramientasPara(estado);
+    } catch (err) {
+      logger.error({ err }, 'MCP: no se pudieron leer los permisos de la persona');
+      return res.status(500).json({ jsonrpc: '2.0', error: { code: -32603, message: 'Error interno' }, id: null });
+    }
   }
-  // CRM#1622: igual que el de arriba, en cada petición.
-  let escrituraProspectos = false;
-  if (!apagado && req.mcp?.ambito?.userId) {
-    escrituraProspectos = await puedeEscribirProspectos(req.mcp.ambito.userId)
-      .catch((err) => { logger.warn({ err: err.message }, 'MCP: no se pudo mirar el permiso de cambiar prospectos'); return false; });
-  }
-  let asociarCobros = false;
-  if (!apagado && req.mcp?.ambito?.userId) {
-    asociarCobros = await puedeAsociarCobros(req.mcp.ambito.userId)
-      .catch((err) => { logger.warn({ err: err.message }, 'MCP: no se pudo mirar el permiso de asociar cobros'); return false; });
-  }
-  const server = crearServidor({ ...req.mcp, apagado, seguimientoIA, escrituraProspectos, asociarCobros });
+  const server = crearServidor({ ...req.mcp, apagado, herramientas });
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

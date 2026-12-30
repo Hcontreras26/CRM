@@ -23,6 +23,9 @@ import * as moodle from './mcp.moodle.js';
  * Las herramientas que ve Claude. TODAS son de lectura: no hay ni una que
  * cree, cambie o borre nada, y la prueba `mcpSoloLectura` lo vigila.
  *
+ * Una nueva necesita además su ficha en `mcp.catalogo.js` (grupo y permiso del
+ * CRM): sin ella no se registra (CRM#1711).
+ *
  * Cada herramienta recibe el `ambito` de la persona (lo calcula el servidor a
  * partir del token, no lo manda Claude) y los argumentos ya validados con Zod.
  * El `proyecto_id`/`sociedad_id` que mande Claude solo sirve para ESTRECHAR
@@ -317,47 +320,6 @@ async function moodleConTope(nombre, trabajo) {
   }
 }
 
-/**
- * A que apartado de la pantalla Conexion → MCP pertenece cada consulta. El orden de los
- * apartados es el de la primera consulta de cada uno. Una consulta sin grupo sale en «Otras».
- */
-export const GRUPO_DE_CONSULTA = Object.freeze({
-  mis_proyectos: 'Campus y prospectos',
-  buscar_prospectos: 'Campus y prospectos',
-  ver_prospecto: 'Campus y prospectos',
-  resumen_prospectos: 'Campus y prospectos',
-  listar_ventas: 'Ventas, facturas y cobros',
-  resumen_ventas: 'Ventas, facturas y cobros',
-  listar_pagos_stripe: 'Ventas, facturas y cobros',
-  listar_facturas: 'Ventas, facturas y cobros',
-  resumen_facturas: 'Ventas, facturas y cobros',
-  cobros_pendientes: 'Ventas, facturas y cobros',
-  listar_tutores: 'Tutores',
-  comisiones_tutores: 'Tutores',
-  formaciones_sin_tutor: 'Tutores',
-  listar_formaciones: 'Catálogo de formaciones',
-  resumen_catalogo: 'Catálogo de formaciones',
-  ver_formacion: 'Catálogo de formaciones',
-  // Consultas que entraron por staging (#235, #203, #325) y no tenian apartado en el panel.
-  cuentas_publicitarias: 'Publicidad',
-  resumen_publicidad: 'Publicidad',
-  campanas_publicitarias: 'Publicidad',
-  meta_ads: 'Publicidad',
-  meta_conjuntos: 'Publicidad',
-  meta_anuncios: 'Publicidad',
-  actividad_por_comercial: 'Equipo y actividad',
-  equipo: 'Equipo y actividad',
-  clientes: 'Campus y prospectos',
-  moodle_cursos: 'Moodle de los campus',
-  moodle_alumnos: 'Moodle de los campus',
-  moodle_recursos_externos: 'Moodle de los campus',
-  moodle_estructura: 'Moodle de los campus',
-  informe_seo: 'Tráfico orgánico',
-  google_ads_campanas: 'Publicidad',
-  informe_ga4: 'Google Analytics',
-  informe: 'Informes',
-});
-
 /** Los filtros de «meta_conjuntos» y «meta_anuncios» (#362). */
 const FILTROS_META = {
   cuenta_id: z.string().regex(/^(act_)?\d{1,30}$/, 'El id de la cuenta de Meta: act_ y números').optional()
@@ -385,6 +347,38 @@ function resumirCampana(c) {
     gasto: c.total_spend, impresiones: c.total_impressions, clics: c.total_clicks, ctr: c.ctr,
     leads_meta: c.total_leads, cpl_meta: c.cpl,
     prospectos_crm: c.leads_crm, ventas_crm: c.ventas_crm, cpl_crm: c.cpl_crm,
+  };
+}
+
+/**
+ * «informe», con los tipos que esa persona puede pedir (CRM#1711): los demás ni
+ * se le cuentan a Claude ni los admite la entrada.
+ */
+export function herramientaInforme(tipos = Object.keys(INFORMES)) {
+  return {
+    nombre: 'informe',
+    titulo: 'Informe del CRM',
+    descripcion: 'Ejecuta uno de los informes de Reportes del CRM (mismos números que la pantalla, con el mismo periodo). Sin desde/hasta cubre TODO el histórico; la pantalla de Reportes arranca en «Este mes», así que para cuadrar con ella pasa las fechas del mes. Tipos: '
+      + tipos.map((t) => `${t} (${INFORMES[t].descripcion})`).join('; '),
+    entrada: { ...DATOS_COMPLETOS,
+      tipo: z.enum(tipos),
+      ...AMBITO,
+      ...PERIODO,
+    },
+    ejecutar: async (ambito, a) => {
+      // «De todo el campus»: ni a quien ve solo lo suyo ni a quien ve solo su equipo.
+      if (INFORMES[a.tipo].soloAdmin && alcanceDelAmbito(ambito)) {
+        throw new AppError(`El informe «${a.tipo}» es de todo el campus y solo lo ven super admin y admin. Prueba con «resumen_mensual».`, 403, 'MCP_INFORME_SOLO_ADMIN');
+      }
+      const { projectIds, responsableId } = acotar(ambito, a);
+      // `quien` es para lo que es de la PERSONA y no del campus (sus avisos sin leer).
+      const params = {
+        projectIds, from: a.desde, to: a.hasta, asesoraId: responsableId || undefined,
+        quien: { userId: ambito.userId, role: ambito.role },
+      };
+      const datos = await conTope(INFORMES[a.tipo].ejecutar(params), TOPE_INFORME_MS, a.tipo);
+      return { informe: a.tipo, campus: projectIds, desde: a.desde || null, hasta: a.hasta || null, datos };
+    },
   };
 }
 
@@ -1169,29 +1163,5 @@ export const HERRAMIENTAS = [
       return model.equipoDeLosCampus({ projectIds, incluirInactivos: a.incluir_inactivos === true });
     },
   },
-  {
-    nombre: 'informe',
-    titulo: 'Informe del CRM',
-    descripcion: 'Ejecuta uno de los informes de Reportes del CRM (mismos números que la pantalla, con el mismo periodo). Sin desde/hasta cubre TODO el histórico; la pantalla de Reportes arranca en «Este mes», así que para cuadrar con ella pasa las fechas del mes. Tipos: '
-      + Object.entries(INFORMES).map(([k, v]) => `${k} (${v.descripcion})`).join('; '),
-    entrada: { ...DATOS_COMPLETOS,
-      tipo: z.enum(Object.keys(INFORMES)),
-      ...AMBITO,
-      ...PERIODO,
-    },
-    ejecutar: async (ambito, a) => {
-      // «De todo el campus»: ni a quien ve solo lo suyo ni a quien ve solo su equipo.
-      if (INFORMES[a.tipo].soloAdmin && alcanceDelAmbito(ambito)) {
-        throw new AppError(`El informe «${a.tipo}» es de todo el campus y solo lo ven super admin y admin. Prueba con «resumen_mensual».`, 403, 'MCP_INFORME_SOLO_ADMIN');
-      }
-      const { projectIds, responsableId } = acotar(ambito, a);
-      // `quien` es para lo que es de la PERSONA y no del campus (sus avisos sin leer).
-      const params = {
-        projectIds, from: a.desde, to: a.hasta, asesoraId: responsableId || undefined,
-        quien: { userId: ambito.userId, role: ambito.role },
-      };
-      const datos = await conTope(INFORMES[a.tipo].ejecutar(params), TOPE_INFORME_MS, a.tipo);
-      return { informe: a.tipo, campus: projectIds, desde: a.desde || null, hasta: a.hasta || null, datos };
-    },
-  },
+  herramientaInforme(),
 ];

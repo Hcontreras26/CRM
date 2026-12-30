@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1177 rutas en 83 módulos, y 38 acciones con condición dentro de una ruta.
+1179 rutas en 83 módulos, y 38 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -877,6 +877,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | decidirConexion | `PATCH /api/mcp/panel/conexiones/:id` | sesión | superadmin, admin, gestor, soporte, project_manager | lo de cada uno |
 | personas | `GET /api/mcp/panel/personas` | sesión · soloRoles(superadmin, admin) | superadmin, admin | `mcp.administrar` |
 | cambiarAcceso | `PATCH /api/mcp/panel/personas/:id` | sesión · soloRoles(superadmin, admin) | superadmin, admin | `mcp.administrar` |
+| verHerramientas | `GET /api/mcp/panel/personas/:id/herramientas` | (no existía) | (ruta nueva) | `mcp.administrar` |
+| cambiarHerramientas | `PATCH /api/mcp/panel/personas/:id/herramientas` | (no existía) | (ruta nueva) | `mcp.administrar` |
 | actividad | `GET /api/mcp/panel/actividad` | sesión · soloRoles(superadmin, admin) | superadmin, admin | `mcp.administrar` |
 | interruptor | `POST /api/mcp/panel/interruptor` | sesión · soloRoles(superadmin) | superadmin | `mcp.supervisar` |
 | verSeguridad | `GET /api/mcp/panel/seguridad` | (no existía) | (ruta nueva) | `mcp.seguridad` |

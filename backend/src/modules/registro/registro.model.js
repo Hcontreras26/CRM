@@ -3,6 +3,7 @@ import { logger } from '../../shared/utils/logger.js';
 import { fechaEs } from '../../shared/utils/fechaEs.js';
 import { conMoneda } from '../facturas-colaborador/moneda.js';
 import { contarIntegracion } from './registro.integraciones.js';
+import { conNombres } from '../permissions/permissions.editar.js';
 
 /**
  * El registro del sistema, con vista «general» y «todos» (#111).
@@ -21,6 +22,7 @@ import { contarIntegracion } from './registro.integraciones.js';
  *   lead_audit_log           (070) · quien cambio que campo de que ficha
  *   document_audit_log       (039) · quien genero, descargo o borro un documento
  *   user_activity_log        (001) · inicios de sesion, credenciales, WhatsApp
+ *   permisos_registro        (221) · quien cambio que permiso o herramienta de Claude, y a quien
  *   status_errors            (037) · los errores que devolvio la API
  *   make_webhook_deliveries  (063) · cada entrega de webhook, con su resultado
  *   registro_tareas          (142) · cada vuelta de las tareas programadas
@@ -56,6 +58,7 @@ export const FUENTES = {
   ficha:      { titulo: 'Fichas',       tabla: 'lead_audit_log',          sistema: false },
   documento:  { titulo: 'Documentos',   tabla: 'document_audit_log',      sistema: false },
   usuario:    { titulo: 'Usuarios',     tabla: 'user_activity_log',       sistema: false },
+  permiso:    { titulo: 'Permisos',     tabla: 'permisos_registro',       sistema: false },
   // `sinCampus`: sus filas nunca dicen de qué campus son. Solo las ve quien tiene
   // `registro.sistema` (Diego, 03/11, #620).
   tarea:      { titulo: 'Tareas',       tabla: 'registro_tareas',         sistema: true, sinCampus: true },
@@ -277,6 +280,51 @@ async function deUsuarios(filtros, limite) {
     // para una investigacion, esta en `user_activity_log`, que es su sitio.
     detalle: detalleQueSePuedeVer(r.action, r.details, filtros.verTodo === true),
   }));
+}
+
+/**
+ * Cambios de permisos y de las herramientas de Claude de cada persona (CRM#1711).
+ *
+ * Es de los campus de la persona a la que se le CAMBIA, no de quien lo cambia.
+ * Lo de un rol vale para todas las empresas: solo con `registro.sistema`.
+ */
+async function dePermisos(filtros, limite) {
+  const params = [];
+  const donde = condiciones({ fechaCol: 'r.cuando', usuarioCol: 'r.quien_id', personaCol: 'r.usuario_id' }, filtros, params);
+  params.push(limite);
+  const { rows } = await query(
+    `SELECT r.id, r.cuando, r.quien_id, q.nombre AS quien, r.usuario_id, u.nombre AS persona,
+            r.rol, cr.label AS rol_medida, r.clave, r.antes, r.despues, r.origen, r.motivo
+       FROM permisos_registro r
+       LEFT JOIN users q ON q.id = r.quien_id
+       LEFT JOIN users u ON u.id = r.usuario_id
+       LEFT JOIN custom_roles cr ON cr.id = r.custom_role_id
+       ${donde}
+      ORDER BY r.cuando DESC, r.id DESC
+      LIMIT $${params.length}`,
+    params
+  );
+  return conNombres(rows).map((r) => {
+    const aQuien = r.persona || r.rol_medida || r.rol || '—';
+    return {
+      fuente: 'permiso',
+      id: `per-${r.id}`,
+      cuando: r.cuando,
+      usuario_id: r.quien_id,
+      usuario: r.quien,
+      project_id: null,
+      accion: 'permiso.cambiar',
+      resumen: r.antes === r.despues
+        ? `Conservó «${r.nombre}» de ${aQuien}: ${r.despues ?? '—'}`
+        : `Cambió «${r.nombre}» de ${aQuien}: ${r.antes ?? '—'} → ${r.despues ?? '—'}`,
+      entidad: null,
+      entidad_id: null,
+      entidad_nombre: null,
+      enlace: null,
+      ok: true,
+      detalle: { clave: r.clave, origen: r.origen, ...(r.motivo ? { motivo: r.motivo } : {}) },
+    };
+  });
 }
 
 /**
@@ -519,7 +567,7 @@ async function deErrores(filtros, limite) {
 }
 
 const LECTORES = {
-  ficha: deFichas, documento: deDocumentos, usuario: deUsuarios,
+  ficha: deFichas, documento: deDocumentos, usuario: deUsuarios, permiso: dePermisos,
   tarea: deTareas, webhook: deWebhooks, correo: deCorreos, error: deErrores,
 };
 

@@ -27,6 +27,7 @@ const filas = {
   lead_audit_log: [],
   document_audit_log: [],
   user_activity_log: [],
+  permisos_registro: [],
   registro_tareas: [],
   make_webhook_deliveries: [],
   status_errors: [],
@@ -34,7 +35,7 @@ const filas = {
 
 /** Que tablas dice `information_schema` que existen. */
 let tablasQueExisten = [
-  'lead_audit_log', 'document_audit_log', 'user_activity_log',
+  'lead_audit_log', 'document_audit_log', 'user_activity_log', 'permisos_registro',
   'registro_tareas', 'make_webhook_deliveries', 'email_envios', 'status_errors',
 ];
 
@@ -72,7 +73,7 @@ beforeEach(() => {
   consultas.length = 0;
   rotas = new Set();
   tablasQueExisten = [
-    'lead_audit_log', 'document_audit_log', 'user_activity_log',
+    'lead_audit_log', 'document_audit_log', 'user_activity_log', 'permisos_registro',
     'registro_tareas', 'make_webhook_deliveries', 'email_envios', 'status_errors',
   ];
   modelo.olvidarTablas();
@@ -105,7 +106,7 @@ beforeEach(() => {
 describe('las dos vistas son distintas, que es el motivo de que haya dos', () => {
   it('general trae SOLO lo que hizo una persona', async () => {
     const r = await modelo.listar({ vista: 'general' });
-    expect(r.fuentes.sort()).toEqual(['documento', 'ficha', 'usuario']);
+    expect(r.fuentes.sort()).toEqual(['documento', 'ficha', 'permiso', 'usuario']);
     expect(r.filas.map((f) => f.fuente).sort()).toEqual(['documento', 'ficha', 'usuario']);
   });
 

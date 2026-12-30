@@ -41,3 +41,9 @@ export const seguridadSchema = z.object({
 export const decisionSchema = z.object({
   decision: z.enum(['autorizar', 'rechazar']),
 });
+
+// Encender o apagar herramientas de una persona (#1711): { id: true | false }.
+export const herramientasSchema = z.object({
+  cambios: z.record(z.string().min(1).max(80), z.boolean())
+    .refine((c) => Object.keys(c).length > 0, 'No hay ningún cambio que guardar'),
+});

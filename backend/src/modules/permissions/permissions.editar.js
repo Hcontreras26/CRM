@@ -368,6 +368,10 @@ const OTROS_APUNTES = {
 // Los cambios de un rol (y su «Activo») se guardan como `true`/`false`; los de
 // una persona ya van en palabras («como su rol (no)»). En pantalla, siempre así.
 const EN_PALABRAS = { true: 'sí', false: 'no' };
+// Las herramientas de Claude (CRM#1711): `mcp.herramienta:listar_ventas` → «Claude · listar ventas».
+const PREFIJO_CLAUDE = 'mcp.herramienta:';
+const deClaude = (clave) => (clave.startsWith(PREFIJO_CLAUDE)
+  ? `Claude · ${clave.slice(PREFIJO_CLAUDE.length).replace(/[:_]/g, ' ')}` : null);
 const enPalabras = (v) => (v in EN_PALABRAS ? EN_PALABRAS[v] : v);
 export function conNombres(apuntes) {
   return apuntes.map((r) => {
@@ -376,7 +380,7 @@ export function conNombres(apuntes) {
       ...r,
       antes: enPalabras(r.antes),
       despues: enPalabras(r.despues),
-      nombre: a ? `${a.recursoNombre ? `${a.recursoNombre} · ` : ''}${a.nombre}` : (OTROS_APUNTES[r.clave] || r.clave),
+      nombre: a ? `${a.recursoNombre ? `${a.recursoNombre} · ` : ''}${a.nombre}` : (OTROS_APUNTES[r.clave] || deClaude(r.clave) || r.clave),
     };
   });
 }

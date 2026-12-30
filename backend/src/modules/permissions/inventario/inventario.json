@@ -12911,6 +12911,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/mcp/panel/personas/:id/herramientas",
+  "tipo": "ruta",
+  "modulo": "mcp",
+  "metodo": "GET",
+  "ruta": "/api/mcp/panel/personas/:id/herramientas",
+  "relativa": "GET /panel/personas/:id/herramientas",
+  "controlador": "verHerramientas",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "mcp.administrar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/mcp/panel/personas/:id/herramientas",
+  "tipo": "ruta",
+  "modulo": "mcp",
+  "metodo": "PATCH",
+  "ruta": "/api/mcp/panel/personas/:id/herramientas",
+  "relativa": "PATCH /panel/personas/:id/herramientas",
+  "controlador": "cambiarHerramientas",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "mcp.administrar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/mcp/panel/actividad",
   "tipo": "ruta",
   "modulo": "mcp",

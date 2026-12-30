@@ -33,7 +33,16 @@ const modelo = vi.hoisted(() => ({
   buscarProspectos: vi.fn(async () => ({ total: 0, pagina: 1, prospectos: [] })),
 }));
 vi.mock('../src/modules/mcp/mcp.model.js', () => modelo);
-vi.mock('../src/shared/config/db.js', () => ({ query: vi.fn(), getClient: vi.fn(), default: {} }));
+// Lo único que se lee de la base aquí: qué herramientas tiene encendidas o apagadas (#1711).
+const encendidas = vi.hoisted(() => ({ filas: [], falla: false }));
+vi.mock('../src/shared/config/db.js', () => ({
+  query: vi.fn(async (sql) => {
+    if (!/mcp_herramientas_persona/.test(sql)) return { rows: [] };
+    if (encendidas.falla) throw new Error('sin conexión');
+    return { rows: encendidas.filas };
+  }),
+  getClient: vi.fn(), default: {},
+}));
 
 const { huella } = await import('../src/modules/mcp/mcp.acceso.js');
 const { default: mcp } = await import('../src/modules/mcp/index.js');
@@ -46,6 +55,8 @@ app.use(errorHandler);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  encendidas.filas = [];
+  encendidas.falla = false;
   modelo.findTokenVivo.mockImplementation(async (hash) => {
     if (hash === huella(TOKEN_ANA)) return { token_id: 11, user_id: 1 };
     if (hash === huella(TOKEN_LUIS)) return { token_id: 22, user_id: 2 };
@@ -135,7 +146,19 @@ describe('el protocolo', () => {
     expect(nombres).not.toContain('guardar_evaluacion_seguimiento');
   });
 
-  it('con el permiso salen las dos, y solo la que guarda deja de ser de solo lectura', async () => {
+  it('con el permiso y sin encenderla, la que guarda no sale', async () => {
+    modelo.findUserById.mockImplementation(async (id) => {
+      const u = conPermisos(PERSONAS[id] || null);
+      if (id === 1) registrar({ userId: 1, role: 'admin', nombre: 'Ana', excepciones: { 'whatsapp.evaluar_ia': true } });
+      return u;
+    });
+    const nombres = (await rpc(TOKEN_ANA, 'tools/list')).body.result.tools.map((t) => t.name);
+    expect(nombres).toContain('seguimiento_por_evaluar');
+    expect(nombres).not.toContain('guardar_evaluacion_seguimiento');
+  });
+
+  it('con el permiso y encendida salen las dos, y solo la que guarda deja de ser de solo lectura', async () => {
+    encendidas.filas = [{ herramienta: 'guardar_evaluacion_seguimiento', tipo: 'cambiar', encendida: true }];
     modelo.findUserById.mockImplementation(async (id) => {
       const u = conPermisos(PERSONAS[id] || null);
       if (id === 1) registrar({ userId: 1, role: 'admin', nombre: 'Ana', excepciones: { 'whatsapp.evaluar_ia': true } });
@@ -149,6 +172,14 @@ describe('el protocolo', () => {
     expect(porNombre.buscar_prospectos.annotations.readOnlyHint).toBe(true);
     const ini = await rpc(TOKEN_ANA, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'prueba', version: '1' } });
     expect(ini.body.result.instructions).toMatch(/El CRM no envía nada/);
+  });
+
+  it('si no se puede leer qué tiene encendido, no se da nada', async () => {
+    encendidas.falla = true;
+    const r = await llamar(TOKEN_ANA, 'buscar_prospectos', {});
+    expect(r.status).toBe(500);
+    expect(r.body.error.message).toBe('Error interno');
+    expect(modelo.buscarProspectos).not.toHaveBeenCalled();
   });
 
   it('mis_proyectos devuelve SUS campus', async () => {

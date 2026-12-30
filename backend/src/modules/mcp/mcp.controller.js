@@ -6,9 +6,10 @@ import {
   diasDeVidaToken, configRotacion, MAX_TOKENS_VIVOS, ROLES_CON_ACCESO, ROLES_SIN_MCP,
   generarToken, puedeUsarMcp,
 } from './mcp.acceso.js';
-import { HERRAMIENTAS, GRUPO_DE_CONSULTA } from './mcp.tools.js';
+import { FICHAS, GRUPO_INFORMES, tipoDe } from './mcp.catalogo.js';
+import * as permisos from './mcp.permisos.js';
 import * as desbloqueo from './mcp.desbloqueo.js';
-import { accesoSchema, actividadSchema, crearTokenSchema, decisionSchema, idSchema, interruptorSchema, seguridadSchema } from './mcp.validation.js';
+import { accesoSchema, actividadSchema, herramientasSchema, crearTokenSchema, decisionSchema, idSchema, interruptorSchema, seguridadSchema } from './mcp.validation.js';
 import * as ajustes from './mcp.ajustes.js';
 import * as conexiones from './mcp.conexiones.js';
 import * as interruptorModel from './mcp.interruptor.js';
@@ -56,7 +57,13 @@ export async function estado(req, res, next) {
         diasDeVida: diasDeVidaToken(),
         diasSinUso: configRotacion().diasSinUso,
         proyectos,
-        herramientas: HERRAMIENTAS.map((h) => ({ nombre: h.nombre, titulo: h.titulo, descripcion: h.descripcion, grupo: GRUPO_DE_CONSULTA[h.nombre] || 'Otras' })),
+        // «Consultas disponibles»: las de ver que de verdad tiene su Claude (#1711).
+        // Las que cambian datos no son consultas: las enseña el panel de permisos.
+        herramientas: tieneAcceso
+          ? permisos.herramientasPara(await permisos.estadoDe(user.id))
+            .filter((h) => tipoDe(h) === 'ver')
+            .map((h) => ({ nombre: h.nombre, titulo: h.titulo, descripcion: h.descripcion, grupo: FICHAS[h.nombre]?.grupo || GRUPO_INFORMES }))
+          : [],
         tokens: tokens.map((t) => ({ ...t, codigo: estados.get(t.id) || null })),
         // Interruptor de emergencia (#196): si el MCP está apagado y por qué.
         interruptor: await interruptorModel.estado(),
@@ -155,6 +162,28 @@ export async function cambiarAcceso(req, res, next) {
     await guardarExcepciones(persona.id, { 'mcp.usar': usa_mcp ? true : null }, req.user);
     logger.info({ por: quien.id, userId: persona.id, usa_mcp }, 'MCP: acceso cambiado');
     res.json({ success: true, data: { id: persona.id, usa_mcp } });
+  } catch (err) { next(err); }
+}
+
+/** GET /api/mcp/panel/personas/:id/herramientas — qué puede hacer su Claude (#1711). */
+export async function verHerramientas(req, res, next) {
+  try {
+    const { id } = validar(idSchema, req.params);
+    res.json({ success: true, data: await permisos.fichaDeHerramientas(id, req.user) });
+  } catch (err) { next(err); }
+}
+
+/**
+ * PATCH /api/mcp/panel/personas/:id/herramientas — enciende o apaga las suyas:
+ * `{ cambios: { listar_ventas: false } }`. Queda en el Registro.
+ */
+export async function cambiarHerramientas(req, res, next) {
+  try {
+    const { id } = validar(idSchema, req.params);
+    const { cambios } = validar(herramientasSchema, req.body);
+    const cambiadas = await permisos.guardarHerramientas(id, cambios, req.user);
+    logger.info({ por: req.user.userId, userId: id, cambiadas }, 'MCP: herramientas cambiadas');
+    res.json({ success: true, data: { ...(await permisos.fichaDeHerramientas(id, req.user)), cambiadas } });
   } catch (err) { next(err); }
 }
 

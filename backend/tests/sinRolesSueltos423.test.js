@@ -47,6 +47,7 @@ const DECLARADAS = {
   'mcp/mcp.actividad.js': [1, 'alcance: el superadmin ve la actividad de todos'],
   'mcp/mcp.controller.js': [4, 'alcance y avisos: soloLoSuyo, por qué un rol no se marca, campus'],
   'mcp/mcp.model.js': [2, 'alcance: personas y campus de quien pregunta'],
+  'mcp/mcp.permisos.js': [1, 'alcance: un admin solo ve las herramientas de la gente de sus campus; el superadmin, las de todos'],
   'notifications/notifications.service.js': [1, 'alcance: qué avisos ve cada uno'],
   'proceso/proceso.ambito.js': [1, 'alcance: qué campus entran en la cola'],
   'sales/sales.goals.js': [1, 'alcance: la gestora, su meta; el superadmin, la de cualquier campus'],
