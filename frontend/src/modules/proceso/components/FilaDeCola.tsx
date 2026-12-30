@@ -11,7 +11,7 @@
 */
 import { cn } from '@/shared/lib/utils';
 
-export default function FilaDeCola({ nombre, detalle, cuando, urgente = false, dia, quien, onAbrir }: {
+export default function FilaDeCola({ nombre, detalle, cuando, urgente = false, dia, gestora, campus, onAbrir }: {
   nombre: string | null;
   /** Qué toca: el paso y la formación. */
   detalle?: string | null;
@@ -19,10 +19,13 @@ export default function FilaDeCola({ nombre, detalle, cuando, urgente = false, d
   urgente?: boolean;
   /** El día exacto, al pasar el ratón por «Hace 3 días». */
   dia?: string;
-  /** La gestora y, si la lista mezcla campus, el suyo. */
-  quien?: string | null;
+  /** De quién es: destacada, que se lea claramente (Diego, 24/09). */
+  gestora?: string | null;
+  /** Solo si la lista mezcla campus. */
+  campus?: string | null;
   onAbrir: () => void;
 }) {
+  const quien = [gestora, campus].filter(Boolean).join(' · ');
   return (
     <button
       type="button"
@@ -39,7 +42,11 @@ export default function FilaDeCola({ nombre, detalle, cuando, urgente = false, d
         <span className={cn('col-span-2 line-clamp-2 text-xs text-muted-foreground sm:line-clamp-1', quien && 'sm:col-span-1')} title={detalle}>{detalle}</span>
       )}
       {quien && (
-        <span className={cn('col-span-2 truncate text-xs text-muted-foreground', detalle && 'sm:col-span-1 sm:max-w-80 sm:text-right')} title={quien}>{quien}</span>
+        <span className={cn('col-span-2 truncate text-xs text-muted-foreground', detalle && 'sm:col-span-1 sm:max-w-80 sm:text-right')} title={quien}>
+          {gestora && <span className="font-medium text-foreground">{gestora}</span>}
+          {gestora && campus && ' · '}
+          {campus}
+        </span>
       )}
     </button>
   );

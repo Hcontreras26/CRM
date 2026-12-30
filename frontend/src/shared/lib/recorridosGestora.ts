@@ -160,7 +160,7 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
     rutas: ['/prospectos/cola'],
     titulo: 'La cola del día',
     permiso: 'proceso.view',
-    pantalla: ['modules/proceso/pages/ColaDelDiaPage.tsx'],
+    pantalla: ['modules/proceso/pages/ColaDelDiaPage.tsx', 'modules/proceso/components/FiltrosDeCola.tsx'],
     pasos: [
       {
         titulo: 'A quién le toca hoy',

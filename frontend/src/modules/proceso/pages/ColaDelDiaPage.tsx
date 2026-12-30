@@ -433,7 +433,8 @@ export default function ColaDelDiaPage() {
                   cuando={c.texto}
                   urgente={c.urgente}
                   dia={diaCorto(p.fecha_prevista)}
-                  quien={[p.gestora, mezcla && p.proyecto].filter(Boolean).join(' · ')}
+                  gestora={p.gestora}
+                  campus={mezcla ? p.proyecto : null}
                   onAbrir={() => setEnFoco(i)}
                 />
               </li>

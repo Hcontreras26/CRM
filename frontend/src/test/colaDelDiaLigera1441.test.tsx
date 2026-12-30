@@ -84,7 +84,7 @@ const FILA: PasoEnCola = {
 describe('la fila y su ventana', () => {
   it('la fila abre a la persona y marca en rojo solo lo que llega tarde', () => {
     const abrir = vi.fn();
-    const { rerender } = render(<FilaDeCola nombre="Alumna" detalle="Paso 2" cuando="Hace 3 días" urgente quien="Gestora" onAbrir={abrir} />);
+    const { rerender } = render(<FilaDeCola nombre="Alumna" detalle="Paso 2" cuando="Hace 3 días" urgente gestora="Gestora" onAbrir={abrir} />);
     expect(screen.getByText('Hace 3 días').className).toContain('text-destructive');
     fireEvent.click(screen.getByRole('button'));
     expect(abrir).toHaveBeenCalledTimes(1);
