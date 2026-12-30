@@ -1,4 +1,6 @@
 import { logger } from '../utils/logger.js';
+import { textoAviso } from '../../modules/avisos-sistema/avisos.config.js';
+
 
 /**
  * El freno: fuera de produccion no sale ni un correo a un cliente real.
@@ -26,9 +28,13 @@ import { logger } from '../utils/logger.js';
 
 const esProduccion = () => process.env.NODE_ENV === 'production';
 
-/** La lista blanca, ya troceada. Se lee en cada llamada: cambiarla no exige reiniciar. */
+/**
+ * La lista blanca, ya troceada. Se lee en cada llamada: cambiarla no exige
+ * reiniciar. Pantalla → `.env` → nada (CRM#1275, Configuración → «Avisos del
+ * sistema»): mismo orden que el resto de avisos del sistema.
+ */
 function listaBlanca() {
-  return String(process.env.EMAIL_LISTA_BLANCA || '')
+  return String(textoAviso('EMAIL_LISTA_BLANCA', ''))
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
@@ -54,7 +60,16 @@ function autorizada(direccion, lista) {
  */
 export function dejaPasar(destinatarios) {
   try {
-    if (esProduccion()) return { pasa: true, motivo: null, bloqueados: [] };
+    if (esProduccion()) {
+      // CRM#1275: encender la lista blanca en producción no hace nada —aquí
+      // sale todo el correo, con lista blanca o sin ella— pero se avisa,
+      // porque ponerla ahí a propósito es raro. Qué debería pasar de verdad
+      // si se enciende en producción queda a criterio de Diego.
+      if (listaBlanca().length) {
+        logger.warn('Freno de correo: EMAIL_LISTA_BLANCA tiene valor en producción, pero aquí no hace nada (sale todo el correo)');
+      }
+      return { pasa: true, motivo: null, bloqueados: [] };
+    }
 
     // `destinatarios` llega como la cadena que ya arma Brevo, con comas cuando
     // son varios.

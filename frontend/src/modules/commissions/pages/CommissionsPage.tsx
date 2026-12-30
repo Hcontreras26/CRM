@@ -1,413 +1,355 @@
-
-import { inputClass } from '@/shared/lib/ui';import { lazy, Suspense, useEffect, useState } from 'react';
+// Comisiones (#1390): la misma pantalla en MultiCRM y en ISEIE. La disposición
+// es la de ISEIE (cabecera corta, tarjetas con céntimos, «Reglas por gestor» y
+// «Cómo funciona»); las funciones, las de MultiCRM (mes o histórico, exportar,
+// pagar varias a la vez y filtrar por gestor). «Cerrar mes» no está: llamaba a
+// /commissions/close-month, que no existe en ningún servidor, y siempre acababa
+// en «Cierre no disponible».
+import Persona from '@/shared/components/ui/Persona';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import {
+  CurrencyEur, CheckCircle, Gear, DownloadSimple, ArrowRight, WarningCircle,
+} from '@phosphor-icons/react';
 import { commissionsApi, type CommissionStats } from '../api/commissions.api';
+import { monthLabel, rangoDelMes, getCommissionExportColumns, type CommissionRow } from '../lib/period';
 import { useAuth } from '@/contexts/AuthContext';
+import { useProjectContext } from '@/contexts/ProjectContext';
+import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import KpiCard from '@/shared/components/ui/KpiCard';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import Select from '@/shared/components/ui/Select';
-import { toast } from '@/shared/hooks/useToast';
-import {
-  CurrencyEur, CheckCircle, Clock, ChartBar, Gear,
-  DownloadSimple, CalendarBlank, Lock,
-} from '@phosphor-icons/react';
-import client from '@/shared/api/client';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
-import { monthLabel, isInMonth, getCommissionExportColumns, type CommissionRow } from '../lib/period';
-import type { User } from '@/shared/types';
-import { formatCurrencyShort as fmt, formatDate } from '@/shared/lib/format';
-import { useProjectContext } from '@/contexts/ProjectContext';
-import { ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
+import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
-// El recorrido guiado de la pantalla (#941): señala, paso a paso, cada parte.
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
+import { formatCurrency as fmt, formatDate } from '@/shared/lib/format';
+import { ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
+// El recorrido guiado de la pantalla: señala, paso a paso, cada parte.
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
+import { buttonVariants } from '@/shared/components/ui/button';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 
 const RulesDialog = lazy(() => import('../components/RulesDialog'));
 const ExportDialog = lazy(() => import('@/shared/components/export/ExportDialog'));
 
-const ESTADOS = [
+type Estado = 'pendiente' | 'pagado' | 'cancelado';
+// Lo justo de cada gestora para el filtro (ISEIE no tiene `@/shared/types`).
+type User = { id: number; nombre: string; role?: string };
+type Fila = CommissionRow & { estado?: Estado | null };
+
+const PESTANAS: { v: Estado | ''; label: string }[] = [
   { v: '', label: 'Todas' },
   { v: 'pendiente', label: 'Pendientes' },
   { v: 'pagado', label: 'Pagadas' },
+  { v: 'cancelado', label: 'Canceladas' },
 ];
+const ESTADO_LABEL: Record<Estado, string> = { pendiente: 'Pendiente', pagado: 'Pagada', cancelado: 'Cancelada' };
+const ESTADO_TONO: Record<Estado, string> = {
+  pendiente: 'bg-warning-soft text-warning-soft-foreground',
+  pagado: 'bg-success-soft text-success-soft-foreground',
+  cancelado: 'bg-destructive-soft text-destructive-soft-foreground',
+};
 
+function Tarjeta({ label, value, hint, tono }: { label: string; value: string; hint?: string; tono?: 'pendiente' | 'pagado' }) {
+  return <CifraFranja titulo={label} cifra={value} detalle={hint} tono={tono === 'pendiente' ? 'aviso' : 'neutro'} />;
+}
 
-type PeriodMode = 'all' | 'month';
+const sePuedePagar = (r: Fila) => r.estado === 'pendiente' && Number(r.importe_comision) > 0;
 
 export default function CommissionsPage() {
-  const { user } = useAuth();
+  const { user } = useAuth() as { user: { id?: number; role?: string } | null };
   // Lo que dice el servidor (#423): sale si salía antes Y tiene el permiso.
   const { can } = usePermission();
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin';
-  const [items, setItems] = useState<CommissionRow[]>([]);
-  const [stats, setStats] = useState<CommissionStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [filterEstado, setFilterEstado] = useState('');
-  const [filterUser, setFilterUser] = useState('');
-  const [users, setUsers] = useState<User[]>([]);
-  const [rulesOpen, setRulesOpen] = useState(false);
-  const [pendingPay, setPendingPay] = useState<number | null>(null);
-  const [bulkPay, setBulkPay] = useState(false);
-  const [closingMonth, setClosingMonth] = useState(false);
-
-  // Filtro periodo (CRM-138). 'all' = sin filtro, 'month' = mes/año.
-  const today = new Date();
-  const [periodMode, setPeriodMode] = useState<PeriodMode>('month');
-  const [year, setYear] = useState(today.getFullYear());
-  const [month, setMonth] = useState(today.getMonth() + 1);
-
-  // Selección múltiple para "marcar pagadas en lote" (CRM-138).
-  const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [exportOpen, setExportOpen] = useState(false);
+  const puedePagar = isAdmin && can('commissions.pagar');
   const { activeProject, activeIssuerId } = useProjectContext() as {
-    activeProject: { id?: number | null } | null; activeIssuerId: number | null;
+    activeProject: { id?: number | null } | null; activeIssuerId?: number | null;
   };
 
+  const hoy = new Date();
+  const [periodo, setPeriodo] = useState<'mes' | 'todo'>('mes');
+  const [year, setYear] = useState(hoy.getFullYear());
+  const [month, setMonth] = useState(hoy.getMonth() + 1);
+  const [estado, setEstado] = useState<Estado | ''>('');
+  const [gestor, setGestor] = useState('');
+  const [users, setUsers] = useState<User[]>([]);
+  const [filas, setFilas] = useState<Fila[]>([]);
+  const [stats, setStats] = useState<CommissionStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  // La carga falló (QA #1413): se dice, en vez de «Sin comisiones» y ceros.
+  const [fallo, setFallo] = useState(false);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [pagarUna, setPagarUna] = useState<Fila | null>(null);
+  const [pagarVarias, setPagarVarias] = useState(false);
+  const [reglasAbiertas, setReglasAbiertas] = useState(false);
+  const [exportar, setExportar] = useState(false);
+
+  const nombrePeriodo = periodo === 'mes' ? monthLabel(year, month) : 'todo el histórico';
+  // El periodo va al servidor (#1390): la lista y las tarjetas cuentan lo mismo.
+  // Antes MultiCRM filtraba la lista en la pantalla y las tarjetas sumaban todo.
+  // Depende del id, no del objeto del campus: un objeto nuevo en cada render
+  // volvía a pedir la lista sin parar.
+  const campusId = activeProject?.id ?? null;
+  const params = useMemo(() => ({
+    ...ambitoComoObjeto({ activeIssuerId: activeIssuerId ?? null, activeProject: campusId ? { id: campusId } : null }),
+    ...(periodo === 'mes' ? rangoDelMes(year, month) : {}),
+    ...(isAdmin && gestor ? { userId: gestor } : {}),
+  }), [activeIssuerId, campusId, periodo, year, month, isAdmin, gestor]);
+
   async function load(): Promise<void> {
+    if (!user) return;
     setLoading(true);
+    setFallo(false);
     try {
-      // Sin esto la pantalla enseñaba las comisiones de TODOS los proyectos con
-      // la empresa puesta arriba: cifras de una cosa con el nombre de otra.
-      const ambito = ambitoComoObjeto({ activeIssuerId, activeProject });
-      const params: Record<string, string | number> = {
-        ...ambito, ...(filterEstado ? { estado: filterEstado } : {}),
-      };
-      if (filterUser) params.userId = filterUser;
-      const fn = isAdmin ? commissionsApi.list : commissionsApi.listMine;
-      const fnStats = isAdmin ? commissionsApi.stats : commissionsApi.statsMine;
-      const [listRes, statsRes] = await Promise.all([fn(params), fnStats({ ...ambito, ...(filterUser && isAdmin ? { userId: filterUser } : {}) })]);
-      if (listRes.success) setItems(listRes.data || []);
-      if (statsRes.success && statsRes.data) setStats(statsRes.data);
+      const [lista, cifras] = await Promise.all([
+        (isAdmin ? commissionsApi.list : commissionsApi.listMine)({ ...params, ...(estado ? { estado } : {}) }),
+        (isAdmin ? commissionsApi.stats : commissionsApi.statsMine)(params),
+      ]);
+      // De la venta más reciente a la más antigua: el servidor las ordena por la
+      // fecha de la comisión, que en una misma tanda es la misma para todas.
+      if (lista.success) setFilas([...((lista.data || []) as Fila[])].sort((a, b) =>
+        String(b.fecha_compra || '').localeCompare(String(a.fecha_compra || '')) || b.id - a.id));
+      if (cifras.success && cifras.data) setStats(cifras.data);
     } catch (err: any) {
-      toast({ title: 'Error', description: err?.data?.error || err.message, variant: 'destructive' });
+      setFallo(true);
+      setFilas([]);
+      setStats(null);
+      toast({ title: 'No se pudieron cargar las comisiones', description: err?.data?.error || err?.message, variant: 'destructive' });
     } finally { setLoading(false); }
   }
 
-  useEffect(() => { load();   }, [filterEstado, filterUser, activeProject?.id, activeIssuerId]);
-  useEffect(() => { setSelected(new Set()); }, [periodMode, year, month, filterEstado, filterUser]);
+  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [user?.id, params, estado]);
+  useEffect(() => { setSelected(new Set()); }, [params, estado]);
 
-  // Aplicar filtro de mes en cliente (el backend aún no acepta el parámetro segun ticket).
-  const filteredItems = periodMode === 'month'
-    ? items.filter((r) => isInMonth(r.created_at, year, month))
-    : items;
+  useEffect(() => {
+    if (!isAdmin) return;
+    (async () => {
+      // Las gestoras y las líderes de equipo, que también cobran comisión; sin
+      // `limit` el servidor daba 20 y faltaban personas (25/11/2026).
+      const listas = await Promise.all(['gestor', 'lider_equipo'].map((rol) => client.get(`/users?role=${rol}&active=true&limit=100`)
+        .then((r: any) => (r.success ? ((r.data?.users || r.data || []) as User[]) : [])).catch(() => [] as User[])));
+      setUsers(listas.flat().filter((u) => u.role !== 'superadmin').sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')));
+    })();
+  }, [isAdmin]);
 
-  const periodLabel = periodMode === 'month' ? monthLabel(year, month) : 'todo el histórico';
-  const pendingInPeriod = filteredItems.filter((r) => r.estado === 'pendiente' && Number(r.importe_comision) > 0);
-  const allPendingSelected = pendingInPeriod.length > 0 && pendingInPeriod.every((r) => selected.has(r.id));
-
-  function toggleSelect(id: number): void {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  }
-  function toggleSelectAll(): void {
-    if (allPendingSelected) setSelected(new Set());
-    else setSelected(new Set(pendingInPeriod.map((r) => r.id)));
+  const pagables = filas.filter(sePuedePagar);
+  const todasMarcadas = pagables.length > 0 && pagables.every((r) => selected.has(r.id));
+  function marcar(id: number): void {
+    setSelected((prev) => { const s = new Set(prev); if (s.has(id)) s.delete(id); else s.add(id); return s; });
   }
 
-  async function handleBulkPay(): Promise<void> {
-    if (selected.size === 0) return;
-    setBulkPay(false);
-    const fechaPago = hoyEnMadrid();
-    let ok = 0, fail = 0;
-    for (const id of selected) {
-      try {
-        await commissionsApi.pay(id, { fecha_pago: fechaPago });
-        ok++;
-      } catch { fail++; }
+  async function pagar(ids: number[]): Promise<void> {
+    // El día de hoy en España, no en UTC (#1457): a las 00:30 de Madrid aún es «ayer» en UTC.
+    const fecha_pago = hoyEnMadrid();
+    let ok = 0; let mal = 0;
+    for (const id of ids) {
+      try { await commissionsApi.pay(id, { fecha_pago }); ok++; } catch { mal++; }
     }
     toast({
-      title: `${ok} comisión${ok !== 1 ? 'es' : ''} pagada${ok !== 1 ? 's' : ''}`,
-      description: fail > 0 ? `${fail} fallaron — revisa errores` : undefined,
-      variant: fail > 0 ? 'destructive' : 'default',
+      title: ok === 1 ? 'Comisión pagada' : `${ok} comisiones pagadas`,
+      description: mal > 0 ? `${mal} no se pudieron marcar` : undefined,
+      variant: mal > 0 ? 'destructive' : 'default',
     });
     setSelected(new Set());
     load();
   }
 
-  async function handleCloseMonth(): Promise<void> {
-    setClosingMonth(false);
-    try {
-      // Endpoint backend pendiente (CRM-138). Si no existe, mostrar info.
-      await client.post('/commissions/close-month', { year, month });
-      toast({ title: 'Mes cerrado', description: `${monthLabel(year, month)} marcado como inmutable.` });
-      load();
-    } catch (err: any) {
-      if (err?.status === 404 || err?.status === 405) {
-        toast({
-          title: 'Cierre no disponible',
-          description: 'El endpoint de cierre mensual aún no está implementado en el backend (CRM-138).',
-          variant: 'destructive',
-        });
-      } else {
-        toast({ title: 'Error', description: err?.data?.error || err.message, variant: 'destructive' });
-      }
-    }
-  }
-
-  function handleExport(): void {
-    if (filteredItems.length === 0) {
-      toast({ title: 'Sin datos para exportar' });
-      return;
-    }
-    setExportOpen(true);
-  }
-
-  useEffect(() => {
-    if (!isAdmin) return;
-    (async () => {
-      try {
-        // Las gestoras y las líderes de equipo, que también cobran comisión; sin
-        // `limit` el servidor daba 20 y faltaban personas (25/11/2026).
-        const listas = await Promise.all(['gestor', 'lider_equipo'].map((rol) => client.get(`/users?role=${rol}&active=true&limit=100`)
-          .then((r) => (r.success ? ((r.data?.users || r.data || []) as User[]) : [])).catch(() => [] as User[])));
-        setUsers(listas.flat().filter((u) => u.role !== 'superadmin').sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')));
-      } catch {}
-    })();
-  }, [isAdmin]);
-
-  function handlePay(id: number): void { setPendingPay(id); }
-  async function doPay(): Promise<void> {
-    if (pendingPay === null) return;
-    try {
-      await commissionsApi.pay(pendingPay, { fecha_pago: hoyEnMadrid() });
-      toast({ title: 'Comision pagada' });
-      load();
-    } catch (err: any) { toast({ title: 'Error', description: err?.data?.error, variant: 'destructive' }); }
-    finally { setPendingPay(null); }
-  }
+  const cantidad = Number(stats?.cantidad || 0);
+  const pagadas = filas.filter((r) => r.estado === 'pagado').length;
 
   return (
-    /* Margen de scroll en lo que señala el recorrido (#941): la barra fija de
-       arriba no tapa el principio al subir hasta ello. */
-    <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    /* Margen de scroll en lo que señala el recorrido: la barra fija de arriba no
+       tapa el principio al subir hasta ello. */
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title={isAdmin ? 'Comisiones' : 'Mis comisiones'}
-        subtitle={isAdmin ? 'Comisiones generadas a partir de las ventas (round-robin -> regla -> conversion)' : 'Tu acumulado por ventas'}
-        actions={
-          <div className="flex items-center gap-2 flex-wrap">
+        subtitle={isAdmin
+          ? 'Calcula y paga las comisiones de tus gestores por cada venta cerrada.'
+          : 'Tus comisiones por las ventas que has cerrado.'}
+        actions={(
+          <div className="flex items-center gap-2 max-sm:flex-wrap max-sm:justify-end">
             <VerRecorrido id="comisiones" listo={!loading} />
             <button
-              onClick={handleExport}
-              aria-label="Exportar"
-              title="Exportar (Excel/CSV/JSON)"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted text-muted-foreground hover:text-foreground"
+              type="button"
+              onClick={() => (filas.length ? setExportar(true) : toast({ title: 'No hay comisiones que exportar en este periodo' }))}
+              title="Exportar (Excel, CSV o JSON)"
+              className="inline-flex items-center gap-1.5 h-8 px-2 sm:px-2.5 rounded-[7px] text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground whitespace-nowrap"
             >
-              <DownloadSimple size={14} weight="bold" /> <span className="hidden sm:inline">Exportar</span>
+              <DownloadSimple size={16} aria-hidden="true" /> <span className="max-sm:sr-only">Exportar</span>
             </button>
-            {isAdmin && periodMode === 'month' && (
+            {isAdmin && can('commissions.reglas') && (
               <button
-                data-recorrido="comisiones-cerrar-mes"
-                onClick={() => setClosingMonth(true)}
-                aria-label="Cerrar mes"
-                title={`Cierra ${monthLabel(year, month)} para snapshot inmutable`}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-warning/30 bg-warning-soft text-warning-soft-foreground text-xs font-semibold hover:bg-warning-soft"
+                type="button"
+                onClick={() => setReglasAbiertas(true)}
+                className={buttonVariants()}
               >
-                <Lock size={14} weight="bold" /> <span className="hidden sm:inline">Cerrar mes</span>
-              </button>
-            )}
-            {isAdmin && user?.role === 'superadmin' && can('commissions.reglas') && (
-              <button data-recorrido="comisiones-reglas" onClick={() => setRulesOpen(true)} className="inline-flex items-center gap-2 h-9 px-3 sm:px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
-                <Gear size={14} weight="bold" /> <span className="hidden sm:inline">Reglas (% por gestor)</span><span className="sm:hidden">Reglas</span>
+                <Gear size={14} /> Reglas
               </button>
             )}
           </div>
-        }
+        )}
       />
 
-      {/* Filtro de periodo (CRM-137 + CRM-138) */}
-      <div data-recorrido="comisiones-periodo" className="bg-card border border-border rounded-lg p-3 flex items-center gap-2 flex-wrap">
-        <CalendarBlank size={16} className="text-muted-foreground flex-shrink-0" weight="regular" />
-        <button
-          onClick={() => setPeriodMode('month')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${periodMode === 'month' ? 'bg-primary text-primary-foreground' : 'bg-muted hover:bg-muted/80'}`}
-        >
-          Mes/año
-        </button>
-        <button
-          onClick={() => setPeriodMode('all')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${periodMode === 'all' ? 'bg-primary text-primary-foreground' : 'bg-muted hover:bg-muted/80'}`}
-        >
-          Todo el histórico
-        </button>
-        {periodMode === 'month' && (
+      {/* El periodo: un mes o todo el histórico. */}
+      <div data-recorrido="comisiones-periodo" className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
+        {(['mes', 'todo'] as const).map((p) => (
+          <button
+            key={p}
+            type="button"
+            onClick={() => setPeriodo(p)}
+            aria-pressed={periodo === p}
+            className={`h-8 px-2.5 rounded-[7px] text-sm font-medium transition-colors ${periodo === p ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'}`}
+          >
+            {p === 'mes' ? 'Un mes' : 'Todo el histórico'}
+          </button>
+        ))}
+        {periodo === 'mes' && (
           <>
             <Select<number>
               value={month}
               onChange={setMonth}
-              options={Array.from({ length: 12 }, (_, i) => ({
-                value: i + 1,
-                label: new Date(2000, i, 1).toLocaleDateString('es-ES', { month: 'long' }),
-              }))}
+              options={Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: new Date(2000, i, 1).toLocaleDateString('es-ES', { month: 'long' }) }))}
               ariaLabel="Mes"
               className="w-36"
             />
-            <input
-              type="number"
-              min="2020"
-              max="2099"
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-              aria-label="Año"
-              className={inputClass + ' w-20'}
-            />
-            <button
-              onClick={() => { const d = new Date(); d.setMonth(d.getMonth() - 1); setMonth(d.getMonth() + 1); setYear(d.getFullYear()); }}
-              className="text-xs text-muted-foreground hover:text-foreground underline"
-            >
+            <input type="number" min="2020" max="2099" value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label="Año" className={cn(inputClass, 'w-20')} />
+            <button type="button" onClick={() => { const d = new Date(); d.setMonth(d.getMonth() - 1); setMonth(d.getMonth() + 1); setYear(d.getFullYear()); }} className="inline-flex h-8 flex-none items-center whitespace-nowrap rounded-[7px] px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
               Mes anterior
             </button>
-            <button
-              onClick={() => { const d = new Date(); setMonth(d.getMonth() + 1); setYear(d.getFullYear()); }}
-              className="text-xs text-muted-foreground hover:text-foreground underline"
-            >
+            <button type="button" onClick={() => { const d = new Date(); setMonth(d.getMonth() + 1); setYear(d.getFullYear()); }} className="inline-flex h-8 flex-none items-center whitespace-nowrap rounded-[7px] px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
               Mes actual
             </button>
           </>
         )}
-        <span className="ml-auto text-[11px] text-muted-foreground">
-          {filteredItems.length} comisión{filteredItems.length !== 1 ? 'es' : ''} en {periodLabel}
+        <span className="ml-auto text-xs text-muted-foreground max-sm:hidden">
+          {filas.length === 1 ? '1 comisión' : `${filas.length} comisiones`} en {nombrePeriodo}
         </span>
       </div>
 
-      {stats && (
-        <div data-recorrido="comisiones-tarjetas" className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <KpiCard icon={ChartBar} label="Total generado" value={fmt(stats.total)} />
-          <KpiCard icon={CheckCircle} label="Pagado" value={fmt(stats.pagado)} iconBg="bg-success-soft text-success-soft-foreground" />
-          <KpiCard icon={Clock} label="Pendiente" value={fmt(stats.pendiente)} iconBg="bg-warning-soft text-warning-soft-foreground" />
-          <KpiCard icon={CurrencyEur} label="Comisiones" value={stats.cantidad} />
-        </div>
-      )}
+      <FranjaCifras etiqueta="Las comisiones del periodo" recorrido="comisiones-tarjetas">
+        {/* Sin datos (cargando o con la carga caída) va una raya, no un cero que parezca un total. */}
+        <Tarjeta label="Total a pagar" value={stats ? fmt(stats.pendiente || 0) : '—'} hint="Pendiente en el periodo" tono="pendiente" />
+        <Tarjeta label="Pagado en el periodo" value={stats ? fmt(stats.pagado || 0) : '—'} hint={!stats || (estado && estado !== 'pagado') ? 'En el periodo' : pagadas === 1 ? '1 comisión' : `${pagadas} comisiones`} tono="pagado" />
+        <Tarjeta label="Comisiones" value={stats ? String(cantidad) : '—'} hint="En el periodo" />
+        <Tarjeta label="Importe medio" value={stats ? fmt(cantidad > 0 ? Number(stats.total || 0) / cantidad : 0) : '—'} hint="Por comisión" />
+      </FranjaCifras>
 
-      <div className="bg-card border border-border rounded-lg overflow-hidden">
-        <div data-recorrido="comisiones-estado" className="p-4 border-b border-border flex items-center gap-2 flex-wrap">
-          {ESTADOS.map(e => (
-            <button key={e.v} onClick={() => setFilterEstado(e.v)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${filterEstado === e.v ? 'bg-primary text-primary-foreground' : 'bg-muted hover:bg-muted/80'}`}>
-              {e.label}
-            </button>
-          ))}
-          {isAdmin && users.length > 0 && (
-            <Select<string>
-              value={filterUser}
-              onChange={setFilterUser}
-              options={[
-                { value: '', label: 'Todos los gestores' },
-                ...users.map(u => ({ value: String(u.id), label: u.nombre })),
-              ]}
-              ariaLabel="Filtrar por gestor"
-              className="ml-auto w-48"
-            />
-          )}
+      <div className="border-b border-border bg-card">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 pt-5 pb-3 lg:px-6">
+          <div>
+            <h3 className="text-sm font-semibold">Comisiones del periodo</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">De la venta más reciente a la más antigua.</p>
+          </div>
+          <div data-recorrido="comisiones-estado" className="fila-desliza flex flex-wrap items-center gap-1.5 text-sm">
+            {PESTANAS.map(({ v, label }) => (
+              <button
+                key={v || 'todas'}
+                type="button"
+                onClick={() => setEstado(v)}
+                aria-pressed={estado === v}
+                className={`h-7 px-2.5 rounded-[7px] inline-flex items-center gap-1 font-medium transition-colors ${estado === v ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'}`}
+              > {label}
+              </button>
+            ))}
+            {isAdmin && users.length > 0 && (
+              <Select<string>
+                value={gestor}
+                onChange={setGestor}
+                options={[{ value: '', label: 'Todos los gestores' }, ...users.map((u) => ({ value: String(u.id), label: u.nombre }))]}
+                ariaLabel="Filtrar por gestor"
+                className="w-48 sm:ml-2"
+              />
+            )}
+          </div>
         </div>
 
-        {/* Bulk actions bar (CRM-138) */}
-        {isAdmin && can('commissions.pagar') && selected.size > 0 && (
-          <div className="px-4 py-2 border-b border-border bg-primary/5 flex items-center justify-between gap-2 flex-wrap">
-            <span className="text-xs font-semibold text-primary">
-              {selected.size} seleccionada{selected.size !== 1 ? 's' : ''} para pagar
+        {puedePagar && selected.size > 0 && (
+          <div className="px-4 py-2 border-y border-border bg-primary/5 flex items-center justify-between gap-2 flex-wrap lg:px-6">
+            <span className="text-xs font-medium text-primary">
+              {selected.size === 1 ? '1 seleccionada para pagar' : `${selected.size} seleccionadas para pagar`}
             </span>
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => setSelected(new Set())}
-                className="text-xs text-muted-foreground hover:text-foreground underline"
-              >
-                Limpiar selección
-              </button>
-              <button
-                onClick={() => setBulkPay(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-success text-success-foreground text-xs font-semibold hover:bg-success/90"
-              >
-                <CheckCircle size={12} weight="bold" /> Marcar todas como pagadas
+              <button type="button" onClick={() => setSelected(new Set())} className="text-xs text-muted-foreground hover:text-foreground underline">Quitar la selección</button>
+              <button type="button" onClick={() => setPagarVarias(true)} className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[7px] bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90">
+                <CheckCircle size={12} /> Marcarlas como pagadas
               </button>
             </div>
           </div>
         )}
 
         {loading ? (
-          <SkeletonTable rows={5} columns={6} className="border-0" />
-        ) : filteredItems.length === 0 ? (
+          <SkeletonTable rows={5} columns={7} className="border-0" />
+        ) : fallo ? (
+          <EmptyState
+            icon={WarningCircle}
+            title="No se han podido cargar las comisiones"
+            description="No es que no haya: el servidor no ha respondido. Vuelve a intentarlo."
+            action={<button type="button" onClick={() => load()} className="inline-flex items-center h-9 px-3 rounded-[7px] text-sm font-medium text-primary hover:bg-muted">Reintentar</button>}
+          />
+        ) : filas.length === 0 ? (
           <EmptyState
             icon={CurrencyEur}
-            title="Sin comisiones"
-            description={
-              periodMode === 'month'
-                ? `No hay comisiones en ${periodLabel}. Cambia el periodo o el filtro.`
-                : isAdmin ? 'Aun no se han generado comisiones. Asegurate de tener reglas creadas.' : 'No tienes comisiones aun. Cierra ventas para empezar a acumular.'
-            }
+            title={estado ? `Sin comisiones ${ESTADO_LABEL[estado].toLowerCase()}s` : 'Sin comisiones en el periodo'}
+            description="Las comisiones se calculan solas al cerrar una venta, con las reglas activas. Cambia el periodo o el filtro."
           />
         ) : (
           /* La tabla (PC) y las tarjetas (móvil) juntas: lo que señala el recorrido. */
           <div data-recorrido="comisiones-lista">
-            {/* Desktop table */}
-            <div className="hidden md:block overflow-x-auto">
+            <div className="relative hidden md:block overflow-x-auto border-t border-border [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
               <table className="tabla-cifras w-full text-sm">
-                <thead className="bg-muted/50 text-[11px] text-muted-foreground">
+                <thead className="border-b border-border text-xs text-muted-foreground">
                   <tr>
-                    {isAdmin && (
+                    {puedePagar && (
                       <th className="px-3 py-2.5 w-9">
-                        {pendingInPeriod.length > 0 && (
-                          <input
-                            type="checkbox"
-                            checked={allPendingSelected}
-                            onChange={toggleSelectAll}
-                            aria-label="Seleccionar todas las pendientes"
-                            className="accent-primary cursor-pointer"
-                          />
+                        {pagables.length > 0 && (
+                          <input type="checkbox" checked={todasMarcadas} onChange={() => setSelected(todasMarcadas ? new Set() : new Set(pagables.map((r) => r.id)))}
+                            aria-label="Seleccionar todas las pendientes" className="accent-primary cursor-pointer" />
                         )}
                       </th>
                     )}
-                    <th className="text-left px-4 py-2.5 font-bold">Fecha</th>
-                    {isAdmin && <th className="text-left px-4 py-2.5 font-bold">Gestor</th>}
-                    <th className="text-left px-4 py-2.5 font-bold">Cliente / Producto</th>
-                    <th className="text-right px-4 py-2.5 font-bold">Base cobrada</th>
-                    <th className="text-right px-4 py-2.5 font-bold">%</th>
-                    <th className="text-right px-4 py-2.5 font-bold">Comision</th>
-                    <th className="text-left px-4 py-2.5 font-bold">Estado</th>
-                    {isAdmin && <th className="px-4 py-2.5"></th>}
+                    <th className="text-left px-4 py-2.5 font-medium">Venta</th>
+                    <th className="text-left px-4 py-2.5 font-medium">{isAdmin ? 'Gestor y cliente' : 'Cliente'}</th>
+                    <th className="text-left px-4 py-2.5 font-medium">Producto</th>
+                    <th className="text-right px-4 py-2.5 font-medium">Base</th>
+                    <th className="text-right px-4 py-2.5 font-medium">%</th>
+                    <th className="text-right px-4 py-2.5 font-medium">Comisión</th>
+                    <th className="text-left px-4 py-2.5 font-medium">Estado</th>
+                    {puedePagar && <th className="px-4 py-2.5"><span className="sr-only">Acciones</span></th>}
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredItems.map(r => (
-                    <tr key={r.id} className={`border-b last:border-0 hover:bg-muted/30 ${selected.has(r.id) ? 'bg-primary/5' : ''}`}>
-                      {isAdmin && (
+                  {filas.map((r) => (
+                    <tr key={r.id} className={`border-b border-border last:border-0 hover:bg-muted/30 ${selected.has(r.id) ? 'bg-primary/5' : ''}`}>
+                      {puedePagar && (
                         <td className="px-3 py-3">
-                          {r.estado === 'pendiente' && Number(r.importe_comision) > 0 && (
-                            <input
-                              type="checkbox"
-                              checked={selected.has(r.id)}
-                              onChange={() => toggleSelect(r.id)}
-                              aria-label={`Seleccionar comisión ${r.id}`}
-                              className="accent-primary cursor-pointer"
-                            />
+                          {sePuedePagar(r) && (
+                            <input type="checkbox" checked={selected.has(r.id)} onChange={() => marcar(r.id)}
+                              aria-label={`Seleccionar comisión ${r.id}`} className="accent-primary cursor-pointer" />
                           )}
                         </td>
                       )}
-                      <td className="px-4 py-3 text-muted-foreground">{formatDate(r.created_at)}</td>
-                      {isAdmin && <td className="px-4 py-3 font-semibold">{r.user_nombre}</td>}
-                      <td className="px-4 py-3">
-                        <div className="font-semibold">{r.lead_nombre}</div>
-                        <div className="text-xs text-muted-foreground">{r.product_nombre || r.producto_contratado || '—'}</div>
+                      <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{r.fecha_compra ? formatDate(r.fecha_compra) : '—'}</td>
+                      <td className="px-4 py-3 min-w-0">
+                        <Persona anchoClassName="max-w-52 2xl:max-w-80" nombre={isAdmin ? r.user_nombre : r.lead_nombre} debajo={isAdmin ? r.lead_nombre : undefined} />
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums">{fmt(r.importe_base)}</td>
-                      <td className="px-4 py-3 text-right tabular-nums">{r.pct}%</td>
-                      <td className="px-4 py-3 text-right tabular-nums font-bold">{fmt(r.importe_comision)}</td>
-                      <td className="px-4 py-3">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${
-                          r.estado === 'pagado' ? 'bg-success-soft text-success-soft-foreground' :
-                          r.estado === 'cancelado' ? 'bg-muted text-muted-foreground' :
-                          'bg-warning-soft text-warning-soft-foreground'
-                        }`}>{r.estado}</span>
-                        {r.fecha_pago && <p className="text-[10px] text-muted-foreground mt-0.5">{formatDate(r.fecha_pago)}</p>}
+                      <td className="px-4 py-3 text-xs text-muted-foreground max-w-[220px] truncate" title={r.product_nombre || r.producto_contratado || ''}>
+                        {r.product_nombre || r.producto_contratado || '—'}
                       </td>
-                      {isAdmin && (
+                      <td className="px-4 py-3 text-right tabular-nums">{fmt(r.importe_base || 0)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{Number(r.pct || 0)} %</td>
+                      <td className="px-4 py-3 text-right tabular-nums font-semibold">{fmt(r.importe_comision || 0)}</td>
+                      <td className="px-4 py-3">
+                        {r.estado && <span className={`whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-medium ${ESTADO_TONO[r.estado]}`}>{ESTADO_LABEL[r.estado]}</span>}
+                        {r.fecha_pago && <p className="text-xs text-muted-foreground mt-0.5 whitespace-nowrap">{formatDate(r.fecha_pago)}</p>}
+                      </td>
+                      {puedePagar && (
                         <td className="px-4 py-3 text-right">
-                          {r.estado === 'pendiente' && Number(r.importe_comision) > 0 && (
-                            <button onClick={() => handlePay(r.id)} className="px-2 py-1 rounded bg-success-soft text-success text-[11px] font-semibold hover:bg-success-soft">
-                              Pagar
+                          {sePuedePagar(r) && (
+                            <button type="button" onClick={() => setPagarUna(r)} className="inline-flex items-center gap-1 min-h-8 px-2 text-xs font-medium text-primary hover:underline whitespace-nowrap">
+                              Pagar <ArrowRight size={10} />
                             </button>
                           )}
                         </td>
@@ -418,44 +360,28 @@ export default function CommissionsPage() {
               </table>
             </div>
 
-            {/* Mobile cards */}
-            <div className="md:hidden divide-y divide-border">
-              {filteredItems.map(r => (
-                <div key={r.id} className="p-4 space-y-2.5">
+            <div className="md:hidden divide-y divide-border border-t border-border">
+              {filas.map((r) => (
+                <div key={r.id} className="px-4 py-3 space-y-2.5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="font-semibold truncate">{r.lead_nombre}</div>
-                      <div className="text-xs text-muted-foreground truncate">{r.product_nombre || r.producto_contratado || '—'}</div>
+                      <div className="font-medium break-words">{r.lead_nombre}</div>
+                      <div className="text-xs text-muted-foreground line-clamp-2 break-words" title={r.product_nombre || r.producto_contratado || undefined}>{r.product_nombre || r.producto_contratado || '—'}</div>
                     </div>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-medium flex-shrink-0 ${
-                      r.estado === 'pagado' ? 'bg-success-soft text-success-soft-foreground' :
-                      r.estado === 'cancelado' ? 'bg-muted text-muted-foreground' :
-                      'bg-warning-soft text-warning-soft-foreground'
-                    }`}>{r.estado}</span>
+                    {r.estado && <span className={`whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-medium flex-shrink-0 ${ESTADO_TONO[r.estado]}`}>{ESTADO_LABEL[r.estado]}</span>}
                   </div>
-                  <div className="grid grid-cols-3 gap-2 text-sm">
-                    <div>
-                      <div className="text-xs text-muted-foreground">Base</div>
-                      <div className="tabular-nums">{fmt(r.importe_base)}</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-muted-foreground">%</div>
-                      <div className="tabular-nums">{r.pct}%</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-muted-foreground">Comision</div>
-                      <div className="tabular-nums font-semibold">{fmt(r.importe_comision)}</div>
-                    </div>
+                  <div className="grid grid-cols-[1fr_auto_1fr] gap-3 text-sm">
+                    <div><div className="text-xs text-muted-foreground">Base</div><div className="tabular-nums">{fmt(r.importe_base || 0)}</div></div>
+                    <div><div className="text-xs text-muted-foreground">%</div><div className="tabular-nums">{Number(r.pct || 0)} %</div></div>
+                    <div className="text-right"><div className="text-xs text-muted-foreground">Comisión</div><div className="tabular-nums font-semibold">{fmt(r.importe_comision || 0)}</div></div>
                   </div>
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <div className="text-muted-foreground">
-                      {formatDate(r.created_at)}
+                      {r.fecha_compra ? `Venta del ${formatDate(r.fecha_compra)}` : ''}
                       {isAdmin && r.user_nombre && <span> · <span className="font-medium text-foreground">{r.user_nombre}</span></span>}
                     </div>
-                    {isAdmin && can('commissions.pagar') && r.estado === 'pendiente' && Number(r.importe_comision) > 0 && (
-                      <button onClick={() => handlePay(r.id)} className="px-2 py-1 rounded bg-success-soft text-success text-[11px] font-semibold hover:bg-success-soft flex-shrink-0">
-                        Pagar
-                      </button>
+                    {puedePagar && sePuedePagar(r) && (
+                      <button type="button" onClick={() => setPagarUna(r)} className="inline-flex items-center min-h-8 px-2 text-xs font-medium text-primary hover:underline flex-shrink-0">Pagar</button>
                     )}
                   </div>
                 </div>
@@ -465,40 +391,69 @@ export default function CommissionsPage() {
         )}
       </div>
 
-      <Suspense fallback={null}>
-        {rulesOpen && <RulesDialog onClose={() => setRulesOpen(false)} onSaved={load} />}
-      </Suspense>
-      <ConfirmDialog open={pendingPay !== null} title="¿Marcar como pagada?" message="Se registrará la comisión como pagada con la fecha de hoy." tone="default" confirmLabel="Confirmar" onConfirm={doPay} onCancel={() => setPendingPay(null)} />
-      <ConfirmDialog
-        open={bulkPay}
-        title={`¿Marcar ${selected.size} comisión${selected.size !== 1 ? 'es' : ''} como pagadas?`}
-        message="Todas se marcarán con la fecha de hoy. Esta acción no se puede deshacer."
-        tone="default"
-        confirmLabel="Sí, marcar pagadas"
-        onConfirm={handleBulkPay}
-        onCancel={() => setBulkPay(false)}
-      />
-      <ConfirmDialog
-        open={closingMonth}
-        title={`¿Cerrar ${monthLabel(year, month)}?`}
-        message="Una vez cerrado, las comisiones de este mes serán inmutables. No podrás añadir, editar ni eliminar comisiones del periodo. Esta acción no se puede deshacer."
-        tone="warning"
-        confirmLabel="Cerrar mes"
-        onConfirm={handleCloseMonth}
-        onCancel={() => setClosingMonth(false)}
-      />
+      <section className="grid grid-cols-1 border-b border-border bg-card lg:grid-cols-2">
+        <div data-recorrido="comisiones-reglas" className="border-b border-border px-4 py-5 lg:border-b-0 lg:border-r lg:px-6">
+          <h3 className="text-sm font-semibold mb-2">
+            Reglas por gestor
+          </h3>
+          <p className="text-xs text-muted-foreground mb-4">El porcentaje que cobra cada gestor, por producto o por todos. Sin regla, nada.</p>
+          {isAdmin && can('commissions.reglas') ? (
+            <button type="button" onClick={() => setReglasAbiertas(true)} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-sm font-medium text-primary hover:bg-muted">
+              <Gear size={13} /> Configurar reglas
+            </button>
+          ) : (
+            <p className="text-xs text-muted-foreground italic">Las reglas las pone quien tiene el permiso de reglas de comisión.</p>
+          )}
+        </div>
+        <div className="px-4 py-5 lg:px-6">
+          <h3 className="text-sm font-semibold mb-3">Cómo funciona</h3>
+          <ol className="space-y-2.5 text-xs text-muted-foreground">
+            {[
+              <>Se pone una <strong className="text-foreground">regla</strong>: el gestor cobra un % por un producto (o por todos).</>,
+              <>Al cerrar una venta, se <strong className="text-foreground">crea la comisión</strong> sola.</>,
+              <>A fin de mes, quien paga <strong className="text-foreground">marca como pagadas</strong> las que ha transferido.</>,
+            ].map((texto, i) => (
+              <li key={i} className="flex gap-2.5">
+                <span className="flex-shrink-0 w-5 h-5 rounded-full bg-muted text-foreground text-[11px] font-medium flex items-center justify-center">{i + 1}</span>
+                <span>{texto}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
       <Suspense fallback={null}>
+        {reglasAbiertas && <RulesDialog onClose={() => setReglasAbiertas(false)} onSaved={load} />}
+      </Suspense>
+      <ConfirmDialog
+        open={pagarUna !== null}
+        title="¿Marcarla como pagada?"
+        message={pagarUna ? `La comisión de ${pagarUna.user_nombre || 'el gestor'} (${fmt(pagarUna.importe_comision || 0)}) queda pagada con la fecha de hoy.` : ''}
+        tone="default"
+        confirmLabel="Marcar pagada"
+        onConfirm={() => { const r = pagarUna; setPagarUna(null); if (r) pagar([r.id]); }}
+        onCancel={() => setPagarUna(null)}
+      />
+      <ConfirmDialog
+        open={pagarVarias}
+        title={selected.size === 1 ? '¿Marcar 1 comisión como pagada?' : `¿Marcar ${selected.size} comisiones como pagadas?`}
+        message="Todas quedan pagadas con la fecha de hoy. No se puede deshacer."
+        tone="default"
+        confirmLabel="Sí, marcarlas pagadas"
+        onConfirm={() => { setPagarVarias(false); pagar([...selected]); }}
+        onCancel={() => setPagarVarias(false)}
+      />
+      <Suspense fallback={null}>
         <ExportDialog
-          open={exportOpen}
-          onClose={() => setExportOpen(false)}
+          open={exportar}
+          onClose={() => setExportar(false)}
           context="commissions"
           title="Exportar comisiones"
-          filename={`comisiones-${periodLabel.replace(/\s+/g, '_').toLowerCase()}`}
+          filename={`comisiones-${nombrePeriodo.replace(/\s+/g, '_').toLowerCase()}`}
           columns={getCommissionExportColumns()}
-          rows={filteredItems}
+          rows={filas}
         />
       </Suspense>
-    </div>
+    </Pantalla>
   );
 }

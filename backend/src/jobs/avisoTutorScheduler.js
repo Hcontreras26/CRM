@@ -6,7 +6,7 @@ import {
   correo, parrafo, seccion, boton, tarjetas, nota, enlace, esc, etiqueta, T,
 } from '../shared/services/email-plantilla.service.js';
 import { vigilar, horaDe } from './latido.js';
-import { NO_ESCRIBIR_A_TUTORES } from '../shared/config/frenoTutores.js';
+import { noEscribirATutores } from '../shared/config/frenoTutores.js';
 
 /**
  * «Hoy te han comprado.» El aviso al tutor, tarea #82.
@@ -173,7 +173,7 @@ async function vuelta() {
     // El freno del 15/09. Hoy este cron no lo arranca nadie --no esta en
     // `app.js`-- pero el dia que se enchufe tiene que nacer callado: es el
     // unico camino al tutor que no necesita que alguien pulse un boton.
-    if (NO_ESCRIBIR_A_TUTORES) {
+    if (noEscribirATutores()) {
       logger.warn({ tutores: gente.length }, 'Aviso de venta a tutores: PARADO, no se manda nada');
       return;
     }

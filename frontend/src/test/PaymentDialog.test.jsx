@@ -7,7 +7,7 @@ vi.mock('@/shared/components/ui/portal', () => ({
 }));
 
 vi.mock('@/shared/hooks/useDialogA11y', () => ({
-  useEscapeKey: () => {},
+  useEscapeKey: () => {}, useModalAccesible: () => {},
 }));
 
 const addPaymentMock = vi.fn();
@@ -72,7 +72,7 @@ describe('PaymentDialog', () => {
     fireEvent.submit(form);
     await waitFor(() => {
       expect(toastMock).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Importe invalido', variant: 'destructive' }),
+        expect.objectContaining({ title: 'Importe no válido', variant: 'destructive' }),
       );
     });
     expect(addPaymentMock).not.toHaveBeenCalled();
@@ -85,7 +85,7 @@ describe('PaymentDialog', () => {
     fireEvent.submit(container.querySelector('form'));
     await waitFor(() => {
       expect(toastMock).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Importe invalido', variant: 'destructive' }),
+        expect.objectContaining({ title: 'Importe no válido', variant: 'destructive' }),
       );
     });
     expect(addPaymentMock).not.toHaveBeenCalled();

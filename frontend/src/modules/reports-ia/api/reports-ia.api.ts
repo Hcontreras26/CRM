@@ -4,6 +4,7 @@
 import client, { type ApiResponse } from '@/shared/api/client';
 import { reportsListMock, reportDetailMock, generateReportMock } from '../mocks/reports-ia.mock';
 
+import { formatCurrencyShort } from '@/shared/lib/format';
 const USE_MOCKS = false;  // Backend listo (con fallback si falta ANTHROPIC_API_KEY)
 
 function delay(ms: number) { return new Promise(r => setTimeout(r, ms)); }
@@ -96,7 +97,7 @@ async function buildPdfFromMarkdown(
     titulo: `Reporte ${formatPeriodo(report.periodo)}`,
     subtitulo: `Proyecto: ${report.projectName} · Generado: ${new Date(report.createdAt).toLocaleString('es-ES')} · Por: ${report.generadoPor?.nombre || 'Sistema'}`,
     resumen: m
-      ? `${m.leadsAnalizados} prospectos analizados  ·  ${m.conversionesAnalizadas} conversiones  ·  Facturacion: ${new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(m.facturacionTotal)}  ·  Fuentes: ${(m.fuentesDatos || []).join(', ')}`
+      ? `${m.leadsAnalizados} prospectos analizados  ·  ${m.conversionesAnalizadas} conversiones  ·  Facturacion: ${formatCurrencyShort(m.facturacionTotal)}  ·  Fuentes: ${(m.fuentesDatos || []).join(', ')}`
       : undefined,
     contenido: report.content || '',
     pie: `Generado por Claude AI · ${new Date(report.createdAt).toLocaleDateString('es-ES')}`,

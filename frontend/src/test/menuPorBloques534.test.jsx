@@ -96,8 +96,9 @@ describe('el menú por bloques (#534, parte 3): solo cambia el sitio', () => {
 describe('los bloques', () => {
   it('son los de la maqueta, en su orden, con el equipo de desarrollo al final', () => {
     const nombres = NAV_SECTIONS.map((s) => s.label).filter((n) => !['Testeo', 'Proyecto IA'].includes(n));
-    // Diego, 25/11: apartado Moodle, detrás de Académico.
-    expect(nombres).toEqual(['Hoy', 'Comercial', 'Captación y publicidad', 'Académico', 'Moodle', 'Finanzas', 'Análisis', 'Configuración', 'Sistema', 'Equipo de Desarrollo']);
+    // Rediseño #1441, el menú corto: arriba Hoy (Hoy, WhatsApp y Tareas); luego las
+    // áreas; Ajustes va en la rueda del pie y Avisos y ayuda en la campana y el «?».
+    expect(nombres).toEqual(['Hoy', 'Comercial', 'Captación', 'Alumnos y campus', 'Dinero', 'Más', 'Ajustes', 'Avisos y ayuda']);
   });
 
   it('cada reubicación encaja con alguna entrada de antes (no hay ninguna muerta)', () => {
@@ -126,16 +127,21 @@ describe('los bloques', () => {
   });
 
   it('una entrada que sale de su grupo se lleva lo que el grupo le imponía', () => {
+    // Con el menú corto (#1441), la cola es una pestaña de la entrada «Hoy».
     const hoy = NAV_SECTIONS.find((s) => s.label === 'Hoy');
-    const cola = hoy.items.find((i) => i.to === '/prospectos/cola');
+    const cola = hoy.items.flatMap((i) => i.children || [i]).find((i) => i.to === '/prospectos/cola');
     expect(cola.module).toBe('leads');
     expect(cola.salvoTipo).toEqual(['ia']);
   });
 
-  it('las comisiones, juntas en Finanzas: las de los tutores justo detrás de las del equipo', () => {
-    const finanzas = NAV_SECTIONS.find((s) => s.label === 'Finanzas').items.map((i) => i.label);
-    expect(finanzas.indexOf('Comisiones de tutores')).toBe(finanzas.indexOf('Comisiones') + 1);
-    expect(finanzas[0]).toBe('Dashboard');
+  it('las comisiones: las del equipo en Dinero › Pagos y equipo; las de los tutores, una pestaña de Tutores', () => {
+    // Rediseño #1441: cada una donde se trabaja (la propuesta las pone así).
+    const dinero = NAV_SECTIONS.find((s) => s.label === 'Dinero').items;
+    expect(dinero.map((i) => i.label)).toEqual(['Resumen', 'Cobros', 'Facturación', 'Pagos y equipo']);
+    expect(dinero[0].children[0].to).toBe('/finanzas');
+    expect(dinero.find((i) => i.label === 'Pagos y equipo').children.map((c) => c.to)).toContain('/finanzas/comisiones');
+    const tutores = NAV_SECTIONS.find((s) => s.label === 'Alumnos y campus').items.find((i) => i.label === 'Tutores');
+    expect(tutores.children.map((c) => c.to)).toContain('/tutores/comisiones');
   });
 
   it('avisa si una entrada apunta a un grupo que no existe', () => {

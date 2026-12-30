@@ -155,7 +155,7 @@ export const RECORRIDOS_GESTORA_H: Record<IdRecorridoGestoraH, RecorridoGestoraH
       {
         donde: anclaje('reportes-periodo'),
         titulo: 'El periodo',
-        texto: 'Empieza en «Este mes». Elige otro atajo o pon las fechas a mano: cambian todas las cifras de abajo. Justo debajo dice qué periodo estás viendo.',
+        texto: 'Empieza en «Este mes». Elige otro atajo o pon las fechas a mano: cambian todas las cifras de abajo. Al lado del título dice qué periodo estás viendo.',
       },
       {
         donde: anclaje('reportes-exportar'),

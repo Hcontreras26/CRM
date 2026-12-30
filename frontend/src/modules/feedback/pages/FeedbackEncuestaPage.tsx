@@ -103,7 +103,7 @@ export default function FeedbackEncuestaPage() {
   // La nota se guarda como número y la opción es «2»: se comparan como texto.
   const eligioOtro = (p: Pregunta) => Boolean(p.escribir)
     && [resp[p.clave] ?? []].flat().some((v) => [p.escribir!].flat().includes(String(v)));
-  const recuadro = 'w-full rounded-lg border border-[#d8dee6] px-3 py-2 text-base focus:outline-none focus:ring-2';
+  const recuadro = 'w-full rounded-lg border border-[#d8dee6] px-3 py-2 text-[16px] focus:outline-none focus:ring-2';
 
   async function enviar() {
     if (vista) return;
@@ -145,7 +145,7 @@ export default function FeedbackEncuestaPage() {
 
   // El desplegable: nativo (en el móvil abre el selector del sistema), con la
   // flecha dibujada para que se vea igual en todos.
-  const desplegable = 'block w-full cursor-pointer appearance-none rounded-lg border bg-white py-3 pl-4 pr-10 text-left text-base focus:outline-none focus:ring-2';
+  const desplegable = 'block w-full cursor-pointer appearance-none rounded-lg border bg-white py-3 pl-4 pr-10 text-left text-[16px] focus:outline-none focus:ring-2';
   const borde = (elegido: boolean) => ({ borderColor: elegido ? color : '#d8dee6' });
   const flecha = (
     <svg aria-hidden="true" viewBox="0 0 20 20" className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#5b6572]">
@@ -163,16 +163,16 @@ export default function FeedbackEncuestaPage() {
           style={{ background: fondo, borderBottom: `4px solid ${color}`, color: tintaSobre(fondo) }}>
           {datos?.logo_url
             ? <img src={datos.logo_url} alt={datos.marca || ''} className="max-h-12 max-w-[220px]" />
-            : datos?.marca && <span className="text-lg font-bold">{datos.marca}</span>}
+            : datos?.marca && <span className="text-[18px] font-semibold">{datos.marca}</span>}
         </header>
         <div className="p-6 sm:p-8">
           {vista && (
-            <p className="mb-5 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
+            <p className="mb-5 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-[14px] text-warning-soft-foreground">
               Vista previa: así la verá la persona. Lo que marques aquí no se guarda.
             </p>
           )}
-          {error && !datos && <p className="text-base">{error}</p>}
-          {!datos && !error && <p className="text-sm text-[#5b6572]">Cargando…</p>}
+          {error && !datos && <p className="text-[16px]">{error}</p>}
+          {!datos && !error && <p className="text-[14px] text-[#5b6572]">Cargando…</p>}
 
           {/* UN ENLACE, UNA RESPUESTA (Diego, 28/09): el enlace es único de esa
               persona y solo vale para contestar una vez —el servidor guarda la
@@ -180,14 +180,14 @@ export default function FeedbackEncuestaPage() {
               participó, en vez de enseñarle un formulario que no guardaría. */}
           {datos && hecho && (
             <div>
-              <h1 ref={final} tabIndex={-1} className="text-xl font-bold focus:outline-none">¡Gracias{datos.nombre ? `, ${datos.nombre}` : ''}!</h1>
-              <p className="mt-2 text-base leading-relaxed text-[#3b4450]">Nos lo apuntamos: nos ayuda de verdad a mejorar.</p>
+              <h1 ref={final} tabIndex={-1} className="text-xl font-semibold focus:outline-none">¡Gracias{datos.nombre ? `, ${datos.nombre}` : ''}!</h1>
+              <p className="mt-2 text-[16px] leading-relaxed text-[#3b4450]">Nos lo apuntamos: nos ayuda de verdad a mejorar.</p>
             </div>
           )}
           {datos && datos.respondida && !hecho && (
             <div>
-              <h1 ref={final} tabIndex={-1} className="text-xl font-bold focus:outline-none">Ya has participado{datos.nombre ? `, ${datos.nombre}` : ''}</h1>
-              <p className="mt-2 text-base leading-relaxed text-[#3b4450]">
+              <h1 ref={final} tabIndex={-1} className="text-xl font-semibold focus:outline-none">Ya has participado{datos.nombre ? `, ${datos.nombre}` : ''}</h1>
+              <p className="mt-2 text-[16px] leading-relaxed text-[#3b4450]">
                 Esta encuesta ya está contestada y solo se puede responder una vez. ¡Gracias por tu tiempo!
               </p>
             </div>
@@ -195,10 +195,10 @@ export default function FeedbackEncuestaPage() {
 
           {datos && !datos.respondida && !hecho && (
             <div>
-              <h1 className="text-xl font-bold leading-snug">
+              <h1 className="text-xl font-semibold leading-snug">
                 {datos.nombre ? `${datos.nombre}, ¿nos` : '¿Nos'} ayudas con unas preguntas?
               </h1>
-              <p className="mt-2 text-base leading-relaxed text-[#3b4450]">
+              <p className="mt-2 text-[16px] leading-relaxed text-[#3b4450]">
                 {datos.programa
                   ? <>Nos pediste información sobre <strong>{datos.programa}</strong> y no seguiste adelante. Es un minuto, y solo la primera es obligatoria.</>
                   : 'Es un minuto, y solo la primera es obligatoria.'}
@@ -217,15 +217,15 @@ export default function FeedbackEncuestaPage() {
                   const Titulo = p.tipo === 'varias' ? 'legend' : 'label';
                   return (
                     <Bloque key={p.clave} className="min-w-0" aria-describedby={p.tipo === 'varias' ? ayudas : undefined}>
-                      <Titulo {...(p.tipo === 'varias' ? {} : { htmlFor: id })} className="block text-base font-semibold leading-snug">
+                      <Titulo {...(p.tipo === 'varias' ? {} : { htmlFor: id })} className="block text-[16px] font-semibold leading-snug">
                         {/* «Deja tus comentarios» cierra la encuesta: sin número. */}
                         {p.tipo !== 'texto' && <span className="mr-1 text-[#8a939e]">{i + 1}.</span>} {p.texto}
                         {/* El asterisco se ve; lo que se OYE es «obligatoria»
                             (un aria-label en un <span> no lo leía nadie). */}
                         {p.obligatoria && <><span className="ml-1" style={{ color: colorTexto }} aria-hidden="true">*</span><span className="sr-only"> (obligatoria)</span></>}
                       </Titulo>
-                      {p.destacado && <p id={`${id}-destacado`} className="mt-1 text-sm font-semibold" style={{ color: colorTexto }}>{p.destacado}</p>}
-                      {p.ayuda && <p id={`${id}-ayuda`} className="mt-0.5 text-sm text-[#5b6572]">{p.ayuda}</p>}
+                      {p.destacado && <p id={`${id}-destacado`} className="mt-1 text-[14px] font-semibold" style={{ color: colorTexto }}>{p.destacado}</p>}
+                      {p.ayuda && <p id={`${id}-ayuda`} className="mt-0.5 text-[14px] text-[#5b6572]">{p.ayuda}</p>}
 
                       {(p.tipo === 'unica' || p.tipo === 'escala') && (
                         <div className="relative mt-2">
@@ -260,7 +260,7 @@ export default function FeedbackEncuestaPage() {
                           </summary>
                           <div className="mt-1 space-y-0.5 rounded-lg border border-[#d8dee6] bg-white p-2 shadow-sm">
                             {p.opciones.map((o) => (
-                              <label key={o.clave} className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-base hover:bg-[#f4f6f8]">
+                              <label key={o.clave} className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-[16px] hover:bg-[#f4f6f8]">
                                 <input type="checkbox" checked={elegidas.includes(o.clave)} onChange={() => alternar(p.clave, o.clave)}
                                   className="h-4 w-4" style={{ accentColor: color }} />
                                 {o.texto}
@@ -272,7 +272,7 @@ export default function FeedbackEncuestaPage() {
 
                       {p.sub && resp[p.clave] === p.sub.cuando && (
                         <div className="mt-3">
-                          <label htmlFor={`p-${p.sub.clave}`} className="block text-sm font-semibold">{p.sub.texto}</label>
+                          <label htmlFor={`p-${p.sub.clave}`} className="block text-[14px] font-semibold">{p.sub.texto}</label>
                           <div className="relative mt-1.5">
                             <select id={`p-${p.sub.clave}`} value={(resp[p.sub.clave] as string) || ''}
                               onChange={(e) => (e.target.value ? poner(p.sub!.clave, e.target.value) : quitar(p.sub!.clave))}
@@ -294,7 +294,7 @@ export default function FeedbackEncuestaPage() {
                       {eligioOtro(p) && (
                         <div className="mt-3">
                           {p.escribirTexto && (
-                            <label htmlFor={`${id}-otro`} className="block text-sm font-semibold">{p.escribirTexto}</label>
+                            <label htmlFor={`${id}-otro`} className="block text-[14px] font-semibold">{p.escribirTexto}</label>
                           )}
                           <textarea id={`${id}-otro`} value={(resp[`${p.clave}_otro`] as string) || ''} onChange={(e) => poner(`${p.clave}_otro`, e.target.value)}
                             maxLength={1000} rows={p.escribirTexto ? 3 : 2} placeholder={p.pista || 'Cuéntanos cuál'}
@@ -309,7 +309,7 @@ export default function FeedbackEncuestaPage() {
 
               {/* Anunciado al aparecer: si no, quien usa lector de pantalla
                   pulsaba «Enviar» y no se enteraba de que había fallado (#1154). */}
-              <p role="alert" className="mt-4 text-sm text-destructive empty:hidden">{error || ''}</p>
+              <p role="alert" className="mt-4 text-[14px] text-destructive empty:hidden">{error || ''}</p>
 
               {/* Sin `disabled` mientras falta la obligatoria: un botón
                   desactivado se salta con el tabulador, y con el teclado no
@@ -318,12 +318,12 @@ export default function FeedbackEncuestaPage() {
               <button type="button" onClick={enviar} disabled={enviando || vista}
                 aria-disabled={faltaObligatoria || undefined}
                 aria-describedby={faltaObligatoria && !vista ? 'falta-obligatoria' : undefined}
-                className="mt-7 w-full rounded-lg px-5 py-3 text-base font-bold transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+                className="mt-7 w-full rounded-lg px-5 py-3 text-[16px] font-semibold transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
                 style={{ background: color, color: tintaBoton, outlineColor: colorTexto }}>
                 {vista ? 'Vista previa: no se envía' : (enviando ? 'Enviando…' : 'Enviar')}
               </button>
               {faltaObligatoria && !vista && (
-                <p id="falta-obligatoria" className={`mt-2 text-center text-sm ${intentoSinObligatoria ? 'font-semibold text-destructive' : 'text-[#5b6572]'}`}>
+                <p id="falta-obligatoria" className={`mt-2 text-center text-[14px] ${intentoSinObligatoria ? 'font-semibold text-destructive' : 'text-[#5b6572]'}`}>
                   Contesta al menos la primera para poder enviarla.</p>
               )}
             </div>

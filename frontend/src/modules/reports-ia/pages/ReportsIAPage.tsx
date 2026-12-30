@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
-import { Sparkle, ChartBar } from '@phosphor-icons/react';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { Button } from '@/shared/components/ui/button';
+import { FileText, ChartBar } from '@phosphor-icons/react';
 import ReportsIAView from '../components/ReportsIAView';
 import { ambitoComoObjeto, TODOS_LOS_PROYECTOS } from '@/shared/lib/ambitoInforme';
 
@@ -30,8 +32,10 @@ export default function ReportsIAPage() {
     [general, activeIssuerId],
   );
 
+  // Rediseño #1441: de borde a borde. El informe va en una banda con su relleno,
+  // como en la pestaña IA de Reportes.
   return (
-    <div className="space-y-5 pb-8">
+    <Pantalla>
       <PageHeader
         title="Análisis IA"
         subtitle={
@@ -45,21 +49,22 @@ export default function ReportsIAPage() {
 
       {!activeProject ? (
         <EmptyState
-          icon={Sparkle}
+          icon={FileText}
           title="Elige un campus"
           description="El informe se hace con los datos de un campus. Elígelo en la barra superior."
           action={
-            <Link
-              to="/informes"
-              className="inline-flex items-center gap-2 h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors"
-            >
-              <ChartBar size={14} weight="bold" /> Ver reportes CRM
-            </Link>
+            <Button asChild variant="outline">
+              <Link to="/informes">
+                <ChartBar size={14} weight="bold" aria-hidden="true" /> Ver reportes CRM
+              </Link>
+            </Button>
           }
         />
       ) : (
-        <ReportsIAView project={general ? null : activeProject} ambito={ambito} />
+        <div className="border-b border-border px-4 py-4 empty:hidden lg:px-6">
+          <ReportsIAView project={general ? null : activeProject} ambito={ambito} />
+        </div>
       )}
-    </div>
+    </Pantalla>
   );
 }

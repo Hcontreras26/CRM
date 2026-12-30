@@ -13,16 +13,19 @@ interface Props {
   onChange: (ids: number[]) => void;
   activeProjectId?: number | null;
   className?: string;
+  /** Como campo de un formulario (pasada 1): a todo el ancho y con la altura y el fondo de los demás campos. */
+  campo?: boolean;
 }
 
 // Selector multi-proyecto con búsqueda y checkboxes.
-// "Sólo activo" = selected vacío (la página decide qué hacer).
+// "Solo activo" = selected vacío (la página decide qué hacer).
 export default function MultiProjectPicker({
   projects,
   selected,
   onChange,
   activeProjectId,
   className = '',
+  campo = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -47,27 +50,29 @@ export default function MultiProjectPicker({
 
   const label =
     selected.length === 0
-      ? 'Sólo proyecto activo'
+      ? 'Solo proyecto activo'
       : selected.length === projects.length
       ? `Todos (${projects.length})`
       : `${selected.length} proyecto${selected.length > 1 ? 's' : ''}`;
 
   return (
-    <div ref={wrapRef} className={`relative ${className}`}>
+    <div ref={wrapRef} className={`relative ${campo ? 'w-full' : ''} ${className}`}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="h-9 inline-flex items-center gap-2 px-3 rounded-md border border-border bg-muted/40 text-sm hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-primary/20"
+        className={campo
+          ? 'h-8 w-full inline-flex items-center justify-between gap-2 rounded-md border border-border bg-card px-2.5 text-sm hover:bg-muted/40 focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/20'
+          : 'h-8 inline-flex items-center gap-2 px-3 rounded-md border border-border bg-muted/40 text-sm hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-primary/20'}
         aria-expanded={open}
       >
-        <span className="text-foreground">{label}</span>
-        <CaretDown size={11} weight="bold" className="text-muted-foreground" />
+        <span className="truncate text-foreground">{label}</span>
+        <CaretDown size={16} aria-hidden="true" className="flex-shrink-0 text-tenue" />
       </button>
       {open && (
         <div className="absolute top-full left-0 mt-1 bg-card border border-border rounded-md shadow-popover z-40 w-72 max-w-[calc(100vw-1.5rem)] max-h-96 flex flex-col">
           <div className="p-2 border-b border-border">
             <div className="relative">
-              <MagnifyingGlass size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <MagnifyingGlass size={16} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
                 value={q}
@@ -80,7 +85,7 @@ export default function MultiProjectPicker({
             <div className="flex items-center gap-2 mt-2">
               <button type="button" onClick={() => onChange([])}
                 className="flex-1 h-7 rounded text-[11px] font-medium border border-border bg-card hover:bg-muted">
-                Sólo activo
+                Solo activo
               </button>
               <button type="button" onClick={() => onChange(projects.map((p) => p.id))}
                 className="flex-1 h-7 rounded text-[11px] font-medium border border-border bg-card hover:bg-muted">
@@ -104,10 +109,10 @@ export default function MultiProjectPicker({
                   title={p.nombre}
                 >
                   <span className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 ${checked ? 'bg-primary border-primary text-primary-foreground' : 'border-border bg-card'}`}>
-                    {checked && <Check size={10} weight="bold" />}
+                    {checked && <Check size={10} />}
                   </span>
                   <span className="truncate flex-1">{p.nombre}</span>
-                  {isActive && <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">activo</span>}
+                  {isActive && <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Activo</span>}
                 </button>
               );
             })}

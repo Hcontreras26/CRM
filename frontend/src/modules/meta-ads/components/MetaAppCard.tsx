@@ -6,6 +6,10 @@ import {
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
+import { Button, buttonVariants } from '@/shared/components/ui/button';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 
 /**
  * LA APP DE META, DE TODO EL CRM (CRM#1209).
@@ -103,7 +107,7 @@ function Insignia({ tono, children }: { tono: 'ok' | 'error' | 'aviso' | 'info' 
     info: 'bg-info-soft text-info-soft-foreground',
     nada: 'bg-muted text-muted-foreground',
   }[tono];
-  return <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap ${color}`}>{children}</span>;
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium gap-1 ${color}`}>{children}</span>;
 }
 
 function EstadoToken({ t }: { t: TokenCampus }) {
@@ -179,7 +183,7 @@ export default function MetaAppCard() {
   if (cargando && !data) return <div className="h-40 bg-muted/40 rounded-lg animate-pulse" aria-label="Cargando la app de Meta" />;
   if (!data) {
     return (
-      <section aria-label="App de Meta" className="bg-card border border-border rounded-lg p-4 text-sm">
+      <section aria-label="App de Meta" className="-mx-4 border-t border-border px-4 pt-4 text-sm lg:-mx-6 lg:px-6">
         <p className="text-destructive">No se ha podido cargar la app de Meta: {errorCarga}</p>
         <button type="button" onClick={cargar} className="mt-2 text-xs text-primary hover:underline">Reintentar</button>
       </section>
@@ -299,29 +303,27 @@ export default function MetaAppCard() {
   // cada tecla y el campo perdería el foco.
   const campoNumero = (k: ClaveNumero, etiqueta: string, unidad: string) => (
     <div key={k}>
-      <label htmlFor={`meta-app-${k}`} className="text-[11px] font-semibold text-muted-foreground mb-1 block">{etiqueta}</label>
+      <label htmlFor={`meta-app-${k}`} className="text-xs font-semibold text-muted-foreground mb-1 block">{etiqueta}</label>
       <div className="flex items-center gap-1.5">
         <input id={`meta-app-${k}`} inputMode="numeric" value={numeros[k]}
           onChange={(e) => setNumeros((v) => ({ ...v, [k]: e.target.value.replace(/\D/g, '') }))}
-          className="w-20 h-9 px-2 rounded-md border border-border bg-card text-sm font-mono" />
+          className={cn(inputClass, 'h-9 px-3 w-20 font-mono')} />
         <span className="text-xs text-muted-foreground">{unidad}</span>
       </div>
-      <p className="text-[10px] text-muted-foreground mt-0.5">{ORIGEN_TEXTO[data.ajustes[k].origen]}</p>
+      <p className="text-xs text-muted-foreground mt-0.5">{ORIGEN_TEXTO[data.ajustes[k].origen]}</p>
     </div>
   );
 
   return (
-    <section aria-label="App de Meta" data-testid="meta-app" className="bg-card border border-border rounded-lg overflow-hidden">
-      <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-        <div className="w-10 h-10 rounded-lg bg-info-soft text-info-soft-foreground flex items-center justify-center flex-shrink-0">
-          <AppWindow size={22} weight="duotone" />
-        </div>
+    <section aria-label="App de Meta" data-testid="meta-app" className="-mx-4 border-t border-border pt-4 lg:-mx-6">
+      <div className="px-4 flex items-start gap-3 lg:px-6">
+        <AppWindow size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-base">App de Meta</h3>
+          <h3 className="text-sm font-semibold">App de Meta</h3>
           <p className="text-xs text-muted-foreground">
             De todo el CRM, no de este campus: con ella se mira cuándo caduca el token de cada cuenta de Meta Ads y se renueva antes de que pase.
           </p>
-          <p className="text-[11px] text-muted-foreground mt-1" data-testid="meta-app-origen">
+          <p className="text-xs text-muted-foreground mt-1" data-testid="meta-app-origen">
             Se está usando: <strong className="text-foreground">{app.origen === 'pantalla' ? 'la puesta aquí' : app.origen === 'servidor' ? 'la del servidor (.env), de reserva' : 'ninguna'}</strong>
             {app.origen === 'pantalla' && app.servidor_tiene_app && <> · el servidor también tiene una; si quitas esta, se usa aquella</>}
           </p>
@@ -331,7 +333,7 @@ export default function MetaAppCard() {
           : <Insignia tono="nada">Sin configurar</Insignia>}
       </div>
 
-      <div className="p-5 space-y-4 text-sm">
+      <div className="max-w-4xl px-4 pt-4 space-y-4 text-sm lg:px-6">
         {data.falta_migracion && (
           <p role="alert" className="text-xs p-2 rounded-md bg-warning-soft text-warning-soft-foreground">
             Este servidor aún no tiene la actualización de la base (migración 341): hasta entonces se usa lo del servidor y aquí no se puede guardar.
@@ -343,33 +345,33 @@ export default function MetaAppCard() {
             className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
             <Question size={12} weight="bold" /> {pasosAbiertos ? 'Ocultar los pasos' : 'Dónde están el ID y el secreto, paso a paso'}
           </button>
-          {pasosAbiertos && <div className="mt-2 rounded-md border border-border bg-muted/30 p-3 text-xs"><Pasos /></div>}
+          {pasosAbiertos && <div className="mt-2 text-xs"><Pasos /></div>}
         </div>
 
         <div className="grid sm:grid-cols-2 gap-3">
           <div>
-            <label htmlFor="meta-app-id" className="text-[11px] font-semibold text-muted-foreground mb-1 block">Identificador de la app</label>
+            <label htmlFor="meta-app-id" className="text-xs font-semibold text-muted-foreground mb-1 block">Identificador de la app</label>
             <input id="meta-app-id" inputMode="numeric" value={appId} onChange={(e) => setAppId(e.target.value.trim())}
               placeholder={app.origen === 'servidor' && app.app_id ? `${app.app_id} (del servidor)` : '1234567890123456'}
               aria-invalid={!!errorAppId}
-              className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm font-mono" />
-            {errorAppId && <p role="alert" className="text-[11px] text-destructive mt-1">{errorAppId}</p>}
+              className={cn(inputClass, 'h-9 px-3 font-mono')} />
+            {errorAppId && <p role="alert" className="text-xs text-destructive mt-1">{errorAppId}</p>}
           </div>
           <div>
-            <label htmlFor="meta-app-secreto" className="text-[11px] font-semibold text-muted-foreground mb-1 block">Clave secreta de la app</label>
+            <label htmlFor="meta-app-secreto" className="text-xs font-semibold text-muted-foreground mb-1 block">Clave secreta de la app</label>
             <div className="relative">
               <input id="meta-app-secreto" type={verSecreto ? 'text' : 'password'} value={secreto} autoComplete="off" spellCheck={false}
                 onChange={(e) => setSecreto(e.target.value.trim())}
-                placeholder={app.guardada ? `guardada (…${app.secreto_cola || '····'}): escribe solo para cambiarla` : '32 caracteres'}
+                placeholder={app.guardada ? `Guardada (…${app.secreto_cola || '····'}): escribe solo para cambiarla` : '32 caracteres'}
                 aria-invalid={!!errorSecreto}
-                className="w-full h-10 px-3 pr-9 rounded-md border border-border bg-card text-sm font-mono" />
+                className={cn(inputClass, 'h-9 px-3 pr-8 font-mono')} />
               <button type="button" onClick={() => setVerSecreto(!verSecreto)} aria-label={verSecreto ? 'Ocultar el secreto' : 'Ver lo que escribo'}
                 className="absolute top-1/2 -translate-y-1/2 right-2 text-muted-foreground hover:text-foreground">
                 {verSecreto ? <EyeSlash size={14} /> : <Eye size={14} />}
               </button>
             </div>
-            {errorSecreto && <p role="alert" className="text-[11px] text-destructive mt-1">{errorSecreto}</p>}
-            <p className="text-[10px] text-muted-foreground mt-0.5">Se guarda cifrada y no se vuelve a enseñar.</p>
+            {errorSecreto && <p role="alert" className="text-xs text-destructive mt-1">{errorSecreto}</p>}
+            <p className="text-xs text-muted-foreground mt-0.5">Se guarda cifrada y no se vuelve a enseñar.</p>
           </div>
         </div>
 
@@ -385,25 +387,25 @@ export default function MetaAppCard() {
               {ultimo.ok ? <CheckCircle size={12} weight="fill" /> : <WarningCircle size={12} weight="fill" />}
               <strong>{resultado ? 'Prueba' : 'Última prueba'}:</strong> <span>{resultado ? 'ahora' : fecha(app.ultima_prueba?.at)}</span>
             </div>
-            <p className="mt-0.5 ml-5 break-words">{ultimo.mensaje}</p>
+            <p className="mt-0.5 ml-6 break-words">{ultimo.mensaje}</p>
           </div>
         )}
 
         <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
           <button type="button" onClick={guardar} disabled={guardando || !puedeGuardar || data.falta_migracion}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+            className={buttonVariants()}>
             <FloppyDisk size={14} weight="bold" /> {guardando ? 'Guardando…' : 'Guardar'}
           </button>
-          <button type="button" onClick={probar} disabled={probando || (!probarFormulario && !app.configurada)}
+          <Button type="button" onClick={probar} disabled={probando || (!probarFormulario && !app.configurada)}
             title={probarFormulario ? 'Prueba el ID y el secreto escritos, sin guardarlos' : 'Una llamada real a Meta con la app que se está usando'}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
+            variant="outline">
             <PlugsConnected size={14} weight="bold" /> {probando ? 'Probando…' : 'Probar'}
-          </button>
+          </Button>
           {app.guardada && (
-            <button type="button" onClick={() => setQuitarAbierto(true)}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-destructive/30 bg-card text-sm font-semibold text-destructive hover:bg-destructive-soft ml-auto">
+            <Button type="button" onClick={() => setQuitarAbierto(true)}
+              variant="outline" className="text-destructive hover:bg-destructive-soft ml-auto">
               <Trash size={14} weight="bold" /> Quitar
-            </button>
+            </Button>
           )}
         </div>
 
@@ -412,21 +414,21 @@ export default function MetaAppCard() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <h4 className="text-sm font-semibold">Renovación de los tokens</h4>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Los tokens de Meta caducan a los 60 días. Una vez al día se renuevan los que se acercan y se avisa a los administradores si alguno falla o va a caducar.
               </p>
             </div>
-            <button type="button" onClick={renovarAhora} disabled={renovando || !app.configurada}
+            <Button type="button" onClick={renovarAhora} disabled={renovando || !app.configurada}
               title={app.configurada ? 'Una vuelta ahora, aunque la automática esté apagada' : 'Pon antes la app'}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50 flex-shrink-0">
+              variant="outline" className="flex-shrink-0">
               <ArrowsClockwise size={14} weight="bold" className={renovando ? 'animate-spin' : ''} /> {renovando ? 'Renovando…' : 'Renovar ahora'}
-            </button>
+            </Button>
           </div>
 
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={activa} onChange={(e) => setActiva(e.target.checked)} aria-label="Renovar los tokens automáticamente" />
             Renovar los tokens automáticamente, una vez al día
-            <span className="text-[10px] text-muted-foreground">({ORIGEN_TEXTO[data.ajustes.renovacion_activa.origen]})</span>
+            <span className="text-xs text-muted-foreground">({ORIGEN_TEXTO[data.ajustes.renovacion_activa.origen]})</span>
           </label>
 
           <div className="flex flex-wrap gap-4">
@@ -434,21 +436,21 @@ export default function MetaAppCard() {
             {campoNumero('aviso_dias', 'Avisar cuando queden menos de', 'días')}
             {campoNumero('gasto_total_cada_horas', 'Pedir el gasto de toda la vida cada', 'horas')}
           </div>
-          {errorAjustes && <p role="alert" className="text-[11px] text-destructive">{errorAjustes}</p>}
+          {errorAjustes && <p role="alert" className="text-xs text-destructive">{errorAjustes}</p>}
 
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => guardarAjustes()} disabled={guardandoAjustes || !!errorAjustes || !ajustesCambian || data.falta_migracion}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50">
+              className={buttonVariants()}>
               <FloppyDisk size={12} weight="bold" /> {guardandoAjustes ? 'Guardando…' : 'Guardar la renovación'}
             </button>
             {hayAjustesEnPantalla && (
-              <button type="button" onClick={() => guardarAjustes(true)} disabled={guardandoAjustes}
-                className="h-8 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted disabled:opacity-50">
+              <Button type="button" onClick={() => guardarAjustes(true)} disabled={guardandoAjustes}
+                variant="outline">
                 Volver a lo del servidor
-              </button>
+              </Button>
             )}
             {data.ajustes_cambiados_at && (
-              <span className="text-[11px] text-muted-foreground">Cambiada por {data.ajustes_cambiados_por || '—'} · {fecha(data.ajustes_cambiados_at)}</span>
+              <span className="text-xs text-muted-foreground">Cambiada por {data.ajustes_cambiados_por || '—'} · {fecha(data.ajustes_cambiados_at)}</span>
             )}
           </div>
 
@@ -464,32 +466,32 @@ export default function MetaAppCard() {
           {data.tokens.length === 0 ? (
             <p className="text-xs text-muted-foreground">Todavía no hay ninguna cuenta de Meta Ads conectada en ningún campus.</p>
           ) : (
-            <div className="overflow-x-auto border border-border rounded-md">
-              <table className="w-full text-xs">
-                <thead className="bg-muted/50 text-[11px] text-muted-foreground">
+            <div className="overflow-x-auto border-y border-border">
+              <Tabla envolver={false}>
+                <thead>
                   <tr>
-                    <th className="text-left px-3 py-2 font-medium">Campus</th>
-                    <th className="text-left px-3 py-2 font-medium">Cuenta</th>
-                    <th className="text-left px-3 py-2 font-medium">Caduca</th>
-                    <th className="text-left px-3 py-2 font-medium">Última renovación</th>
-                    <th className="text-left px-3 py-2 font-medium">Estado</th>
+                    <Th>Campus</Th>
+                    <Th>Cuenta</Th>
+                    <Th>Caduca</Th>
+                    <Th>Última renovación</Th>
+                    <Th>Estado</Th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.tokens.map((t) => (
-                    <tr key={`${t.tipo}-${t.cuenta_id}`} className="border-t border-border align-top">
-                      <td className="px-3 py-2">{t.project_nombre || '—'}</td>
-                      <td className="px-3 py-2">{t.tipo === 'instagram' ? 'Instagram ' : ''}{t.nombre || t.cuenta_id}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">{t.sin_caducidad ? 'Nunca' : fecha(t.expires_at, false)}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">{fecha(t.renovado_at)}</td>
-                      <td className="px-3 py-2">
+                    <Fila key={`${t.tipo}-${t.cuenta_id}`}>
+                      <Td>{t.project_nombre || '—'}</Td>
+                      <Td>{t.tipo === 'instagram' ? 'Instagram ' : ''}{t.nombre || t.cuenta_id}</Td>
+                      <Td>{t.sin_caducidad ? 'Nunca' : fecha(t.expires_at, false)}</Td>
+                      <Td>{fecha(t.renovado_at)}</Td>
+                      <Td className="py-1.5">
                         <EstadoToken t={t} />
-                        {t.error && <p className="text-[11px] text-destructive mt-1 max-w-xs">{t.error}</p>}
-                      </td>
-                    </tr>
+                        {t.error && <p className="text-xs text-destructive mt-1 max-w-xs truncate" title={t.error}>{t.error}</p>}
+                      </Td>
+                    </Fila>
                   ))}
                 </tbody>
-              </table>
+              </Tabla>
             </div>
           )}
         </div>

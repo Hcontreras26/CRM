@@ -2,8 +2,9 @@ import { CreditCard, Users, TrendDown, WarningCircle as WarnIcon } from '@phosph
 import { useStripeMonitor } from '@/modules/ia-dashboard/hooks/useStripeMonitor';
 import { SectionTitle } from './shared';
 
+import { formatCurrencyShort } from '@/shared/lib/format';
 function fmtMoney(n) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
+  return formatCurrencyShort(Number(n || 0));
 }
 function fmtNum(n) { return new Intl.NumberFormat('es-ES').format(Number(n || 0)); }
 function fmtPct(n) { return `${(Number(n) || 0).toFixed(2)}%`; }
@@ -53,7 +54,7 @@ export default function StripeTab({ project }) {
                 <Icon size={16} weight="duotone" />
               </div>
               {delta && (
-                <span className={`text-secundario font-bold ${delta.growing ? 'text-success' : 'text-destructive'}`}>
+                <span className={`text-secundario font-semibold ${delta.growing ? 'text-success' : 'text-destructive'}`}>
                   {delta.growing ? '↑' : '↓'} {Math.abs(delta.pct)}%
                 </span>
               )}

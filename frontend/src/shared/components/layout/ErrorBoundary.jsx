@@ -2,6 +2,7 @@ import { Component } from 'react';
 import { WarningCircle, ArrowClockwise } from '@phosphor-icons/react';
 import { API_BASE_URL } from '@/shared/api/client';
 import { recargarUnaVez } from '@/shared/lib/piezaNueva';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * ErrorBoundary global. Captura errores no manejados en cualquier descendiente
@@ -72,7 +73,7 @@ export default class ErrorBoundary extends Component {
           ? 'flex items-center justify-center py-16 px-2'
           : 'min-h-screen bg-background flex items-center justify-center p-6'}
       >
-        <div className="bg-card border border-border rounded-xl shadow-popover max-w-md w-full p-6 text-center">
+        <div className="bg-card border border-border rounded-lg shadow-popover max-w-md w-full p-6 text-center">
           <div className="w-12 h-12 rounded-full bg-destructive-soft flex items-center justify-center mx-auto mb-4">
             <WarningCircle size={24} weight="regular" className="text-destructive" />
           </div>
@@ -89,16 +90,16 @@ export default class ErrorBoundary extends Component {
             <button
               type="button"
               onClick={this.handleReset}
-              className="h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted transition-colors"
+              className="h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted transition-colors"
             >
               Volver a intentar
             </button>
             <button
               type="button"
               onClick={this.handleReload}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+              className={buttonVariants()}
             >
-              <ArrowClockwise size={14} weight="bold" /> Recargar
+              <ArrowClockwise size={16} /> Recargar
             </button>
           </div>
         </div>

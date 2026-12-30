@@ -69,11 +69,11 @@ describe('el puesto', () => {
 });
 
 describe('la consulta de lo facturado (sigue saliendo, ya no ordena)', () => {
-  it('cuenta facturas y abonos emitidos, no proformas, borradores ni anuladas', async () => {
+  it('cuenta facturas, proformas con número y sus abonos — no borradores ni canceladas (CRM#1324, 15/12)', async () => {
     await miPuesto({ userId: 1, projectIds: [1, 2], from: '2026-09-01', to: '2026-09-30', esJefe: true });
     const { sql } = consultas[0];
     expect(sql).toMatch(/facturas_mes AS/);
-    expect(sql).toMatch(/i\.tipo IN \('normal', 'rectificativa'\)/);
+    expect(sql).toMatch(/i\.tipo IN \('normal', 'rectificativa', 'proforma'\)/);
     expect(sql).toMatch(/i\.estado NOT IN \('cancelada', 'borrador'\)/);
     expect(sql).toMatch(/SUM\(i\.total \* r\.peso\)/);
     // Por la fecha de EMISION. Desde el 19/10 el ranking agrupa por el rango

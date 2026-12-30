@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, Plus, Minus, ArrowsClockwise } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
+import { Button } from '@/shared/components/ui/button';
 
 interface PreviewModalProps {
   html: string;
@@ -63,70 +64,70 @@ export default function PreviewModal({ html, title, TitleIcon, onClose }: Previe
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="preview-modal-title"
-        className="bg-card rounded-xl border border-border shadow-2xl flex flex-col w-full max-w-5xl h-[90vh]"
+        className="bg-card rounded-lg border border-border flex flex-col w-full max-w-5xl h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-3 border-b border-border">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div className="flex items-center gap-2">
             <TitleIcon size={16} className="text-primary" />
             <span id="preview-modal-title" className="font-semibold text-sm">{title}</span>
           </div>
           <div className="flex items-center gap-1">
-            <button
+            <Button
               type="button"
               onClick={zoomOut}
               disabled={zoom <= ZOOM_MIN}
               aria-label="Zoom out"
               title="Zoom out (Ctrl + −)"
-              className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-primary/40"
+              variant="ghost" size="icon" className="h-7 w-7"
             >
               <Minus size={14} />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={zoomReset}
               aria-label="Ajustar al ancho"
               title="Ajustar al ancho (Ctrl + 0)"
-              className="inline-flex items-center gap-1 px-2 h-7 rounded-md hover:bg-muted text-xs font-medium tabular-nums text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 min-w-[3.5rem] justify-center"
+              variant="ghost" size="sm" className="tabular-nums min-w-[3.5rem]"
             >
               {Math.round(zoom * 100)}%
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={zoomIn}
               disabled={zoom >= ZOOM_MAX}
               aria-label="Zoom in"
               title="Zoom in (Ctrl + +)"
-              className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-primary/40"
+              variant="ghost" size="icon" className="h-7 w-7"
             >
               <Plus size={14} />
-            </button>
+            </Button>
             <span className="w-px h-5 bg-border mx-1.5" aria-hidden="true" />
-            <button
+            <Button
               type="button"
               onClick={zoomReset}
               aria-label="Restablecer zoom"
               title="Restablecer (Ctrl + 0)"
-              className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+              variant="ghost" size="icon" className="h-7 w-7"
             >
               <ArrowsClockwise size={14} />
-            </button>
+            </Button>
             <span className="w-px h-5 bg-border mx-1.5" aria-hidden="true" />
-            <button
+            <Button
               type="button"
               onClick={onClose}
               aria-label="Cerrar"
-              className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+              variant="ghost" size="icon" className="h-7 w-7"
             >
               <X size={16} />
-            </button>
+            </Button>
           </div>
         </div>
         <div className="flex-1 overflow-hidden bg-muted/30 flex">

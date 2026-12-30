@@ -22,6 +22,8 @@ export interface AvailabilityUser {
   is_available: boolean;
   unavailable_reason: string | null;
   unavailable_since: string | null;
+  ya_no_trabaja_aqui: boolean;
+  ya_no_trabaja_aqui_desde: string | null;
   bloque_activo: { id: number; fecha_inicio: string; fecha_fin: string; motivo: string | null } | null;
   bloques_futuros: number;
 }
@@ -58,6 +60,20 @@ export async function setAvailability(
     motivo: motivo || null,
   });
   if (!res.success) throw new Error(res.error || 'No se pudo cambiar la disponibilidad');
+}
+
+/** Al marcarlo, el servidor fuerza is_available=false. No toca active. */
+export async function setYaNoTrabaja(userId: number, yaNoTrabajaAqui: boolean): Promise<void> {
+  const res = await client.patch(`/users/${userId}/ya-no-trabaja`, {
+    ya_no_trabaja_aqui: yaNoTrabajaAqui,
+  });
+  if (!res.success) throw new Error(res.error || 'No se pudo cambiar el estado');
+}
+
+export async function listYaNoTrabajan(): Promise<number[]> {
+  const res = await client.get('/users/ya-no-trabajan');
+  if (!res.success) throw new Error(res.error || 'No se pudo cargar el estado');
+  return res.data || [];
 }
 
 export async function listBlocks(userId: number): Promise<AvailabilityBlock[]> {

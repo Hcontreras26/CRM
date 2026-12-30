@@ -99,6 +99,19 @@ describe('venta con suscripción de Stripe y sin plan de cuotas (CRM#1570)', () 
     expect(r.items.find((x) => x.conversion_id === v.planCobrado).vencido).toBe(true);
   });
 
+  it('el motivo de una suspensión de Moodle sigue la misma regla', async () => {
+    const { hechosDeCobro } = await import('../src/modules/consultas/consultas.estadoAlumno.js');
+    const pendiente = async (id) => {
+      const { lead_id: leadId } = await one('SELECT lead_id FROM conversions WHERE id = $1', [id]);
+      return (await hechosDeCobro({ projectId: P, leadId, email: null, fecha: new Date().toISOString() })).ventaPendiente;
+    };
+    expect(await pendiente(v.sinPlan)).toBeNull();
+    expect(await pendiente(v.conPlan)).toBeNull();
+    expect(await pendiente(v.planCobrado)).toMatchObject({ cuantas: 1 });
+    expect(await pendiente(v.cancelada)).toMatchObject({ cuantas: 1 });
+    expect(await pendiente(v.normal)).toMatchObject({ cuantas: 1 });
+  });
+
   it('la venta lleva la marca para la pantalla', async () => {
     expect((await conversionModel.findById(v.sinPlan)).suscripcion_sin_plan).toBe(true);
     expect((await conversionModel.findById(v.conPlan)).suscripcion_sin_plan).toBe(false);

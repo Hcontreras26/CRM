@@ -10,6 +10,7 @@ import { sqlPaisDelLead, sqlPaisDeLaVenta } from '../leads/pais.js';
 import { categoriaEnSql, CATEGORIAS, SIN_ORIGEN } from '../leads/canal.js';
 // Lo cobrado de una venta es la suma de sus pagos (#692), no `importe_pagado`.
 import { COBRADO_DE } from '../conversions/cobrado.js';
+import { FACTURA_REAL } from '../invoices/clase.sql.js';
 
 // A que proyectos se acota un informe.
 //
@@ -1062,7 +1063,10 @@ const FEC_VENTA = `(SELECT i.fecha_emision FROM invoices i
     medir sin IVA basta con cambiar esta línea por `i.base_imponible`.
   · Por la fecha de EMISIÓN, sin importar cuándo se cobró ni cuándo se vendió.
   · Los abonos (rectificativas) restan: van en negativo y conservan su venta.
-  · No cuentan proformas, borradores ni anuladas.
+  · Una proforma con número cuenta igual que una normal (Diego, 19/11, CRM#1324
+    15/12): es una factura de la serie fiscal, pendiente de cobro. Si no paga,
+    se anula con su abono y entre las dos queda en cero. Sin número (borrador,
+    esperando aprobación) no cuenta: no gastó un hueco en la serie.
   · A cada gestora, su parte (`conversion_reparto`: la vendedora, o si no la
     responsable del cliente; en una venta compartida, su porcentaje).
   · Una factura que no cuelga de ninguna venta no cuenta: no tiene gestora.
@@ -1074,7 +1078,7 @@ const FEC_VENTA = `(SELECT i.fecha_emision FROM invoices i
   definición; si se cambia esta línea, cambian el informe y el Dashboard a la vez.
 */
 export const IMPORTE_FACTURADO = 'i.total';
-export const FACTURA_QUE_CUENTA = `i.tipo IN ('normal', 'rectificativa')
+export const FACTURA_QUE_CUENTA = `i.tipo IN ('normal', 'rectificativa', 'proforma')
           AND i.estado NOT IN ('cancelada', 'borrador') AND i.numero IS NOT NULL`;
 
 /*
@@ -2236,7 +2240,7 @@ export async function ventasSinFacturaEnRango({ projectId, projectIds, from, to,
         -- La factura puede colgar de la venta o del cobro: se miran las dos.
         AND NOT EXISTS (
           SELECT 1 FROM invoices i
-           WHERE i.tipo <> 'proforma' AND i.estado <> 'cancelada'
+           WHERE ${FACTURA_REAL}
              AND (i.conversion_id = cv.id OR i.payment_id = cp.id))
         -- De una gestora o de un equipo comercial: por el reparto, como el resto.
         AND ($4::int[] IS NULL OR ${esDeLaGestora('cv', '$4')})
@@ -2322,6 +2326,13 @@ export async function miPuesto({ userId, projectId, projectIds, from, to, base =
 
   // El rango puede coger mas de un mes: se suma por asesora y se recalcula la
   // tasa, porque la media de dos porcentajes no es el porcentaje del total.
+  // Quien ya no trabaja aquí no compite en el ranking aunque tenga ventas
+  // del periodo (CRM#1431/CRM-ISEIE#1022): a diferencia de getGestoresStats
+  // (que arranca de users), esta tabla arranca de las ventas/leads, así que
+  // hay que excluirla a mano.
+  const { rows: bajas } = await query('SELECT id FROM users WHERE ya_no_trabaja_aqui = true');
+  const idsBaja = new Set(bajas.map((b) => b.id));
+
   const porAsesora = new Map();
   // «Sin asesora» no compite, pero SI cuenta: va en su fila y en el total.
   const sinGestora = vacia(null, 'Sin gestora');
@@ -2329,6 +2340,7 @@ export async function miPuesto({ userId, projectId, projectIds, from, to, base =
   for (const f of filas) {
     sumar(total, f);
     if (f.asesora_id == null) { sumar(sinGestora, f); continue; }
+    if (idsBaja.has(f.asesora_id)) { sumar(sinGestora, f); continue; }
     const a = porAsesora.get(f.asesora_id) || vacia(f.asesora_id, f.asesora);
     sumar(a, f);
     porAsesora.set(f.asesora_id, a);

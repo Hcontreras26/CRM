@@ -79,16 +79,17 @@ const conRouter = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
 describe('el menú: «Comercial › Links de pago»', () => {
   const cargarMenu = async () => {
     const { NAV_SECTIONS, canSeeItem } = await import('@/shared/components/layout/Sidebar');
-    const comercial = NAV_SECTIONS.find((s) => s.label === 'Comercial');
-    const entrada = comercial.items.find((i) => i.label === 'Links de pago');
-    return { comercial, entrada, canSeeItem };
+    // Menú corto (#1441): es una pestaña de Comercial › Ventas, detrás de Ventas.
+    const ventas = NAV_SECTIONS.find((s) => s.label === 'Comercial').items.find((i) => i.label === 'Ventas');
+    const entrada = ventas.children.find((i) => i.label === 'Links de pago');
+    return { ventas, entrada, canSeeItem };
   };
 
-  it('está en Comercial, justo detrás de Ventas, y lleva a /links-pago', async () => {
-    const { comercial, entrada } = await cargarMenu();
+  it('está en Comercial › Ventas, justo detrás de Ventas, y lleva a /links-pago', async () => {
+    const { ventas, entrada } = await cargarMenu();
     expect(entrada).toBeTruthy();
     expect(entrada.to).toBe('/links-pago');
-    const etiquetas = comercial.items.map((i) => i.label);
+    const etiquetas = ventas.children.map((i) => i.label);
     expect(etiquetas.indexOf('Links de pago')).toBe(etiquetas.indexOf('Ventas') + 1);
   });
 
@@ -265,11 +266,12 @@ describe('«Crear link de pago» arriba, en las fichas', () => {
     expect(container.textContent).toBe('');
   });
 
-  it('la ficha del prospecto y la de la venta lo llevan en su cabecera', async () => {
+  it('la ficha del prospecto lo lleva en su menú «⋮» y la de la venta, en su cabecera', async () => {
     const fs = await import('fs');
     const path = await import('path');
     const leer = (f) => fs.readFileSync(path.resolve(__dirname, '..', f), 'utf8');
-    expect(leer('modules/leads/components/lead-detail/LeadHeaderCard.tsx')).toMatch(/<BotonCrearLink leadId=\{lead\.id\} \/>/);
+    // En la ficha del prospecto va en el menú: como botón se salía por la derecha con nombres largos.
+    expect(leer('modules/leads/components/lead-detail/FichaCabecera.tsx')).toMatch(/<BotonCrearLink leadId=\{lead\.id\} texto="Crear link de pago" comoOpcion \/>/);
     expect(leer('modules/sales/pages/SaleDetailPage.tsx')).toMatch(/<BotonCrearLink leadId=\{venta\.lead_id\} conversionId=\{venta\.id\} \/>/);
     expect(leer('App.jsx')).toMatch(/path="\/links-pago" element=\{<LinksDePagoPage \/>\}/);
   });

@@ -34,12 +34,12 @@ export const RECORRIDOS_IMPAGOS: Record<IdRecorridoImpagos, RecorridoImpagos> = 
       {
         donde: anclaje('impagos-como'),
         titulo: 'Los tres momentos',
-        texto: 'Vence la cuota y no está pagada: aviso a su comercial. Pasan los días de margen sin pago ni acuerdo: se suspende su cuenta del campus (no entra, pero no se desmatricula ni se borra nada) y le llega un correo. Paga o se acuerda otra fecha: vuelve a entrar sola, en menos de una hora.',
+        texto: 'Despliega «Cómo funciona». Vence la cuota y no está pagada: aviso a su comercial. Pasan los días de margen sin pago ni acuerdo: se suspende su cuenta del campus (no entra, pero no se desmatricula ni se borra nada) y le llega un correo. Paga o se acuerda otra fecha: vuelve a entrar sola, en menos de una hora.',
       },
       {
         donde: anclaje('impagos-campus'),
         titulo: 'Cada campus va aparte',
-        texto: 'Todo empieza apagado: si un campus está apagado, no se avisa ni se suspende a nadie de ese campus. Se puede dejar en «Solo avisos» (avisa, pero nunca suspende) o en «Suspender en Moodle». Aquí también se eligen los días de margen.',
+        texto: 'En la línea «Campus», «Cambiar» abre cada campus. Todo empieza apagado: si un campus está apagado, no se avisa ni se suspende a nadie de ese campus. Se puede dejar en «Solo avisos» (avisa, pero nunca suspende) o en «Suspender en Moodle». Aquí también se eligen los días de margen.',
       },
       {
         donde: anclaje('impagos-campus'),
@@ -50,7 +50,7 @@ export const RECORRIDOS_IMPAGOS: Record<IdRecorridoImpagos, RecorridoImpagos> = 
       {
         donde: anclaje('impagos-vencen-hoy'),
         titulo: 'Hoy y mañana',
-        texto: '«Vencen hoy sin pagar»: su comercial ya tiene el aviso. «Se suspenden mañana»: es la última oportunidad, llama hoy. Si promete pagar más tarde, en su ficha acuerda otra fecha y no se suspende.',
+        texto: 'Las listas con gente van primero; las vacías, al final y en una línea. «Vencen hoy sin pagar»: su comercial ya tiene el aviso. «Se suspenden mañana», con su icono en rojo si hay alguien: es la última oportunidad, llama hoy. Si promete pagar más tarde, en su ficha acuerda otra fecha y no se suspende.',
       },
       {
         donde: anclaje('impagos-suspendidos'),
@@ -64,7 +64,7 @@ export const RECORRIDOS_IMPAGOS: Record<IdRecorridoImpagos, RecorridoImpagos> = 
       },
       {
         titulo: 'Desde la ficha del alumno',
-        texto: 'En la ficha, la tarjeta «Pagos y acceso al campus» enseña sus cuotas vencidas, si está suspendido y el historial. Ahí se acuerda otra fecha y, si tienes permiso, se suspende una cuota vencida de antes con «Suspender ahora».',
+        texto: 'En la ficha, en la pestaña «Pagos», el bloque «Pagos y acceso al campus» enseña sus cuotas vencidas, si está suspendido y el historial. Ahí se acuerda otra fecha y, si tienes permiso, se suspende una cuota vencida de antes con «Suspender ahora».',
       },
       { titulo: 'Y listo', texto: FINAL },
     ],
@@ -79,7 +79,7 @@ export const RECORRIDOS_IMPAGOS: Record<IdRecorridoImpagos, RecorridoImpagos> = 
     pasos: [
       {
         titulo: 'Para qué sirve',
-        texto: 'Esta tarjeta solo sale si el alumno tiene cuotas vencidas o que vencen esta semana, o si ha estado suspendido. Son {pasos} pasos.',
+        texto: 'Este bloque de la pestaña «Pagos» solo sale si el alumno tiene cuotas vencidas o que vencen esta semana, o si ha estado suspendido. Son {pasos} pasos.',
       },
       {
         donde: anclaje('impago-cuota'),

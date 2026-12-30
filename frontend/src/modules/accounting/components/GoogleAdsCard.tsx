@@ -107,7 +107,7 @@ export function deDonde(a: Automatica): string {
 }
 
 function Estado({ data }: { data: EstadoConexion }) {
-  const base = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap';
+  const base = 'inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full whitespace-nowrap';
   if (data.estado === 'conectado') return <span className={`${base} bg-success-soft text-success-soft-foreground`}><CheckCircle size={10} weight="fill" /> Conectado</span>;
   if (data.estado === 'error') return <span className={`${base} bg-destructive-soft text-destructive-soft-foreground`}><WarningCircle size={10} weight="fill" /> Error</span>;
   if (data.estado === 'sin_probar') return <span className={`${base} bg-info-soft text-info-soft-foreground`}>Guardado · sin probar</span>;
@@ -247,7 +247,7 @@ export default function GoogleAdsCard({ projectId }: { projectId: number }) {
         <div className="flex-1 min-w-0">
           <h3 className="font-semibold text-base">Google Ads</h3>
           <p className="text-xs text-muted-foreground">Campañas, grupos y anuncios de Google de este campus con su gasto, para cruzarlos con los prospectos y las ventas.</p>
-          <p className="text-[11px] text-muted-foreground mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             Última sincronización: <strong>{fecha(data.ultima_sincronizacion?.at)}</strong>
             {data.ultima_sincronizacion?.estado === 'error' && data.ultima_sincronizacion.error && (
               <span className="text-destructive"> · falló: {data.ultima_sincronizacion.error}</span>
@@ -273,7 +273,7 @@ export default function GoogleAdsCard({ projectId }: { projectId: number }) {
           <div className="rounded-md border border-border p-3 space-y-2" data-testid="google-ads-automatica">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 space-y-0.5 text-xs">
-                <p className="text-[11px] font-semibold text-muted-foreground">Sincronización automática</p>
+                <p className="text-xs font-semibold text-muted-foreground">Sincronización automática</p>
                 <p data-testid="google-ads-automatica-origen">{deDonde(data.automatica)}</p>
                 <p className="text-muted-foreground">
                   {data.automatica.activa
@@ -291,7 +291,7 @@ export default function GoogleAdsCard({ projectId }: { projectId: number }) {
             </div>
             {puedeConectar && data.automatica.origen === 'pantalla' && (
               <button type="button" onClick={() => ponerAutomatica(null)} disabled={cambiandoAuto}
-                className="text-[11px] text-primary hover:underline disabled:opacity-50">
+                className="text-xs text-primary hover:underline disabled:opacity-50">
                 Dejar que lo decida el servidor ({data.automatica.variable})
               </button>
             )}
@@ -317,17 +317,17 @@ export default function GoogleAdsCard({ projectId }: { projectId: number }) {
           <>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor={`google-ads-cliente-${projectId}`} className="text-[11px] font-semibold text-muted-foreground block mb-1">ID de cliente</label>
+                <label htmlFor={`google-ads-cliente-${projectId}`} className="text-xs font-semibold text-muted-foreground block mb-1">ID de cliente</label>
                 <input id={`google-ads-cliente-${projectId}`} inputMode="numeric" value={cliente} placeholder="123-456-7890"
                   onChange={(e) => setCliente(formatearId(e.target.value))} aria-invalid={clienteMal}
-                  className={`w-full h-10 px-3 rounded-md border bg-card text-sm font-mono ${clienteMal ? 'border-destructive' : 'border-border'}`} />
+                  className={`w-full h-9 px-3 rounded-md border bg-card text-sm font-mono ${clienteMal ? 'border-destructive' : 'border-border'}`} />
                 {clienteMal && <p role="alert" className="text-xs text-destructive mt-0.5">Son 10 cifras: 123-456-7890.</p>}
               </div>
               <div>
-                <label htmlFor={`google-ads-mcc-${projectId}`} className="text-[11px] font-semibold text-muted-foreground block mb-1">ID de la MCC <span className="font-normal">(opcional)</span></label>
+                <label htmlFor={`google-ads-mcc-${projectId}`} className="text-xs font-semibold text-muted-foreground block mb-1">ID de la MCC <span className="font-normal">(opcional)</span></label>
                 <input id={`google-ads-mcc-${projectId}`} inputMode="numeric" value={mcc} placeholder="Vacío si no entras por una MCC"
                   onChange={(e) => setMcc(formatearId(e.target.value))} aria-invalid={mccMal}
-                  className={`w-full h-10 px-3 rounded-md border bg-card text-sm font-mono ${mccMal ? 'border-destructive' : 'border-border'}`} />
+                  className={`w-full h-9 px-3 rounded-md border bg-card text-sm font-mono ${mccMal ? 'border-destructive' : 'border-border'}`} />
                 {mccMal && <p role="alert" className="text-xs text-destructive mt-0.5">También son 10 cifras, o vacío.</p>}
               </div>
             </div>
@@ -362,23 +362,23 @@ export default function GoogleAdsCard({ projectId }: { projectId: number }) {
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={conectar} disabled={conectando || !idsBien || !data.oauth.disponible}
               title={data.oauth.disponible ? 'Entra con Google y trae el permiso de lectura' : 'Falta la App de Google del CRM'}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
               <SignIn size={14} weight="bold" /> {conectando ? 'Abriendo Google…' : data.autorizada ? 'Volver a conectar con Google' : 'Conectar con Google'}
             </button>
             {(data.conectada || token.trim()) && (
               <button type="button" onClick={guardar} disabled={guardando || !idsBien || (!cambiaIds && !token.trim())}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
                 <FloppyDisk size={14} weight="bold" /> {guardando ? 'Guardando…' : 'Guardar'}
               </button>
             )}
             {data.conectada && (
               <>
                 <button type="button" onClick={() => probar()} disabled={probando}
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
                   <PlugsConnected size={14} weight="bold" /> {probando ? 'Probando…' : 'Probar'}
                 </button>
                 <button type="button" onClick={() => setQuitarAbierto(true)}
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold text-destructive hover:bg-destructive-soft">
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold text-destructive hover:bg-destructive-soft">
                   <Trash size={14} weight="bold" /> Quitar
                 </button>
               </>

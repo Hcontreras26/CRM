@@ -27,7 +27,7 @@ describe('las cuatro cifras de Clientes', () => {
 
   it('sin nada facturado no divide entre cero', () => {
     render(<CifrasClientes totalClientes={2} facturado={0} cobrado={0} pendiente={0} />);
-    expect(screen.getByText('todavía nada')).toBeInTheDocument();
-    expect(screen.getByText('todo al día')).toBeInTheDocument();
+    expect(screen.getByText('Todavía nada')).toBeInTheDocument();
+    expect(screen.getByText('Todo al día')).toBeInTheDocument();
   });
 });

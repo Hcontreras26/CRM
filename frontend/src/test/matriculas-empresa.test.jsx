@@ -19,6 +19,11 @@ vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({
   tieneRol: (...r) => r.some((x) => roles.value.includes(x)),
 }) }));
 vi.mock('@/shared/api/client', () => ({ default: { get, post: vi.fn(), patch: vi.fn() }, API_BASE_URL: '/crm/api' }));
+// #1278: ya no es una constante suelta, es un hook que lee /auth/me (useAuth).
+// En producción está apagado hasta aprobarse; aquí, como en pruebas, true.
+// Este archivo importa AppLayout (Sidebar), que también lee el valor al
+// compilar: hace falta mockear los dos nombres.
+vi.mock('@/shared/lib/certifexPanel', () => ({ useCertifexPanel: () => true, CERTIFEX_PANEL_AL_COMPILAR: true }));
 
 import MatriculasPage from '@/modules/matriculas/pages/MatriculasPage';
 
@@ -86,7 +91,7 @@ describe('el listado sigue a la cabecera', () => {
     expect(await etiqueta('Rechazada')).toContain('bg-destructive-soft');
   });
 
-  it('las columnas de Diego: Persona · Curso · Empresa · campus · Recibida · Estado · Documentos · Venta', async () => {
+  it('las columnas: Persona · Curso (y su campus) · Gestora (y la venta) · Estado (y cuándo llegó) · Documentos', async () => {
     cabecera.value = { activeIssuerId: null, activeIssuer: null, activeProject: { id: -1 } };
     get.mockResolvedValue({ ...VACIA, data: [
       { id: 1, estado: 'solicitud_admision', lead_nombre: 'María López', lead_email: 'maria@x.es', curso: 'Máster en Psicología',
@@ -98,30 +103,37 @@ describe('el listado sigue a la cabecera', () => {
     abrir();
     await screen.findAllByText('María López');
     const cabeceras = screen.getAllByRole('columnheader').map((th) => th.textContent);
-    expect(cabeceras.slice(0, 8)).toEqual(['Persona', 'Curso', 'Empresa · campus', 'Gestora', 'Recibida (hora de Madrid)', 'Estado', 'Documentos', 'Venta']);
+    expect(cabeceras).toEqual(['Persona', 'Curso', 'Gestora', 'Estado', 'Documentos', 'Ver']);
     // La gestora de su ficha (13/11/2026), o «Sin gestora».
     expect(screen.getAllByText('Lucía').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Sin gestora').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Máster en Psicología').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Psiko Aprende').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Psiko Aprende · CEDIA').length).toBeGreaterThan(0);
     // A quién pertenece cada una (13/11/2026): su empresa, junto al campus.
-    expect(screen.getAllByText('CEDIA').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Solvenic').length).toBeGreaterThan(0);
-    // Documentos: los cinco de Diego, con su nombre al pasar el ratón; una marca
-    // en el que llegó y un hueco en los que faltan.
-    const recibido = screen.getAllByLabelText('DNI (delante): recibido')[0];
-    expect(recibido.querySelector('[data-marca="recibido"]')).not.toBeNull();
-    // El contrato solo lo mandan másteres y diplomados: sale en la que llegó y no como «falta» en la otra.
-    expect(screen.getAllByLabelText('Contrato: recibido').length).toBeGreaterThan(0);
-    expect(screen.queryByLabelText('Contrato: falta')).toBeNull();
-    for (const falta of ['DNI (detrás): falta', 'Foto: falta', 'Título: falta', 'Firma: falta']) {
-      const icono = screen.getAllByLabelText(falta)[0];
-      expect(icono.querySelector('[data-marca]')).toBeNull();
-      expect(icono.className).toContain('border-dashed');
-    }
-    // Venta: el enlace si la hay; si no, «Sin venta».
-    expect(screen.getAllByText('Sin venta').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Fono Aprende · Solvenic').length).toBeGreaterThan(0);
+    // Documentos: lo que falta, con palabras (en el móvil no hay ratón que diga qué es cada icono), y
+    // «Con contrato» solo en la que lo trae: un curso no lleva y no hay nada que reclamar (CRM#1685).
+    const documentos = [...document.querySelectorAll('tbody [data-documentos]')].map((e) => e.textContent);
+    expect(documentos).toEqual(['Faltan 4 de 5', 'Falta DNI (detrás) y fotoCon contrato']);
+    expect(document.querySelector('[data-documentos]').title).toContain('DNI (detrás): falta');
+    // Venta: el enlace, solo si la hay.
+    expect(screen.getAllByRole('link', { name: 'Ver venta' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: 'Ver venta' })[0].getAttribute('href')).toBe('/finanzas/ventas/44');
+  });
+
+  it('la fila abre la ficha, pero no mientras se está seleccionando texto (para copiar un correo)', async () => {
+    cabecera.value = { activeIssuerId: null, activeIssuer: null, activeProject: { id: -1 } };
+    get.mockResolvedValue({ ...VACIA, data: [{ id: 1, estado: 'pendiente', lead_nombre: 'Persona Ejemplo', lead_email: 'persona@example.com' }] });
+    const seleccion = vi.spyOn(window, 'getSelection').mockReturnValue({ toString: () => 'persona@example.com' });
+    try {
+      abrir();
+      const fila = (await screen.findByText('persona@example.com')).closest('tr');
+      fireEvent.click(fila);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      seleccion.mockReturnValue({ toString: () => '' });
+      fireEvent.click(fila);
+      expect(await screen.findByRole('dialog')).toBeTruthy();
+    } finally { seleccion.mockRestore(); }
   });
 
   it('«Recibida» en hora de Madrid, la misma con la que filtra el servidor, se mire desde donde se mire', async () => {
@@ -237,7 +249,7 @@ describe('el listado sigue a la cabecera', () => {
     );
     const listado = await screen.findByRole('button', { name: /Listado/ });
     expect(screen.queryByRole('button', { name: /Webhooks/ })).toBeNull();
-    expect(listado.className).toContain('border-primary');
+    expect(listado.className).toContain('border-foreground'); // la pestaña subrayada (pasada 2)
     expect(screen.queryByText('Elige un campus')).toBeNull();
   });
 });

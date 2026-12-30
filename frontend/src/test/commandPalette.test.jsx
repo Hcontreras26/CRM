@@ -27,7 +27,7 @@ const {
 } = await import('@/shared/components/layout/CommandPalette');
 const { NAV_SECTIONS, entradasDeSeccion, canSeeItem, esSoloColaboraciones } = await import('@/shared/components/layout/Sidebar');
 const { isBetaAllowed } = await import('@/shared/config/betaConfig');
-const { CERTIFEX_PANEL } = await import('@/shared/lib/certifexPanel');
+const { CERTIFEX_PANEL_AL_COMPILAR: CERTIFEX_PANEL } = await import('@/shared/lib/certifexPanel');
 const { crearCan } = await import('@/shared/hooks/usePermission');
 const { rolesDe } = await import('@/shared/lib/roles');
 const { resolverPermisos } = await import('../../../backend/src/modules/permissions/resolver.js');

@@ -64,17 +64,19 @@ describe('Nueva factura (#106)', () => {
   it('los campos llevan la clase común (ni casillas propias ni bordes sueltos)', async () => {
     const { container } = await abrir();
     const propias = [...container.querySelectorAll('input:not([type=checkbox]), textarea')]
-      .filter((el) => !el.className.includes('bg-muted/50'));
+      .filter((el) => !/rounded-md border\b.*\bbg-card\b/.test(el.className));
     expect(propias).toEqual([]);
   });
 
   it('los conceptos se apilan en el móvil y cada casilla dice qué es', async () => {
     const { container } = await abrir();
     const fila = screen.getByRole('textbox', { name: 'Concepto 1' }).parentElement;
-    // 7 columnas en el móvil: cantidad, precio y subtotal, 2 cada uno (con 1, el
-    // subtotal no cabía a 390 px).
-    expect(fila.className).toMatch(/grid-cols-7 sm:grid-cols-12/);
-    expect([...fila.children].find((h) => h.textContent.includes('0.00')).className).toMatch(/col-span-2 sm:col-span-1/);
+    // 12 columnas siempre. En el móvil el concepto ocupa su línea (con la «×») y
+    // debajo van cantidad, precio y subtotal: 3 + 5 + 4. Con 2 cada uno, el precio
+    // se cortaba y un subtotal de seis cifras pisaba la casilla de al lado (QA #1443).
+    expect(fila.className).toMatch(/grid-cols-12/);
+    expect(fila.className).not.toMatch(/grid-cols-7/);
+    expect([...fila.children].find((h) => h.textContent.includes('0,00')).className).toMatch(/col-span-4 sm:col-span-2/);
     expect(screen.getByRole('spinbutton', { name: 'Cantidad del concepto 1' })).toBeTruthy();
     expect(screen.getByRole('spinbutton', { name: 'Precio unitario del concepto 1' })).toBeTruthy();
     // La cabecera de columnas solo sale cuando cabe.
@@ -171,8 +173,8 @@ describe('Datos fiscales para la factura (#106)', () => {
   };
 
   it('sin desplegables del navegador: la empresa y el método son los del CRM', async () => {
-    const { container } = await abrirDialogo();
-    expect(container.querySelector('select')).toBeNull();
+    await abrirDialogo();
+    expect(screen.getByRole('dialog').querySelector('select')).toBeNull();
     expect(screen.getByRole('combobox', { name: 'Empresa que emite' })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Método de pago' })).toBeTruthy();
   });
@@ -186,9 +188,9 @@ describe('Datos fiscales para la factura (#106)', () => {
   });
 
   it('todos los campos con la clase común y su etiqueta, también las notas', async () => {
-    const { container } = await abrirDialogo();
-    const propias = [...container.querySelectorAll('input:not([type=checkbox]), textarea')]
-      .filter((el) => !el.className.includes('bg-muted/50'));
+    await abrirDialogo();
+    const propias = [...screen.getByRole('dialog').querySelectorAll('input:not([type=checkbox]), textarea')]
+      .filter((el) => !/rounded-md border\b.*\bbg-card\b/.test(el.className));
     expect(propias).toEqual([]);
     expect(screen.getByLabelText('Notas (opcional)')).toBeTruthy();
   });
@@ -209,8 +211,8 @@ describe('Datos fiscales para la factura (#106)', () => {
   });
 
   it('cada etiqueta enlazada a su campo, también los datos del cliente', async () => {
-    const { container } = await abrirDialogo();
-    const sueltas = [...container.querySelectorAll('label.mb-1\\.5.block.px-1')]
+    await abrirDialogo();
+    const sueltas = [...screen.getByRole('dialog').querySelectorAll('label.mb-1\\.5.block.px-1')]
       .filter((l) => !l.htmlFor || !document.getElementById(l.htmlFor))
       .map((l) => l.textContent);
     expect(sueltas).toEqual([]);

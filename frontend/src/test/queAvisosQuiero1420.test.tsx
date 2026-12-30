@@ -92,7 +92,8 @@ describe('«Qué avisos quiero» · plegado (#1420)', () => {
 
   // «Error interno del servidor» es lo que contesta el servidor de verdad; con
   // la expresión de antes solo se tapaba «Error interno» a secas.
-  it.each(['Error interno', 'Error interno del servidor', 'Request failed with status code 500'])(
+  // «Error 502» lo pone el cliente cuando el servidor no contesta (QA de #1420, ronda 5).
+  it.each(['Error interno', 'Error interno del servidor', 'Request failed with status code 500', 'Error 502'])(
     'si el servidor falla al guardar (%s), no lo enseña: dice que los cambios siguen ahí', async (error) => {
     api.guardar.mockResolvedValue({ ok: false, error });
     render(<QueAvisosQuiero />);
@@ -102,7 +103,7 @@ describe('«Qué avisos quiero» · plegado (#1420)', () => {
     await waitFor(() => expect(avisos.toast).toHaveBeenCalled());
     const aviso = avisos.toast.mock.calls[0][0];
     expect(aviso.title).toBe('No se ha guardado');
-    expect(aviso.description).not.toMatch(/Error interno|status code/);
+    expect(aviso.description).not.toMatch(/Error interno|status code|Error 502/);
     expect(aviso.description).toMatch(/Tus cambios siguen aquí/);
     expect(screen.getByText('Tienes cambios sin guardar.')).toBeInTheDocument();
   });

@@ -8,7 +8,8 @@ import { Question, ArrowSquareOut } from '@phosphor-icons/react';
  *
  * Plegado con un botón «Cómo se rellena, paso a paso». Sale abierto la primera
  * vez si la tarjeta aún no está configurada (`abiertoAlEmpezar`), que es
- * cuando hace falta.
+ * cuando hace falta. En el móvil sale siempre plegado: abierto llenaba la pantalla
+ * entera y los campos quedaban debajo, sin verse.
  */
 export default function PasoAPaso({
   que, pasos, alGuardar, comprobar, abiertoAlEmpezar = false, etiqueta = 'Cómo se rellena, paso a paso', id,
@@ -27,15 +28,16 @@ export default function PasoAPaso({
   id?: string;
 }) {
   const [abierto, setAbierto] = useState<boolean | null>(null);
-  const visible = abierto ?? abiertoAlEmpezar;
+  const [enMovil] = useState(() => window.innerWidth < 640);
+  const visible = abierto ?? (abiertoAlEmpezar && !enMovil);
   return (
     <div data-paso-a-paso={id}>
       <button type="button" onClick={() => setAbierto(!visible)} aria-expanded={visible}
         className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
-        <Question size={12} weight="bold" /> {visible ? 'Ocultar los pasos' : etiqueta}
+        <Question size={16} /> {visible ? 'Ocultar los pasos' : etiqueta}
       </button>
       {visible && (
-        <div className="mt-2 rounded-md border border-border bg-muted/30 p-3 text-xs space-y-2.5">
+        <div className="mt-3 max-w-3xl text-xs space-y-2.5">
           <div>
             <p className="font-semibold text-foreground">Qué es</p>
             <div className="text-muted-foreground">{que}</div>
@@ -68,7 +70,7 @@ export default function PasoAPaso({
 export function EnlaceFuera({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary inline-flex items-center gap-0.5 hover:underline">
-      {children} <ArrowSquareOut size={10} weight="bold" />
+      {children} <ArrowSquareOut size={10} />
     </a>
   );
 }

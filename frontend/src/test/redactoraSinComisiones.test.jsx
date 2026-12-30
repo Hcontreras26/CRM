@@ -53,10 +53,9 @@ describe('Mi campus sin comisiones para la redactora', () => {
     expect(nombreDeSeccion({ label: 'Comercial' }, { role: 'tutor_redactor' })).toBe('Comercial');
   });
 
-  it('y en el menú de verdad (ya reagrupado en bloques) sigue siendo «Mis tareas»', () => {
-    const equipo = NAV_SECTIONS.find((x) => x.label === 'Equipo de Desarrollo');
-    expect(equipo).toBeTruthy();
-    expect(nombreDeSeccion(equipo, { role: 'tutor_redactor' })).toBe('Mis tareas');
-    expect(nombreDeSeccion(equipo, { role: 'admin' })).toBe('Equipo de Desarrollo');
+  it('y en el menú de verdad (el corto, #1441) su tablero es «Tareas», arriba: nunca «Equipo de desarrollo»', () => {
+    expect(NAV_SECTIONS.map((x) => x.label)).not.toContain('Equipo de Desarrollo');
+    const tareas = NAV_SECTIONS.find((x) => x.label === 'Hoy').items.find((i) => i.label === 'Tareas');
+    expect(tareas.children.map((c) => c.to)).toContain('/tareas');
   });
 });

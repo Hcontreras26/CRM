@@ -72,7 +72,7 @@ export default function ChannelBadge({ channel, showIcon = true, className = '' 
         className,
       )}
     >
-      {showIcon && <Icon size={12} weight="bold" />}
+      {showIcon && <Icon size={12} />}
       {label}
     </span>
   );

@@ -1,5 +1,6 @@
 import { query } from '../../shared/config/db.js';
 import * as conversionModel from '../conversions/conversion.model.js';
+import { negarSiLaVentaNoSeBorra } from '../conversions/cobro-facturado.js';
 import * as integrationsModel from '../integrations/integrations.model.js';
 import { fechaDeCorte } from '../stripe-payments/stripe-payments.model.js';
 import { decrypt } from '../../shared/utils/crypto.js';
@@ -653,50 +654,79 @@ export async function importar(projectId, { soloProbar = false, usuarioId = null
  * comisiones y puede acabar en una factura.
  *
  * ─────────────────────────────────────────────────────────────────────────────
- * SOLO LAS QUE TRAJO ESTA IMPORTACION, Y SOLO SI NO TIENEN NADA DETRAS
+ * SOLO LAS QUE TRAJO ESTA IMPORTACION, Y CON LA REGLA DE «ELIMINAR VENTA»
  *
  * Se buscan por su marca `[supabase:<id>]`, asi que no puede llevarse por
- * delante una venta metida a mano. Y si alguna tiene FACTURA emitida no se
- * borra: eso ya no es un apunte interno, y anular una factura es otra cosa que
- * se decide mirandola.
+ * delante una venta metida a mano.
  *
- * Devuelve lo que ha hecho y lo que ha dejado, para poder cuadrarlo.
+ * Y cada una se borra como desde «Eliminar venta» (CRM#1264, sigue de #1234):
+ * con `deleteConversion`, que comprueba `negarSiLaVentaNoSeBorra` dentro de su
+ * transaccion, con la venta y sus cobros bloqueados. Antes esto llevaba sus
+ * propios DELETE: solo miraba la factura de la venta (no la de un cobro, que
+ * se quedaba huerfana), no miraba las comisiones ya pagadas (se iban en
+ * cascada) y los tres DELETE iban sueltos (un fallo a mitad dejaba la venta
+ * sin sus cobros). Una venta de prueba con una factura sin anular o con una
+ * comision ya pagada no se quita: eso ya no es un apunte interno.
+ *
+ * Una a una, cada una en su transaccion: la que no se puede quitar no frena a
+ * las demas, y ninguna se queda a medias.
+ *
+ * Con `soloProbar`, la misma comprobacion sin bloquear ni borrar (la previa
+ * de «Eliminar venta»), para enseñar el numero antes de pulsar.
+ *
+ * Devuelve lo que ha hecho y lo que ha dejado, con su motivo (el mismo texto
+ * que el 409 de «Eliminar venta»), para poder cuadrarlo.
  */
 export async function quitarLasDePrueba(projectId, { soloProbar = false } = {}) {
   const { token, ref } = await credenciales(projectId);
   const esq = await esquemaDe(token, ref);
   const prueba = await consulta(token, ref, esq.dePrueba);
-  if (!prueba.length) return { encontradas: 0, borradas: 0, conFactura: [], soloProbar };
+  if (!prueba.length) {
+    return { encontradas: 0, borradas: 0, importe: 0, noSeQuitan: [], conFactura: [], conComisionPagada: [], soloProbar };
+  }
 
   const marcas = prueba.map((f) => `%[supabase:${f.id}]%`);
   const { rows } = await query(
-    `SELECT c.id, c.importe_total,
-            EXISTS (SELECT 1 FROM invoices i WHERE i.conversion_id = c.id) AS con_factura
+    `SELECT c.id, c.importe_total::float8 AS importe
        FROM conversions c
-      WHERE c.project_id = $1 AND c.notas_pago LIKE ANY($2::text[])`,
+      WHERE c.project_id = $1 AND c.notas_pago LIKE ANY($2::text[])
+      ORDER BY c.id`,
     [projectId, marcas]
   );
 
-  const borrables = rows.filter((r) => !r.con_factura).map((r) => r.id);
-  const conFactura = rows.filter((r) => r.con_factura).map((r) => r.id);
-  const importe = rows
-    .filter((r) => !r.con_factura)
-    .reduce((t, r) => t + Number(r.importe_total || 0), 0);
-
-  if (!soloProbar && borrables.length) {
-    // En orden: lo que cuelga primero. `conversion_payments` y los items no
-    // tienen borrado en cascada hacia atras y dejarian filas huerfanas
-    // sumando en el libro de cobros.
-    await query('DELETE FROM conversion_payments WHERE conversion_id = ANY($1::int[])', [borrables]);
-    await query('DELETE FROM conversion_items WHERE conversion_id = ANY($1::int[])', [borrables]);
-    await query('DELETE FROM conversions WHERE id = ANY($1::int[])', [borrables]);
+  const quitadas = [];
+  const noSeQuitan = [];
+  for (const v of rows) {
+    try {
+      if (soloProbar) await negarSiLaVentaNoSeBorra({ query }, v.id);
+      else await conversionModel.deleteConversion(v.id);
+      quitadas.push(v);
+    } catch (err) {
+      // Lo que dice la regla (409 con su texto) se devuelve tal cual. Lo
+      // inesperado va al registro y no se enseña: la transaccion ha vuelto
+      // atras y la venta sigue entera.
+      const conocido = err instanceof AppError;
+      if (!conocido) {
+        logger.error({ err: err.message, projectId, conversionId: v.id }, 'Supabase IA: no se pudo quitar una venta de prueba');
+      }
+      noSeQuitan.push({
+        id: v.id,
+        importe: Number(v.importe || 0),
+        code: conocido ? err.code : 'ERROR',
+        motivo: conocido ? err.message : 'No se ha podido quitar por un error inesperado; la venta sigue como estaba.',
+      });
+    }
   }
+  const idsCon = (code) => noSeQuitan.filter((x) => x.code === code).map((x) => x.id);
 
   return {
     encontradas: rows.length,
-    borradas: soloProbar ? 0 : borrables.length,
-    importe: Number(importe.toFixed(2)),
-    conFactura,
+    borradas: soloProbar ? 0 : quitadas.length,
+    // Lo que se quita (o, con `soloProbar`, lo que se quitaria).
+    importe: Number(quitadas.reduce((t, v) => t + Number(v.importe || 0), 0).toFixed(2)),
+    noSeQuitan,
+    conFactura: idsCon('SALE_HAS_INVOICE'),
+    conComisionPagada: idsCon('SALE_HAS_PAID_COMMISSION'),
     soloProbar,
   };
 }

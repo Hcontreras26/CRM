@@ -213,6 +213,7 @@ Esto es lo que hay de verdad en `docs/`:
 
 - `README.md` — indice del directorio
 - `10-whatsapp.md` — el modulo de WhatsApp, que es el mas grande
+- `DISENO.md` — las reglas del diseño (piezas, orden de la pantalla, un solo azul, color, espaciado, tablas, dialogos, estados, textos, iconos, sin aire de IA). Medidor: `node scripts/reglas-diseno.cjs`
 - `PERMISOS.md` — cada ruta y cada accion, que la protege y quien puede (#423). Generado: `npm run permisos:inventario`
 - `TAREAS-EQUIPO.md` — reparto de trabajo y estado
 - `ESTADO-Y-PENDIENTES.md` — lo que queda abierto

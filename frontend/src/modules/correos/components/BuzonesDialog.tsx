@@ -14,6 +14,7 @@ import {
   correosApi, type Buzon, type BuzonForm, type OfertaCorreoEmpresa,
 } from '../api/correos.api';
 import PasoAPaso, { EnlaceFuera, Ruta } from '@/shared/components/ui/PasoAPaso';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * Los buzones de correo que lee la Bandeja (CRM#1032).
@@ -32,7 +33,7 @@ import PasoAPaso, { EnlaceFuera, Ruta } from '@/shared/components/ui/PasoAPaso';
 
 const CAMPO = 'mt-1 w-full h-9 px-3 rounded-md border border-border bg-muted/30 text-sm '
   + 'focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60';
-const ROTULO = 'text-xs font-bold uppercase text-muted-foreground';
+const ROTULO = 'text-xs font-medium text-muted-foreground';
 
 interface Empresa { id: number; razon_social: string; alias?: string | null; project_id: number | null }
 
@@ -46,13 +47,79 @@ const haceCuanto = (iso: string | null) => {
   return `hace ${Math.round(h / 24)} días`;
 };
 
+/** «3 dic, 10:30». */
+const fechaCorta = (iso: string) => new Date(iso).toLocaleString('es-ES', {
+  day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+});
+/** «10:30» si es hoy; si no, «4 dic, 10:30». */
+const horaOFecha = (iso: string) => {
+  const d = new Date(iso);
+  return d.toDateString() === new Date().toDateString()
+    ? d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+    : fechaCorta(iso);
+};
+
+/** Si el buzón no se está leyendo (CRM#1261). */
+const falla = (b: Buzon) => b.ultimo_resultado === 'error';
+
+/**
+ * Cómo va la lectura del buzón (CRM#1261): «Leyendo» o «Falla desde … · motivo», con la
+ * última lectura buena, cuándo se reintenta y qué hacer. Lo mismo que dice el aviso de la
+ * campana, que trae hasta aquí.
+ */
+function EstadoLectura({ b, onCambiar }: { b: Buzon; onCambiar: () => void }) {
+  if (falla(b)) {
+    const desde = b.falla_desde || b.ultima_lectura_at;
+    return (
+      <div className="basis-full space-y-0.5" role="status">
+        <p className="text-xs font-semibold text-destructive flex items-start gap-1">
+          <WarningCircle size={13} weight="fill" className="shrink-0 mt-px" />
+          <span>Falla{desde ? ` desde el ${fechaCorta(desde)}` : ''} · {b.ultimo_error || 'No se pudo leer'}</span>
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Última lectura buena: {b.ultima_lectura_ok_at ? haceCuanto(b.ultima_lectura_ok_at) : 'ninguna todavía'}
+          {b.proximo_intento_at ? ` · próximo intento: ${horaOFecha(b.proximo_intento_at)}` : ''}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {b.tipo_fallo === 'clave' ? (
+            <>
+              Si cambió la contraseña en Hostinger,{' '}
+              <button type="button" onClick={onCambiar}
+                className="font-semibold text-primary underline underline-offset-2 hover:no-underline">
+                escribe la nueva
+              </button>
+              {' '}y pulsa «Probar conexión».
+            </>
+          ) : (
+            <>Pulsa «Probar». Si no conecta, mira si Hostinger tiene una incidencia o si cambió el servidor o el puerto (en «Cambiar»).</>
+          )}
+        </p>
+      </div>
+    );
+  }
+  if (b.ultimo_resultado === 'ok' && b.ultima_lectura_at) {
+    return (
+      <span className="text-xs inline-flex items-center gap-1 text-success">
+        <CheckCircle size={12} weight="fill" /> Leyendo · última lectura {haceCuanto(b.ultima_lectura_at)}
+      </span>
+    );
+  }
+  return (
+    <span className="text-xs text-muted-foreground">
+      {b.ultima_lectura_at ? 'Datos cambiados: se comprueban en la próxima lectura' : 'Aún no se ha leído'}
+    </span>
+  );
+}
+
 interface Props {
   onCerrar: () => void;
   /** Para que la Bandeja recargue su selector de buzones. */
   onCambio: () => void;
+  /** El buzón que hay que señalar al abrir: el del aviso de la campana (CRM#1261). */
+  senalado?: number | null;
 }
 
-export default function BuzonesDialog({ onCerrar, onCambio }: Props) {
+export default function BuzonesDialog({ onCerrar, onCambio, senalado = null }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const tituloId = useId();
   const [buzones, setBuzones] = useState<Buzon[]>([]);
@@ -77,6 +144,12 @@ export default function BuzonesDialog({ onCerrar, onCambio }: Props) {
   }, []);
 
   useEffect(() => { cargar(); }, [cargar]);
+
+  // Desde el aviso de la campana: el buzón que falla, a la vista (CRM#1261).
+  useEffect(() => {
+    if (!senalado || !buzones.length) return;
+    document.getElementById(`buzon-${senalado}`)?.scrollIntoView?.({ block: 'center' });
+  }, [senalado, buzones.length]);
 
   async function probarGuardado(b: Buzon) {
     setProbando(b.id);
@@ -126,19 +199,19 @@ export default function BuzonesDialog({ onCerrar, onCambio }: Props) {
 
   return (
     <Portal>
-      <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center sm:p-4 bg-black/50 backdrop-blur-sm"
+      <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center sm:p-4 bg-black/40"
         onClick={() => !ocupado && onCerrar()}>
         <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tituloId}
           onClick={(e) => e.stopPropagation()}
           className="bg-card sm:rounded-2xl border border-border shadow-2xl w-full max-w-2xl h-full sm:h-auto sm:max-h-[90vh] flex flex-col">
           <header className="flex items-center justify-between gap-3 p-5 border-b border-border">
             <div className="min-w-0">
-              <h2 id={tituloId} className="font-extrabold">
+              <h2 id={tituloId} className="font-semibold">
                 {editando === 'nuevo' ? 'Conectar un buzón' : editando ? `Cambiar «${editando.nombre}»` : 'Buzones de correo'}
               </h2>
               {!editando && (
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Los buzones que lee la Bandeja. El CRM los abre en solo lectura: no marca, no borra, no mueve nada.
+                  Los buzones que lee la Bandeja. Al leerlos, el CRM no marca, no borra ni mueve nada. Lo que se envía firmado con su dirección sale por ese mismo buzón.
                 </p>
               )}
             </div>
@@ -168,7 +241,10 @@ export default function BuzonesDialog({ onCerrar, onCambio }: Props) {
                     </p>
                   </div>
                 ) : buzones.map((b) => (
-                  <div key={b.id} className="border border-border rounded-lg p-3 flex flex-wrap items-start gap-x-3 gap-y-2">
+                  <div key={b.id} id={`buzon-${b.id}`}
+                    className={`border rounded-lg p-3 flex flex-wrap items-start gap-x-3 gap-y-2 ${
+                      falla(b) ? 'border-destructive/40 bg-destructive/5' : 'border-border'} ${
+                      senalado === b.id ? 'ring-2 ring-primary/50' : ''}`}>
                     <div className="min-w-0 flex-1 basis-60">
                       <p className="text-sm font-semibold truncate">{b.nombre}</p>
                       <p className="text-xs text-muted-foreground truncate">{b.direccion}</p>
@@ -181,18 +257,8 @@ export default function BuzonesDialog({ onCerrar, onCambio }: Props) {
                             Facturación · {b.empresa_nombre}
                           </span>
                         )}
-                        {b.ultimo_resultado === 'error' ? (
-                          <span className="text-[11px] inline-flex items-center gap-1 text-destructive" title={b.ultimo_error || ''}>
-                            <WarningCircle size={12} weight="fill" /> {b.ultimo_error || 'No se pudo leer'}
-                          </span>
-                        ) : b.ultima_lectura_at ? (
-                          <span className="text-[11px] inline-flex items-center gap-1 text-success">
-                            <CheckCircle size={12} weight="fill" /> Leído {haceCuanto(b.ultima_lectura_at)}
-                          </span>
-                        ) : (
-                          <span className="text-[11px] text-muted-foreground">Aún no se ha leído</span>
-                        )}
-                        <span className="text-[11px] text-muted-foreground">· {b.recibidos} recibidos</span>
+                        {!falla(b) && <EstadoLectura b={b} onCambiar={() => setEditando(b)} />}
+                        <span className="text-xs text-muted-foreground">· {b.recibidos} recibidos</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
@@ -209,12 +275,13 @@ export default function BuzonesDialog({ onCerrar, onCambio }: Props) {
                         <Trash size={13} weight="bold" />
                       </button>
                     </div>
+                    {falla(b) && <EstadoLectura b={b} onCambiar={() => setEditando(b)} />}
                   </div>
                 ))}
               </div>
               <footer className="p-4 border-t border-border flex justify-end">
                 <button type="button" onClick={() => setEditando('nuevo')}
-                  className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-bold inline-flex items-center gap-1.5 hover:bg-primary/90">
+                  className={buttonVariants()}>
                   <Plus size={14} weight="bold" /> Conectar un buzón
                 </button>
               </footer>
@@ -422,15 +489,15 @@ function FormBuzon({ buzon, onCancelar, onGuardado }: {
 
       <footer className="p-4 border-t border-border flex flex-wrap gap-2 justify-end">
         <button type="button" onClick={probar} disabled={probando || guardando}
-          className="h-9 px-4 rounded-lg border border-border text-sm font-bold inline-flex items-center gap-1.5 hover:bg-muted disabled:opacity-50 mr-auto">
+          className="h-9 px-4 rounded-lg border border-border text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-muted disabled:opacity-50 mr-auto">
           <PlugsConnected size={14} weight="bold" /> {probando ? 'Probando…' : 'Probar conexión'}
         </button>
         <button type="button" onClick={onCancelar}
-          className="h-9 px-4 rounded-lg text-sm font-bold hover:bg-muted transition-colors">
+          className="h-9 px-4 rounded-lg text-sm font-semibold hover:bg-muted transition-colors">
           Cancelar
         </button>
         <button type="submit" disabled={guardando}
-          className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 disabled:opacity-50 transition-colors">
+          className={buttonVariants()}>
           {guardando ? 'Guardando…' : cambio ? 'Guardar' : 'Conectar'}
         </button>
       </footer>

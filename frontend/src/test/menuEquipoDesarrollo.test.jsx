@@ -10,7 +10,7 @@ const can = (lista) => (k) => lista.includes(k);
 function loQueVe(roles, user, permisos) {
   const c = can(permisos);
   const pasa = (item) => pasaPermisoDeRoles(item, c) && canSeeItem(item, roles, {}, 'crm', false, user, c);
-  return NAV_SECTIONS.flatMap((s) => s.items).filter(pasa).flatMap((it) => (it.children ? it.children.filter(pasa) : [it]))
+  return NAV_SECTIONS.flatMap((s) => s.items).filter((it) => (it.agrupa ? it.children.some(pasa) : pasa(it))).flatMap((it) => (it.children ? it.children.filter(pasa) : [it]))
     .map((it) => it.to).filter(Boolean);
 }
 const COLABORADOR = ['tasks.view_own', 'tasks.create', 'tasks.edit', 'facturas_colaborador.subir'];
@@ -78,7 +78,8 @@ describe('«Historial de tareas»: cada uno con tablero lo tiene (Diego, 11/11/2
 
 describe('«Mi tablero» (Diego, 26/10/2026)', () => {
   it('la entrada del menú se llama «Mi tablero»', () => {
-    const entrada = NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.to === '/tareas');
+    // Con el menú corto (#1441) es una pestaña de la entrada «Tareas».
+    const entrada = NAV_SECTIONS.flatMap((s) => s.items.flatMap((i) => i.children || [i])).find((i) => i.to === '/tareas');
     expect(entrada.label).toBe('Mi tablero');
   });
 

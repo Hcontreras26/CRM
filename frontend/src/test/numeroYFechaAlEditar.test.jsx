@@ -56,7 +56,7 @@ describe('Editar factura: número y fecha juntos', () => {
   it('«Usar la 2026/0349» rellena «Número de factura»', async () => {
     api.getOne.mockResolvedValue({ success: true, data: FACTURA });
     render(<MemoryRouter initialEntries={['/finanzas/facturas/nueva?editId=901']}><InvoiceCreatePage /></MemoryRouter>);
-    const numero = await screen.findByLabelText('Número de factura');
+    const numero = await screen.findByLabelText(/^Número de (esta )?factura$/);
 
     fireEvent.change(screen.getByLabelText('Fecha de emisión'), { target: { value: '2026-12-08' } });
     fireEvent.click(await screen.findByTestId('usar-hueco'));
@@ -70,9 +70,9 @@ describe('Editar factura: número y fecha juntos', () => {
     api.corregir.mockResolvedValue({ success: true, data: { ...FACTURA, numero: 349, codigo: '2026/0349' } });
     api.updateFechas.mockResolvedValue({ success: true, data: {} });
     render(<MemoryRouter initialEntries={['/finanzas/facturas/nueva?editId=901']}><InvoiceCreatePage /></MemoryRouter>);
-    await screen.findByLabelText('Número de factura');
+    await screen.findByLabelText(/^Número de (esta )?factura$/);
     fireEvent.change(screen.getByLabelText('Fecha de emisión'), { target: { value: '2026-12-08' } });
-    fireEvent.change(screen.getByLabelText('Número de factura'), { target: { value: '349' } });
+    fireEvent.change(screen.getByLabelText(/^Número de (esta )?factura$/), { target: { value: '349' } });
     // El margen con el 349 ya admite el 08/12.
     api.getOne.mockResolvedValue({ success: true, data: { ...FACTURA, margen_fecha: { desde: null, hasta: null } } });
     await act(async () => { await new Promise((ok) => setTimeout(ok, 500)); });
@@ -90,7 +90,7 @@ describe('Editar factura: número y fecha juntos', () => {
     api.corregir.mockResolvedValue({ success: true, data: FACTURA });
     api.updateFechas.mockResolvedValue({ success: true, data: {} });
     render(<MemoryRouter initialEntries={['/finanzas/facturas/nueva?editId=901']}><InvoiceCreatePage /></MemoryRouter>);
-    await screen.findByLabelText('Número de factura');
+    await screen.findByLabelText(/^Número de (esta )?factura$/);
     fireEvent.change(screen.getByLabelText('Fecha de pago'), { target: { value: '2026-12-07' } });
     fireEvent.click(screen.getAllByRole('button').find((b) => /Guardar|Corregir/i.test(b.textContent || '') && !b.disabled));
     await waitFor(() => expect(api.updateFechas).toHaveBeenCalledWith(901, { fechaPago: '2026-12-07' }));
@@ -101,7 +101,7 @@ describe('Editar factura: número y fecha juntos', () => {
     api.getOne.mockResolvedValue({ success: true, data: { ...FACTURA, margen_fecha: { desde: null, hasta: null } } });
     api.corregir.mockResolvedValue({ success: true, data: FACTURA });
     render(<MemoryRouter initialEntries={['/finanzas/facturas/nueva?editId=901']}><InvoiceCreatePage /></MemoryRouter>);
-    await screen.findByLabelText('Número de factura');
+    await screen.findByLabelText(/^Número de (esta )?factura$/);
     await act(async () => { await new Promise((ok) => setTimeout(ok, 400)); });
     fireEvent.click(screen.getAllByRole('button').find((b) => /Guardar|Corregir/i.test(b.textContent || '') && !b.disabled));
     await waitFor(() => expect(api.corregir).toHaveBeenCalled());

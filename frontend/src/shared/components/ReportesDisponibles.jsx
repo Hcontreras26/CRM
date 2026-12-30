@@ -40,13 +40,6 @@ const CATEGORIAS = [
   },
 ];
 
-const ACCENT = {
-  sky: { bg: 'bg-sky-50 dark:bg-sky-950/30', text: 'text-sky-600 dark:text-sky-400' },
-  emerald: { bg: 'bg-emerald-50 dark:bg-emerald-950/30', text: 'text-emerald-600 dark:text-emerald-400' },
-  violet: { bg: 'bg-violet-50 dark:bg-violet-950/30', text: 'text-violet-600 dark:text-violet-400' },
-  amber: { bg: 'bg-amber-50 dark:bg-amber-950/30', text: 'text-amber-600 dark:text-amber-400' },
-};
-
 export default function ReportesDisponibles() {
   return (
     <section className="space-y-3">
@@ -64,13 +57,13 @@ export default function ReportesDisponibles() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
         {CATEGORIAS.map((cat) => {
-          const c = ACCENT[cat.accent];
+          // El icono va en gris delante del título, sin cuadrado de color (pasada 2).
           return (
-            <div key={cat.title} className="rounded-xl border border-border bg-card p-4">
-              <div className={`w-9 h-9 rounded-lg ${c.bg} ${c.text} flex items-center justify-center mb-3`}>
-                <cat.icon size={17} weight="duotone" />
-              </div>
-              <h3 className="font-semibold tracking-tight">{cat.title}</h3>
+            <div key={cat.title} className="rounded-lg border border-border bg-card p-4">
+              <h3 className="flex items-center gap-2 font-semibold tracking-tight">
+                <cat.icon size={16} className="text-muted-foreground" aria-hidden="true" />
+                {cat.title}
+              </h3>
               <p className="text-xs text-muted-foreground mt-0.5 mb-3">{cat.description}</p>
               <div className="space-y-0.5 border-t border-border pt-2">
                 {cat.reports.map((r) => (
@@ -79,9 +72,9 @@ export default function ReportesDisponibles() {
                     key={r.label}
                     className="w-full flex items-center gap-3 px-3 py-2 rounded-md hover:bg-muted text-sm text-left transition-colors group"
                   >
-                    <r.icon size={15} weight="duotone" className="text-muted-foreground group-hover:text-primary transition-colors" />
+                    <r.icon size={16} className="text-muted-foreground group-hover:text-primary transition-colors" />
                     <span className="flex-1 text-foreground">{r.label}</span>
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground/60 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="text-secundarior text-muted-foreground/60 opacity-0 group-hover:opacity-100 transition-opacity">
                       Ver
                     </span>
                   </button>

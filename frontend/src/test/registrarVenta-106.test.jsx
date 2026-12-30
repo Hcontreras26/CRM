@@ -18,6 +18,8 @@ vi.mock('@/modules/conversions/hooks/useProductosConCurso', async (original) => 
   useProductosConCurso: () => conCurso.ids,
 }));
 vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => true }) }));
+// CRM#1337: RegisterSaleDialog ahora usa useAuth() para saber quién registra.
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, nombre: 'Quien prueba' } }) }));
 vi.mock('@/shared/hooks/useAmbito', () => ({
   useProyectosDelAmbito: () => [{ id: 1, nombre: 'Psiko' }, { id: 2, nombre: 'ISEIH' }],
 }));

@@ -12,6 +12,7 @@ import { PANTALLAS_IA } from './shared/lib/pantallasIA';
 import ConPermiso from './shared/components/layout/ConPermiso';
 import RedirigeA from './shared/components/RedirigeA';
 import { MARCA } from '@/shared/config/marca';
+import { EsqueletoDeLaApp } from '@/shared/components/ui/EsqueletoDePantalla';
 const APP_BASE_URL = import.meta.env.BASE_URL || '';
 const IS_TESTEO_PREVIEW_BASE = APP_BASE_URL.startsWith('/testeo/');
 const IS_TESTEO2_BASE = APP_BASE_URL.startsWith('/testeo2/');
@@ -269,7 +270,7 @@ const FINANZAS_SIN_PREFIJO = [
 
 function App() {
   return (
-    <Suspense fallback={<div className="flex h-screen items-center justify-center text-muted-foreground">Cargando…</div>}>
+    <Suspense fallback={<EsqueletoDeLaApp />}>
       <ScrollToTop />
       <DocumentTitle />
       <Routes>
@@ -338,9 +339,13 @@ function App() {
           <Route path="/whatsapp/banco" element={<BancoWhatsappPage />} />
           <Route path="/whatsapp/actividad" element={<ActividadWhatsappPage />} />
           <Route path="/whatsapp/app-escritorio" element={<AppEscritorioWhatsappPage />} />
-          <Route path="/tutores" element={<TutoresPage />} />
-          <Route path="/tutores/comisiones" element={<ComisionesTutoresPage />} />
-          <Route path="/tutores/sin-tutor" element={<FormacionesSinTutorPage />} />
+          <Route path="/tutores" element={<ConPermiso permiso="tutores.gestionar"><TutoresPage /></ConPermiso>} />
+          <Route path="/tutores/comisiones" element={<ConPermiso permiso="tutores.gestionar"><ComisionesTutoresPage /></ConPermiso>} />
+          {/* «Sin tutor» tras su permiso, como en el menú (QA de ISEIE#808 / CRM#1160): al
+              entrar por la dirección, mientras llegan los permisos la pantalla se montaba y
+              pedía /tutores/formaciones-sin-tutor, y el servidor daba 403. Así no se monta, y
+              sin `tutores.gestionar` sale «No tienes acceso» (AppLayout). */}
+          <Route path="/tutores/sin-tutor" element={<ConPermiso permiso="tutores.gestionar"><FormacionesSinTutorPage /></ConPermiso>} />
           {/* «Mis cursos» va dentro de «Mi campus» como pestaña (Diego, 11/11); los enlaces de los correos siguen sirviendo. */}
           <Route path="/mis-cursos" element={<Navigate to="/mis-cursos/campus?vista=cursos" replace />} />
           <Route path="/mis-cursos/campus" element={<MiCampusPage />} />
@@ -411,7 +416,11 @@ function App() {
             <Route path="integraciones" element={<IntegrationsPage />} />
             <Route path="pendiente-facturar" element={<PendienteFacturarPage />} />
             <Route path="pagos-stripe" element={<StripePaymentsPage />} />
-            <Route path="cobros-externos" element={<CobrosExternosPage />} />
+            {/* «PayPal y banco» tras su permiso, como en el menú (QA de CRM#1168 / ISEIE#813): al
+                entrar por la dirección, mientras llegan los permisos la pantalla se montaba y
+                pedía /cobros-externos/estado, y el servidor daba 403. Así no se monta, y sin
+                `cobros_externos.view` sale «No tienes acceso» (AppLayout). */}
+            <Route path="cobros-externos" element={<ConPermiso permiso="cobros_externos.view"><CobrosExternosPage /></ConPermiso>} />
             {/* Disputas de Stripe (#396): solo lectura, por empresa y por campus. */}
             <Route path="disputas" element={<DisputasStripePage />} />
             {/* Conciliación (#905): lo cobrado y facturado sin enlazar, una pestaña por
@@ -474,6 +483,8 @@ function App() {
           <Route path="/configuracion/documentos" element={<DocumentsConfigPage />} />
           <Route path="/configuracion/plantillas-email" element={<EmailTemplatesPage />} />
           <Route path="/informes" element={<ReportsPage />} />
+          {/* «Cifras» (rediseño #1441, pasada 3): lo que iba plegado debajo de «Hoy». */}
+          <Route path="/informes/cifras" element={<DashboardPage vista="cifras" />} />
           {/* Las pantallas de IA del CRM (#30) están apagadas (Diego, 10/11/2026:
               se usa Claude por el MCP). Quien entre por su dirección va al
               inicio, sin error. Se encienden con `PANTALLAS_IA`. */}
@@ -500,9 +511,15 @@ function App() {
           <Route path="/documentos" element={<DocumentsPage />} />
           <Route path="/preferencias" element={<PreferencesPage />} />
           {/* El tablero (#210): solo en pruebas hasta que Diego lo apruebe (07/10). */}
-          <Route path="/tareas" element={<TasksPage />} />
+          {/* «Mi tablero» tras `tasks.view_own`, como en el menú y como el historial (QA de CRM#1160 /
+              ISEIE#808): sus efectos pedían /tasks, /tasks/teams, /tasks/columns… antes de su propio
+              «Tu rol no tiene acceso», y a la gestora que entraba por la dirección el servidor le daba 403. */}
+          <Route path="/tareas" element={<ConPermiso permiso="tasks.view_own"><TasksPage /></ConPermiso>} />
           {/* «Por revisar» pasó a «Historial de tareas» (CRM#707): el enlace viejo lleva al nuevo. */}
-          <Route path="/tareas/historial" element={<TasksHistoryPage />} />
+          {/* Tras `tasks.view_own`, como en el menú (QA de CRM#1168 / ISEIE#813): todo /api/tasks
+              pide tablero (view_own o view_all) y, al entrar por la dirección mientras llegaban los
+              permisos, la pantalla pedía /tasks/teams y /tasks/historial y el servidor daba 403. */}
+          <Route path="/tareas/historial" element={<ConPermiso permiso="tasks.view_own"><TasksHistoryPage /></ConPermiso>} />
           <Route path="/tareas/revisar" element={<Navigate to="/tareas/historial" replace />} />
           <Route path="/tareas/configurar" element={<TaskBoardConfigPage />} />
           <Route path="/mi-factura" element={<MiFacturaPage />} />

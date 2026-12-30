@@ -5,7 +5,7 @@ import { veTodoElCrm, campusDeLaPersona, campusParaRecortar } from '../../shared
 import { AppError } from '../../shared/utils/AppError.js';
 import { saveLocal, getLocal, deleteLocal } from '../../shared/services/localStorage.service.js';
 import crypto from 'crypto';
-import { tienePermiso } from '../../shared/middleware/permissions.js';
+import { tienePermiso, cargarPermisos } from '../../shared/middleware/permissions.js';
 import { alcanceDeLider, tieneRol, ROLES_DE_TUTOR } from '../../shared/utils/roles.js';
 
 /**
@@ -73,7 +73,7 @@ export async function buscar(req, res, next) {
 export async function getById(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirPersonaDeSusCampus(req, id);
     const user = await userService.getById(id);
     res.json({ success: true, data: user });
@@ -127,7 +127,7 @@ export async function create(req, res, next) {
 export async function update(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const parsed = updateUserSchema.safeParse(req.body);
     if (!parsed.success) {
       throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
@@ -212,7 +212,7 @@ export async function update(req, res, next) {
 export async function deactivate(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const result = await userService.deactivate(id);
 
     // Una baja tambien quita el acceso, y por el mismo motivo: quien ya no
@@ -227,7 +227,7 @@ export async function deactivate(req, res, next) {
 export async function reactivate(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const result = await userService.reactivate(id);
     res.json({ success: true, data: result });
   } catch (err) { next(err); }
@@ -237,7 +237,7 @@ export async function reactivate(req, res, next) {
 export async function setPassword(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     // El super admin, a cualquiera. El admin, solo a un TUTOR de sus campus (Diego,
     // 09/10, #246: «sí, y admin»). A nadie más: ni a una gestora ni a otro admin.
     // Quién puede: la ruta pide «Contraseña de otros» (#423). A quién: el
@@ -270,7 +270,7 @@ export async function setPassword(req, res, next) {
 export async function avisoCorreo(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     res.json({ success: true, data: await userService.avisoCambioCorreo(id) });
   } catch (err) { next(err); }
 }
@@ -293,7 +293,7 @@ function extMime(ext) {
 export async function uploadAvatar(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     if (!req.file) throw new AppError('Imagen requerida (campo file)', 400, 'FILE_REQUIRED');
 
     // Permiso: solo el propio usuario o superadmin
@@ -321,7 +321,7 @@ export async function uploadAvatar(req, res, next) {
 export async function getAvatar(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const user = await userModel.findById(id);
     if (!user?.avatar_key) return res.status(404).end();
 
@@ -337,7 +337,7 @@ export async function getAvatar(req, res, next) {
 export async function deleteAvatar(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     if (req.user.userId !== id && req.user.role !== 'superadmin') {
       throw new AppError('Solo puedes editar tu propio avatar', 403, 'FORBIDDEN');
     }
@@ -395,6 +395,11 @@ const AVISOS = [
     detalle: 'Cuando cambia de estado una tarea que llevas, supervisas o creaste (si se mueve varias veces seguidas, un solo correo).' },
   { aviso: 'tareas_resumen', titulo: 'Tu resumen de tareas',
     detalle: 'De lunes a viernes por la tarde: lo que hiciste hoy en el tablero y lo que te falta.' },
+  // Supervisión de tutores (#1259), en tutores/tutor.supervisionResumen.js. Solo a quien le
+  // llega: «Supervisar tutores» por su rol o por excepción; al superadmin, no por serlo.
+  { aviso: 'resumen_supervision', titulo: 'Resumen semanal de tutores (supervisión)',
+    soloSi: async (req) => (await import('../tutores/tutor.supervisionResumen.js')).loRecibeDeSerie(await cargarPermisos(req)),
+    detalle: 'Los lunes por la mañana: lo atrasado de cada tutor de tus campus. Te llega porque tienes «Supervisar tutores». Apágalo si no quieres el resumen.' },
   // Consultas de alumnos (#769), en consultas.plazos.js. Solo administración.
   { aviso: 'consulta_fuera_de_plazo', titulo: 'Consulta fuera de plazo',
     detalle: 'Cuando la consulta de un alumno de tus campus pasa el plazo sin respuesta del tutor. Solo administración.' },
@@ -409,10 +414,14 @@ export async function misAvisos(req, res, next) {
     const { rows } = await query(
       'SELECT aviso FROM avisos_apagados WHERE user_id = $1', [req.user.userId]);
     const apagados = new Set(rows.map((r) => r.aviso));
-    res.json({
-      success: true,
-      data: AVISOS.map((a) => ({ ...a, encendido: !apagados.has(a.aviso) })),
-    });
+    // Los que no son de todos (el resumen de supervisión), solo a quien le llegan.
+    const visibles = [];
+    for (const { permiso, soloSi, ...a } of AVISOS) {
+      if (permiso && !(await tienePermiso(req, permiso))) continue;
+      if (soloSi && !(await soloSi(req))) continue;
+      visibles.push({ ...a, encendido: !apagados.has(a.aviso) });
+    }
+    res.json({ success: true, data: visibles });
   } catch (err) { next(err); }
 }
 
@@ -456,7 +465,7 @@ export async function brevoBloqueos(req, res, next) {
 export async function desbloquearBrevo(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirPersonaDeSusCampus(req, id);
     const { desbloquear } = await import('./brevo-bloqueos.js');
     res.json({ success: true, data: await desbloquear({ userId: id, porQuien: req.user?.userId }) });
@@ -493,7 +502,7 @@ async function exigirPersonaSuyaParaCorreo(req, id) {
 export async function cambiosDeCorreo(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirPersonaSuyaParaCorreo(req, id);
     const { cambiosDeLaPersona } = await import('./cambio-de-correo.js');
     res.json({ success: true, data: await cambiosDeLaPersona(id) });
@@ -504,7 +513,7 @@ export async function cambiosDeCorreo(req, res, next) {
 export async function anularCambioDeCorreo(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirPersonaSuyaParaCorreo(req, id);
     const { anularPendiente } = await import('./cambio-de-correo.js');
     res.json({ success: true, data: await anularPendiente({ userId: id, porUserId: req.user?.userId, ip: req.ip }) });

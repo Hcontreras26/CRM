@@ -23,7 +23,9 @@
   sin los de pruebas con «Todos».
 */
 import client from '@/shared/api/client';
-import { CERTIFEX_PANEL } from '@/shared/lib/certifexPanel';
+// Pendiente para otra sesión (#1278): `enEsteEntorno` se llama sin contexto
+// (ver más abajo), así que por ahora sigue con lo que se sabe al compilar.
+import { CERTIFEX_PANEL_AL_COMPILAR as CERTIFEX_PANEL } from '@/shared/lib/certifexPanel';
 import { SOLO_EN_PRUEBAS } from '@/shared/lib/soloEnPruebas';
 import { pluginMoodleEncendido } from '@/shared/lib/pluginMoodle';
 import { formatDateNumeric, formatDateTime } from '@/shared/lib/format';

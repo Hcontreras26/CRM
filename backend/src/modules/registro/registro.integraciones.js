@@ -134,6 +134,21 @@ export function contarIntegracion(action, details, { campus = null } = {}) {
       + `${queda ? `: queda ${queda}` : ''}${coletilla}`;
   }
 
+  // El ritmo de las llamadas a los Moodle (CRM#1244): de todo el CRM, no de un campus.
+  // «llamadas por segundo 4 por segundo → 2 por segundo, espera de una tarea 300 s → 300 s (de serie)».
+  if (action === 'integracion.moodle.ritmo') {
+    const cambios = Array.isArray(d.cambios) ? d.cambios : [];
+    const partes = cambios.map((c) => {
+      const antes = c?.antes?.texto ?? '—';
+      const despues = c?.despues?.texto ?? '—';
+      const deSerie = c?.despues?.origen && c.despues.origen !== 'pantalla' ? ' (de serie)' : '';
+      return `${c?.nombre || c?.clave || '—'} ${antes} → ${despues}${deSerie}`;
+    });
+    return partes.length
+      ? `Cambió el ritmo de llamadas a los Moodle: ${partes.join(', ')}`
+      : 'Cambió el ritmo de llamadas a los Moodle';
+  }
+
   if (action === 'integracion.google.sincronizar_ahora') {
     const base = `«Sincronizar ahora» de ${servicio}${deCampus(campus)}`;
     if (d.ok === true) return `${base}: bien${typeof d.dias === 'number' ? `, ${numero(d.dias)} días traídos` : ''}`;

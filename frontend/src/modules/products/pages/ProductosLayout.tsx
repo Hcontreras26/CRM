@@ -32,7 +32,8 @@ export default function ProductosLayout() {
   return (
     <div className="flex flex-col h-full">
       <SubNav tabs={tabs} sectionLabel="Productos" sectionIcon={Package} />
-      <div className="flex-1 overflow-y-auto">
+      {/* Sin desplazamiento propio: recortaba la pantalla por los lados y los paneles que se abren. */}
+      <div className="min-w-0 flex-1">
         <Outlet />
       </div>
     </div>

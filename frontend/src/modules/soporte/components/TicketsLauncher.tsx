@@ -1,6 +1,7 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
 import { toast } from '@/shared/hooks/useToast';
 import Portal from '@/shared/components/ui/portal';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 const CreateTicketForm = lazy(() => import('./CreateTicketForm'));
@@ -13,7 +14,7 @@ import { resumenDeAcceso } from '../lib/accesos';
 import EstadoTicket from './EstadoTicket';
 import { TONE_BG, KIND_ICON, fechaCorta } from './ticketUi';
 import {
-  listTickets, deleteTicket,
+  cargarTickets, deleteTicket,
   type Ticket as TicketDato,
   TICKET_STATUS, TICKET_SEVERITY, TICKET_KIND,
 } from '../lib/tickets';
@@ -25,7 +26,7 @@ export function abrirTicketEnPanel(id: string) {
   window.dispatchEvent(new CustomEvent('crm:open-ticket', { detail: { id } }));
 }
 
-export default function TicketsLauncher() {
+export default function TicketsLauncher({ sinBoton = false }: { sinBoton?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<Vista>('list');
   // El ticket abierto en la ficha (CRM#1307): antes pulsar uno no abría nada.
@@ -34,10 +35,12 @@ export default function TicketsLauncher() {
   // navegador, vienen del servidor (#38). El evento `crm:tickets-changed` que
   // ya existia sigue siendo lo que dispara la recarga.
   const [tickets, setTickets] = useState<TicketDato[]>([]);
+  // #1424: con el servidor caído el panel decía «Sin tickets aún».
+  const [errorLista, setErrorLista] = useState<string | null>(null);
 
   useEffect(() => {
     let vivo = true;
-    function onChange() { listTickets().then((t) => { if (vivo) setTickets(t); }); }
+    function onChange() { cargarTickets().then((r) => { if (vivo) { setTickets(r.tickets); setErrorLista(r.error); } }); }
     onChange();
     function onOpen() { setOpen(true); setView('list'); }
     function onOpenCreate() { setOpen(true); setView('create'); }
@@ -77,13 +80,15 @@ export default function TicketsLauncher() {
   }
 
   const titulo = view === 'list' ? 'Tickets de soporte' : view === 'create' ? 'Nuevo ticket' : `Ticket #${abierto}`;
+  // Sin la lista no se sabe cuántos hay: nada de «0 tickets» (#1424).
   const subtitulo = view === 'list'
-    ? `${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}`
+    ? (errorLista ? 'No se pudieron cargar' : `${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}`)
     : view === 'create' ? 'Cuéntanos lo que pasa: cuanto más detalle, mejor.' : 'Todo el ticket y su conversación';
 
   return (
     <Portal>
-      <button
+      {/* En Soporte lo abren los botones de la propia pantalla: ahí no flota ninguno. */}
+      {!sinBoton && <button
         onClick={() => { setOpen((v) => !v); setView('list'); }}
         title="Tickets de soporte"
         aria-label="Abrir panel de tickets"
@@ -96,18 +101,19 @@ export default function TicketsLauncher() {
       >
         {open ? <X size={18} weight="bold" /> : <Ticket size={20} weight="regular" />}
         {!open && unread > 0 && (
-         <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-warning text-warning-foreground text-[9px] font-bold flex items-center justify-center border-2 border-card">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-warning text-warning-foreground text-[10px] font-medium flex items-center justify-center border-2 border-card">
+            {unread > 9 ? '9+' : unread}
           </span>
         )}
-      </button>
+      </button>}
 
       {open && (
         <>
-          <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 bg-black/20 backdrop-blur-[1px] z-40 animate-in fade-in duration-150 lg:hidden" />
+          <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 bg-black/20 backdrop-blur-[1px] z-40 max-lg:z-[59] animate-in fade-in duration-150 lg:hidden" />
           <aside
             role="dialog"
             aria-label="Panel de tickets"
-            className="fixed top-0 right-0 bottom-0 z-40 w-full lg:w-[480px] bg-card border-l border-border shadow-2xl flex flex-col animate-in slide-in-from-right duration-200"
+            className="fixed top-0 right-0 bottom-0 z-40 max-lg:z-[60] w-full lg:w-[480px] bg-card border-l border-border shadow-2xl flex flex-col animate-in slide-in-from-right duration-200"
           >
             <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/20 flex-shrink-0">
               <div className="flex items-center gap-2">
@@ -122,14 +128,14 @@ export default function TicketsLauncher() {
                 )}
                 <div>
                   <h2 className="text-sm font-semibold">{titulo}</h2>
-                  <p className="text-[11px] text-muted-foreground">{subtitulo}</p>
+                  <p className="text-xs text-muted-foreground">{subtitulo}</p>
                 </div>
               </div>
               <div className="flex items-center gap-1">
                 {view === 'list' && (
                   <button
                     onClick={() => setView('create')}
-                    className="h-8 inline-flex items-center gap-1 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90"
+                    className={buttonVariants()}
                   >
                     <Plus size={12} weight="bold" /> Nuevo
                   </button>
@@ -144,7 +150,17 @@ export default function TicketsLauncher() {
               </div>
             </header>
 
-            {view === 'list' && <TicketsList tickets={tickets} onCreate={() => setView('create')} onOpen={abrir} />}
+            {view === 'list' && (errorLista
+              ? (
+                <div className="flex-1 p-6 text-sm space-y-3">
+                  <p role="alert" className="text-destructive">No se pudieron cargar tus tickets: {errorLista}.</p>
+                  <button type="button" onClick={() => window.dispatchEvent(new Event('crm:tickets-changed'))}
+                    className="h-8 px-3 rounded-lg border border-border text-sm font-semibold hover:bg-muted">
+                    Reintentar
+                  </button>
+                </div>
+              )
+              : <TicketsList tickets={tickets} onCreate={() => setView('create')} onOpen={abrir} />)}
             {view === 'create' && <Suspense fallback={null}><CreateTicketForm onSubmitted={() => setView('list')} /></Suspense>}
             {view === 'detail' && abierto && <Suspense fallback={null}><TicketDetail key={abierto} id={abierto} enPanel /></Suspense>}
           </aside>
@@ -173,7 +189,7 @@ function TicketsList({ tickets, onCreate, onOpen }: {
         </div>
         <button
           onClick={onCreate}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90"
+          className={buttonVariants()}
         >
           <Plus size={14} weight="bold" /> Crear primer ticket
         </button>
@@ -223,10 +239,10 @@ function TicketCard({ ticket, onOpen }: { ticket: TicketDato; onOpen: () => void
     >
       <header className="flex items-center gap-2 mb-1.5 flex-wrap">
         <KindIcon size={14} weight="duotone" className="text-muted-foreground" />
-        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{kind.label}</span>
-        <span className="text-[10px] font-mono text-muted-foreground">#{ticket.id}</span>
-        {!administra && <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[status.tone]}`}>{status.label}</span>}
-        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[severity.tone]}`}>{severity.label}</span>
+        <span className="text-secundario font-medium text-muted-foreground">{kind.label}</span>
+        <span className="text-[11px] font-mono text-muted-foreground">#{ticket.id}</span>
+        {!administra && <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${TONE_BG[status.tone]}`}>{status.label}</span>}
+        <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${TONE_BG[severity.tone]}`}>{severity.label}</span>
         {administra && (
           <div className="ml-auto flex items-center gap-1" onClick={noAbrir} onKeyDown={noAbrir}>
             <div className="w-36"><EstadoTicket ticket={ticket} /></div>
@@ -243,7 +259,7 @@ function TicketCard({ ticket, onOpen }: { ticket: TicketDato; onOpen: () => void
         </ul>
       )}
       {ticket.description && <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5 whitespace-pre-wrap">{ticket.description}</p>}
-      <div className="flex items-center gap-2 mt-2 text-[10px] text-muted-foreground/70 flex-wrap">
+      <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground/70 flex-wrap">
         <span>{fechaCorta(ticket.createdAt)}</span>
         {ticket.autor && <><span>·</span><span>{ticket.autor}</span></>}
         <span>·</span><span>{ticket.projectName || 'General'}</span>

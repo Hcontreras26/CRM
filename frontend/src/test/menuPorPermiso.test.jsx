@@ -61,8 +61,8 @@ const lineas = (user, opciones) => menuDe(user, opciones).map(({ linea }) => lin
 describe('menú por permiso, no por rol', () => {
   it('a una gestora normal solo le aparece Productos (y Productos por categoría), nada más', () => {
     expect(nuevasPorPermiso(persona('gestor'))).toEqual([
-      'Académico › Productos',
-      'Académico › Productos por categoría',
+      'Más › Productos › Productos',
+      'Más › Productos › Productos por categoría',
     ]);
   });
 
@@ -71,22 +71,22 @@ describe('menú por permiso, no por rol', () => {
   });
 
   it('una gestora con products.view dado como excepción ve «Productos»', () => {
-    expect(lineas(persona('gestor'), { excepciones: { 'products.view': true } })).toContain('Académico › Productos');
+    expect(lineas(persona('gestor'), { excepciones: { 'products.view': true } })).toContain('Más › Productos › Productos');
   });
 
   it('sin products.view (quitado como excepción) no lo ve', () => {
     const menu = lineas(persona('gestor'), { excepciones: { 'products.view': false } });
-    expect(menu).not.toContain('Académico › Productos');
-    expect(menu).not.toContain('Académico › Productos por categoría');
+    expect(menu).not.toContain('Más › Productos › Productos');
+    expect(menu).not.toContain('Más › Productos › Productos por categoría');
   });
 
   it('una gestora con un permiso de admin dado (reports.view) ve su entrada', () => {
-    expect(lineas(persona('gestor'))).not.toContain('Análisis › Reportes');
-    expect(lineas(persona('gestor'), { excepciones: { 'reports.view': true } })).toContain('Análisis › Reportes');
+    expect(lineas(persona('gestor'))).not.toContain('Más › Informes › Reportes');
+    expect(lineas(persona('gestor'), { excepciones: { 'reports.view': true } })).toContain('Más › Informes › Reportes');
   });
 
   it('con el módulo apagado no sale, aunque tenga el permiso', () => {
-    expect(lineas(persona('gestor'), { modules: { products: false } })).not.toContain('Académico › Productos');
+    expect(lineas(persona('gestor'), { modules: { products: false } })).not.toContain('Más › Productos › Productos');
   });
 
   it('lo que sigue por rol (`seguirPorRol`) no le sale a la gestora aunque su rol traiga el permiso', () => {
@@ -100,8 +100,8 @@ describe('menú por permiso, no por rol', () => {
     const exc = { 'products.view': true, 'reports.view': true };
     for (const r of ['tutor', 'colaborador', 'tutor_redactor']) {
       const menu = lineas(persona(r), { excepciones: exc });
-      expect(menu, r).not.toContain('Académico › Productos');
-      expect(menu, r).not.toContain('Análisis › Reportes');
+      expect(menu, r).not.toContain('Más › Productos › Productos');
+      expect(menu, r).not.toContain('Más › Informes › Reportes');
     }
   });
 });

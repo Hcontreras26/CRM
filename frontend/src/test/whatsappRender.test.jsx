@@ -57,7 +57,7 @@ describe('AvisoDeLlamada · el cartel de llamada entrante', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
     expect(screen.getByText('Marta Ruiz')).toBeTruthy();
     expect(screen.getByText(/Cógela en tu móvil/i)).toBeTruthy();
-    expect(screen.getByText(/sonando 7s/)).toBeTruthy();
+    expect(screen.getByText(/Sonando 7s/)).toBeTruthy();
     // Y no promete un boton de contestar, que no existe.
     expect(screen.queryByText(/contestar|descolgar/i)).toBeNull();
   });

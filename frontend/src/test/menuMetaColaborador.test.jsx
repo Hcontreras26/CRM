@@ -7,7 +7,7 @@ const can = (lista) => (k) => lista.includes(k);
 function loQueVe(roles, permisos) {
   const c = can(permisos);
   const pasa = (item) => pasaPermisoDeRoles(item, c) && canSeeItem(item, roles, {}, 'crm', false, { role: roles[0] }, c);
-  return NAV_SECTIONS.flatMap((s) => s.items).filter(pasa)
+  return NAV_SECTIONS.flatMap((s) => s.items).filter((it) => (it.agrupa ? it.children.some(pasa) : pasa(it)))
     .flatMap((it) => (it.children ? it.children.filter(pasa) : [it])).map((it) => it.to).filter(Boolean);
 }
 const COLABORADOR = ['tasks.view_own', 'tasks.create', 'tasks.edit', 'facturas_colaborador.subir'];

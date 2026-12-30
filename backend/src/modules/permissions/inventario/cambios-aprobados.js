@@ -793,6 +793,22 @@ export const CAMBIOS_DE_MENU = [
     aprobadoPor: 'Diego, 11/12',
   },
   {
+    id: 'menu-notificaciones-tutora-1420',
+    que: '«Sistema › Notificaciones» para quien es SOLO tutora: la pantalla entera de sus avisos y «Qué avisos quiero». La campana ya la veía y el servidor ya le dejaba `/api/notifications`; faltaban la ruta (la echaba a «Mi campus») y la entrada del menú.',
+    motivo: 'CRM#1420 (Diego, 08/12): «La tutora en Notificaciones: sí, que entre». Solo sus avisos: el servidor le devuelve los suyos y nada más.',
+    perfiles: { tutor: ['+ Sistema › Notificaciones'] },
+    rutas: { 'Sistema › Notificaciones': 'GET /api/notifications/' },
+    aprobadoPor: 'Diego, 08/12',
+  },
+  {
+    id: 'menu-notificaciones-colaborador-1420',
+    que: '«Sistema › Notificaciones» también para quien es SOLO colaborador o SOLO tutora redactora, por lo mismo que la tutora: tienen la misma campana y «Ver todas» los devolvía al tablero.',
+    motivo: 'Encontrado al hacer el de la tutora (CRM#1420); Diego lo aprobó el 14/12 para colaborador y tutora redactora.',
+    perfiles: { colaborador: ['+ Sistema › Notificaciones'] },
+    rutas: { 'Sistema › Notificaciones': 'GET /api/notifications/' },
+    aprobadoPor: 'Diego, 14/12',
+  },
+  {
     id: 'menu-app-escritorio-1572',
     que: '«WhatsApp › App de escritorio», nueva: bajar la app de Windows que manda los chats al CRM cada noche, sacar su código y ver cómo va. La ve quien ya tiene «Usar su WhatsApp» (`whatsapp.usar`): los mismos que ven «WhatsApp › Conexión». La tabla de todo el equipo pide además `whatsapp.supervisar`.',
     motivo: 'CRM#1572 (encargo de Carlos, 16/12). Diego decidió la app (19/12) y aprobó fusionar la PR #1613. Solo añade en WhatsApp: nadie pierde nada.',
@@ -801,6 +817,17 @@ export const CAMBIOS_DE_MENU = [
       .map((perfil) => [perfil, ['+ Principal › WhatsApp › App de escritorio']])),
     rutas: { 'Principal › WhatsApp › App de escritorio': 'GET /api/whatsapp-app/mia' },
     aprobadoPor: 'Diego, 19/12',
+  },
+  {
+    id: 'menu-cifras-1441',
+    que: '«Más › Informes › Cifras»: el ranking del equipo, los productos vendidos, el embudo y la actividad que antes iban plegados debajo de «Hoy». Los mismos datos y los mismos permisos que «Hoy»; la gestora llega desde el enlace «Ver cifras» de su «Hoy».',
+    motivo: 'Rediseño (CRM#1441, pasada 3): «Hoy» se queda con lo del día y lo demás pasa a su pantalla. No cambia el acceso: la pantalla usa las mismas consultas que «Hoy».',
+    // Solo menú: la página pide lo mismo que «Hoy», sin ruta nueva en el servidor.
+    soloMenu: true,
+    perfiles: Object.fromEntries(['superadmin', 'admin', 'soporte', 'gestora+admin']
+      .map((perfil) => [perfil, ['+ Más › Informes › Cifras']])),
+    rutas: { 'Más › Informes › Cifras': null },
+    aprobadoPor: 'Diego, 28/12 (CRM#1441)',
   },
   {
     id: 'menu-lectura-de-mensajes-con-ia',

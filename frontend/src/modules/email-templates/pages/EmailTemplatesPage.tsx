@@ -1,16 +1,21 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useId, useRef } from 'react';
 import DOMPurify from 'dompurify';
 import { Plus, EnvelopeSimple, Pencil, Trash, Eye, FloppyDisk, X } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCampusDeLaPantalla } from '@/shared/hooks/useCampusDeLaPantalla';
 import ElegirCampus from '@/shared/components/ui/ElegirCampus';
 import { toast } from '@/shared/hooks/useToast';
+import NoSeHaPodidoLeer from '@/shared/components/ui/NoSeHaPodidoLeer';
 import { avisoDeLoQueFalta, type Falta } from '@/shared/lib/loQueFalta';
 import { emailTemplatesApi, type EmailTemplate, type TemplateVariable } from '../api/templates.api';
 import Field from '@/shared/components/ui/Field';
 import { inputClass } from '@/shared/lib/ui';
 import usePermission from '@/shared/hooks/usePermission';
+import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 export default function EmailTemplatesPage() {
   const { user } = useAuth();
@@ -26,12 +31,18 @@ export default function EmailTemplatesPage() {
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [variables, setVariables] = useState<TemplateVariable[]>([]);
   const [loading, setLoading] = useState(true);
+  // Sin esto, con la red cortada decía «No hay plantillas».
+  const [fallo, setFallo] = useState(false);
   const [editing, setEditing] = useState<EmailTemplate | 'new' | null>(null);
   const [previewHtml, setPreviewHtml] = useState<{ subject: string; body_html: string } | null>(null);
+  // Borrar se pregunta con la ventana del CRM, no con la del navegador (CRM#1421).
+  const [aBorrar, setABorrar] = useState<EmailTemplate | null>(null);
+  const [borrando, setBorrando] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!activeProject?.id) return;
     setLoading(true);
+    setFallo(false);
     try {
       const [listRes, varsRes] = await Promise.all([
         emailTemplatesApi.list(activeProject.id, true),
@@ -39,6 +50,8 @@ export default function EmailTemplatesPage() {
       ]);
       if (listRes.success && listRes.data) setTemplates(listRes.data);
       if (varsRes.success && varsRes.data) setVariables(varsRes.data);
+    } catch {
+      setFallo(true);
     } finally { setLoading(false); }
   }, [activeProject?.id]);
 
@@ -61,16 +74,22 @@ export default function EmailTemplatesPage() {
     }
   }
 
-  async function handleDelete(t: EmailTemplate) {
+  function handleDelete(t: EmailTemplate) {
     if (!activeProject?.id) return;
-    if (!confirm(`¿Eliminar la plantilla "${t.name}"?`)) return;
+    setABorrar(t);
+  }
+
+  async function confirmarBorrado() {
+    if (!aBorrar || !activeProject?.id) return;
+    setBorrando(true);
     try {
-      await emailTemplatesApi.remove(t.id, activeProject.id);
+      await emailTemplatesApi.remove(aBorrar.id, activeProject.id);
       toast({ title: 'Plantilla eliminada' });
+      setABorrar(null);
       refresh();
     } catch (e: unknown) {
       toast({ title: 'No se pudo eliminar la plantilla', description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
-    }
+    } finally { setBorrando(false); }
   }
 
   async function handlePreview(t: EmailTemplate) {
@@ -84,7 +103,7 @@ export default function EmailTemplatesPage() {
   }
 
   return (
-    <div className="space-y-6 pb-8">
+    <Pantalla>
       <PageHeader
         title="Plantillas de email"
         backTo="/configuracion"
@@ -93,73 +112,87 @@ export default function EmailTemplatesPage() {
         actions={isAdmin && can('email_templates.create') ? (
           <button
             onClick={() => setEditing('new')}
-            className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
+            className={buttonVariants()}
           >
-            <Plus size={14} weight="bold" /> Nueva plantilla
+            <Plus size={14} /> Nueva plantilla
           </button>
         ) : undefined}
       />
 
-      <ElegirCampus campus={campus} que="sus plantillas" />
+      {!campus.fijo && campus.opciones?.length > 0 && (
+        <div className="border-b border-border bg-card px-4 py-2.5 lg:px-6"><ElegirCampus campus={campus} que="sus plantillas" /></div>
+      )}
 
       {!campus.id ? (
-        <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+        <p className="border-b border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">
           Elige el campus: cada uno tiene sus plantillas.
         </p>
       ) : loading ? (
-        <div className="grid gap-3 md:grid-cols-2">
-          {[1, 2].map(i => <div key={i} className="h-32 bg-muted/30 rounded-xl animate-pulse" />)}
+        <div className="divide-y divide-border border-b border-border bg-card">
+          {[1, 2].map(i => <div key={i} className="h-16 mx-4 my-3 bg-muted/30 rounded-md animate-pulse lg:mx-6" />)}
         </div>
+      ) : fallo ? (
+        <NoSeHaPodidoLeer que="las plantillas" onReintentar={refresh} />
       ) : templates.length === 0 ? (
-        <div className="bg-muted/40 border border-border rounded-xl p-10 text-center">
-          <EnvelopeSimple size={32} weight="duotone" className="mx-auto mb-2 text-muted-foreground/60" />
+        <div className="border-b border-border bg-card px-4 py-10 text-center lg:px-6">
+          <EnvelopeSimple size={28} className="mx-auto mb-2 text-muted-foreground/60" />
           <p className="text-sm font-medium">No hay plantillas en este proyecto</p>
           <p className="text-xs text-muted-foreground mt-0.5">Crea una y úsala desde la ficha de cada lead.</p>
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="divide-y divide-border border-b border-border bg-card">
           {templates.map(t => (
-            <article key={t.id} className={`bg-card border border-border rounded-xl p-4 ${!t.active ? 'opacity-60' : ''}`}>
-              <div className="flex items-start justify-between gap-2 mb-2">
+            <article key={t.id} className={`flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 lg:px-6 ${!t.active ? 'opacity-60' : ''}`}>
+              <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 min-w-0">
-                    <h3 className="font-semibold text-sm truncate">{t.name}</h3>
+                    <h3 className="font-medium text-sm truncate">{t.name}</h3>
                     {/* Una plantilla comun sale en TODOS los proyectos. Sin
                         decirlo, alguien cambia aqui un texto de toda la casa
                         creyendo que toca solo el suyo. */}
                     {t.project_id === null && (
                       <span title="Común a todos los proyectos"
-                        className="shrink-0 text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                        className="shrink-0 text-[11px] font-medium px-1.5 py-px rounded-full bg-primary/10 text-primary">
                         De la casa
                       </span>
                     )}
                   </div>
-                  <p className="text-[12px] text-muted-foreground truncate">{t.subject}</p>
+                  <p className="text-xs text-muted-foreground truncate">{t.subject}</p>
                 </div>
-                {!t.active && <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Inactiva</span>}
+                {!t.active && <span className="shrink-0 text-[11px] font-medium px-1.5 py-px rounded-full bg-muted text-muted-foreground">Inactiva</span>}
               </div>
-              {t.description && <p className="text-[11px] text-muted-foreground line-clamp-2 mb-2">{t.description}</p>}
-              <div className="flex gap-1.5 flex-wrap">
+              {t.description && <p className="text-xs text-muted-foreground line-clamp-2 sm:max-w-xs">{t.description}</p>}
+              <div className="flex shrink-0 gap-1 flex-wrap">
                 <button
                   onClick={() => handlePreview(t)}
-                  className="inline-flex items-center gap-1 h-7 px-2 rounded border border-border bg-card text-[11px] hover:bg-muted"
+                  className="inline-flex items-center gap-1 h-7 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
-                  <Eye size={11} /> Preview
+                  <Eye size={11} /> Vista previa
                 </button>
                 {isAdmin && can('email_templates.edit') && (
                   <>
-                    <button
-                      onClick={() => setEditing(t)}
-                      className="inline-flex items-center gap-1 h-7 px-2 rounded border border-border bg-card text-[11px] hover:bg-muted"
-                    >
-                      <Pencil size={11} /> Editar
-                    </button>
-                    <button
-                      onClick={() => handleDelete(t)}
-                      className="inline-flex items-center gap-1 h-7 px-2 rounded border border-border bg-card text-[11px] text-destructive hover:bg-destructive-soft"
-                    >
-                      <Trash size={11} /> Eliminar
-                    </button>
+                    {/* Una «De la casa» la cambia solo quien tiene su permiso:
+                        guardarla cambia la de todos los campus (CRM#1421,
+                        Diego 14/12). Es el mismo que pide el servidor. */}
+                    {(t.project_id !== null || can('email_templates.comunes')) && (
+                      <button
+                        onClick={() => setEditing(t)}
+                        className="inline-flex items-center gap-1 h-7 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                      >
+                        <Pencil size={11} /> Editar
+                      </button>
+                    )}
+                    {/* Una «De la casa» no se borra: sale en todos los campus
+                        (CRM#1421). Y borrar pide su propio permiso, el que pide
+                        el servidor, no el de editar. */}
+                    {t.project_id !== null && can('email_templates.delete') && (
+                      <button
+                        onClick={() => handleDelete(t)}
+                        className="inline-flex items-center gap-1 h-7 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                      >
+                        <Trash size={11} /> Eliminar
+                      </button>
+                    )}
                   </>
                 )}
               </div>
@@ -177,24 +210,44 @@ export default function EmailTemplatesPage() {
         />
       )}
 
-      {previewHtml && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setPreviewHtml(null)}>
-          <div className="bg-card rounded-xl border border-border shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-5 py-3 border-b border-border">
-              <div>
-                <p className="text-secundario text-muted-foreground">Asunto</p>
-                <h3 className="font-semibold text-sm">{previewHtml.subject}</h3>
-              </div>
-              <button onClick={() => setPreviewHtml(null)} aria-label="Cerrar" className="p-1.5 rounded-md hover:bg-muted">
-                <X size={16} />
-              </button>
-            </div>
-            <div className="flex-1 overflow-auto p-5">
-              <div className="prose prose-sm dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(previewHtml.body_html) }} />
-            </div>
+      {previewHtml && <VistaPrevia vista={previewHtml} onClose={() => setPreviewHtml(null)} />}
+
+      <ConfirmDialog
+        open={!!aBorrar}
+        title="Eliminar plantilla"
+        message={aBorrar ? `Se eliminará la plantilla «${aBorrar.name}». No se puede deshacer.` : ''}
+        confirmLabel="Eliminar"
+        tone="destructive"
+        loading={borrando}
+        onConfirm={confirmarBorrado}
+        onCancel={() => setABorrar(null)}
+      />
+    </Pantalla>
+  );
+}
+
+/** La vista previa: una ventana de verdad, como la de editar (CRM#1421). */
+function VistaPrevia({ vista, onClose }: { vista: { subject: string; body_html: string }; onClose: () => void }) {
+  const ventana = useRef<HTMLDivElement>(null);
+  const tituloId = useId();
+  useModalAccesible(ventana, { onClose });
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => onClose()}>
+      <div ref={ventana} role="dialog" aria-modal="true" aria-labelledby={tituloId}
+        className="bg-card rounded-xl border border-border shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-5 py-3 border-b border-border">
+          <div>
+            <p className="text-secundario text-muted-foreground">Asunto</p>
+            <h3 id={tituloId} className="font-semibold text-sm">{vista.subject}</h3>
           </div>
+          <button onClick={() => onClose()} aria-label="Cerrar" className="p-1.5 rounded-md hover:bg-muted">
+            <X size={16} />
+          </button>
         </div>
-      )}
+        <div className="flex-1 overflow-auto p-5">
+          <div className="prose prose-sm dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(vista.body_html) }} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -210,6 +263,11 @@ function TemplateEditorDialog({ template, variables, onClose, onSave }: {
   const [body, setBody] = useState(template?.body_html || '');
   const [description, setDescription] = useState(template?.description || '');
   const [saving, setSaving] = useState(false);
+  // Una ventana de verdad (CRM#1421): se anuncia, el foco entra en el nombre y
+  // vuelve al botón que la abrió, Tab no sale y Escape cierra (no mientras guarda).
+  const ventana = useRef<HTMLDivElement>(null);
+  const tituloId = useId();
+  useModalAccesible(ventana, { onClose, bloqueado: saving });
 
   async function submit() {
     // Que diga CUÁLES faltan, con el nombre que se ve en pantalla, y con el
@@ -233,17 +291,24 @@ function TemplateEditorDialog({ template, variables, onClose, onSave }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
-      <div className="bg-card rounded-xl border border-border shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col" onClick={e => e.stopPropagation()}>
+      <div ref={ventana} role="dialog" aria-modal="true" aria-labelledby={tituloId}
+        className="bg-card rounded-xl border border-border shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
-          <h3 className="font-semibold text-sm">{template ? `Editar plantilla — ${template.name}` : 'Nueva plantilla'}</h3>
+          <h3 id={tituloId} className="font-semibold text-sm">{template ? `Editar plantilla — ${template.name}` : 'Nueva plantilla'}</h3>
           <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-md hover:bg-muted">
             <X size={16} />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+          {/* Quien la edita tiene que saber que no toca solo la suya. */}
+          {template?.project_id === null && (
+            <p role="note" className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm">
+              <strong>Es común a todos los campus.</strong> Lo que guardes aquí cambia esta plantilla en todos, no solo en este.
+            </p>
+          )}
           <Field label="Nombre interno" required htmlFor="plantilla-nombre">
-            <input autoComplete="off" id="plantilla-nombre" value={name} onChange={e => setName(e.target.value)} className={inputClass} placeholder="ej: Bienvenida tras conversión" maxLength={120} />
+            <input data-autofocus autoComplete="off" id="plantilla-nombre" value={name} onChange={e => setName(e.target.value)} className={inputClass} placeholder="Ej: Bienvenida tras conversión" maxLength={120} />
           </Field>
           <Field label="Asunto" required htmlFor="plantilla-asunto">
             <input autoComplete="off" id="plantilla-asunto" value={subject} onChange={e => setSubject(e.target.value)} className={inputClass} placeholder="Hola {{lead.nombre}}, ..." maxLength={500} />
@@ -267,8 +332,8 @@ function TemplateEditorDialog({ template, variables, onClose, onSave }: {
         </div>
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/20">
-          <button onClick={onClose} disabled={saving} className="h-9 px-4 rounded-md border border-border bg-card text-sm hover:bg-muted">Cancelar</button>
-          <button onClick={submit} disabled={saving} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+          <button onClick={onClose} disabled={saving} className="h-8 px-4 rounded-md border border-border bg-card text-sm hover:bg-muted">Cancelar</button>
+          <button onClick={submit} disabled={saving} className={buttonVariants()}>
             <FloppyDisk size={14} weight="bold" /> {saving ? 'Guardando…' : 'Guardar'}
           </button>
         </div>
@@ -286,7 +351,7 @@ function VariablePicker({ variables, onPick }: { variables: TemplateVariable[]; 
           type="button"
           onClick={() => onPick(v.token)}
           title={v.desc}
-          className="text-[10px] font-mono h-5 px-1.5 rounded bg-muted hover:bg-primary/10 hover:text-primary border border-border transition-colors"
+          className="text-[11px] font-mono h-5 px-1.5 rounded bg-muted hover:bg-primary/10 hover:text-primary border border-border transition-colors"
         >
           {v.token}
         </button>

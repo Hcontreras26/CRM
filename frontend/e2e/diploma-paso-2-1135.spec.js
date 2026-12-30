@@ -46,7 +46,8 @@ const solicitud = (id, nombre, extra = {}) => ({
   curso: { ref: 12, nombre: 'Máster en Psicología Clínica y de la Salud' }, notaFinal: 8.5, umbral: 5, completado: true,
   actividades: { total: 6, calificadas: 6 }, propuesto: true, nexpediente: null,
   solicitud: { en: '2026-11-20T09:00:00Z', nombre }, decision: null, crm: { ventas: 1, pagado: true }, edicion: null, firma: null,
-  programaCrm: { programa: { horas: 1500, modulos: [{ titulo: 'Módulo 1' }] }, formacion: null, motivo: null, editado: false, elegida: false },
+  // #1340: con el temario revisado (formación elegida), para que la fila ofrezca «Aprobar y emitir».
+  programaCrm: { programa: { horas: 1500, modulos: [{ titulo: 'Módulo 1' }] }, formacion: null, motivo: null, editado: false, elegida: true },
   confirmacion: null,
   ...extra,
 });

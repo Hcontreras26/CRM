@@ -164,14 +164,19 @@ export const PUERTAS = [
     condicion: 'rechazar un Claude conectado a la URL de otra persona',
   },
   {
-    id: 'mcp.asociar_cobros', modulo: 'mcp', regla: 'soloSuperadmin',
-    donde: 'mcp.server.js · atenderPeticion (puedeAsociarCobros)', controladores: ['atenderPeticion'],
-    condicion: 'asociar cobros de Stripe desde Claude (tarea 2059)',
-  },
-  {
     id: 'whatsapp.evaluar_ia', modulo: 'mcp', regla: 'soloSuperadmin',
     donde: 'mcp.server.js · atenderPeticion (puedeEvaluarIA)', controladores: ['atenderPeticion'],
     condicion: 'las herramientas del seguimiento de WhatsApp con IA (CRM#1572)',
+  },
+  {
+    id: 'mcp.escribir_prospectos', modulo: 'mcp', regla: 'soloSuperadmin',
+    donde: 'mcp.server.js · atenderPeticion (puedeEscribirProspectos)', controladores: ['atenderPeticion'],
+    condicion: 'las herramientas que cambian prospectos desde Claude (CRM#1622)',
+  },
+  {
+    id: 'mcp.asociar_cobros', modulo: 'mcp', regla: 'soloSuperadmin',
+    donde: 'mcp.server.js · atenderPeticion (puedeAsociarCobros)', controladores: ['atenderPeticion'],
+    condicion: 'asociar cobros de Stripe desde Claude (tarea 2059)',
   },
 
   // ── WhatsApp ──
@@ -208,6 +213,15 @@ export const PUERTAS = [
     condicion: 'registrar una venta que no es de nadie («sin gestora»)',
   },
 
+  // ── Plantillas de correo ──
+  {
+    // CRM#1421 (Diego, 14/12): una «De la casa» (`project_id` NULL) sale en
+    // todos los campus. Antes de la tanda 9b nadie podía guardarla (403 en
+    // getById, también la superadmin); ahora, solo con su permiso.
+    id: 'email-templates.comunes', modulo: 'email-templates', regla: 'soloSuperadmin',
+    donde: 'email-templates.controller.js · update · tienePermiso(email_templates.comunes)', controladores: ['update'],
+    condicion: 'guardar o desactivar una plantilla «De la casa», común a todos los campus',
+  },
   // ── Conectores y webhooks de salida ──
   {
     id: 'connectors.sistema', modulo: 'connectors', regla: 'soloSuperadmin',

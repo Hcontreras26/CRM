@@ -8,6 +8,7 @@ import { findAll as clientesDeLeads } from '../leads/lead.model.js';
 import { comoIds } from '../../shared/utils/roles.js';
 // La parte de cada gestora en una venta compartida: UNA sola forma (#1257).
 import { esDeLaGestora } from '../conversions/parteDeGestora.js';
+import { FACTURA_REAL } from '../invoices/clase.sql.js';
 import { getTree as arbolDeCategorias } from '../product-categories/category.model.js';
 import * as nomina from '../payroll/payroll.model.js';
 import { claseDe, metaDe } from '../notifications/tipos.js';
@@ -585,7 +586,7 @@ function filtrosVentas({ projectIds, responsableId, vendedoraId, facturada, desd
   // ni proformas ni canceladas).
   if (facturada === true || facturada === false) {
     f.cond.push(`${facturada ? '' : 'NOT '}EXISTS (SELECT 1 FROM invoices i
-       WHERE i.tipo <> 'proforma' AND i.estado <> 'cancelada'
+       WHERE ${FACTURA_REAL}
          AND (i.conversion_id = c.id OR i.payment_id IN (SELECT cp2.id FROM conversion_payments cp2 WHERE cp2.conversion_id = c.id)))`);
   }
   if (desde) f.add('c.fecha_conversion >= ?::date', desde);

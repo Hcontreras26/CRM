@@ -10,9 +10,10 @@ import {
 } from '@/shared/lib/format';
 
 describe('formatCurrency', () => {
-  it('formatea con dos decimales y símbolo €', () => {
+  it('formatea con dos decimales, punto de miles y símbolo €', () => {
+    // Desde la pasada 2 del rediseño, el punto de miles también a cuatro cifras.
     const r = formatCurrency(1234.5);
-    expect(r).toContain('1234,50');
+    expect(r).toContain('1.234,50');
     expect(r).toContain('€');
   });
 
@@ -31,7 +32,7 @@ describe('formatCurrencyShort', () => {
   it('redondea a entero (sin decimales)', () => {
     const r = formatCurrencyShort(1234.5);
     expect(r).not.toMatch(/,/);
-    expect(r).toMatch(/123[45]/);
+    expect(r).toMatch(/1\.?23[45]/);
   });
 });
 

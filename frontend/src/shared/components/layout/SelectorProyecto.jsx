@@ -1,9 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
-import { CaretDown } from '@phosphor-icons/react';
+import { FunnelSimple, CaretDown } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import Portal from '@/shared/components/ui/portal';
 import { cn } from '@/shared/lib/utils';
-import { ProjectAvatar } from '@/shared/components/ui/ProjectAvatar';
+import { ProjectAvatar, resolverLogoEmpresa } from '@/shared/components/ui/ProjectAvatar';
+import { MARCA } from '@/shared/config/marca';
+
+// El logo del CRM en el menú: lo de delante de la marca («360 CRM» → «360»).
+const LOGO = MARCA.split(' ')[0];
 
 /**
  * En qué marca estás, y cómo cambiarla.
@@ -21,7 +25,33 @@ import { ProjectAvatar } from '@/shared/components/ui/ProjectAvatar';
  * Va con `Portal` porque el desplegable tiene que salirse de su contenedor: en
  * la cabecera, que es `sticky` y estrecha, si no se recorta.
  */
-export default function SelectorProyecto({ compacto = false, className }) {
+/**
+ * La marca de la cabecera del menú en el PC: la de la empresa o el proyecto en
+ * el que estás, no la del CRM. Con un proyecto, su logo (o sus iniciales si no
+ * tiene; el emoji no, que en el menú no van); con una empresa, su logo; con
+ * «Todos los proyectos», o sin logo de empresa, el del CRM, que es lo único que
+ * los abarca a todos.
+ */
+function MarcaLateral({ proyecto, empresa }) {
+  const [fallo, setFallo] = useState(false);
+  const logoEmpresa = empresa ? resolverLogoEmpresa(empresa) : null;
+  useEffect(() => { setFallo(false); }, [logoEmpresa]);
+  if (empresa && logoEmpresa && !fallo) {
+    return (
+      <span aria-hidden="true" className="flex h-6 w-6 flex-none items-center justify-center overflow-hidden rounded-md bg-white ring-1 ring-black/5 dark:ring-white/10">
+        <img src={logoEmpresa} alt="" width={18} height={18} className="h-full w-full object-contain p-[2px]" onError={() => setFallo(true)} />
+      </span>
+    );
+  }
+  if (!empresa && proyecto && proyecto.id !== -1) {
+    return <span aria-hidden="true" className="flex-none"><ProjectAvatar project={proyecto} size="xs" soloIniciales /></span>;
+  }
+  return <span aria-hidden="true" className="grid h-6 w-6 flex-none place-items-center rounded-md bg-foreground text-[11px] font-bold tracking-tight text-background">{LOGO}</span>;
+}
+
+// `chip`: el del «Más» del móvil (#1441), una píldora de una línea, sin logo.
+// `lateral`: la cabecera del menú en el PC (#1441): el logo, el nombre y la flecha, sin borde.
+export default function SelectorProyecto({ compacto = false, chip = false, lateral = false, filtro = false, className }) {
   const { activeProject, projects, switchProject, activeIssuer, switchIssuer } = useProjectContext();
   const [abierto, setAbierto] = useState(false);
   const [pos, setPos] = useState(null);
@@ -122,6 +152,8 @@ export default function SelectorProyecto({ compacto = false, className }) {
   let ultimaSociedad;
 
   return (
+    // `filtro`: el mismo selector como botón de la cabecera de una pantalla (Hoy, #1441).
+    // El recorrido busca el primero que se ve, que es el del menú.
     <div className={cn('relative min-w-0', className)} data-recorrido="cabecera-proyecto">
       <button
         type="button"
@@ -132,14 +164,33 @@ export default function SelectorProyecto({ compacto = false, className }) {
         aria-label={`Selector de proyecto. Ahora: ${etiquetaCompleta}`}
         title={etiquetaCompleta}
         className={cn(
-          'flex items-center rounded-md border border-border bg-card text-normal font-medium',
+          'flex items-center rounded-md border border-border bg-card text-sm font-medium',
           'outline-none transition-colors hover:bg-muted',
           'focus:border-ring focus:ring-2 focus:ring-ring/20',
-          compacto ? 'h-9 w-9 justify-center' : 'min-h-9 min-w-0 gap-2 py-1 pl-1.5 pr-2',
+          lateral ? 'h-9 w-full min-w-0 gap-[9px] border-transparent bg-transparent px-1.5 text-sm font-semibold hover:bg-lienzo/70'
+          : filtro ? 'h-8 min-w-0 gap-[7px] rounded-md px-3'
+          : chip ? 'h-7 min-w-0 gap-1.5 px-2.5 font-normal text-muted-foreground'
+            : compacto ? 'h-8 w-8 justify-center' : 'min-h-8 min-w-0 gap-2 py-0.5 pl-1 pr-2',
         )}
       >
-        <ProjectAvatar project={activeProject} size="sm" />
-        {!compacto && (
+        {filtro ? (
+          <>
+            <FunnelSimple size={16} weight="regular" aria-hidden="true" className="shrink-0" />
+            <span className="min-w-0 max-w-[14rem] truncate">{etiquetaActual}</span>
+          </>
+        ) : lateral ? (
+          <>
+            <MarcaLateral proyecto={activeProject} empresa={activeIssuer} />
+            <span className="min-w-0 truncate">{etiquetaActual}</span>
+            <CaretDown size={16} weight="regular" className="shrink-0 text-tenue" />
+          </>
+        ) : chip ? (
+          <>
+            <span className="min-w-0 max-w-[12rem] truncate">{etiquetaActual}</span>
+            <CaretDown size={16} weight="regular" className="shrink-0" />
+          </>
+        ) : <ProjectAvatar project={activeProject} size="sm" />}
+        {!compacto && !chip && !lateral && !filtro && (
           <>
             {/* La cuenta va DEBAJO, no al lado. En la misma linea le quitaba el
                 ancho al nombre y «CEDIA Investigacion y Desarrollo» se quedaba
@@ -148,12 +199,12 @@ export default function SelectorProyecto({ compacto = false, className }) {
             <span className="min-w-0 max-w-[12rem] flex-1 text-left leading-tight">
               <span className="block truncate">{etiquetaActual}</span>
               {activeIssuer && (
-                <span className="block text-secundario font-bold uppercase tracking-wide text-info-soft-foreground">
+                <span className="block text-secundario font-medium text-info-soft-foreground">
                   {activeIssuer.campus.length} campus
                 </span>
               )}
             </span>
-            <CaretDown size={12} weight="bold" className="shrink-0 text-muted-foreground" />
+            <CaretDown size={16} className="shrink-0 text-muted-foreground" />
           </>
         )}
       </button>
@@ -180,7 +231,7 @@ export default function SelectorProyecto({ compacto = false, className }) {
                   <ProjectAvatar project={{ isAll: true }} size="sm" />
                   <span className="flex-1 truncate">Todos los proyectos</span>
                   <span className="rounded bg-info-soft px-1.5 py-0.5 text-secundario font-bold text-info-soft-foreground">
-                    vista global
+                    Vista global
                   </span>
                 </button>
               </li>
@@ -206,7 +257,7 @@ export default function SelectorProyecto({ compacto = false, className }) {
                             activeIssuer?.id === Number(p.sociedad_emisora_id) && 'bg-secondary',
                           )}
                         >
-                          <span title={soc} className="min-w-0 flex-1 truncate text-tabla uppercase text-muted-foreground/60">
+                          <span title={soc} className="min-w-0 flex-1 truncate text-xs text-muted-foreground/70">
                             {soc}
                           </span>
                           <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-secundario font-semibold text-muted-foreground">
@@ -216,7 +267,7 @@ export default function SelectorProyecto({ compacto = false, className }) {
                       </li>
                     ) : (
                       // «Sin sociedad» no es una sociedad: no hay nada que sumar.
-                      <div className="select-none px-2 pb-0.5 pt-2 text-tabla uppercase text-muted-foreground/60">
+                      <div className="select-none px-2 pb-0.5 pt-2 text-xs text-muted-foreground/70">
                         {soc || 'Sin sociedad'}
                       </div>
                     )

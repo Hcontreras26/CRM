@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import DOMPurify from 'dompurify';
-import { EnvelopeSimple, PaperPlaneTilt, CaretDown, CaretRight, Spinner } from '@phosphor-icons/react';
+import { PaperPlaneTilt, CaretDown, CaretRight, Spinner } from '@phosphor-icons/react';
 import { leadEmailsApi, type LeadEmail } from '../api/lead-emails.api';
 import { lista } from '@/shared/lib/lista';
 
@@ -9,6 +9,8 @@ interface LeadEmailsCardProps {
   hasEmail: boolean;
   onCompose: () => void;
   refreshKey?: number; // change to force re-fetch (e.g. tras enviar)
+  /** Cuántos correos hay al cargar (-1 si falló): la ficha esconde la sección si no hay ninguno. */
+  alCargar?: (n: number) => void;
 }
 
 function formatDateTime(iso: string): string {
@@ -18,7 +20,7 @@ function formatDateTime(iso: string): string {
   });
 }
 
-export default function LeadEmailsCard({ leadId, hasEmail, onCompose, refreshKey }: LeadEmailsCardProps) {
+export default function LeadEmailsCard({ leadId, hasEmail, onCompose, refreshKey, alCargar }: LeadEmailsCardProps) {
   const [emails, setEmails] = useState<LeadEmail[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
@@ -31,14 +33,14 @@ export default function LeadEmailsCard({ leadId, hasEmail, onCompose, refreshKey
       try {
         const res = await leadEmailsApi.list(leadId);
         if (cancelled) return;
-        if (res.success && res.data) setEmails(lista(res.data));
-        else setError('No se pudo cargar el historial');
+        if (res.success && res.data) { const l = lista<LeadEmail>(res.data); setEmails(l); alCargar?.(l.length); }
+        else { setError('No se pudo cargar el historial'); alCargar?.(-1); }
       } catch (e: unknown) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Error de red');
+        if (!cancelled) { setError(e instanceof Error ? e.message : 'Error de red'); alCargar?.(-1); }
       }
     })();
     return () => { cancelled = true; };
-  }, [leadId, refreshKey]);
+  }, [leadId, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function toggle(id: number): void {
     setExpanded(prev => {
@@ -53,7 +55,7 @@ export default function LeadEmailsCard({ leadId, hasEmail, onCompose, refreshKey
     <div className="bg-card p-5 rounded-lg border border-border">
       <div className="flex items-center justify-between mb-3 gap-3">
         <h3 className="font-semibold flex items-center gap-2">
-          <EnvelopeSimple size={16} weight="regular" /> Emails enviados
+          Emails enviados
           {emails && emails.length > 0 && (
             <span className="text-xs font-medium text-muted-foreground tabular-nums">({emails.length})</span>
           )}
@@ -104,12 +106,12 @@ export default function LeadEmailsCard({ leadId, hasEmail, onCompose, refreshKey
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-sm truncate">{e.subject}</span>
-                      <time className="text-[11px] text-muted-foreground tabular-nums shrink-0">
+                      <time className="text-xs text-muted-foreground tabular-nums shrink-0">
                         {formatDateTime(e.sent_at)}
                       </time>
                     </div>
                     {e.user_nombre && (
-                      <p className="text-[11px] text-muted-foreground mt-0.5">por {e.user_nombre}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">Por {e.user_nombre}</p>
                     )}
                   </div>
                 </button>
@@ -121,7 +123,7 @@ export default function LeadEmailsCard({ leadId, hasEmail, onCompose, refreshKey
                       dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(e.body_html) }}
                     />
                     {e.brevo_msg_id && (
-                      <p className="text-[10px] text-muted-foreground mt-2 font-mono">
+                      <p className="text-[11px] text-muted-foreground mt-2 font-mono">
                         Brevo ID: {e.brevo_msg_id}
                       </p>
                     )}

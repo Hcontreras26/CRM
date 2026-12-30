@@ -12,6 +12,7 @@ import { tienePermiso } from '../../shared/middleware/permissions.js';
 import { soloLoSuyo, alcanceComercial, alcanceDeLider, acotarAlAlcance, enElAlcance } from '../../shared/utils/roles.js';
 import { pluginMoodleActivo } from '../../shared/config/soloEnPruebas.js';
 import { avanceDelAlumno } from './avance-moodle.js';
+import { suspensionesDelAlumno, suspensionesListas } from './suspensiones-moodle.js';
 import { marcarPuedeEliminar, MOTIVO_CON_VENTA } from './puede-eliminar.js';
 import { marcarPuedeGestionarVenta } from './puede-gestionar-venta.js';
 import { textoFaltaPermiso } from '../../shared/utils/faltaPermiso.js';
@@ -158,11 +159,11 @@ export async function quickCounts(req, res, next) {
 export async function revisar(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
 
     if (!(await leadModel.sePuedeRevisar())) {
       throw new AppError(
-        'Todavia no se puede validar la base: falta aplicar la migracion 155.',
+        'Todavía no se puede validar la base: falta aplicar la migración 155.',
         503, 'MIGRATION_PENDING');
     }
     const parsed = revisarLeadSchema.safeParse(req.body);
@@ -202,7 +203,7 @@ export async function progresoRevision(req, res, next) {
       data: {
         ...progreso,
         aviso: progreso.disponible ? null
-          : 'Falta aplicar la migracion 155 (lead_revisiones): todavia no se puede validar la base.',
+          : 'Falta aplicar la migración 155 (lead_revisiones): todavía no se puede validar la base.',
       },
     });
   } catch (err) { next(err); }
@@ -312,7 +313,7 @@ export async function checkDuplicate(req, res, next) {
 export async function getById(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirQueSeaSuyo(req, id);
     const lead = await leadService.getById(id);
     await marcarPuedeGestionarVenta(req, lead);
@@ -351,7 +352,7 @@ export async function getById(req, res, next) {
 export async function avanceEnMoodle(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirQueSeaSuyo(req, id);
     if (!pluginMoodleActivo()) return res.json({ success: true, data: { disponible: false, campus: [] } });
     const { rows } = await query(
@@ -366,6 +367,28 @@ export async function avanceEnMoodle(req, res, next) {
 }
 
 /**
+ * Sus suspensiones y reactivaciones en Moodle (CRM#531): el estado por campus y el
+ * historial, de lo que avisa el plugin. Los mismos permisos que el avance en Moodle: su
+ * ficha (una gestora, solo los suyos) y, dentro, solo los campus de quien mira. Con
+ * SUSPENSIONES_MOODLE_EN_PRODUCCION apagado (o sin la migración 318), `disponible: false`.
+ */
+export async function suspensionesEnMoodle(req, res, next) {
+  try {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
+    await exigirQueSeaSuyo(req, id);
+    if (!(await suspensionesListas())) {
+      return res.json({ success: true, data: { disponible: false, suspendido: false, campus: [], historial: [] } });
+    }
+    const { rows } = await query('SELECT id, project_id FROM leads WHERE id = $1 AND deleted_at IS NULL', [id]);
+    if (!rows[0]) throw new AppError('Contacto no encontrado', 404, 'NOT_FOUND');
+    await exigirCampusSuyo(req, rows[0].project_id, 'Contacto no encontrado');
+    const campusPermitidos = veTodoElCrm(req.user) ? null : await campusDeLaPersona(req.user.userId);
+    res.json({ success: true, data: await suspensionesDelAlumno(id, { campusPermitidos }) });
+  } catch (err) { next(err); }
+}
+
+/**
  * El diploma del alumno en su ficha (#1135): las confirmaciones de datos unidas a ESTA
  * ficha (`diploma_confirmaciones.lead_id`, que ya es la de su campus) y en qué están:
  * datos pedidos, contestados o emitido. Mismo acceso que el resto de la ficha y, además,
@@ -374,7 +397,7 @@ export async function avanceEnMoodle(req, res, next) {
 export async function diplomaDelAlumno(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirQueSeaSuyo(req, id);
     const { rows } = await query('SELECT id, project_id FROM leads WHERE id = $1 AND deleted_at IS NULL', [id]);
     if (!rows[0]) throw new AppError('Contacto no encontrado', 404, 'NOT_FOUND');
@@ -454,7 +477,7 @@ export async function stats(req, res, next) {
 export async function changeStatus(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     // Una gestora, solo los suyos. Es la regla de negocio escrita, y aqui
     // faltaba: se comprobo con la sesion de Laura, que paso un lead de Diego a
     // «convertido» y recibio un 200. Anadir una NOTA al mismo lead si le daba
@@ -477,7 +500,7 @@ export async function addInteraction(req, res, next) {
   try {
     const id = parseInt(req.params.id);
     await exigirQueSeaSuyo(req, id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const parsed = createInteractionSchema.safeParse(req.body);
     if (!parsed.success) {
       throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
@@ -495,7 +518,7 @@ export async function updateInteraction(req, res, next) {
   try {
     const leadId = parseInt(req.params.id);
     const interactionId = parseInt(req.params.interactionId);
-    if (isNaN(leadId) || isNaN(interactionId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(leadId) || isNaN(interactionId)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirQueSeaSuyo(req, leadId);
     const parsed = updateInteractionSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
@@ -508,7 +531,7 @@ export async function deleteInteraction(req, res, next) {
   try {
     const leadId = parseInt(req.params.id);
     const interactionId = parseInt(req.params.interactionId);
-    if (isNaN(leadId) || isNaN(interactionId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(leadId) || isNaN(interactionId)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirQueSeaSuyo(req, leadId);
     await leadService.deleteInteractionFn(leadId, interactionId, req.user);
     res.json({ success: true });
@@ -518,7 +541,7 @@ export async function deleteInteraction(req, res, next) {
 export async function addReminder(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     // Lo mismo: un recordatorio en el lead de otra le aparece a ELLA en su cola
     // del dia. No es grave como el estado, pero es la misma regla.
     await exigirQueSeaSuyo(req, id);
@@ -534,7 +557,7 @@ export async function addReminder(req, res, next) {
 export async function completeReminder(req, res, next) {
   try {
     const reminderId = parseInt(req.params.reminderId);
-    if (isNaN(reminderId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(reminderId)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const result = await leadService.markReminderComplete(reminderId, req.user?.id ?? null);
     res.json({ success: true, data: result });
   } catch (err) { next(err); }
@@ -559,7 +582,7 @@ export async function bulkCreate(req, res, next) {
       throw new AppError('projectId y leads[] requeridos', 400, 'VALIDATION_ERROR');
     }
     if (leads.length > 500) {
-      throw new AppError('Maximo 500 leads por bulk', 400, 'BULK_TOO_LARGE');
+      throw new AppError('Máximo 500 leads por bulk', 400, 'BULK_TOO_LARGE');
     }
     let ok = 0; let fail = 0; const errors = [];
     const created = [];
@@ -591,7 +614,7 @@ export async function update(req, res, next) {
   try {
     const id = parseInt(req.params.id);
     await exigirQueSeaSuyo(req, id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const parsed = updateLeadSchema.safeParse(req.body);
     if (!parsed.success) {
       throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
@@ -606,7 +629,7 @@ export async function update(req, res, next) {
 export async function getPurchaseHistory(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirQueSeaSuyo(req, id);
     const data = await leadService.getPurchaseHistory(id);
     res.json({ success: true, data });
@@ -627,7 +650,7 @@ export const MOTIVOS_DE_GESTORA = ['test', 'spam', 'duplicado_manual'];
 export async function softDelete(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const reason = (req.body?.reason || 'otro').toLowerCase();
     const motivo = req.body?.motivo || null;
     if (!(await tienePermiso(req, 'leads.delete_cualquiera'))) {
@@ -686,7 +709,7 @@ export async function listDuplicateGroups(req, res, next) {
 export async function restore(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     // `leads.restaurar` como excepción a un admin: solo los de sus campus.
     const { rows: [lead] } = await query('SELECT project_id FROM leads WHERE id = $1', [id]);
     if (!lead) throw new AppError('Lead no encontrado', 404, 'LEAD_NOT_FOUND');
@@ -699,7 +722,7 @@ export async function restore(req, res, next) {
 export async function reassign(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const parsed = reassignSchema.safeParse(req.body);
     if (!parsed.success) {
       throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
@@ -741,7 +764,7 @@ export async function reassignPending(req, res, next) {
 export async function getLeadSequences(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirQueSeaSuyo(req, id);
     const result = await leadService.getLeadSequences(id, req.user);
     res.json({ success: true, data: result });
@@ -763,7 +786,7 @@ export async function listReviewQueue(req, res, next) {
 export async function decideReviewQueue(req, res, next) {
   try {
     const queueId = parseInt(req.params.id);
-    if (isNaN(queueId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(queueId)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     // Decidir sobre un duplicado de otra empresa: «no encontrado», como si no existiera.
     const { rows: [entrada] } = await query('SELECT project_id FROM lead_duplicate_review_queue WHERE id = $1', [queueId]);
     if (!entrada) throw new AppError('Entrada no encontrada', 404, 'NOT_FOUND');
@@ -781,7 +804,7 @@ export async function listLeadProducts(req, res, next) {
   try {
     const leadId = parseInt(req.params.id);
     await exigirQueSeaSuyo(req, leadId);
-    if (isNaN(leadId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(leadId)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const items = await leadProducts.listForLead(leadId);
     res.json({ success: true, data: items });
   } catch (err) { next(err); }
@@ -791,7 +814,7 @@ export async function addLeadProduct(req, res, next) {
   try {
     const leadId = parseInt(req.params.id);
     await exigirQueSeaSuyo(req, leadId);
-    if (isNaN(leadId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(leadId)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const { product_id, responsable_id, notas } = req.body || {};
     const result = await leadProducts.addProduct({
       leadId, productId: parseInt(product_id),
@@ -809,7 +832,7 @@ export async function updateLeadProduct(req, res, next) {
     const leadId = parseInt(req.params.id);
     await exigirQueSeaSuyo(req, leadId);
     const leadProductId = parseInt(req.params.lpId);
-    if (isNaN(leadId) || isNaN(leadProductId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(leadId) || isNaN(leadProductId)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const result = await leadProducts.updateProduct({
       leadProductId, leadId, fields: req.body || {}, userId: req.user.userId,
     });
@@ -822,7 +845,7 @@ export async function removeLeadProduct(req, res, next) {
     const leadId = parseInt(req.params.id);
     await exigirQueSeaSuyo(req, leadId);
     const leadProductId = parseInt(req.params.lpId);
-    if (isNaN(leadId) || isNaN(leadProductId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(leadId) || isNaN(leadProductId)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const result = await leadProducts.removeProduct({ leadProductId, leadId });
     res.json({ success: true, data: result });
   } catch (err) { next(err); }

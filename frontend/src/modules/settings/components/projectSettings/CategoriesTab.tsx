@@ -53,7 +53,7 @@ export default function CategoriesTab({ project }) {
         nombre: newCat.nombre.trim(),
         orden: cats.length,
       });
-      toast({ title: 'Categoria creada' });
+      toast({ title: 'Categoría creada' });
       setNewCat({ nombre: '', parent_id: '' });
       await load();
     } catch (err) {
@@ -78,7 +78,7 @@ export default function CategoriesTab({ project }) {
 
   return (
     <div className="space-y-5 max-w-2xl">
-      <SectionTitle title="Categorias y subcategorias" subtitle={`Organiza ${productoLabel} en grupos (ej: Cursos, Presenciales, Talleres)`} />
+      <SectionTitle title="Categorías y subcategorías" subtitle={`Organiza ${productoLabel} en grupos (ej: Cursos, Presenciales, Talleres)`} />
 
       {/* Las tres entidades. Las que no tienen categorias salen deshabilitadas
           con el motivo puesto: un boton muerto sin explicacion parece roto. */}
@@ -90,7 +90,7 @@ export default function CategoriesTab({ project }) {
             title={e.lista ? undefined : 'Las categorías son de productos'}
             className={`h-8 px-3 rounded-md text-xs font-medium border transition-colors ${
               entidad === e.clave
-                ? 'bg-primary text-primary-foreground border-primary'
+                ? 'bg-muted text-foreground border-foreground/30 font-semibold'
                 : 'border-border hover:bg-muted'
             } ${e.lista ? '' : 'opacity-40 cursor-not-allowed'}`}>
             {e.label}
@@ -111,7 +111,7 @@ export default function CategoriesTab({ project }) {
             value={newCat.parent_id}
             onChange={(v) => setNewCat({ ...newCat, parent_id: v })}
             options={[
-              { value: '', label: 'Categoria raiz' },
+              { value: '', label: 'Categoría raíz' },
               ...parents.map(p => ({ value: String(p.id), label: `Subcategoria de: ${p.nombre}` })),
             ]}
             ariaLabel="Categoría padre"
@@ -128,8 +128,8 @@ export default function CategoriesTab({ project }) {
       ) : parents.length === 0 ? (
         <div className="text-center py-10 border-2 border-dashed border-border rounded-md">
           <Tag size={32} className="text-muted-foreground/30 mx-auto mb-2" weight="regular" />
-          <p className="text-sm font-semibold">Sin categorias</p>
-          <p className="text-xs text-muted-foreground mt-1">Crea una categoria para empezar a organizar tus {productoLabel}</p>
+          <p className="text-sm font-semibold">Sin categorías</p>
+          <p className="text-xs text-muted-foreground mt-1">Crea una categoría para empezar a organizar tus {productoLabel}</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -138,7 +138,7 @@ export default function CategoriesTab({ project }) {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Tag size={14} className="text-primary" weight="fill" />
-                  <span className="font-bold text-sm">{p.nombre}</span>
+                  <span className="font-semibold text-sm">{p.nombre}</span>
                   {childrenByParent[p.id]?.length > 0 && (
                     <span className="text-secundario px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
                       {childrenByParent[p.id].length} subcategoria{childrenByParent[p.id].length > 1 ? 's' : ''}

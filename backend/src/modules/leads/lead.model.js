@@ -8,7 +8,9 @@ import { logger } from '../../shared/utils/logger.js';
 import { gestoresDelReparto } from './reparto.js';
 import { comoIds, esRolDeGestora } from '../../shared/utils/roles.js';
 import { paisDeEntrada, sqlPaisDelLead, paisDelFormulario } from './pais.js';
+import { deducirFormacion, notaDeLaFormacion } from './formacion-deducida.js';
 import { telefonoParaGuardar } from '../../shared/utils/normalizePhone.js';
+import { SUSPENDIDO_EN_MOODLE, suspensionesListas } from './suspensiones-moodle.js';
 import { VENTA_VENCIDA } from '../conversions/venta-vencida.js';
 
 // ============================================================
@@ -61,7 +63,7 @@ const claveTelefono = (col) => {
  * número de parámetro libre. Devuelve la condición, sus parámetros y el
  * siguiente número libre; sin término, null.
  */
-export function condicionDeBusqueda(search, { col = '', idx }) {
+export function condicionDeBusqueda(search, { col = '', idx, conNif = false }) {
   // El termino se recorta SIEMPRE. Los nombres se pegan desde WhatsApp y vienen
   // con un espacio delante o detras; sin recortarlo el patron queda
   // "% Javier Alfonso%", que no casa con un nombre que empieza en "Javier", y la
@@ -76,6 +78,10 @@ export function condicionDeBusqueda(search, { col = '', idx }) {
     `${col}telefono ILIKE $${idx}`,
     `unaccent(COALESCE(${col}whatsapp_usuario, '')) ILIKE unaccent($${idx})`,
   ];
+  // Y el NIF, SOLO si se pide (`conNif`, 21/12/2026): con él se busca al
+  // cliente de una factura para asociarla a su venta. Por defecto no: el MCP
+  // usa esta misma búsqueda y nunca toca el NIF.
+  if (conNif) conds.push(`${col}identificacion_fiscal ILIKE $${idx}`);
   let siguiente = idx + 1;
   // Diego, 02/11: teléfonos con espacios. Solo si lo escrito es un teléfono
   // (cifras, espacios, +, guiones, paréntesis): «F-2026/123» o «Ana 3» no deben
@@ -276,7 +282,7 @@ export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId 
       const ll = await c.query(`SELECT id, project_id, deleted_at, nombre FROM leads WHERE id = $1`, [id]);
       if (!ll.rows[0]) throw new Error(`Lead #${id} no encontrado`);
       if (ll.rows[0].project_id !== lw.rows[0].project_id) throw new Error(`El lead #${id} es de otro proyecto`);
-      if (ll.rows[0].deleted_at) throw new Error(`El lead #${id} ya esta eliminado`);
+      if (ll.rows[0].deleted_at) throw new Error(`El lead #${id} ya está eliminado`);
       fichas[id] = ll.rows[0];
     }
 
@@ -535,7 +541,26 @@ export async function deleteProductAlias(aliasId, projectId) {
 // Si forcedResponsableId viene, valida que el user tenga acceso al proyecto
 // y está disponible; si todo OK, salta el round-robin y le asigna directo.
 // Si no viene, ejecuta round-robin tradicional.
-export async function createLeadWithRoundRobin({ projectId, nombre, email, telefono, whatsappUsuario = null, productoInteresId, notas, landingUrl, duplicadoDe, reincidente = false, esPropuesto = false, propuestoDe = null, utms, customFields, forcedResponsableId = null, skipRoundRobin = false, advanceRoundRobinAnyway = false, idempotencyKey = null, preferirGestoraDelDuplicado = false }) {
+export async function createLeadWithRoundRobin({ projectId, nombre, email, telefono, whatsappUsuario = null, productoInteresId, notas, landingUrl, duplicadoDe, reincidente = false, esPropuesto = false, propuestoDe = null, utms, customFields, forcedResponsableId = null, skipRoundRobin = false, advanceRoundRobinAnyway = false, idempotencyKey = null, preferirGestoraDelDuplicado = false, origenMeta = null, formacionDeducida = undefined }) {
+  // LA FORMACIÓN, SI NO VIENE (CRM#1625): se deduce del anuncio de Meta, de la
+  // ficha por la que entró o de su primer WhatsApp (`formacion-deducida.js`).
+  // Aquí, porque por aquí pasan todas las altas. Nunca pisa una que venga. Va
+  // ANTES de abrir la transacción (solo lee, y así no alarga el bloqueo de la
+  // rueda) y con la conexión normal: un fallo aquí no puede tumbar el alta.
+  // `_createLeadCore` la deduce antes (la necesita para saber si es reincidente)
+  // y la pasa ya hecha en `formacionDeducida` (null = se miró y no hay).
+  let deducida = formacionDeducida || null;
+  if (!productoInteresId && formacionDeducida === undefined) {
+    try {
+      deducida = await deducirFormacion(projectId, { origenMeta, landingUrl, utms, customFields, notas, telefono });
+    } catch (err) {
+      logger.warn({ err: err.message, projectId }, 'formación deducida: no se pudo mirar');
+    }
+  }
+  // La que venga manda: la deducida solo cuenta si es la que se va a guardar.
+  if (deducida && productoInteresId && Number(productoInteresId) !== Number(deducida.productId)) deducida = null;
+  if (!productoInteresId && deducida) productoInteresId = deducida.productId;
+
   const client = await getClient();
   try {
     await client.query('BEGIN');
@@ -683,7 +708,15 @@ export async function createLeadWithRoundRobin({ projectId, nombre, email, telef
     }
 
     await client.query('COMMIT');
-    return { ...lead, responsableId, assignmentSource };
+    // Y en su historial, de dónde salió la formación: quien la vea sabe que no la
+    // eligió nadie y puede cambiarla.
+    if (deducida) {
+      await query(
+        `INSERT INTO lead_interactions (lead_id, tipo, nota, created_by, fecha) VALUES ($1, 'nota', $2, NULL, NOW())`,
+        [lead.id, notaDeLaFormacion(deducida.regla, deducida.productId)]
+      ).catch((err) => logger.warn({ err: err.message, leadId: lead.id }, 'formación deducida: sin nota en el historial'));
+    }
+    return { ...lead, responsableId, assignmentSource, formacionDeducida: deducida };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -696,7 +729,9 @@ export async function createLeadWithRoundRobin({ projectId, nombre, email, telef
 export async function findUserByEmail(email) {
   if (!email) return null;
   const { rows } = await query(
-    `SELECT id, email, nombre, role, active FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+    // CRM#1401: quien ya no trabaja aquí no puede ser responsable forzado por Make.
+    `SELECT id, email, nombre, role, active FROM users
+      WHERE LOWER(email) = LOWER($1) AND NOT ya_no_trabaja_aqui LIMIT 1`,
     [email]
   );
   return rows[0] || null;
@@ -717,6 +752,7 @@ export async function findProjectUserByName(name, projectId) {
      JOIN user_projects up ON up.user_id = u.id AND up.active = true
      WHERE up.project_id = $1
        AND u.active = true
+       AND NOT u.ya_no_trabaja_aqui
        AND (u.nombre ILIKE $2 || ' %' OR u.nombre ILIKE $2 OR SPLIT_PART(u.nombre, ' ', 1) ILIKE $2)
      ORDER BY (CASE WHEN SPLIT_PART(u.nombre, ' ', 1) ILIKE $2 THEN 0 ELSE 1 END)
      LIMIT 1`,
@@ -913,7 +949,7 @@ export const FILTROS_RAPIDOS = {
   get 'sin-actividad'() { return SIN_ACTIVIDAD('l'); },
 };
 
-export async function findAll({ projectId, projectIds, status, seguimiento, pasoProceso, responsableId, unassigned, canal, paisEntrada = null, productId, search, page, limit, includeConverted, dateFrom, dateTo, sort, dir, duplicated, reincidente, conConversion, qf }) {
+export async function findAll({ projectId, projectIds, status, seguimiento, pasoProceso, responsableId, unassigned, canal, paisEntrada = null, productId, search, page, limit, includeConverted, dateFrom, dateTo, sort, dir, duplicated, reincidente, conConversion, installmentStatus, estadoPago, qf, suspendidoMoodle, porNif = false }) {
   const conditions = [];
   const params = [];
   let paramIdx = 1;
@@ -957,6 +993,38 @@ export async function findAll({ projectId, projectIds, status, seguimiento, paso
   if (conConversion) {
     conditions.push(`EXISTS (SELECT 1 FROM conversions c WHERE c.lead_id = l.id)`);
   }
+  // Estado de las cuotas (#1388, el mismo filtro que CRM-ISEIE). En el servidor:
+  // antes el 360 solo filtraba la página que tenía cargada el navegador.
+  // SQL fijo elegido por un enum validado: no toca `paramIdx`.
+  if (conConversion && installmentStatus) {
+    const tieneCuotas = `EXISTS (
+      SELECT 1 FROM conversion_installments ci_f
+        JOIN conversions c_f ON c_f.id = ci_f.conversion_id
+       WHERE c_f.lead_id = l.id)`;
+    const tieneCuotasSinCobrar = `EXISTS (
+      SELECT 1 FROM conversion_installments ci_f
+        JOIN conversions c_f ON c_f.id = ci_f.conversion_id
+       WHERE c_f.lead_id = l.id AND ci_f.fecha_cobro IS NULL)`;
+    if (installmentStatus === 'pending') conditions.push(tieneCuotasSinCobrar);
+    else if (installmentStatus === 'completed') conditions.push(`${tieneCuotas} AND NOT ${tieneCuotasSinCobrar}`);
+    else if (installmentStatus === 'no_plan') conditions.push(`NOT ${tieneCuotas}`);
+  }
+  // Estado de pago (#1388): con las mismas sumas que «Facturado» y lo cobrado de la
+  // lista (importe_total e importe_pagado de sus ventas) y las mismas reglas que
+  // aplicaba el navegador. SQL fijo elegido por un enum validado: sin parámetros.
+  if (conConversion && estadoPago) {
+    const facturado = `(SELECT COALESCE(SUM(c_p.importe_total), 0) FROM conversions c_p WHERE c_p.lead_id = l.id)`;
+    const cobrado = `(SELECT COALESCE(SUM(c_p.importe_pagado), 0) FROM conversions c_p WHERE c_p.lead_id = l.id)`;
+    if (estadoPago === 'pagado') conditions.push(`(${facturado} > 0 AND ${cobrado} >= ${facturado})`);
+    else if (estadoPago === 'parcial') conditions.push(`(${cobrado} > 0 AND ${cobrado} < ${facturado})`);
+    else if (estadoPago === 'sin_pagar') conditions.push(`(${facturado} > 0 AND ${cobrado} = 0)`);
+    else if (estadoPago === 'sin_ventas') conditions.push(`${facturado} = 0`);
+  }
+  // Con suspensión en Moodle (CRM#531): siguen suspendidos (la cuenta o un curso) según el
+  // último aviso del plugin. Solo con SUSPENSIONES_MOODLE_EN_PRODUCCION y la
+  // migración 318 aplicada (`suspensionesListas`): si no, no sale nadie (nunca «todos»).
+  const conSuspensiones = (suspendidoMoodle || conConversion) && await suspensionesListas();
+  if (suspendidoMoodle) conditions.push(conSuspensiones ? SUSPENDIDO_EN_MOODLE('l') : 'FALSE');
   if (status) {
     conditions.push(`l.status = $${paramIdx++}`);
     params.push(status);
@@ -1033,7 +1101,7 @@ export async function findAll({ projectId, projectIds, status, seguimiento, paso
     paramIdx++;
     params.push(productId);
   }
-  const busqueda = condicionDeBusqueda(search, { col: 'l.', idx: paramIdx });
+  const busqueda = condicionDeBusqueda(search, { col: 'l.', idx: paramIdx, conNif: porNif === true });
   if (busqueda) {
     conditions.push(busqueda.sql);
     params.push(...busqueda.params);
@@ -1088,7 +1156,8 @@ export async function findAll({ projectId, projectIds, status, seguimiento, paso
             client_stats.cuotas_pagadas,
             client_stats.cuotas_pendientes,
             client_stats.total_pagos,
-            client_stats.proximo_vencimiento` : '';
+            client_stats.proximo_vencimiento${conSuspensiones ? `,
+            ${SUSPENDIDO_EN_MOODLE('l')} AS suspendido_moodle` : ''}` : '';
   const clientStatsJoin = conConversion ? `
      LEFT JOIN LATERAL (
        SELECT COUNT(*)::int AS conversiones,
@@ -1155,6 +1224,7 @@ export async function findAll({ projectId, projectIds, status, seguimiento, paso
             proj.nombre AS proyecto_nombre,
             proj.slug AS proyecto_slug,
             u.nombre as responsable_nombre,
+            u.active as responsable_activo,
             lu.canal_detectado, lu.utm_source, lu.utm_campaign,
             -- El clic de Google y el de TikTok, para la exportación a CSV (#1271).
             lu.gclid, lu.ttclid,
@@ -1629,6 +1699,18 @@ export async function getTodaySummary({ userId, role, soloSuyo, alcanceIds, proj
     [userIdParam, pidParam]
   );
 
+  // El total, con la misma condición: la lista trae 20 como mucho (las que se
+  // enseñan) y la tarjeta «Pendientes» contaba la lista (CRM#1422).
+  const { rows: remTotal } = await query(
+    `SELECT COUNT(*) FROM lead_reminders lr
+     JOIN leads l ON l.id = lr.lead_id
+     WHERE lr.completado = false
+       AND lr.fecha_recordatorio <= CURRENT_DATE
+       AND ($1::int[] IS NULL OR lr.created_by = ANY($1::int[]))
+       AND ($2::int[] IS NULL OR l.project_id = ANY($2::int[]))`,
+    [userIdParam, pidParam]
+  );
+
   const { rows: nuevosHoy } = await query(
     `SELECT COUNT(*) FROM leads l
      WHERE l.fecha_solicitud::date = CURRENT_DATE
@@ -1693,6 +1775,7 @@ export async function getTodaySummary({ userId, role, soloSuyo, alcanceIds, proj
 
   return {
     reminders_pendientes: remRows,
+    reminders_total: parseInt(remTotal[0].count),
     nuevos_hoy: parseInt(nuevosHoy[0].count),
     nuevos_semana: parseInt(nuevosSemana[0].count),
     nuevos_mes: parseInt(nuevosMes[0].count),

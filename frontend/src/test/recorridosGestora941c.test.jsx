@@ -214,6 +214,8 @@ beforeEach(() => {
   permisos.clear();
   [
     'whatsapp.usar', 'reports.view', 'correos.view',
+    // Una superadmin trae del buzón: el paso de «Traer del buzón» lo pide (CRM#1421).
+    'correos.sincronizar',
     'consultas.view', 'consultas.atender', 'consultas.gestionar',
   ].forEach((k) => permisos.add(k));
   // Superadmin y tutora a la vez: ve «lo mío / De todos», «Sincronizar ahora» y el ranking.
@@ -253,7 +255,7 @@ describe('el día a día, tercera tanda, en el modelo (#941, tanda E)', () => {
     expect(r.pasos.length).toBeLessThanOrEqual(8);
     const codigo = r.pantalla.map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
     expect(codigo).toMatch(new RegExp(`<VerRecorrido id="${id}"`));
-    expect(codigo).toContain('[&_[data-recorrido]]:scroll-mt-40');
+    expect(codigo).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
   });
 
   it('el chat, Plantillas, Conexión y Ayuda de WhatsApp no se repiten: ya tienen el suyo', () => {

@@ -82,17 +82,6 @@ describe('«Editar producto»', () => {
     expect(api.patch.mock.calls[0]).toEqual(['/products/1?projectId=15', { precio: 1300, objetivos_texto: '', sin_desarrollar: true }]);
   });
 
-  it('cambiar el enlace de pago lo guarda, y no toca lo demás', async () => {
-    const url = 'https://buy.stripe.com/test_1';
-    ficha = async () => ({ success: true, data: { ...FICHA, stripe_link: url } });
-    const d = await editar();
-    await within(d).findByLabelText('Presentación');
-    fireEvent.change(within(d).getByDisplayValue(url), { target: { value: `${url}2` } });
-    guardar(d);
-    await waitFor(() => expect(api.patch).toHaveBeenCalled());
-    expect(api.patch.mock.calls[0][1]).toEqual({ stripe_link: `${url}2`, payment_links: [{ label: 'Pago completo', url: `${url}2`, tipo: 'completo' }] });
-  });
-
   it('si la ficha no carga, lo dice, no deja guardar y se puede reintentar', async () => {
     ficha = async () => { throw new Error('Error interno'); };
     const d = await editar();

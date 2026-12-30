@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
 /*
   #79 punto 3: la cabecera de Ventas, pintada de verdad.
 
-  Sin el submenú de Finanzas, «Análisis de ventas» se alcanza desde el botón
-  «Análisis» de la cabecera de Ventas, y «Sin formación» (#41) desde el suyo. Y el menú «Nueva venta», ahora en la
+  Sin el submenú de Finanzas, «Análisis de ventas» y «Sin formación» (#41) se
+  alcanzan desde sus enlaces junto a los filtros (#1390; antes, botones de la cabecera). Y el menú «Nueva venta», ahora en la
   cabecera, se cierra al pulsar fuera (en la cabecera, una capa `fixed` quedaba encerrada por el
   `backdrop-blur` del Topbar y el resto de la pantalla no lo cerraba).
 */
@@ -39,30 +39,32 @@ function abrir(ruta) {
 }
 
 describe('la cabecera de Ventas (#79 punto 3)', () => {
-  it('en Ventas se ve «Análisis» y lleva a Análisis de ventas', () => {
+  it('en Ventas se ve «Análisis de ventas» y lleva a Análisis de ventas', () => {
     abrir('/finanzas/ventas');
-    fireEvent.click(screen.getByRole('button', { name: 'Análisis' }));
+    // En el «⋮» de la cabecera: a la vista solo queda «Nueva venta».
+    const vistas = screen.getByRole('menu', { name: 'Otras vistas de las ventas' });
+    fireEvent.click(within(vistas).getByRole('menuitem', { name: 'Análisis de ventas' }));
     expect(screen.getByText('pantalla de análisis')).toBeInTheDocument();
   });
 
-  it('en Ventas se ve «Sin formación» y lleva a esa pantalla (#41)', () => {
+  it('en Ventas se ve «Ventas sin formación» y lleva a esa pantalla (#41)', () => {
     abrir('/finanzas/ventas');
-    fireEvent.click(screen.getByRole('button', { name: 'Sin formación' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Ventas sin formación' }));
     expect(screen.getByText('ventas sin formación')).toBeInTheDocument();
   });
 
   it('el menú «Nueva venta» se cierra al pulsar fuera', () => {
     abrir('/finanzas/ventas');
     fireEvent.click(screen.getByRole('button', { name: /Nueva venta/ }));
-    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(screen.getByRole('menu', { name: 'Nueva venta' })).toBeInTheDocument();
     fireEvent.mouseDown(document.body);
-    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.queryByRole('menu', { name: 'Nueva venta' })).toBeNull();
   });
 
   it('y pulsar dentro del menú no lo cierra antes de tiempo', () => {
     abrir('/finanzas/ventas');
     fireEvent.click(screen.getByRole('button', { name: /Nueva venta/ }));
-    fireEvent.mouseDown(screen.getByRole('menu'));
-    expect(screen.getByRole('menu')).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('menu', { name: 'Nueva venta' }));
+    expect(screen.getByRole('menu', { name: 'Nueva venta' })).toBeInTheDocument();
   });
 });

@@ -34,6 +34,7 @@
  *     apunta igual y lo que se haría queda en el registro, pero no se cancela.
  */
 import { query } from '../../shared/config/db.js';
+import { textoAviso } from '../avisos-sistema/avisos.config.js';
 import { asociacionV2Activa } from './asociacion.config.js';
 import { logger } from '../../shared/utils/logger.js';
 import { decrypt } from '../../shared/utils/crypto.js';
@@ -330,7 +331,7 @@ export async function destinatarios(projectId, env = process.env) {
   const { rows } = await query(
     `SELECT aviso_emails FROM project_webhook_tokens WHERE project_id = $1 AND kind = 'matriculas'`, [projectId]);
   const admision = rows.flatMap((r) => r.aviso_emails || []);
-  const extra = String(env.SUSCRIPCION_AVISO_PARA || '').split(/[,;\s]+/);
+  const extra = String(textoAviso('SUSCRIPCION_AVISO_PARA', '', { env })).split(/[,;\s]+/);
   return limpiar([...admision, ...extra]);
 }
 

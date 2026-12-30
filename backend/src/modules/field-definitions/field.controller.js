@@ -5,7 +5,7 @@ import { AppError } from '../../shared/utils/AppError.js';
 export async function listByProject(req, res, next) {
   try {
     const projectId = parseInt(req.params.projectId);
-    if (isNaN(projectId)) throw new AppError('projectId invalido', 400, 'INVALID_ID');
+    if (isNaN(projectId)) throw new AppError('projectId no válido', 400, 'INVALID_ID');
     const entity = ['lead', 'client', 'product'].includes(req.query.entity) ? req.query.entity : null;
     const fields = await model.listByProject(projectId, entity);
     res.json({ success: true, data: fields });
@@ -17,10 +17,19 @@ export async function create(req, res, next) {
     const parsed = createFieldSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
 
+    const repetida = () => new AppError('Ya existe un campo con esa clave en esta entidad del proyecto', 409, 'KEY_EXISTS');
     const exists = await model.keyExists(parsed.data.project_id, parsed.data.entity, parsed.data.field_key);
-    if (exists) throw new AppError('Ya existe un campo con esa clave en esta entidad del proyecto', 409, 'KEY_EXISTS');
+    if (exists) throw repetida();
 
-    const field = await model.create(parsed.data);
+    let field;
+    try {
+      field = await model.create(parsed.data);
+    } catch (err) {
+      // Dos altas a la vez (un doble clic) pasan las dos la mirada de arriba y
+      // la segunda choca con el índice único: es lo mismo, no un 500 (#1424).
+      if (err?.code === '23505') throw repetida();
+      throw err;
+    }
     res.status(201).json({ success: true, data: field });
   } catch (err) { next(err); }
 }
@@ -28,7 +37,7 @@ export async function create(req, res, next) {
 export async function update(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const parsed = updateFieldSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
     const updated = await model.update(id, parsed.data);
@@ -40,7 +49,7 @@ export async function update(req, res, next) {
 export async function remove(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await model.remove(id);
     res.json({ success: true, data: { message: 'Campo eliminado' } });
   } catch (err) { next(err); }

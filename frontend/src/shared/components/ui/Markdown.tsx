@@ -46,7 +46,7 @@ export default function Markdown({ children }: { children: string }) {
           h1: ({ children: c }) => <h3 className="text-base font-bold mt-4 first:mt-0">{c}</h3>,
           h2: ({ children: c }) => <h4 className="text-sm font-bold mt-4 first:mt-0">{c}</h4>,
           h3: ({ children: c }) => (
-            <h5 className="text-xs font-bold uppercase tracking-wide text-muted-foreground mt-4 first:mt-0">{c}</h5>
+            <h5 className="text-xs font-semibold text-muted-foreground mt-4 first:mt-0">{c}</h5>
           ),
           p: ({ children: c }) => <p className="leading-relaxed">{c}</p>,
           strong: ({ children: c }) => <strong className="font-bold text-foreground">{c}</strong>,
@@ -89,11 +89,11 @@ export default function Markdown({ children }: { children: string }) {
             const enBloque = /language-/.test(className || '');
             if (enBloque) return <code className="block">{c}</code>;
             return (
-              <code className="rounded bg-muted px-1 py-0.5 text-[12px] font-mono">{c}</code>
+              <code className="rounded bg-muted px-1 py-0.5 text-xs font-mono">{c}</code>
             );
           },
           pre: ({ children: c }) => (
-            <pre className="overflow-x-auto rounded-md border border-border bg-muted/50 p-3 text-[12px] font-mono">{c}</pre>
+            <pre className="overflow-x-auto rounded-md border border-border bg-muted/50 p-3 text-xs font-mono">{c}</pre>
           ),
 
           a: ({ href, children: c }) => (

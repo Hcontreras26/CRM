@@ -20,6 +20,8 @@ import { RECORRIDOS_GESTORA_D, type IdRecorridoGestoraD } from '@/shared/lib/rec
 import { RECORRIDOS_GESTORA_E, type IdRecorridoGestoraE } from '@/shared/lib/recorridosGestoraE';
 // Captación y publicidad (#941, tanda H: Email, Formularios, Widget web, Meta Ads y Google Analytics), en su propio fichero.
 import { RECORRIDOS_GESTORA_F, type IdRecorridoGestoraF } from '@/shared/lib/recorridosGestoraF';
+// El bloque Académico (#941, tanda I: Productos, Cursos pendientes, WooCommerce, Productos por categoría, Árbol de categorías y Sin tutor), en su propio fichero.
+import { RECORRIDOS_GESTORA_G, type IdRecorridoGestoraG } from '@/shared/lib/recorridosGestoraG';
 // Las del menú que no estaban en la lista (#941, tanda J: Historial de tareas, Configurar tablero, Reportes, PayPal y banco y Novedades), en su propio fichero.
 import { RECORRIDOS_GESTORA_H, type IdRecorridoGestoraH } from '@/shared/lib/recorridosGestoraH';
 // Links de pago y cuotas, los principales (CRM#1012), en su propio fichero.
@@ -34,6 +36,8 @@ import { RECORRIDOS_SOPORTE, type IdRecorridoSoporte } from '@/shared/lib/recorr
 import { RECORRIDOS_ACADEMICO, type IdRecorridoAcademico } from '@/shared/lib/recorridosAcademico';
 // Qué documento lleva cada cuota de la venta (CRM#1338), en su propio fichero.
 import { RECORRIDOS_CUOTAS_Y_FACTURAS, type IdRecorridoCuotasYFacturas } from '@/shared/lib/recorridosCuotasYFacturas';
+// Diplomas: revisar el temario, aprobar y emitir (CRM#1340), en su propio fichero.
+import { RECORRIDOS_DIPLOMAS, type IdRecorridoDiplomas } from '@/shared/lib/recorridosDiplomas';
 
 /**
  * LOS RECORRIDOS DE STRIPE Y DE LOS COBROS (Diego, 18/11: «deben haber tutorial
@@ -91,6 +95,7 @@ export type IdRecorridoCobros =
   | IdRecorridoGestoraD
   | IdRecorridoGestoraE
   | IdRecorridoGestoraF
+  | IdRecorridoGestoraG
   | IdRecorridoGestoraH
   | IdRecorridoLinks
   | IdRecorridoApostillas
@@ -98,6 +103,7 @@ export type IdRecorridoCobros =
   | IdRecorridoAcademico
   | IdRecorridoCuotasYFacturas
   | IdRecorridoCuentaMoodle
+  | IdRecorridoDiplomas
   | IdRecorridoImpagos
   | IdRecorridoSubirCampus;
 
@@ -269,23 +275,23 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
       {
         donde: anclaje('factura-editar'),
         titulo: 'Editar',
-        texto: '«Editar» abre la factura para corregir los datos del cliente, el concepto, el IVA o las fechas de emisión y de pago. El número se queda igual.',
+        texto: 'En el «⋮» de cada factura, «Editar» abre la factura para corregir los datos del cliente, el concepto, el IVA o las fechas de emisión y de pago. El número se queda igual.',
       },
       {
         donde: anclaje('factura-eliminar'),
         titulo: 'Borrar, solo si se emitió por error',
-        texto: 'La papelera borra una factura emitida por error (duplicada, a quien no era), con su motivo, que queda en el Registro. Solo si no se ha enviado, no tiene cobro y es la última de su serie, y con el permiso «Eliminar una emitida por error». Si no, o si la factura era buena, anúlala: así queda su abono.',
+        texto: '«⋮ › Eliminar» borra una factura emitida por error (duplicada, a quien no era), con su motivo, que queda en el Registro. Solo si no se ha enviado, no tiene cobro y es la última de su serie, y con el permiso «Eliminar una emitida por error». Si no, o si la factura era buena, anúlala: así queda su abono.',
       },
       {
         donde: anclaje('factura-devolver-cola'),
         permiso: 'facturas.devolver_a_cola',
         titulo: 'Mal emitida y sin enviar',
-        texto: '«Devolver a la cola» borra tu factura mal emitida que aún no se ha enviado y es la última de su serie: su cobro vuelve a «Pendientes de facturar» y la buena sale con el mismo número.',
+        texto: '«⋮ › Devolver a la cola» borra tu factura mal emitida que aún no se ha enviado y es la última de su serie: su cobro vuelve a «Pendientes de facturar» y la buena sale con el mismo número.',
       },
       {
         donde: anclaje('factura-anular'),
         titulo: 'Anular con su motivo',
-        texto: 'Pulsa «Anular» y escribe el motivo: cliente equivocado, cobro devuelto, emitida dos veces… Queda apuntado quién la anuló, cuándo y por qué.',
+        texto: 'Pulsa «⋮ › Anular» y escribe el motivo: cliente equivocado, cobro devuelto, emitida dos veces… Queda apuntado quién la anuló, cuándo y por qué.',
       },
       {
         donde: anclaje('facturas-pestanas'),
@@ -324,7 +330,7 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
       {
         donde: anclaje('stripe-cifras'),
         titulo: 'Lo que hay que mirar',
-        texto: 'Los pagos fallidos, las disputas abiertas y los pagos sin asociar a ningún alumno. Si «Sin asociar» dice «Revisar», hay trabajo.',
+        texto: 'Las cifras de arriba: los pagos fallidos, las disputas abiertas y los pagos sin asociar a ningún alumno. Pulsa «Fallidos» o «Sin asociar» y la tabla deja solo esos.',
       },
       {
         donde: anclaje('stripe-filtros'),
@@ -335,17 +341,17 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
         donde: anclaje('stripe-asociar'),
         permiso: 'stripe.edit',
         titulo: 'Asociar un pago',
-        texto: 'Un pago en rojo no está unido a ningún alumno. Pulsa «Asociar», elige su venta y sale su factura. Si dice «Antes del corte», no lo asocies: ya se facturó fuera del CRM.',
+        texto: '«Sin asociar» es un pago que no está unido a ningún alumno. Pulsa «Asociar», elige su venta y sale su factura. Si dice «Antes del corte», no lo asocies: ya se facturó fuera del CRM.',
       },
       {
         donde: anclaje('stripe-sin-asociar'),
         titulo: 'Un pago sin alumno',
-        texto: 'Un pago en rojo no está unido a ningún alumno. Pon el correo del pago en la ficha del alumno y pulsa «Sincronizar»: se une solo.',
+        texto: '«Sin asociar» es un pago que no está unido a ningún alumno. Pon el correo del pago en la ficha del alumno y pulsa «Sincronizar»: se une solo.',
       },
       {
         donde: anclaje('stripe-disputa'),
         titulo: 'Un pago en disputa',
-        texto: 'El alumno ha reclamado este pago a su banco. Púlsalo para ver el detalle. Todas las disputas, con su plazo, están en «Disputas de Stripe».',
+        texto: 'El alumno ha reclamado este pago a su banco. Púlsalo para ver el detalle. Todas las disputas, con su plazo, están en «Disputas».',
       },
       {
         titulo: 'Y listo',
@@ -454,9 +460,9 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
     pantalla: [
       'modules/links-pago/components/AccionesCobroVenta.tsx',
       'modules/accounting/pages/IncomePage.tsx',
-      'modules/sales/components/MyGoalCard.tsx',
-      'modules/sales/components/TopProductsCard.tsx',
     ],
+    // Rediseño #1441 (pasada 3): «Mi meta del mes» y «Programas más vendidos» pasaron
+    // al resumen de Análisis de ventas, con sus pasos.
     pasos: [
       {
         titulo: 'Las ventas del periodo',
@@ -469,7 +475,7 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
       },
       {
         donde: anclaje('ventas-tarjetas'),
-        titulo: 'Las tarjetas',
+        titulo: 'Las cifras',
         texto: '«Ventas»: las ventas nuevas de esas fechas. «Importe vendido»: lo que suman. «Cobrado de esas ventas»: lo que han pagado hasta hoy, aunque sea fuera de las fechas. No tienen por qué coincidir: una venta a plazos se cobra durante meses.',
       },
       {
@@ -485,7 +491,7 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
       {
         donde: anclaje('ventas-por-proyecto'),
         titulo: 'Por proyecto',
-        texto: 'Con una empresa elegida, cada campus con sus ventas y sus cuotas facturadas. La fila «Total» es lo de las tarjetas. Pulsa un proyecto para ver solo ese.',
+        texto: 'Con una empresa elegida, cada campus con sus ventas y sus cuotas facturadas. La fila «Total» es lo de las cifras de arriba. Pulsa un proyecto para ver solo ese.',
       },
       {
         donde: anclaje('ventas-esperan-factura'),
@@ -496,16 +502,6 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
         donde: anclaje('ventas-facturas-de-antes'),
         titulo: 'Facturas que no son ventas de ahora',
         texto: 'Son cuotas de ventas anteriores: una venta a plazos emite una factura por cada cobro, y cae en el mes en que se cobra. Las dos cifras son correctas. «Ver las cuotas» te dice cuáles son y de qué venta.',
-      },
-      {
-        donde: anclaje('mi-meta'),
-        titulo: 'Mi meta del mes',
-        texto: 'Tus ventas y lo que has cobrado este mes, frente a tu meta. La barra se pone verde al llegar. La meta la pones tú o tu admin; si no hay, dice «Sin meta configurada».',
-      },
-      {
-        donde: anclaje('programas-mas-vendidos'),
-        titulo: 'Programas más vendidos',
-        texto: 'Los cinco programas con más ventas en estas fechas. Si arriba eliges una gestora, son los suyos.',
       },
       {
         donde: anclaje('ventas-lista'),
@@ -551,6 +547,8 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_GESTORA_E,
   // ─── 9 · Captación y publicidad (#941, tanda H): `recorridosGestoraF.ts` ───
   ...RECORRIDOS_GESTORA_F,
+  // ─── 9 · El bloque Académico (#941, tanda I): `recorridosGestoraG.ts` ───
+  ...RECORRIDOS_GESTORA_G,
   // ─── 9 · Las del menú que no estaban en la lista (#941, tanda J): `recorridosGestoraH.ts` ───
   ...RECORRIDOS_GESTORA_H,
   // ─── 10 · Links de pago y cuotas (CRM#1012): `recorridosLinksYCuotas.ts` ───
@@ -565,7 +563,9 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_CUOTAS_Y_FACTURAS,
   // ─── 14 · Cuenta de Moodle en la ficha de Usuarios (CRM#1263): `recorridosCuentaMoodle.ts` ───
   ...RECORRIDOS_CUENTA_MOODLE,
-  // ─── 15 · Impagos y suspensiones (CRM#1439): `recorridosImpagos.ts` ───
+  // ─── 15 · Diplomas: revisar el temario, aprobar y emitir (CRM#1340): `recorridosDiplomas.ts` ───
+  ...RECORRIDOS_DIPLOMAS,
+  // ─── 16 · Impagos y suspensiones (CRM#1439): `recorridosImpagos.ts` ───
   ...RECORRIDOS_IMPAGOS,
   // ─── 16 · Subir al campus, para las tutoras redactoras (Diego, 14/12): `recorridosSubirCampus.ts` ───
   ...RECORRIDOS_SUBIR_CAMPUS,

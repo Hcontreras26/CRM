@@ -98,13 +98,11 @@ beforeEach(() => {
   process.env.FACTURA_AUTOMATICA_ACTIVA = '1';
   process.env.FACTURA_AUTOMATICA_CAMPUS = String(proyecto.id);
   process.env.FACTURA_AUTOMATICA_ENVIAR_PDF = '1';
-  delete process.env.FACTURA_ENVIO_REVISION_ADMIN;
 });
 
 afterAll(async () => {
   delete process.env.FACTURA_AUTOMATICA_ACTIVA;
   delete process.env.FACTURA_AUTOMATICA_CAMPUS;
-  delete process.env.FACTURA_ENVIO_REVISION_ADMIN;
   if (proyecto) {
     const ventas = `SELECT id FROM conversions WHERE project_id = ${Number(proyecto.id)}`;
     await q('DELETE FROM invoices WHERE project_id = $1', [proyecto.id]);
@@ -141,7 +139,6 @@ describe('25/11 · sin cobro no hay factura', () => {
   });
 
   it('con el cobro, la factura es por lo cobrado, no por el total', async () => {
-    process.env.FACTURA_ENVIO_REVISION_ADMIN = '1';
     const v = await venta('cobrado.pe25@example.com', 900);
     await fichaCompleta(v, '00000003A');
     await fa.alCobrar({ conversionId: v.id, paymentId: await pagar(v, 300) });

@@ -47,6 +47,7 @@ import matriculasModule from './modules/matriculas/index.js';
 import feedbackModule from './modules/feedback/index.js';
 // Factura automática con formulario de datos fiscales (#764): apagada de serie.
 import facturaAutomaticaModule from './modules/factura-automatica/index.js';
+import facturacionAjustesModule from './modules/facturacion-ajustes/index.js';
 import novedadesModule from './modules/novedades/index.js';
 import emailSequencesModule from './modules/email-sequences/index.js';
 import formsModule from './modules/forms/index.js';
@@ -95,6 +96,7 @@ import clientErrorsModule from './modules/client-errors/index.js';
 import copiaDiariaModule from './modules/copia-diaria/index.js';
 import informeMensualModule from './modules/informe-mensual/index.js';
 import mcpModule from './modules/mcp/index.js';
+import avisosSistemaModule from './modules/avisos-sistema/index.js';
 import moodleModule from './modules/moodle/index.js';
 import tasksModule from './modules/tasks/index.js';
 import facturasColaboradorModule from './modules/facturas-colaborador/index.js';
@@ -129,6 +131,7 @@ import { startConsultasCampusScheduler } from './jobs/consultasCampusScheduler.j
 import { startMoodleSincronizacionScheduler } from './jobs/moodleSincronizacionScheduler.js';
 import { startConsultasAlumnosScheduler } from './jobs/consultasAlumnosScheduler.js';
 import { startConsultasResumenScheduler } from './jobs/consultasResumenScheduler.js';
+import { startSupervisionResumenScheduler } from './jobs/supervisionResumenScheduler.js';
 import { startWhatsappSeguimientoScheduler } from './jobs/whatsappSeguimientoScheduler.js';
 import { startConsultasPlazoScheduler } from './jobs/consultasPlazoScheduler.js';
 import { startConsultasCargaScheduler } from './jobs/consultasCargaScheduler.js';
@@ -152,6 +155,8 @@ import { refrescar as refrescarTareas, iniciarAjustes as iniciarAjustesTareas } 
 import { refrescarModulos, iniciarModulos } from './shared/config/modulosPantalla.js';
 import { soloConModulo } from './shared/middleware/soloConModulo.js';
 import { iniciarAjustes as iniciarAjustesMcp } from './modules/mcp/mcp.ajustes.js';
+import { iniciarAjustes as iniciarAjustesAvisos } from './modules/avisos-sistema/avisos.ajustes.js';
+import { iniciarAjustes as iniciarRitmoMoodle } from './shared/services/moodle.ritmo.js';
 import { startCorreoEntranteScheduler } from './jobs/correoEntranteScheduler.js';
 import { startPasoVencidoScheduler } from './jobs/pasoVencidoScheduler.js';
 import { startFeedbackDia7Scheduler } from './jobs/feedbackDia7Scheduler.js';
@@ -396,6 +401,7 @@ const ALL_MODULES = [
   { name: 'apostillas', mod: apostillasModule },
   { name: 'feedback', mod: feedbackModule },
   { name: 'factura-automatica', mod: facturaAutomaticaModule },
+  { name: 'facturacion-ajustes', mod: facturacionAjustesModule },
   { name: 'novedades', mod: novedadesModule },
   { name: 'email-sequences', mod: emailSequencesModule },
   { name: 'forms', mod: formsModule },
@@ -427,6 +433,9 @@ const ALL_MODULES = [
   { name: 'correos', mod: correosModule },
   // Conexion de Claude por MCP: solo consulta, con token personal.
   { name: 'mcp', mod: mcpModule },
+  // A quién llegan los avisos del sistema y la lista blanca de pruebas, desde
+  // la pantalla (CRM#1275).
+  { name: 'avisos-sistema', mod: avisosSistemaModule },
   { name: 'moodle', mod: moodleModule },
   { name: 'certifex', mod: certifexModule },
   // El alumno confirma los datos de su diploma antes de emitirlo (#768). Apagado de serie.
@@ -592,6 +601,12 @@ if (process.env.NODE_ENV !== 'test') {
   // minuto. Se ESPERA antes de escuchar (revisión de Diego en la #1286): si no,
   // las primeras peticiones tras un reinicio iban con lo del `.env`.
   await iniciarAjustesMcp();
+  // CRM#1275: a quién llegan los avisos del sistema y la lista blanca de
+  // pruebas, puestos en la pantalla — mismo motivo, mismo mecanismo.
+  await iniciarAjustesAvisos();
+  // CRM#1244: el ritmo de las llamadas a los Moodle puesto en la pantalla, antes de la
+  // primera llamada a un campus (y al día cada minuto).
+  await iniciarRitmoMoodle();
   app.listen(PORT, async () => {
     logger.info(`CRM API corriendo en puerto ${PORT}`);
     // #1276: lo puesto en «Módulos y tareas programadas», antes de la primera vuelta de
@@ -634,6 +649,8 @@ if (process.env.NODE_ENV !== 'test') {
     startMoodleSincronizacionScheduler();
     startConsultasAlumnosScheduler();
     startConsultasResumenScheduler();
+    // El resumen de los lunes al supervisor de tutores (#1259). El correo, solo con su interruptor (Módulos y tareas programadas).
+    startSupervisionResumenScheduler();
     // El seguimiento de WhatsApp de cada mañana (CRM#1572).
     startWhatsappSeguimientoScheduler();
     startConsultasPlazoScheduler();

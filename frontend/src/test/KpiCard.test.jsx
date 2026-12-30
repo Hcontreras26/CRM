@@ -20,10 +20,12 @@ describe('KpiCard', () => {
     expect(screen.queryByText('--')).toBeNull();
   });
 
-  it('aplica iconBg custom', () => {
+  // Pasada 2 (G1): pinta la cifra de Hoy, sin caja ni cuadrado de color.
+  // `iconBg` se sigue aceptando (las pantallas lo pasan) pero ya no pinta nada.
+  it('sin caja ni el cuadrado de color de iconBg', () => {
     const { container } = render(<KpiCard icon={Users} label="X" value="1" iconBg="bg-emerald-100 text-emerald-700" />);
-    const iconWrapper = container.querySelector('.bg-emerald-100');
-    expect(iconWrapper).toBeTruthy();
+    expect(container.querySelector('.bg-emerald-100')).toBeNull();
+    expect(container.firstElementChild.className).not.toMatch(/\bborder\b|rounded/);
   });
 
   it('valor tiene tabular-nums (alinea numeros)', () => {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { X, FileXls, FileCsv, FileCode, ArrowUp, ArrowDown, FloppyDisk, Trash, DownloadSimple } from '@phosphor-icons/react';
-import Portal from '@/shared/components/ui/portal';
+import { FileXls, FileCsv, FileCode, ArrowUp, ArrowDown, FloppyDisk, Trash, DownloadSimple } from '@phosphor-icons/react';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import { tonoElegido } from '@/shared/components/ui/Segmentado';
 import { toast } from '@/shared/hooks/useToast';
 import {
   listTemplates,
@@ -12,6 +13,7 @@ import {
   type ExportFormat,
   type ExportTemplate,
 } from '@/shared/lib/export';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 interface Props<T> {
   open: boolean;
@@ -160,188 +162,154 @@ export default function ExportDialog<T>({
   if (!open) return null;
 
   return (
-    <Portal>
-      <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-        <div role="dialog" aria-modal="true" aria-label={title || 'Exportar'}
-          className="relative bg-card sm:rounded-lg border border-border w-full max-w-2xl flex flex-col max-h-[90vh]">
-          <header className="flex items-center justify-between px-5 py-4 border-b border-border">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-md bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
-                <DownloadSimple size={18} weight="regular" />
-              </div>
-              <div className="min-w-0">
-                <h2 className="text-base font-semibold">{title || 'Exportar'}</h2>
-                <p className="text-xs text-muted-foreground"><strong className="text-foreground">{rows.length.toLocaleString('es-ES')}</strong> filas · {includedCount}/{columns.length} columnas · listo para Excel</p>
-              </div>
-            </div>
-            <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground flex-shrink-0">
-              <X size={16} />
-            </button>
-          </header>
+    <Dialogo
+      open={open}
+      onClose={onClose}
+      bloqueado={loading}
+      ancho="2xl"
+      titulo={title || 'Exportar'}
+      ayuda={<><strong className="text-foreground">{rows.length.toLocaleString('es-ES')}</strong> filas · {includedCount}/{columns.length} columnas · listo para Excel</>}
+      accion={{
+        texto: <><DownloadSimple size={16} />{loading ? 'Exportando…' : `Exportar ${FORMAT_META[format].label}`}</>,
+        onClick: handleExport,
+        disabled: loading || includedCount === 0 || rows.length === 0,
+      }}
+    >
+      {/* Alcance (proyectos / con-sin filtros) — lo aporta el padre */}
+      {scope}
 
-          <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-5">
-            {/* Alcance (proyectos / con-sin filtros) — lo aporta el padre */}
-            {scope}
+      {/* Formato */}
+      <section>
+        <p className="text-xs font-medium text-muted-foreground mb-2">Formato</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {(Object.keys(FORMAT_META) as ExportFormat[]).map((f) => {
+            const meta = FORMAT_META[f];
+            const Icon = meta.icon;
+            const active = format === f;
+            return (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setFormat(f)}
+                aria-pressed={active}
+                className={`h-12 rounded-md border border-border px-3 flex items-center gap-2 text-sm transition-colors ${tonoElegido(active)}`}
+              >
+                <Icon size={16} />
+                {meta.label}
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
-            {/* Formato */}
-            <section>
-              <p className="text-xs font-medium text-muted-foreground mb-2">Formato</p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {(Object.keys(FORMAT_META) as ExportFormat[]).map((f) => {
-                  const meta = FORMAT_META[f];
-                  const Icon = meta.icon;
-                  const active = format === f;
-                  return (
-                    <button
-                      key={f}
-                      type="button"
-                      onClick={() => setFormat(f)}
-                      className={`h-12 rounded-md border px-3 flex items-center gap-2 text-sm font-medium transition-colors ${
-                        active
-                          ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-border bg-card hover:bg-muted'
-                      }`}
-                    >
-                      <Icon size={18} weight={active ? 'fill' : 'regular'} />
-                      {meta.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Plantillas */}
-            {templates.length > 0 && (
-              <section>
-                <p className="text-xs font-medium text-muted-foreground mb-2">Plantillas guardadas</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {templates.map((tpl) => (
-                    <div key={tpl.id} className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/40 pr-1">
-                      <button
-                        type="button"
-                        onClick={() => applyTemplate(tpl)}
-                        className="px-2.5 py-1 text-xs font-medium hover:underline"
-                      >
-                        {tpl.name}
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Eliminar plantilla ${tpl.name}`}
-                        onClick={() => handleDeleteTemplate(tpl.id)}
-                        className="p-1 rounded text-muted-foreground hover:text-red-600"
-                      >
-                        <Trash size={11} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* Columnas */}
-            <section>
-              <div className="flex items-center justify-between mb-2">
-                <div><p className="text-xs font-medium text-foreground">Columnas del archivo</p><p className="text-[11px] text-muted-foreground">Marca las que quieres · arrastra con ↑↓ para ordenar</p></div>
-                <div className="flex gap-1.5 text-[11px]">
-                  <button type="button" onClick={() => selectAll(true)} className="text-primary hover:underline">Todas</button>
-                  <span className="text-muted-foreground/60">·</span>
-                  <button type="button" onClick={() => selectAll(false)} className="text-muted-foreground hover:underline">Ninguna</button>
-                </div>
-              </div>
-              <div className="border border-border rounded-md divide-y divide-border max-h-72 overflow-y-auto overscroll-contain">
-                {config.map((c, idx) => (
-                  <div key={c.key} className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted/30">
-                    <input
-                      type="checkbox"
-                      checked={c.included}
-                      onChange={() => toggle(idx)}
-                      aria-label={`Incluir columna ${c.label}`}
-                      className="rounded border-border"
-                    />
-                    <input
-                      type="text"
-                      value={c.label}
-                      onChange={(e) => rename(idx, e.target.value)}
-                      disabled={!c.included}
-                      aria-label={`Etiqueta de columna ${c.key}`}
-                      className="flex-1 h-8 px-2 rounded border border-transparent bg-transparent text-sm focus:border-border focus:bg-card outline-none disabled:opacity-50"
-                    />
-                    <span className="font-mono text-[10px] text-muted-foreground w-32 truncate hidden sm:inline" title={c.key}>{c.key}</span>
-                    <div className="flex flex-col gap-0.5">
-                      <button type="button" onClick={() => move(idx, -1)} disabled={idx === 0} aria-label="Subir" className="p-0.5 rounded hover:bg-muted disabled:opacity-20">
-                        <ArrowUp size={11} />
-                      </button>
-                      <button type="button" onClick={() => move(idx, 1)} disabled={idx === config.length - 1} aria-label="Bajar" className="p-0.5 rounded hover:bg-muted disabled:opacity-20">
-                        <ArrowDown size={11} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* Guardar plantilla */}
-            <section>
-              {!showSaveTpl ? (
+      {/* Plantillas */}
+      {templates.length > 0 && (
+        <section>
+          <p className="text-xs font-medium text-muted-foreground mb-2">Plantillas guardadas</p>
+          <div className="flex flex-wrap gap-1.5">
+            {templates.map((tpl) => (
+              <div key={tpl.id} className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/40 pr-1">
                 <button
                   type="button"
-                  onClick={() => setShowSaveTpl(true)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                  onClick={() => applyTemplate(tpl)}
+                  className="px-2.5 py-1 text-xs font-medium hover:underline"
                 >
-                  <FloppyDisk size={12} weight="bold" /> Guardar configuración como plantilla
+                  {tpl.name}
                 </button>
-              ) : (
-                <div className="flex items-center gap-2 p-3 bg-muted/30 rounded-md border border-border">
-                  <input
-                    autoFocus
-                    type="text"
-                    value={tplName}
-                    onChange={(e) => setTplName(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleSaveTemplate(); }}
-                    placeholder="Nombre de la plantilla"
-                    className="flex-1 h-9 px-3 rounded-md border border-border bg-card text-sm outline-none focus:border-primary"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSaveTemplate}
-                    className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90"
-                  >
-                    Guardar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setShowSaveTpl(false); setTplName(''); }}
-                    className="h-9 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              )}
-            </section>
+                <button
+                  type="button"
+                  aria-label={`Eliminar plantilla ${tpl.name}`}
+                  onClick={() => handleDeleteTemplate(tpl.id)}
+                  className="p-1 rounded text-muted-foreground hover:text-destructive"
+                >
+                  <Trash size={11} />
+                </button>
+              </div>
+            ))}
           </div>
+        </section>
+      )}
 
-          <footer className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
+      {/* Columnas */}
+      <section>
+        <div className="flex items-center justify-between mb-2">
+          <div><p className="text-xs font-medium text-foreground">Columnas del archivo</p><p className="text-xs text-muted-foreground">Marca las que quieres · arrastra con ↑↓ para ordenar</p></div>
+          <div className="flex gap-1.5 text-xs">
+            <button type="button" onClick={() => selectAll(true)} className="text-primary hover:underline">Todas</button>
+            <span className="text-muted-foreground/60">·</span>
+            <button type="button" onClick={() => selectAll(false)} className="text-muted-foreground hover:underline">Ninguna</button>
+          </div>
+        </div>
+        <div className="border border-border rounded-md divide-y divide-border max-h-72 overflow-y-auto overscroll-contain">
+          {config.map((c, idx) => (
+            <div key={c.key} className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted/30">
+              <input
+                type="checkbox"
+                checked={c.included}
+                onChange={() => toggle(idx)}
+                aria-label={`Incluir columna ${c.label}`}
+                className="rounded border-border"
+              />
+              <input
+                type="text"
+                value={c.label}
+                onChange={(e) => rename(idx, e.target.value)}
+                disabled={!c.included}
+                aria-label={`Etiqueta de columna ${c.key}`}
+                className="flex-1 h-8 px-2 rounded border border-transparent bg-transparent text-sm focus:border-border focus:bg-card outline-none disabled:opacity-50"
+              />
+              <span className="font-mono text-[11px] text-muted-foreground w-32 truncate hidden sm:inline" title={c.key}>{c.key}</span>
+              <div className="flex flex-col gap-0.5">
+                <button type="button" onClick={() => move(idx, -1)} disabled={idx === 0} aria-label="Subir" className="p-0.5 rounded hover:bg-muted disabled:opacity-20">
+                  <ArrowUp size={11} />
+                </button>
+                <button type="button" onClick={() => move(idx, 1)} disabled={idx === config.length - 1} aria-label="Bajar" className="p-0.5 rounded hover:bg-muted disabled:opacity-20">
+                  <ArrowDown size={11} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Guardar plantilla */}
+      <section>
+        {!showSaveTpl ? (
+          <button
+            type="button"
+            onClick={() => setShowSaveTpl(true)}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+          >
+            <FloppyDisk size={12} /> Guardar configuración como plantilla
+          </button>
+        ) : (
+          <div className="flex items-center gap-2 p-3 bg-muted/30 rounded-md border border-border">
+            <input
+              autoFocus
+              type="text"
+              value={tplName}
+              onChange={(e) => setTplName(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleSaveTemplate(); }}
+              placeholder="Nombre de la plantilla"
+              className="flex-1 h-8 px-3 rounded-md border border-border bg-card text-sm outline-none focus:border-primary"
+            />
             <button
               type="button"
-              onClick={onClose}
-              disabled={loading}
-              className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50"
+              onClick={handleSaveTemplate}
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              Guardar
+            </button>
+            <button
+              type="button"
+              onClick={() => { setShowSaveTpl(false); setTplName(''); }}
+              className={buttonVariants({ variant: 'ghost' })}
             >
               Cancelar
             </button>
-            <button
-              type="button"
-              onClick={handleExport}
-              disabled={loading || includedCount === 0 || rows.length === 0}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
-            >
-              <DownloadSimple size={14} weight="bold" />
-              {loading ? 'Exportando…' : `Exportar ${FORMAT_META[format].label}`}
-            </button>
-          </footer>
-        </div>
-      </div>
-    </Portal>
+          </div>
+        )}
+      </section>
+    </Dialogo>
   );
 }

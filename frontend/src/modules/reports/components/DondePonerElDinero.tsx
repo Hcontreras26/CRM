@@ -1,10 +1,13 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { CaretDown, CaretRight, Coins, FileCsv, Info, TrendDown, TrendUp } from '@phosphor-icons/react';
+import { CaretDown, CaretRight, FileCsv, Info, TrendDown, TrendUp } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import usePermission from '@/shared/hooks/usePermission';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 
+import { formatCurrencyShort } from '@/shared/lib/format';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
 /**
  * «¿Dónde ponemos el dinero el mes que viene?» (#56).
  *
@@ -19,18 +22,18 @@ import { ponerAmbito } from '@/shared/lib/ambitoInforme';
  * servidor (admin y project manager de serie): lleva el gasto.
  */
 
-interface Fila {
+interface FilaDatos {
   leads: number; ventas: number; vendido: number; cobrado: number;
   gasto: number | null; coste_por_lead: number | null; coste_por_venta: number | null; retorno: number | null;
 }
-interface Campana extends Fila { campana: string; nombre: string }
-interface Canal extends Fila { canal: string; tiene_gasto: boolean; es_de_pago: boolean; anterior: Fila; campanas: Campana[] }
+interface Campana extends FilaDatos { campana: string; nombre: string }
+interface Canal extends FilaDatos { canal: string; tiene_gasto: boolean; es_de_pago: boolean; anterior: FilaDatos; campanas: Campana[] }
 interface Respuesta {
   periodo: { from: string; to: string };
   anterior: { from: string; to: string };
   gasto_completo: boolean;
-  total: Fila & { gasto: number; coste_mezclado: number | null };
-  total_anterior: Fila & { gasto: number };
+  total: FilaDatos & { gasto: number; coste_mezclado: number | null };
+  total_anterior: FilaDatos & { gasto: number };
   canales: Canal[];
 }
 
@@ -41,9 +44,7 @@ const CANALES: Record<string, string> = {
 };
 const etiqueta = (c: string) => CANALES[c] || c;
 
-const eur = (n: number | null | undefined) => (n == null ? '—' : new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
-}).format(n));
+const eur = (n: number | null | undefined) => (n == null ? '—' : formatCurrencyShort(n));
 const num = (n: number) => new Intl.NumberFormat('es-ES').format(n);
 const dia = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 
@@ -124,19 +125,19 @@ export default function DondePonerElDinero({ from, to }: { from: string; to: str
   }
 
   return (
-    <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
+    <section className="border-b border-border bg-card px-4 py-4 lg:px-6">
       <div className="flex items-start justify-between gap-3 flex-wrap mb-3">
         <div>
-          <h2 className="text-base font-semibold flex items-center gap-2"><Coins size={18} /> ¿Dónde ponemos el dinero?</h2>
+          <h2 className="text-base font-semibold flex items-center gap-2">¿Dónde ponemos el dinero?</h2>
           <p className="text-xs text-muted-foreground max-w-2xl">
             Por canal y por campaña: lo que cuesta, lo que entra y lo que se cobra de verdad. Los canales sin gasto
             —orgánico, ChatGPT, referidos, WhatsApp— salen igual: suelen ser los que mejor convierten.
           </p>
         </div>
-        <button
+        <Button
           type="button" onClick={descargar} disabled={!datos?.canales.length}
-          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border text-xs font-semibold hover:bg-muted disabled:opacity-40"
-        ><FileCsv size={14} weight="bold" /> Descargar CSV</button>
+          variant="outline"
+        ><FileCsv size={14} weight="bold" /> Descargar CSV</Button>
       </div>
 
       {cargando ? (
@@ -147,7 +148,7 @@ export default function DondePonerElDinero({ from, to }: { from: string; to: str
         <p className="text-sm text-muted-foreground py-3">No hay prospectos ni gasto en este periodo.</p>
       ) : (
         <>
-          <p className="text-[11px] text-muted-foreground mb-2">
+          <p className="text-xs text-muted-foreground mb-2">
             {dia(datos.periodo.from)} – {dia(datos.periodo.to)}, comparado con {dia(datos.anterior.from)} – {dia(datos.anterior.to)}.
             Se cuentan los prospectos que entraron en el periodo y lo que han cobrado hasta hoy: el periodo anterior ha tenido más
             tiempo para cobrar, así que su cobrado puede crecer todavía.
@@ -161,19 +162,19 @@ export default function DondePonerElDinero({ from, to }: { from: string; to: str
               </span>
             </p>
           )}
-          <div className="overflow-x-auto">
-            <table className="w-full text-[11px]">
-              <thead className="bg-muted/50 text-muted-foreground">
+          <div className="-mx-4 overflow-x-auto lg:-mx-6">
+            <Tabla envolver={false}>
+              <thead>
                 <tr>
-                  <th className="px-3 py-2 text-left font-bold">Canal</th>
-                  <th className="px-3 py-2 text-right font-bold">Gasto</th>
-                  <th className="px-3 py-2 text-right font-bold">Prospectos</th>
-                  <th className="px-3 py-2 text-right font-bold">Ventas</th>
-                  <th className="px-3 py-2 text-right font-bold">Cobrado</th>
-                  <th className="px-3 py-2 text-right font-bold">Coste por venta</th>
-                  <th className="px-3 py-2 text-right font-bold">Retorno</th>
-                  <th className="px-3 py-2 text-right font-bold" title="Cobrado de este periodo frente al anterior">Cobrado vs anterior</th>
-                  <th className="px-3 py-2 text-left font-bold w-24">Peso</th>
+                  <Th>Canal</Th>
+                  <Th numero>Gasto</Th>
+                  <Th numero>Prospectos</Th>
+                  <Th numero>Ventas</Th>
+                  <Th numero>Cobrado</Th>
+                  <Th numero>Coste por venta</Th>
+                  <Th numero>Retorno</Th>
+                  <Th numero title="Cobrado de este periodo frente al anterior">Cobrado vs anterior</Th>
+                  <Th className="w-24">Peso</Th>
                 </tr>
               </thead>
               <tbody>
@@ -183,64 +184,64 @@ export default function DondePonerElDinero({ from, to }: { from: string; to: str
                   return (
                     <Fragment key={c.canal}>
                       <tr
-                        className={`border-b border-border/50 hover:bg-muted/40 ${puedeAbrir ? 'cursor-pointer' : ''}`}
+                        className={`transition-colors hover:bg-muted/40 ${puedeAbrir ? 'cursor-pointer' : ''}`}
                         onClick={puedeAbrir ? () => alternar(c.canal) : undefined}
                       >
-                        <td className="px-3 py-2 font-semibold">
+                        <Td className="font-semibold">
                           <span className="inline-flex items-center gap-1">
                             {puedeAbrir ? (abierto ? <CaretDown size={11} weight="bold" /> : <CaretRight size={11} weight="bold" />) : <span className="w-[11px]" />}
                             {etiqueta(c.canal)}
                             {c.es_de_pago && !c.tiene_gasto && (
-                              <span className="ml-1 rounded bg-warning-soft px-1 py-px text-[9px] font-semibold text-warning-soft-foreground"
-                                title="Es un canal de pago, pero el CRM aún no tiene su gasto">gasto sin conectar</span>
+                              <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ml-1 bg-warning-soft text-warning-soft-foreground"
+                                title="Es un canal de pago, pero el CRM aún no tiene su gasto">Gasto sin conectar</span>
                             )}
                             {!c.es_de_pago && c.canal !== 'sin_origen' && (
-                              <span className="ml-1 rounded bg-muted px-1 py-px text-[9px] font-semibold text-muted-foreground">sin gasto</span>
+                              <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ml-1 bg-muted text-muted-foreground">Sin gasto</span>
                             )}
                           </span>
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums" title={c.gasto == null ? 'El CRM no tiene el gasto de este canal' : undefined}>{eur(c.gasto)}</td>
-                        <td className="px-3 py-2 text-right tabular-nums">{num(c.leads)}</td>
-                        <td className="px-3 py-2 text-right tabular-nums">{num(c.ventas)}</td>
-                        <td className="px-3 py-2 text-right tabular-nums font-semibold">{eur(c.cobrado)}</td>
-                        <td className="px-3 py-2 text-right tabular-nums">{eur(c.coste_por_venta)}</td>
-                        <td className={`px-3 py-2 text-right tabular-nums font-semibold ${c.retorno == null ? '' : c.retorno >= 0 ? 'text-success' : 'text-destructive'}`}>{eur(c.retorno)}</td>
-                        <td className="px-3 py-2 text-right"><Delta ahora={c.cobrado} antes={c.anterior.cobrado} /></td>
-                        <td className="px-3 py-2">
+                        </Td>
+                        <Td numero title={c.gasto == null ? 'El CRM no tiene el gasto de este canal' : undefined}>{eur(c.gasto)}</Td>
+                        <Td numero>{num(c.leads)}</Td>
+                        <Td numero>{num(c.ventas)}</Td>
+                        <Td numero className="font-semibold">{eur(c.cobrado)}</Td>
+                        <Td numero>{eur(c.coste_por_venta)}</Td>
+                        <Td numero className={`font-semibold ${c.retorno == null ? '' : c.retorno >= 0 ? 'text-success' : 'text-destructive'}`}>{eur(c.retorno)}</Td>
+                        <Td numero><Delta ahora={c.cobrado} antes={c.anterior.cobrado} /></Td>
+                        <Td className="py-1.5">
                           <span className="block h-1.5 rounded-full bg-primary/70" style={{ width: `${Math.max(3, (c.cobrado / mejorCobrado) * 100)}%` }} />
-                        </td>
+                        </Td>
                       </tr>
                       {abierto && c.campanas.map((k) => (
-                        <tr key={`${c.canal}-${k.campana}`} className="border-b border-border/30 bg-muted/20">
-                          <td className="px-3 py-1.5 pl-9 text-muted-foreground truncate max-w-[260px]" title={k.nombre}>{k.nombre}</td>
-                          <td className="px-3 py-1.5 text-right tabular-nums">{eur(k.gasto)}</td>
-                          <td className="px-3 py-1.5 text-right tabular-nums">{num(k.leads)}</td>
-                          <td className="px-3 py-1.5 text-right tabular-nums">{num(k.ventas)}</td>
-                          <td className="px-3 py-1.5 text-right tabular-nums">{eur(k.cobrado)}</td>
-                          <td className="px-3 py-1.5 text-right tabular-nums">{eur(k.coste_por_venta)}</td>
-                          <td className={`px-3 py-1.5 text-right tabular-nums ${k.retorno == null ? '' : k.retorno >= 0 ? 'text-success' : 'text-destructive'}`}>{eur(k.retorno)}</td>
-                          <td /><td />
-                        </tr>
+                        <Fila key={`${c.canal}-${k.campana}`} className="bg-muted/20">
+                          <Td className="text-muted-foreground truncate max-w-[260px]" title={k.nombre}>{k.nombre}</Td>
+                          <Td numero>{eur(k.gasto)}</Td>
+                          <Td numero>{num(k.leads)}</Td>
+                          <Td numero>{num(k.ventas)}</Td>
+                          <Td numero>{eur(k.cobrado)}</Td>
+                          <Td numero>{eur(k.coste_por_venta)}</Td>
+                          <Td numero className={`${k.retorno == null ? '' : k.retorno >= 0 ? 'text-success' : 'text-destructive'}`}>{eur(k.retorno)}</Td>
+                          <Td /><Td />
+                        </Fila>
                       ))}
                     </Fragment>
                   );
                 })}
-                <tr className="bg-muted/40 font-semibold">
-                  <td className="px-3 py-2">Total</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{eur(datos.total.gasto)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{num(datos.total.leads)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{num(datos.total.ventas)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{eur(datos.total.cobrado)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums"
+                <Fila className="bg-muted/40 font-semibold">
+                  <Td>Total</Td>
+                  <Td numero>{eur(datos.total.gasto)}</Td>
+                  <Td numero>{num(datos.total.leads)}</Td>
+                  <Td numero>{num(datos.total.ventas)}</Td>
+                  <Td numero>{eur(datos.total.cobrado)}</Td>
+                  <Td numero
                     title={`Gasto conocido entre las ventas de los canales con gasto. Entre todas las ventas saldría ${eur(datos.total.coste_mezclado)}.`}>
                     {eur(datos.total.coste_por_venta)}
-                  </td>
-                  <td />
-                  <td className="px-3 py-2 text-right"><Delta ahora={datos.total.cobrado} antes={datos.total_anterior.cobrado} /></td>
-                  <td />
-                </tr>
+                  </Td>
+                  <Td />
+                  <Td numero><Delta ahora={datos.total.cobrado} antes={datos.total_anterior.cobrado} /></Td>
+                  <Td />
+                </Fila>
               </tbody>
-            </table>
+            </Tabla>
           </div>
         </>
       )}

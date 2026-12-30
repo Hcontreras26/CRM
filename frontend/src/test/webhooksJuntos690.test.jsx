@@ -59,10 +59,11 @@ beforeEach(() => {
 describe('un solo apartado en el menú', () => {
   const entradas = NAV_SECTIONS.flatMap((s) => s.items.flatMap((i) => [i, ...(i.children || [])]));
 
-  it('«Webhooks» está en Configuración (antes Conexión) y las entradas sueltas ya no', () => {
-    // «Conexión» pasó a «Configuración» con el reparto por bloques (#534, parte 3).
-    const conexion = NAV_SECTIONS.find((s) => s.label === 'Configuración');
-    expect(conexion.items.some((i) => i.to === '/conexion/webhooks')).toBe(true);
+  it('«Webhooks» está en Ajustes › Conexiones (antes Conexión) y las entradas sueltas ya no', () => {
+    // «Conexión» pasó a «Configuración» con el reparto por bloques (#534, parte 3), y
+    // a la entrada «Conexiones» de Ajustes con el menú corto (#1441): es una pestaña.
+    const conexiones = NAV_SECTIONS.find((s) => s.label === 'Ajustes').items.find((i) => i.label === 'Conexiones');
+    expect(conexiones.children.some((i) => i.to === '/conexion/webhooks')).toBe(true);
     for (const vieja of ['/captacion/webhooks', '/captacion/make', '/conexion/webhook-transferencias']) {
       expect(entradas.some((i) => i.to === vieja)).toBe(false);
     }

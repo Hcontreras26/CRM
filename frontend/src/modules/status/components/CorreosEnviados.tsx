@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  EnvelopeSimple, CheckCircle, XCircle, ShieldWarning, ArrowClockwise,
+  CheckCircle, XCircle, ShieldWarning, ArrowClockwise,
 } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Los correos que el CRM intento mandar, y los que no salieron.
@@ -84,28 +85,26 @@ export default function CorreosEnviados() {
   useEffect(() => { cargar(); }, [cargar]);
 
   return (
-    <section className="rounded-lg border border-border bg-card">
+    <section>
       <div className="flex items-start justify-between gap-3 p-4 border-b border-border">
         <div className="min-w-0">
           <h2 className="font-semibold text-foreground flex items-center gap-2">
-            <EnvelopeSimple size={17} aria-hidden="true" />
+            
             Correos del CRM
           </h2>
           <p className="text-sm text-muted-foreground mt-0.5">
             Lo que se intentó mandar en las últimas 24 horas, saliera o no.
           </p>
         </div>
-        <button
+        <Button
           type="button"
           onClick={cargar}
           disabled={cargando}
-          className="shrink-0 flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border
-                     hover:bg-muted text-sm font-medium text-muted-foreground disabled:opacity-50
-                     focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          variant="outline" className="shrink-0"
         >
           <ArrowClockwise size={14} weight="bold" className={cargando ? 'animate-spin' : ''} aria-hidden="true" />
           Actualizar
-        </button>
+        </Button>
       </div>
 
       {/* El resumen es filtro a la vez: se pulsa y se ve solo eso. Lo que uno
@@ -120,10 +119,9 @@ export default function CorreosEnviados() {
               type="button"
               onClick={() => setFiltro(puesto ? '' : e)}
               aria-pressed={puesto}
-              className={`p-3 text-center hover:bg-muted/50 transition-colors ${puesto ? 'bg-muted' : ''}
-                          focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset`}
+              className={`p-3 text-center hover:bg-muted/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${puesto ? 'bg-muted' : ''}`}
             >
-              <span className={`block text-2xl font-semibold tabular-nums ${E.color}`}>
+              <span className={`block text-xl font-semibold tabular-nums ${E.color}`}>
                 {resumen[e]}
               </span>
               {/* El estado NO se dice solo con color: lleva su palabra debajo. */}
@@ -133,7 +131,7 @@ export default function CorreosEnviados() {
         })}
       </div>
 
-      <div className="divide-y divide-border max-h-[420px] overflow-y-auto">
+      <div className="divide-y divide-border lg:max-h-[420px] lg:overflow-y-auto">
         {/* 1 · Cargando */}
         {envios === null && !error && (
           <div className="p-4 space-y-2" aria-busy="true">
@@ -176,11 +174,11 @@ export default function CorreosEnviados() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2 flex-wrap">
                   <span className="text-sm font-medium text-foreground break-words">{e.asunto}</span>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${E.fondo}`}>
+                  <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${E.fondo}`}>
                     {E.texto}
                   </span>
                   {e.intentos > 1 && (
-                    <span className="text-[10px] text-muted-foreground">{e.intentos} intentos</span>
+                    <span className="text-xs text-muted-foreground">{e.intentos} intentos</span>
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground break-all mt-0.5">{e.destinatarios}</p>

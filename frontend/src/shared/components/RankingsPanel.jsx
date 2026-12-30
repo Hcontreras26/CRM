@@ -13,11 +13,12 @@ import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { GlobeHemisphereWest, ListChecks, FileCsv, Signpost, CaretRight, CaretDown } from '@phosphor-icons/react';
 import DetalleMetricaDialog from '@/shared/components/DetalleMetricaDialog';
+import Segmentado from '@/shared/components/ui/Segmentado';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
+import { euros, formatCurrency } from '@/shared/lib/format';
 
-const fmtMoney = (n) => new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2,
-}).format(Number(n || 0));
+// En las columnas, con dos decimales siempre (alinean); en el total, el formato común.
+const fmtMoney = formatCurrency;
 const fmtNum = (n) => new Intl.NumberFormat('es-ES').format(Number(n || 0));
 
 // Las categorías fijas del informe de canales (#48): el servidor agrupa los
@@ -145,11 +146,11 @@ export default function RankingsPanel({ from, to }) {
   }
 
   return (
-    <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
+    <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3 flex-wrap mb-3">
         <div>
           <h2 className="text-base font-semibold flex items-center gap-2">
-            <conf.icon size={18} weight="regular" /> {conf.titulo || `${conf.etiqueta} más vendidos`}
+            <conf.icon size={16} className="text-muted-foreground" aria-hidden="true" /> {conf.titulo || `${conf.etiqueta} más vendidos`}
           </h2>
           <p className="text-xs text-muted-foreground max-w-2xl">{conf.ayuda}</p>
           {!conf.sinDetalle && (
@@ -164,20 +165,12 @@ export default function RankingsPanel({ from, to }) {
             </p>
           )}
         </div>
-        <div className="inline-flex rounded-md border border-border overflow-hidden">
-          {Object.entries(VISTAS).map(([k, v]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => { setVista(k); setBusca(''); }}
-              className={`px-3 py-1.5 text-[11px] font-semibold transition-colors ${
-                vista === k ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
-              }`}
-            >
-              {v.etiqueta}
-            </button>
-          ))}
-        </div>
+        <Segmentado
+          etiqueta="Vista"
+          valor={vista}
+          onCambiar={(k) => { setVista(k); setBusca(''); }}
+          opciones={Object.entries(VISTAS).map(([k, v]) => ({ clave: k, texto: v.etiqueta }))}
+        />
       </div>
 
       <div className="flex items-center gap-2 mb-2 flex-wrap">
@@ -187,8 +180,8 @@ export default function RankingsPanel({ from, to }) {
           placeholder={`Buscar ${conf.etiqueta.toLowerCase()}…`}
           className="h-8 px-2.5 rounded-md border border-border bg-background text-xs flex-1 min-w-[180px]"
         />
-        <span className="text-[11px] text-muted-foreground tabular-nums">
-          {visibles.length} filas · {fmtNum(total.ventas)} ventas · {fmtMoney(total.vendido)}
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {visibles.length} filas · {fmtNum(total.ventas)} ventas · {euros(total.vendido)}
         </span>
         <button
           type="button"
@@ -196,7 +189,7 @@ export default function RankingsPanel({ from, to }) {
           disabled={!visibles.length}
           className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border text-xs font-semibold hover:bg-muted disabled:opacity-40"
         >
-          <FileCsv size={14} weight="bold" /> Descargar CSV
+          <FileCsv size={14} /> Descargar CSV
         </button>
       </div>
 
@@ -208,7 +201,7 @@ export default function RankingsPanel({ from, to }) {
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-[11px]">
+          <table className="w-full text-xs">
             <thead className="bg-muted/50 text-muted-foreground">
               <tr>
                 {conf.cols.map((c) => (
@@ -249,7 +242,7 @@ export default function RankingsPanel({ from, to }) {
                                   });
                                 }}
                                 className="inline-flex items-center gap-1 font-semibold hover:text-primary">
-                                {abiertas.has(f[c.k]) ? <CaretDown size={11} weight="bold" /> : <CaretRight size={11} weight="bold" />}
+                                {abiertas.has(f[c.k]) ? <CaretDown size={11} /> : <CaretRight size={11} />}
                                 {etiquetaCanal(f[c.k])}
                                 <span className="font-normal text-muted-foreground">({f.desglose.length})</span>
                               </button>

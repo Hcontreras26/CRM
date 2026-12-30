@@ -8,8 +8,7 @@ export const BUNDLES = {
   core: {
     label: 'Core (obligatorio)',
     description: 'Auth, users, projects. Siempre activo.',
-    modules: ['auth', 'users', 'projects', 'credentials', 'field-definitions', 'project-channels', 'permissions', 'connectors', 'webhooks-salientes', 'asignacion', 'messages', 'notifications', 'registro', 'correos', 'novedades', 'mcp', 'certifex', 'tasks', 'soporte', 'incidencias', 'moodle', 'diploma-confirmacion', 'tareas-programadas'],
-    requires: [],
+    modules: ['auth', 'users', 'projects', 'credentials', 'field-definitions', 'project-channels', 'permissions', 'connectors', 'webhooks-salientes', 'asignacion', 'messages', 'notifications', 'registro', 'correos', 'novedades', 'mcp', 'certifex', 'tasks', 'soporte', 'incidencias', 'moodle', 'diploma-confirmacion', 'tareas-programadas', 'avisos-sistema'],    requires: [],
   },
   leads: {
     label: 'Leads / Captacion',
@@ -19,14 +18,14 @@ export const BUNDLES = {
   },
   comercial: {
     label: 'Comercial / Ventas',
-    description: 'Productos + conversiones + comisiones + tutores + matriculas + dossiers',
+    description: 'Productos + conversiones + comisiones + tutores + matrículas + dossiers',
     modules: ['products', 'product-categories', 'cursos-pendientes', 'conversions', 'sales', 'commissions', 'tutores', 'consultas', 'matriculas', 'apostillas', 'dossiers', 'documents'],
     requires: ['core'],
   },
   accounting: {
     label: 'Contabilidad',
     description: 'Ingresos + egresos + cuentas por cobrar/pagar + integraciones (Stripe/Brevo)',
-    modules: ['accounting', 'expenses', 'accounts-payable', 'integrations', 'stripe-payments', 'invoices', 'facturacion-auditoria', 'conciliacion', 'facturas-colaborador', 'links-pago', 'cobros-externos', 'factura-automatica', 'monitask', 'impagos'],
+    modules: ['accounting', 'expenses', 'accounts-payable', 'integrations', 'stripe-payments', 'invoices', 'facturacion-auditoria', 'facturacion-ajustes', 'conciliacion', 'facturas-colaborador', 'links-pago', 'cobros-externos', 'factura-automatica', 'monitask', 'impagos'],
     requires: ['core'],
   },
   payroll: {

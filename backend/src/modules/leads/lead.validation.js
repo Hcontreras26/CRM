@@ -4,7 +4,7 @@ import { leerFiltroPais } from './pais.js';
 export const webhookLeadSchema = z.object({
   nombre: z.string().min(1, 'Nombre requerido').max(200),
   // Email opcional: Make ya filtra spam y a veces el lead llega sólo por WhatsApp/telefono
-  email: z.string().email('Email invalido').transform((v) => v.toLowerCase().trim()).optional().or(z.literal('')),
+  email: z.string().email('Email no válido').transform((v) => v.toLowerCase().trim()).optional().or(z.literal('')),
   telefono: z.string().max(50).optional(),
   // Quien se contacta por usuario y no da numero. Convive con el telefono.
   whatsapp_usuario: z.string().max(120).optional().or(z.literal('')),
@@ -72,6 +72,13 @@ export const webhookLeadSchema = z.object({
   { message: 'Hace falta al menos una forma de contacto: correo, teléfono o usuario de WhatsApp' }
 );
 
+// AAAA-MM-DD que es un día del calendario (ni 2026-02-30 ni 2026-13-45).
+function esDiaQueExiste(v) {
+  const [a, m, d] = v.split('-').map(Number);
+  const f = new Date(Date.UTC(a, m - 1, d));
+  return f.getUTCFullYear() === a && f.getUTCMonth() === m - 1 && f.getUTCDate() === d;
+}
+
 export const listLeadsSchema = z.object({
   projectId: z.coerce.number().int().positive().optional(),
   // Vista multi-proyecto: lista CSV de IDs ("1,2,3")
@@ -96,12 +103,18 @@ export const listLeadsSchema = z.object({
     .optional(),
   productId: z.coerce.number().int().positive().optional(),
   search: z.string().max(100).optional(),
+  // Buscar también por NIF (asociar una factura sin cliente a su venta, 21/12/2026).
+  porNif: z.enum(['true', 'false']).optional().transform((v) => v === 'true'),
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(500).default(20),
   includeConverted: z.coerce.boolean().optional(),
   // Filtro por rango de fechas (sobre fecha_solicitud o created_at)
-  dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato dateFrom: YYYY-MM-DD').optional(),
-  dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato dateTo: YYYY-MM-DD').optional(),
+  // Además de la forma, que el día exista: `2026-13-45` llegaba a PostgreSQL y
+  // respondía 500 (QA de la #1406; la lista de Clientes lo manda desde la URL).
+  dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato dateFrom: YYYY-MM-DD')
+    .refine(esDiaQueExiste, 'dateFrom no es un día que exista').optional(),
+  dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato dateTo: YYYY-MM-DD')
+    .refine(esDiaQueExiste, 'dateTo no es un día que exista').optional(),
   // Filtro rapido, el mismo que las pestañas del listado (#132). Se valida
   // como enum porque su valor elige un fragmento de SQL: cerrado por
   // construccion, no por confianza.
@@ -115,6 +128,14 @@ export const listLeadsSchema = z.object({
   reincidente: z.coerce.boolean().optional(),
   // "Clientes" = leads con al menos una venta (conversión).
   conConversion: z.coerce.boolean().optional(),
+  // Estado de las cuotas de un cliente (#1388, como CRM-ISEIE): con alguna sin
+  // cobrar, todas cobradas o sin plan de cuotas. Solo cuenta con conConversion.
+  installmentStatus: z.enum(['pending', 'completed', 'no_plan']).optional(),
+  // Estado de pago de un cliente (#1388): lo cobrado frente a lo facturado, sumando
+  // sus ventas. Antes lo filtraba el navegador, solo en la página cargada.
+  estadoPago: z.enum(['pagado', 'parcial', 'sin_pagar', 'sin_ventas']).optional(),
+  // Solo los que siguen suspendidos en Moodle (CRM#531). «true» o «1»; cualquier otra cosa, 400.
+  suspendidoMoodle: z.enum(['true', '1']).transform(() => true).optional(),
 }).refine(
   (d) => d.projectId || (d.projectIds && d.projectIds.length > 0),
   { message: 'projectId o projectIds requerido', path: ['projectId'] }
@@ -180,7 +201,7 @@ export const createLeadManualSchema = z.object({
   project_id: z.number().int().positive('project_id requerido'),
   nombre: z.string().min(1, 'Nombre requerido').max(200),
   // Email opcional ahora (un lead puede venir solo por WhatsApp con teléfono)
-  email: z.string().email('Email invalido').transform((v) => v.toLowerCase().trim()).optional().nullable().or(z.literal('')),
+  email: z.string().email('Email no válido').transform((v) => v.toLowerCase().trim()).optional().nullable().or(z.literal('')),
   telefono: z.string().max(50).optional().nullable().or(z.literal('')),
   whatsapp_usuario: z.string().max(120).optional().nullable().or(z.literal('')),
   producto_interes_id: z.number().int().positive().optional().nullable(),
@@ -198,8 +219,8 @@ export const createLeadManualSchema = z.object({
 );
 
 export const updateLeadSchema = z.object({
-  nombre: z.string().min(1, 'Nombre no puede estar vacio').max(200).optional(),
-  email: z.string().email('Email invalido').transform((v) => v.toLowerCase().trim()).nullable().optional().or(z.literal('')),
+  nombre: z.string().min(1, 'Nombre no puede estar vacío').max(200).optional(),
+  email: z.string().email('Email no válido').transform((v) => v.toLowerCase().trim()).nullable().optional().or(z.literal('')),
   telefono: z.string().max(50).nullable().optional(),
   notas: z.string().max(2000).nullable().optional(),
   producto_interes_id: z.number().int().positive().nullable().optional(),

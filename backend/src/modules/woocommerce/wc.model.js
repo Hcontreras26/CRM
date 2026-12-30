@@ -1,4 +1,4 @@
-import { query } from '../../shared/config/db.js';
+import { query, getClient } from '../../shared/config/db.js';
 import { decodificarEntidades } from '../../shared/utils/entidadesHtml.js';
 
 // Mapping default basado en Fono (scraper-based) — funciona out-of-the-box
@@ -149,9 +149,40 @@ export async function getCurrentRun(projectId) {
   );
   return rows[0] || null;
 }
+// Una importación en marcha que lleva más de esto sin terminar se da por
+// muerta (el proceso se reinició a medias y nunca llamó a finishRun): no debe
+// bloquear las siguientes para siempre.
+export const RUN_ZOMBIE_HORAS = 3;
+
+// (#1507) Abre una importación solo si no hay otra en marcha en ese campus: dos
+// a la vez se pisaban el trabajo. Devuelve null si ya hay una. El candado de la
+// transacción (por campus) hace que dos peticiones simultáneas no pasen las dos
+// la comprobación antes de que ninguna inserte.
 export async function startRun(projectId, userId) {
-  const { rows } = await query(`INSERT INTO wc_import_runs (project_id, triggered_by) VALUES ($1, $2) RETURNING *`, [projectId, userId]);
-  return rows[0];
+  const client = await getClient();
+  try {
+    await client.query('BEGIN');
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext('wc_import_runs'), $1)`, [projectId]);
+    const { rows: enMarcha } = await client.query(
+      `SELECT id FROM wc_import_runs
+       WHERE project_id = $1 AND status = 'running'
+         AND started_at > NOW() - make_interval(hours => $2)
+       LIMIT 1`,
+      [projectId, RUN_ZOMBIE_HORAS]
+    );
+    if (enMarcha[0]) { await client.query('COMMIT'); return null; }
+    const { rows } = await client.query(
+      `INSERT INTO wc_import_runs (project_id, triggered_by) VALUES ($1, $2) RETURNING *`,
+      [projectId, userId]
+    );
+    await client.query('COMMIT');
+    return rows[0];
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 export async function finishRun(id, fields) {
   const { rows } = await query(

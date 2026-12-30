@@ -41,6 +41,14 @@ const marcarSchema = z.object({
   avisada: z.boolean().optional(),
 });
 
+// El id de la ruta: si no es un entero positivo, 400 «ID inválido». Con
+// `entero.parse` a secas, el ZodError llegaba sin código y salía como 500.
+function idDe(valor) {
+  const r = entero.safeParse(valor);
+  if (!r.success) throw new AppError('ID inválido', 400, 'INVALID_ID');
+  return r.data;
+}
+
 function leer(schema, datos) {
   const r = schema.safeParse(datos);
   if (!r.success) throw new AppError(r.error.errors[0].message, 400, 'VALIDATION_ERROR');
@@ -82,7 +90,7 @@ export async function resumen(req, res, next) {
 }
 
 export async function detalle(req, res, next) {
-  try { res.json({ success: true, data: await service.detalle(req.user, entero.parse(req.params.id)) }); } catch (err) { next(err); }
+  try { res.json({ success: true, data: await service.detalle(req.user, idDe(req.params.id)) }); } catch (err) { next(err); }
 }
 
 export async function crear(req, res, next) {
@@ -94,29 +102,34 @@ export async function crear(req, res, next) {
 
 export async function modificar(req, res, next) {
   try {
+    const id = idDe(req.params.id);
     const cambios = leer(modificarSchema, req.body);
-    res.json({ success: true, data: await service.modificar(req.user, entero.parse(req.params.id), cambios) });
+    res.json({ success: true, data: await service.modificar(req.user, id, cambios) });
   } catch (err) { next(err); }
 }
 
 export async function publicar(req, res, next) {
   try {
+    const id = idDe(req.params.id);
     const { url, sin_comprobar: sinComprobar } = leer(publicarSchema, req.body);
-    res.json({ success: true, data: await service.publicar(req.user, entero.parse(req.params.id), { url, sinComprobar }) });
+    res.json({ success: true, data: await service.publicar(req.user, id, { url, sinComprobar }) });
   } catch (err) { next(err); }
 }
 
 export async function sumarAlumna(req, res, next) {
   try {
+    const id = idDe(req.params.id);
     const d = leer(sumarSchema, req.body);
-    res.status(201).json({ success: true, data: await service.sumarAlumna(req.user, entero.parse(req.params.id), d) });
+    res.status(201).json({ success: true, data: await service.sumarAlumna(req.user, id, d) });
   } catch (err) { next(err); }
 }
 
 export async function marcarAlumna(req, res, next) {
   try {
+    const id = idDe(req.params.id);
+    const alumnaId = idDe(req.params.alumnaId);
     const d = leer(marcarSchema, req.body);
-    res.json({ success: true, data: await service.marcarAlumna(req.user, entero.parse(req.params.id), entero.parse(req.params.alumnaId), d) });
+    res.json({ success: true, data: await service.marcarAlumna(req.user, id, alumnaId, d) });
   } catch (err) { next(err); }
 }
 
@@ -147,15 +160,16 @@ export async function controlSubidas(req, res, next) {
 
 export async function abrirSubidas(req, res, next) {
   try {
-    const r = await service.abrirSubidas(req.user, entero.parse(req.params.id));
+    const r = await service.abrirSubidas(req.user, idDe(req.params.id));
     res.status(r.creados ? 201 : 200).json({ success: true, data: r });
   } catch (err) { next(err); }
 }
 
 export async function marcarSubida(req, res, next) {
   try {
+    const id = idDe(req.params.id);
     const punto = leer(PUNTO, req.params.punto);
     const cambios = leer(marcarSubidaSchema, req.body);
-    res.json({ success: true, data: await service.marcarSubida(req.user, entero.parse(req.params.id), punto, cambios) });
+    res.json({ success: true, data: await service.marcarSubida(req.user, id, punto, cambios) });
   } catch (err) { next(err); }
 }

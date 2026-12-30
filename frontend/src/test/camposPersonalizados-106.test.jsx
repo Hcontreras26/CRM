@@ -27,14 +27,14 @@ describe('CustomFieldRenderer (#106)', () => {
   it('el obligatorio con el Field común: con su nombre, no un asterisco rojo suelto', () => {
     render(<CustomFieldRenderer field={campo('text')} value="" />);
     expect(screen.getByText('(obligatorio)')).toBeTruthy();
-    expect(screen.getByLabelText(/^Mi campo/).className).toMatch(/bg-muted\/50/);
+    expect(screen.getByLabelText(/^Mi campo/).className).toMatch(/rounded-md border\b.*\bbg-card\b/);
   });
 
   it('el área de texto con la clase común', () => {
     render(<CustomFieldRenderer field={campo('textarea')} value="" />);
     const t = screen.getByLabelText(/^Mi campo/);
     expect(t.tagName).toBe('TEXTAREA');
-    expect(t.className).toMatch(/h-9 .*h-auto/);
+    expect(t.className).toMatch(/h-8 .*h-auto/);
   });
 
   it('el desplegable, con el Field y su nombre', () => {
@@ -71,8 +71,8 @@ describe('FieldsTab (#106)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Editar campo' }));
     for (const nombre of [/^Etiqueta visible/, 'Sección', 'Opciones']) {
       const c = screen.getAllByLabelText(nombre).at(-1);
-      expect(c.className).toMatch(/bg-muted\/50/);
-      expect(c.className).not.toMatch(/h-8/);
+      expect(c.className).toMatch(/rounded-md border\b.*\bbg-card\b/);
+      expect(c.className).not.toMatch(/\bh-7\b/); // ni más pequeña que la común (h-8 desde #1441)
     }
   });
 

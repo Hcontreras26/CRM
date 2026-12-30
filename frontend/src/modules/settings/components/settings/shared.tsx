@@ -1,6 +1,6 @@
 import {
   Users, Folder, Key, Envelope, ShieldCheck, PlugsConnected, Globe, ListChecks,
-  ChatCircleText, Lightning, Tree, Receipt, EnvelopeOpen, CalendarBlank, type Icon,
+  ChatCircleText, Lightning, Tree, Receipt, EnvelopeOpen, CalendarBlank, Megaphone, type Icon,
 } from '@phosphor-icons/react';
 export interface SettingsTab {
   id: string;
@@ -24,8 +24,9 @@ export const TABS: SettingsTab[] = [
   { id: 'templates',    label: 'Plantillas email',    icon: EnvelopeOpen,   to: '/configuracion/plantillas-email' },
   { id: 'shortcuts',    label: 'Atajos rápidos',      icon: Lightning,      to: '/configuracion/atajos' },
   { id: 'documents',    label: 'Numeración docs',     icon: Receipt,        to: '/configuracion/documentos' },
-  { id: 'apis',         label: 'APIs globales',       icon: Key },
+ { id: 'apis',         label: 'APIs globales',       icon: Key },
   { id: 'security',     label: 'Seguridad',           icon: ShieldCheck },
+  { id: 'avisos',       label: 'Avisos del sistema',  icon: Megaphone },
 ];
 
 export const ROLE_STYLES: Record<string, string> = {
@@ -40,7 +41,7 @@ export const ROLE_STYLES: Record<string, string> = {
 export { AVATAR_COLORS, avatarColorFor, getInitials, inputClass } from '@/shared/lib/ui';
 
 export const SERVICES_CATALOG = [
-  { service: 'brevo', name: 'Brevo (Email transaccional)', description: 'API Key para envio de emails desde cada proyecto (remitente configurable)', placeholder: 'xkeysib-...', global: false },
+  { service: 'brevo', name: 'Brevo (Email transaccional)', description: 'API Key para envío de emails desde cada proyecto (remitente configurable)', placeholder: 'xkeysib-...', global: false },
   // 'meta' ya no va aquí (CRM#1209): se configura en Meta Ads › Configuración.
   { service: 'google_ads', name: 'Google Ads API', description: 'Developer Token + OAuth2', placeholder: 'developer-token', global: false },
   { service: 'gsc', name: 'Google Search Console', description: 'OAuth2 + property URL', placeholder: 'refresh_token', global: false },

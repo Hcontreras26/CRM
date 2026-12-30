@@ -1,24 +1,25 @@
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import KpiCard from '@/shared/components/ui/KpiCard';
 import EmptyState from '@/shared/components/ui/EmptyState';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { useCampaigns } from '../hooks/useCampaigns';
 import {
   PeriodSelector, CampaignTable, ErrorState, KeywordsTable,
   STATUS_STYLES_GOOGLE, STATUS_LABEL_GOOGLE, TYPE_LABEL_GOOGLE,
   fmtMoney, fmtNum, fmtCpa, CPA_ALERT_THRESHOLD,
 } from '../components/shared';
-import {
-  CurrencyEur, MouseSimple, Users, TrendUp, GoogleLogo,
-} from '@phosphor-icons/react';
+import { GoogleLogo } from '@phosphor-icons/react';
 
+// Rediseño #1441: de borde a borde, sin tarjetas. Las cifras en una franja; las
+// campañas y las keywords, cada una en su sección.
 export default function GoogleCampaignsPage() {
   const { activeProject } = useProjectContext();
   const all = useCampaigns(activeProject?.id);
   const google = all.google;
 
   return (
-    <div className="space-y-6 pb-8">
+    <Pantalla>
       <PageHeader
         title="Campañas Google Ads"
         subtitle={activeProject ? `${activeProject.nombre} — Search + PMax + Display` : 'Selecciona un proyecto'}
@@ -27,20 +28,18 @@ export default function GoogleCampaignsPage() {
       <PeriodSelector all={all} />
 
       {all.loading ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-          {[1, 2, 3, 4].map(i => <div key={i} className="h-28 bg-muted/50 rounded-lg animate-pulse" />)}
-        </div>
+        <div className="h-[74px] animate-pulse border-b border-border bg-muted/40" aria-busy="true" />
       ) : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-            <KpiCard icon={CurrencyEur} label="Inversion" value={fmtMoney(google.totals.spend)} />
-            <KpiCard icon={MouseSimple} label="Clicks" value={fmtNum(google.totals.clicks)} />
-            <KpiCard icon={Users} label="Prospectos CRM" value={fmtNum(google.totals.crmLeads)} tone="success" />
-            <KpiCard icon={TrendUp} label="CPA real" value={fmtCpa(google.totals.cpaReal)}
-              tone={google.totals.cpaReal > CPA_ALERT_THRESHOLD ? 'destructive' : 'default'} />
-          </div>
+          <FranjaCifras etiqueta="Las cifras de Google Ads">
+            <CifraFranja titulo="Inversion" cifra={fmtMoney(google.totals.spend)} />
+            <CifraFranja titulo="Clicks" cifra={fmtNum(google.totals.clicks)} />
+            <CifraFranja titulo="Prospectos CRM" cifra={fmtNum(google.totals.crmLeads)} />
+            <CifraFranja titulo="CPA real"
+              cifra={<span className={google.totals.cpaReal > CPA_ALERT_THRESHOLD ? 'text-destructive' : undefined}>{fmtCpa(google.totals.cpaReal)}</span>} />
+          </FranjaCifras>
 
-          <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <Seccion titulo="Campañas" sinRelleno>
             {google.error ? (
               <ErrorState message={google.error} />
             ) : google.campaigns.length === 0 ? (
@@ -57,11 +56,11 @@ export default function GoogleCampaignsPage() {
                 }}
               />
             )}
-          </div>
+          </Seccion>
 
           <KeywordsTable keywords={google.keywords} />
         </>
       )}
-    </div>
+    </Pantalla>
   );
 }

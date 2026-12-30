@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useOptionalTheme } from '@/contexts/ThemeContext';
-import { getLocalLogo } from '@/shared/lib/projectLogos';
+import { getLocalLogo, getMarcaLocal } from '@/shared/lib/projectLogos';
 import { avatarColorForName } from '@/shared/lib/ui';
 
 /**
@@ -46,6 +46,17 @@ export function resolverLogoSrc(project, theme = 'light') {
 }
 
 /**
+ * Lo que prueba el avatar, por orden: la marca local del campus (el símbolo en
+ * cuadrado, que se lee a 24 px), luego su `logo_url` o el catálogo antiguo. Si
+ * una no carga, se pasa a la siguiente; sin ninguna, las iniciales.
+ */
+export function fuentesDelAvatar(project, theme = 'light') {
+  if (!project) return [];
+  const fuentes = [getMarcaLocal(project.slug), resolverLogoSrc(project, theme)].filter(Boolean);
+  return [...new Set(fuentes)];
+}
+
+/**
  * `soloIniciales`: sin logo, las iniciales aunque el proyecto tenga emoji. Lo usa
  * Configuración › Proyectos (Diego, #222: «un marcador con la inicial del campus»);
  * el menú lateral y el selector siguen enseñando el emoji.
@@ -54,31 +65,42 @@ export function ProjectAvatar({ project, size = 'md', soloIniciales = false }) {
   // Fuera de ThemeProvider (una prueba suelta), claro por defecto.
   const theme = useOptionalTheme();
 
-  const [falloImagen, setFalloImagen] = useState(false);
-  const dim = size === 'lg' ? 'w-12 h-12' : size === 'sm' ? 'w-7 h-7' : 'w-8 h-8';
-  const imgSize = size === 'lg' ? 48 : size === 'sm' ? 20 : 24;
+  // Cuántas fuentes han fallado ya: se enseña la siguiente.
+  const [fallos, setFallos] = useState(0);
+  // `tile`: 40 px, el hueco del icono en las filas de Configuración.
+  // `xs`: 24 px, la marca de la cabecera del menú lateral (#1441).
+  const dim = size === 'lg' ? 'w-12 h-12' : size === 'tile' ? 'w-10 h-10' : size === 'sm' ? 'w-7 h-7' : size === 'xs' ? 'w-6 h-6' : 'w-8 h-8';
+  const imgSize = size === 'lg' ? 48 : size === 'tile' ? 40 : size === 'sm' ? 20 : size === 'xs' ? 18 : 24;
 
   useEffect(() => {
-    setFalloImagen(false);
+    setFallos(0);
   }, [project?.id, project?.logo_url, project?.slug]);
 
   // «Todos los proyectos» va primero: no es una marca, es una vista.
   if (project?.isAll) {
     return (
-      <div className={`${dim} rounded-lg bg-info-soft text-info-soft-foreground flex items-center justify-center flex-shrink-0 font-bold text-[11px]`}>
+      <div className={`${dim} rounded-md bg-info-soft text-info-soft-foreground flex items-center justify-center flex-shrink-0 font-bold text-[11px]`}>
         ALL
       </div>
     );
   }
 
-  const src = resolverLogoSrc(project, theme);
+  const src = fuentesDelAvatar(project, theme)[fallos] || null;
+  // La variante para el tema oscuro del catálogo antiguo (la de Psiko es blanca)
+  // ya está hecha para ir sobre oscuro: con el fondo blanco de abajo no se veía
+  // (#1441, cabecera del menú en oscuro). Las marcas nuevas van siempre en blanco.
+  const varianteOscura = theme === 'dark' && src === getLocalLogo(project?.slug, 'dark')
+    && getLocalLogo(project?.slug, 'dark') !== getLocalLogo(project?.slug, 'light');
 
-  if (src && !falloImagen) {
+  if (src) {
     return (
-      // Fondo claro SIEMPRE, también en modo oscuro: estos logos vienen de las
-      // webs y muchos son de tinta oscura sobre transparente. Sin el fondo
+      // Azulejo blanco SIEMPRE, también en modo oscuro, con un aro fino: las
+      // marcas son de tinta oscura o de color sobre blanco. Sin el fondo
       // desaparecen en el panel oscuro y queda un cuadro vacío.
-      <span className={`${dim} rounded-lg bg-white ring-1 ring-black/5 dark:ring-white/10 flex items-center justify-center overflow-hidden flex-shrink-0`}>
+      <span
+        className={`${dim} rounded-md ${varianteOscura ? 'bg-transparent' : 'bg-white'} ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center overflow-hidden flex-shrink-0`}
+        data-marca={src === getMarcaLocal(project?.slug) ? 'campus' : undefined}
+      >
         <img
           src={src}
           alt=""
@@ -87,9 +109,10 @@ export function ProjectAvatar({ project, size = 'md', soloIniciales = false }) {
           loading="lazy"
           decoding="async"
           className="w-full h-full object-contain p-[3px]"
-          // Si el logo no carga —una web caída, una dirección cambiada o 404— se
-          // enseñan las iniciales con su tono.
-          onError={() => setFalloImagen(true)}
+          key={src}
+          // Si no carga —una web caída, una dirección cambiada o 404— se prueba
+          // la siguiente fuente y, al final, las iniciales con su tono.
+          onError={() => setFallos((n) => n + 1)}
         />
       </span>
     );
@@ -97,7 +120,7 @@ export function ProjectAvatar({ project, size = 'md', soloIniciales = false }) {
 
   if (project?.emoji && !soloIniciales) {
     return (
-      <div className={`${dim} rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 ${size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-base' : 'text-lg'}`}>
+      <div className={`${dim} rounded-md bg-primary/10 flex items-center justify-center flex-shrink-0 ${size === 'lg' ? 'text-[24px]' : size === 'tile' ? 'text-xl' : size === 'sm' ? 'text-[16px]' : 'text-[18px]'}`}>
         {project.emoji}
       </div>
     );
@@ -106,7 +129,7 @@ export function ProjectAvatar({ project, size = 'md', soloIniciales = false }) {
   // Sin logo y sin emoji (o fallo al cargar imagen): marcador de iniciales con su color.
   return (
     <div
-      className={`${dim} rounded-lg ${tonoDe(project?.nombre)} flex items-center justify-center flex-shrink-0 font-bold ${size === 'lg' ? 'text-base' : size === 'sm' ? 'text-[10px]' : 'text-[11px]'} tracking-tight`}
+      className={`${dim} rounded-md ${tonoDe(project?.nombre)} flex items-center justify-center flex-shrink-0 font-bold ${size === 'lg' ? 'text-[16px]' : size === 'tile' ? 'text-[13px]' : size === 'sm' ? 'text-[10px]' : size === 'xs' ? 'text-[9px]' : 'text-[11px]'} tracking-tight`}
       title={project?.nombre || ''}
     >
       {inicialesDe(project?.nombre)}
@@ -164,7 +187,7 @@ export function EmpresaAvatar({ empresa, size = 'md' }) {
 
   return (
     <div
-      className={`${dim} ${size === 'lg' ? 'px-2' : 'px-1'} rounded-lg bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0 font-bold tracking-tight truncate ${size === 'lg' ? 'text-sm' : 'text-[9px]'}`}
+      className={`${dim} ${size === 'lg' ? 'px-2' : 'px-1'} rounded-lg bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0 font-bold tracking-tight truncate ${size === 'lg' ? 'text-[14px]' : 'text-[9px]'}`}
       title={empresa?.nombre || nombre}
       data-marca="empresa"
     >
