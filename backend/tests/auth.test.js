@@ -191,20 +191,7 @@ describe('POST /api/auth/refresh', () => {
     expect(newCookies.some((c) => c.startsWith('refreshToken='))).toBe(true);
   });
 
-  it('el refresh token viejo no funciona despues de rotacion', async () => {
-    // Primer refresh (rota el token)
-    await request
-      .post('/api/auth/refresh')
-      .set('Cookie', refreshCookie);
-
-    // Segundo refresh con el token viejo
-    const res = await request
-      .post('/api/auth/refresh')
-      .set('Cookie', refreshCookie);
-
-    expect(res.status).toBe(401);
-    expect(res.body.code).toBe('REFRESH_INVALID');
-  });
+  // El margen del token viejo tras renovar: tests/sesionMargenRenovacion.test.js.
 
   it('falla sin cookie', async () => {
     const res = await request.post('/api/auth/refresh');
