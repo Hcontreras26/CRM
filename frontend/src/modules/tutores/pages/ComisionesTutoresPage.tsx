@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Coins, ArrowsClockwise, Warning, WarningCircle, Info, CheckCircle, ArrowCounterClockwise, CaretRight, Envelope, Bank, Copy, PaperPlaneTilt } from '@phosphor-icons/react';
+import { Coins, ArrowsClockwise, Warning, WarningCircle, CheckCircle, ArrowCounterClockwise, CaretRight, Envelope, Bank, Copy, PaperPlaneTilt } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
 // El recorrido guiado de la pantalla (#941): señala, paso a paso, cada parte.
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
-import KpiCard from '@/shared/components/ui/KpiCard';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
 import Entregables from '../components/Entregables';
@@ -31,9 +32,11 @@ import {
 // desglose por curso vive dentro.
 
 const euros = (n: number | string) =>
-  Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' as unknown as boolean }) + ' €';
 
 const soloFecha = (f: string | null) => (f ? String(f).slice(0, 10) : null);
+/** «01/08/2026»: para leerla dentro de una frase. */
+const fechaLegible = (f: string | null) => (soloFecha(f) || '').split('-').reverse().join('/');
 
 /** Los tres que se ponen a mano. Pagada y revertida no: mueven dinero. */
 type EstadoDelTramite = 'pendiente' | 'notificada' | 'falta_factura';
@@ -219,9 +222,12 @@ export default function ComisionesTutoresPage() {
 
   if (!puede) {
     return (
-      <div className="bg-card border border-border rounded-lg p-6 text-center text-sm text-muted-foreground">
-        Esta pantalla es para administradores y gestores de colaboraciones.
-      </div>
+      <Pantalla>
+        <PageHeader title="Comisiones de tutores" />
+        <p className="border-b border-border bg-card px-4 py-10 text-center text-sm text-muted-foreground lg:px-6">
+          Esta pantalla es para administradores y gestores de colaboraciones.
+        </p>
+      </Pantalla>
     );
   }
 
@@ -229,7 +235,7 @@ export default function ComisionesTutoresPage() {
     /* Margen de scroll en lo que señala el recorrido (#941): la barra fija de
        arriba no tapa el principio al subir hasta ello. En el móvil la cabecera
        de esta pantalla ocupa cuatro filas (la barra mide más de 300 px). */
-    <div className="space-y-3 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-96">
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-72">
       <PageHeader
         title="Comisiones de tutores"
         subtitle={projectId
@@ -250,7 +256,7 @@ export default function ComisionesTutoresPage() {
 
       {/* El campus y el mes, en la pantalla y no en la cabecera (#1390): con
           ellos arriba no cabía el título. Es lo que señala el paso «El mes». */}
-      <div data-recorrido="comtutores-periodo" role="group" aria-label="Periodo" className="flex flex-wrap items-center gap-2">
+      <div data-recorrido="comtutores-periodo" role="group" aria-label="Periodo" className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
         {/* El campus, dentro de la empresa. Sin esto habia que cambiar el
             selector de arriba para mirar uno solo. */}
         {activeIssuer && !elegido && campus.length > 1 && (
@@ -258,72 +264,63 @@ export default function ComisionesTutoresPage() {
             value={soloCampus ?? ''}
             onChange={(e) => setSoloCampus(e.target.value ? Number(e.target.value) : null)}
             aria-label="Filtrar por campus"
-            className="h-9 px-2 rounded-md border border-border bg-card text-sm">
+            className="h-8 px-2 rounded-[7px] border border-border bg-card text-sm">
             <option value="">Todos los campus</option>
             {campus.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
           </select>
         )}
         <label className="inline-flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Mes</span>
+          <span className="text-muted-foreground max-sm:sr-only">Mes</span>
           <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)}
             aria-label="Mes"
-            className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
+            className="h-8 px-2 rounded-[7px] border border-border bg-card text-sm" />
         </label>
       </div>
 
-      <div data-recorrido="comtutores-tarjetas" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <KpiCard icon={Coins} iconBg="bg-warning-soft text-warning-soft-foreground"
-          label="Por pagar" value={sinCifras ? '—' : euros(total.pendiente)} />
-        <KpiCard icon={CheckCircle} iconBg="bg-success-soft text-success-soft-foreground"
-          label="Ya pagado este mes" value={sinCifras ? '—' : euros(total.pagada)} />
-        <KpiCard icon={Coins} iconBg="bg-info-soft text-info-soft-foreground"
-          label="Cobrado de sus formaciones" value={sinCifras ? '—' : euros(total.base)} />
-      </div>
+      <FranjaCifras etiqueta="Las comisiones del mes" recorrido="comtutores-tarjetas">
+        <CifraFranja titulo="Por pagar" cifra={sinCifras ? '—' : euros(total.pendiente)} tono={!sinCifras && Number(total.pendiente) > 0 ? 'aviso' : 'neutro'} />
+        <CifraFranja titulo="Ya pagado este mes" cifra={sinCifras ? '—' : euros(total.pagada)} />
+        <CifraFranja titulo="Cobrado de sus formaciones" cifra={sinCifras ? '—' : euros(total.base)} />
+      </FranjaCifras>
 
       {ajustes && (
-        <div className="bg-card border border-border rounded-lg p-3 flex flex-wrap items-center gap-2 text-sm">
-          <Info size={16} weight="fill" className="text-muted-foreground shrink-0" />
-          <span className="text-muted-foreground">
-            Se paga un porcentaje de lo <strong className="text-foreground">cobrado de verdad</strong>, nunca
-            de lo vendido. No se genera nada anterior al{' '}
-            <strong className="text-foreground tabular-nums">{soloFecha(String(ajustes.aplica_desde))}</strong>,
-            ni anterior a la fecha de inicio de cada tutor.
-          </span>
-        </div>
+        <p className="border-b border-border bg-card px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
+          Un porcentaje de lo cobrado, no de lo vendido, desde el{' '}
+          <span className="tabular-nums" title="Y nunca antes de la fecha de inicio de cada tutor">{fechaLegible(String(ajustes.aplica_desde))}</span>.
+        </p>
       )}
 
       {/* El dinero que no se puede atribuir. Se enseña a proposito: esconderlo
           haria parecer cuadrado un mes que no lo esta. */}
       {sinFormacion.length > 0 && (
-        <div data-recorrido="comtutores-sin-formacion" className="bg-warning-soft border border-warning/30 rounded-lg p-3">
+        <div data-recorrido="comtutores-sin-formacion" className="border-b border-border bg-warning-soft px-4 py-3 lg:px-6">
           <p className="font-semibold text-warning-soft-foreground flex items-center gap-1.5 text-sm">
             <Warning size={16} weight="fill" />
             {euros(total.sinAtribuir)} cobrados sin saber de qué formación son
           </p>
           <p className="text-xs text-warning-soft-foreground mt-1 leading-relaxed">
-            {sinFormacion.length} {sinFormacion.length === 1 ? 'cobro' : 'cobros'} de ventas que no están atadas
-            al catálogo. Nadie cobra comisión por ellos. Se arregla eligiendo la formación en cada venta:
+            {sinFormacion.length} {sinFormacion.length === 1 ? 'cobro' : 'cobros'}. Nadie cobra comisión por ellos hasta que se elija la formación en cada venta:
             {' '}{sinFormacion.slice(0, 3).map((p) => `#${p.venta} ${p.alumno}`).join(' · ')}
             {sinFormacion.length > 3 ? ` y ${sinFormacion.length - 3} más` : ''}.
           </p>
         </div>
       )}
 
-      <div data-recorrido="comtutores-lista" className="bg-card border border-border rounded-lg overflow-hidden">
-        <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
+      <div data-recorrido="comtutores-lista" className="border-b border-border bg-card">
+        <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3 lg:px-6">
           <span className="text-sm font-semibold">
-            {cargando ? 'cargando…' : fallo ? 'Sin datos' : `${resumen.length} ${resumen.length === 1 ? 'tutor' : 'tutores'} en ${mesLegible(periodo)}`}
+            {cargando ? 'Cargando…' : fallo ? 'Sin datos' : `${resumen.length} ${resumen.length === 1 ? 'tutor' : 'tutores'} en ${mesLegible(periodo)}`}
           </span>
-          <span className="text-lg font-bold tabular-nums">{sinCifras ? '—' : euros(total.pendiente)}</span>
+          <span className="text-sm font-semibold tabular-nums">{sinCifras ? '—' : euros(total.pendiente)}</span>
         </div>
 
         {!cargando && fallo ? (
           <EmptyState icon={WarningCircle} title="No se han podido cargar las comisiones de los tutores"
             description="No es que no haya: el servidor no ha respondido. Vuelve a intentarlo."
-            action={<button type="button" onClick={() => cargar()} className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>} />
+            action={<button type="button" onClick={() => cargar()} className="inline-flex items-center h-8 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>} />
         ) : !cargando && resumen.length === 0 ? (
           <EmptyState icon={Coins} title={`Ninguna comisión en ${mesLegible(periodo)}`}
-            description={`${ultimoConComisiones ? `La última es de ${mesLegible(ultimoConComisiones)}. ` : ''}Pulsa Calcular para crearlas a partir de los cobros. Si sigue vacío: o no hay tutores con formaciones, o sus fechas de inicio son posteriores, o los cobros no están atados al catálogo.`}
+            description={`${ultimoConComisiones ? `La última es de ${mesLegible(ultimoConComisiones)}. ` : ''}Pulsa «Calcular» para crearlas a partir de los cobros. Si sigue vacío, revisa las formaciones y fechas de inicio de los tutores.`}
             action={ultimoConComisiones ? (
               <Button type="button" variant="outline" size="sm" onClick={() => setPeriodo(ultimoConComisiones)}>
                 Ver {mesLegible(ultimoConComisiones)}
@@ -337,7 +334,7 @@ export default function ComisionesTutoresPage() {
               return (
                 <div key={`${r.periodo}-${r.tutor_id}`}>
                   {/* La primera fila: el paso «Pagar y avisar» del recorrido. */}
-                  <div data-recorrido={i === 0 ? 'comtutores-fila' : undefined} className="px-4 py-3 flex flex-wrap items-center gap-3">
+                  <div data-recorrido={i === 0 ? 'comtutores-fila' : undefined} className="px-4 py-3 flex flex-wrap items-center gap-3 lg:px-6">
                     {/* El ancho minimo importa: con `min-w-0` este hueco se
                         encogia hasta nada en cuanto la fila llevaba una cosa
                         mas —el «avisado el ...» de quien ya tiene aviso— y el
@@ -345,7 +342,7 @@ export default function ComisionesTutoresPage() {
                         vertical. Con un minimo, la fila prefiere partirse
                         (`flex-wrap`) antes que aplastar al tutor. */}
                     <button type="button" onClick={() => setAbierto(desplegado ? null : r.tutor_id)}
-                      className="flex items-center gap-2 min-w-[13rem] flex-1 text-left">
+                      className="flex items-center gap-2 min-w-[12rem] flex-1 text-left">
                       <CaretRight size={14} weight="bold"
                         className={`shrink-0 text-muted-foreground transition-transform ${desplegado ? 'rotate-90' : ''}`} />
                       <span className="min-w-0">
@@ -361,16 +358,16 @@ export default function ComisionesTutoresPage() {
                     {/* El correo y la cuenta, en su propio hueco de la fila.
                         Van FUERA del boton que despliega: dentro, copiar el IBAN
                         abriria y cerraria el detalle de paso. */}
-                    <span className="hidden md:flex items-center gap-1.5 min-w-0 basis-64 text-xs text-muted-foreground">
+                    <span className="hidden md:flex items-center gap-1.5 min-w-0 basis-44 text-xs text-muted-foreground">
                       {r.tutor_email
                         ? <>
                             <Envelope size={13} weight="bold" className="shrink-0 opacity-70" />
                             <span className="truncate" title={r.tutor_email}>{r.tutor_email}</span>
                           </>
-                        : <span className="italic opacity-60">sin correo</span>}
+                        : <span className="italic opacity-60">Sin correo</span>}
                     </span>
 
-                    <span className="hidden md:flex items-center gap-1.5 min-w-0 basis-56 text-xs text-muted-foreground">
+                    <span className="hidden md:flex items-center gap-1.5 min-w-0 basis-40 text-xs text-muted-foreground">
                       {r.tutor_iban
                         ? <button type="button" title="Copiar el IBAN"
                             onClick={(e) => { e.stopPropagation(); copiarIban(r.tutor_iban!); }}
@@ -379,13 +376,13 @@ export default function ComisionesTutoresPage() {
                             <span className="font-mono tabular-nums truncate">{r.tutor_iban}</span>
                             <Copy size={11} weight="bold" className="shrink-0 opacity-50" />
                           </button>
-                        : <span className="italic opacity-60">sin IBAN</span>}
+                        : <span className="italic opacity-60">Sin IBAN</span>}
                     </span>
 
-                    <span className="text-base font-bold tabular-nums shrink-0">{euros(r.pendiente)}</span>
+                    <span className="text-sm font-semibold tabular-nums shrink-0">{euros(r.pendiente)}</span>
 
                     {esAdmin && can('tutores.liquidar') && Number(r.pendiente) > 0 && (
-                      <Button size="sm" disabled={trabajando} onClick={() => pagar(r)}>
+                      <Button size="sm" variant="ghost" className="text-primary" disabled={trabajando} onClick={() => pagar(r)}>
                         <CheckCircle size={14} weight="bold" className="mr-1.5" /> Marcar pagado
                       </Button>
                     )}
@@ -395,11 +392,11 @@ export default function ComisionesTutoresPage() {
                         con una fila. Lo que pide el servidor: `tutores.avisar` y
                         gestionar colaboraciones (`exigirGestion`), no liquidar. */}
                     {puede && can('tutores.avisar') && Number(r.pendiente) > 0 && (
-                      <Button size="sm" variant="outline"
+                      <Button size="sm" variant="ghost"
                         title={r.tutor_email ? `Escribir a ${r.tutor_email}` : 'Este tutor no tiene correo en su ficha'}
                         onClick={() => setAvisando(r)}>
                         <PaperPlaneTilt size={14} weight="bold" className="mr-1.5" />
-                        Avisar al tutor
+                        <span>Avisar<span className="lg:max-2xl:sr-only"> al tutor</span></span>
                       </Button>
                     )}
 
@@ -414,16 +411,16 @@ export default function ComisionesTutoresPage() {
                     )}
                     {Number(r.pendiente) === 0 && r.ultima_liquidacion && (
                       <span className="text-xs text-success font-semibold shrink-0">
-                        pagado el {soloFecha(r.ultima_liquidacion)}
+                        Pagado el {fechaLegible(r.ultima_liquidacion)}
                       </span>
                     )}
                   </div>
 
                   {desplegado && (
-                    <div className="px-4 pb-3 overflow-x-auto">
+                    <div className="px-4 pb-3 overflow-x-auto lg:px-6">
                       <table className="w-full text-xs">
                         <thead>
-                          <tr className="text-left uppercase tracking-wide text-[10px] text-muted-foreground border-b border-border">
+                          <tr className="text-left text-secundario text-muted-foreground border-b border-border">
                             <th className="py-1.5 pr-3 font-semibold">Cobro</th>
                             <th className="py-1.5 px-3 font-semibold">Alumno</th>
                             <th className="py-1.5 px-3 font-semibold">Formación</th>
@@ -455,10 +452,10 @@ export default function ComisionesTutoresPage() {
                               <td className="py-1.5 px-3">
                                 {l.estado === 'pagada' ? (
                                   <span className="text-success font-semibold">
-                                    pagada {soloFecha(l.fecha_liquidacion)}
+                                    Pagada {soloFecha(l.fecha_liquidacion)}
                                   </span>
                                 ) : l.estado === 'revertida' ? (
-                                  <span className="text-muted-foreground">revertida</span>
+                                  <span className="text-muted-foreground">Revertida</span>
                                 ) : puede ? (
                                   // Los tres estados del seguimiento, editables aqui mismo.
                                   // Pagada y revertida NO estan en la lista: esas dos mueven
@@ -539,6 +536,6 @@ export default function ComisionesTutoresPage() {
           onEnviado={() => { setAvisando(null); cargar(); }}
         />
       )}
-    </div>
+    </Pantalla>
   );
 }

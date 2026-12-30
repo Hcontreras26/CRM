@@ -14,6 +14,7 @@ import {
   TICKET_STATUS, TICKET_SEVERITY, TICKET_KIND,
   type Ticket,
 } from '../lib/tickets';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * LA FICHA DE UN TICKET (CRM#1307).
@@ -91,28 +92,28 @@ export default function TicketDetail({ id, enPanel = false }: {
   const cierre = segundosEntre(ticket.createdAt, ticket.cerradoAt);
 
   return (
-    <div className="flex-1 overflow-y-auto sidebar-scroll p-4 space-y-4" data-recorrido="soporte-ficha">
+    <div className="flex-1 overflow-y-auto sidebar-scroll px-4 py-4 space-y-5 lg:px-6" data-recorrido="soporte-ficha">
       <header className="space-y-2">
         <div className="flex items-center gap-2 flex-wrap">
-          <KindIcon size={14} weight="duotone" className="text-muted-foreground" />
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{kind.label}</span>
-          <span className="text-[10px] font-mono text-muted-foreground">#{ticket.id}</span>
-          {!mueveEstado && <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[status.tone]}`}>{status.label}</span>}
-          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[severity.tone]}`}>{severity.label}</span>
+          <KindIcon size={16} aria-hidden="true" className="text-muted-foreground" />
+          <span className="text-secundario font-medium text-muted-foreground">{kind.label}</span>
+          <span className="text-xs tabular-nums text-muted-foreground">#{ticket.id}</span>
+          {!mueveEstado && <span className={`rounded-full px-2 py-px text-xs font-medium ${TONE_BG[status.tone]}`}>{status.label}</span>}
+          <span className={`rounded-full px-2 py-px text-xs font-medium ${TONE_BG[severity.tone]}`}>{severity.label}</span>
           {enPanel && (
-            <Link to={`/soporte/${ticket.id}`} className="ml-auto inline-flex items-center gap-1 text-[11px] text-primary hover:underline">
+            <Link to={`/soporte/${ticket.id}`} className="ml-auto inline-flex items-center gap-1 text-xs text-primary hover:underline">
               Abrir en Soporte <ArrowSquareOut size={11} />
             </Link>
           )}
         </div>
-        <h3 className="text-base font-semibold leading-snug">{ticket.title}</h3>
+        <h3 className="text-lg font-semibold leading-snug">{ticket.title}</h3>
         {mueveEstado && (
           <div className="flex items-center gap-2" data-recorrido="soporte-estado">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Estado</span>
+            <span className="text-secundario font-medium text-muted-foreground">Estado</span>
             <div className="w-44"><EstadoTicket ticket={ticket} onCambiado={(t) => (t ? setTicket(t) : cargar())} /></div>
           </div>
         )}
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           <dt className="text-muted-foreground">Lo reporta</dt>
           <dd>{ticket.autor || '—'}{ticket.apuntadoPor && <span className="text-muted-foreground"> · lo apuntó {ticket.apuntadoPor}</span>}</dd>
           <dt className="text-muted-foreground">Campus</dt>
@@ -131,12 +132,12 @@ export default function TicketDetail({ id, enPanel = false }: {
       </header>
 
       {solucion && (
-        <section className="rounded-md border border-success/30 bg-success-soft/40 p-3">
+        <section className="rounded-[7px] bg-success-soft p-3">
           <h4 className="flex items-center gap-1.5 text-xs font-semibold text-success-soft-foreground mb-1">
             <CheckCircle size={14} weight="fill" /> Solución
           </h4>
           <p className="text-sm whitespace-pre-wrap">{solucion.body}</p>
-          <p className="text-[10px] text-muted-foreground mt-1">{solucion.autor || 'Soporte'} · {fechaHora(solucion.createdAt)}</p>
+          <p className="text-xs text-muted-foreground mt-1">{solucion.autor || 'Soporte'} · {fechaHora(solucion.createdAt)}</p>
         </section>
       )}
 
@@ -151,13 +152,13 @@ export default function TicketDetail({ id, enPanel = false }: {
         <Campo titulo="¿Por qué importa?" texto={ticket.whyItMatters} />
         {ticket.url && (
           <div>
-            <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">URL de la página</h4>
+            <h4 className="text-secundario font-medium text-muted-foreground mb-0.5">URL de la página</h4>
             <a href={ticket.url} target="_blank" rel="noopener noreferrer" className="text-xs font-mono text-primary break-all hover:underline">{ticket.url}</a>
           </div>
         )}
         {ticket.attachments?.length > 0 && (
           <div>
-            <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">Adjuntos</h4>
+            <h4 className="text-secundario font-medium text-muted-foreground mb-1">Adjuntos</h4>
             <ul className="flex flex-wrap gap-1.5">
               {ticket.attachments.map((a) => (
                 <li key={a.id ?? a.name}>
@@ -176,7 +177,7 @@ export default function TicketDetail({ id, enPanel = false }: {
       </section>
 
       <section className="space-y-2" aria-label="Conversación">
-        <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+        <h4 className="text-secundario font-medium text-muted-foreground">
           Conversación {comentarios.length > 0 && `(${comentarios.length})`}
         </h4>
         {comentarios.length === 0 && <p className="text-xs text-muted-foreground">Nadie ha respondido todavía.</p>}
@@ -189,11 +190,11 @@ export default function TicketDetail({ id, enPanel = false }: {
                   : c.interna ? 'border-warning/30 bg-warning-soft/30' : 'border-border bg-background'
               }`}
             >
-              <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mb-0.5 flex-wrap">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-0.5 flex-wrap">
                 <span className="font-semibold text-foreground">{c.autor || 'Alguien del equipo'}</span>
                 <span>· {fechaHora(c.createdAt)}</span>
-                {c.interna && <span className="inline-flex items-center gap-0.5 font-semibold text-warning-soft-foreground"><LockSimple size={10} /> Nota interna</span>}
-                {c.esSolucion && <span className="inline-flex items-center gap-0.5 font-semibold text-success-soft-foreground"><CheckCircle size={10} weight="fill" /> Solución</span>}
+                {c.interna && <span className="inline-flex items-center gap-0.5 font-semibold text-warning-soft-foreground"><LockSimple size={12} /> Nota interna</span>}
+                {c.esSolucion && <span className="inline-flex items-center gap-0.5 font-semibold text-success-soft-foreground"><CheckCircle size={12} weight="fill" /> Solución</span>}
               </div>
               <p className="whitespace-pre-wrap">{c.body}</p>
             </li>
@@ -210,7 +211,7 @@ function Campo({ titulo, texto, mono = false }: { titulo: string; texto?: string
   if (!texto) return null;
   return (
     <div>
-      <h4 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-0.5">{titulo}</h4>
+      <h4 className="text-secundario font-medium text-muted-foreground mb-0.5">{titulo}</h4>
       <p className={`whitespace-pre-wrap ${mono ? 'font-mono text-xs' : ''}`}>{texto}</p>
     </div>
   );
@@ -296,7 +297,7 @@ function Responder({ ticket, administra, onRespondido }: {
         <button
           type="submit"
           disabled={!texto.trim() || enviando}
-          className="ml-auto inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50"
+          className={buttonVariants({ className: 'ml-auto' })}
         >
           <PaperPlaneRight size={12} weight="bold" /> {interna ? 'Guardar nota' : 'Responder'}
         </button>

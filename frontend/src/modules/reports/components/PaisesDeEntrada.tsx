@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { GlobeHemisphereWest } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 import { etiquetaCampusPais } from '@/shared/lib/paises';
 
+import { formatCurrencyShort } from '@/shared/lib/format';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
 /**
  * Prospectos y ventas por campus y POR DÓNDE ENTRARON, en dos vistas:
  *
@@ -19,7 +20,7 @@ import { etiquetaCampusPais } from '@/shared/lib/paises';
 
 type Vista = 'entrada' | 'pais';
 
-interface Fila {
+interface FilaDatos {
   project_id: number;
   campus: string | null;
   pais?: string | null;
@@ -33,7 +34,7 @@ interface Fila {
   cobrado: number;
 }
 
-const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n || 0);
+const eur = (n: number) => formatCurrencyShort(n || 0);
 const num = (n: number) => new Intl.NumberFormat('es-ES').format(n || 0);
 
 const TEXTO: Record<Vista, { titulo: string; columna: string; explica: string; sin: string; porQue: string }> = {
@@ -57,7 +58,7 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
   from: string; to: string; issuerId?: number | null; project?: { id?: number | null } | null;
 }) {
   const [vista, setVista] = useState<Vista>('entrada');
-  const [filas, setFilas] = useState<Fila[] | null>(null);
+  const [filas, setFilas] = useState<FilaDatos[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -68,18 +69,18 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
     if (vista === 'entrada') p.set('por', 'entrada');
     ponerAmbito(p, { activeIssuerId: issuerId, activeProject: project });
     client.get(`/informes/paises-entrada?${p.toString()}`)
-      .then((r: { success?: boolean; data?: Fila[] }) => { if (vivo) setFilas(r?.success ? (r.data || []) : []); })
+      .then((r: { success?: boolean; data?: FilaDatos[] }) => { if (vivo) setFilas(r?.success ? (r.data || []) : []); })
       .catch((e: { message?: string }) => { if (vivo) { setFilas([]); setError(e?.message || 'No se pudo cargar'); } });
     return () => { vivo = false; };
   }, [from, to, issuerId, project?.id, vista]);
 
-  const clave = (f: Fila) => (vista === 'entrada' ? f.entrada : f.pais) || null;
+  const clave = (f: FilaDatos) => (vista === 'entrada' ? f.entrada : f.pais) || null;
   const t = TEXTO[vista];
 
   // Mientras carga la otra vista, el bloque se queda (no salta la página).
   if (!filas) {
     return vista === 'entrada' ? null : (
-      <section className="rounded-xl border border-border bg-card p-4 sm:p-5 text-sm text-muted-foreground" data-testid="paises-de-entrada">Cargando…</section>
+      <section className="text-sm text-muted-foreground" data-testid="paises-de-entrada">Cargando…</section>
     );
   }
   // Sin nada que separar en la vista de entrada, ni siquiera se ofrece el bloque.
@@ -95,18 +96,18 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
       type="button"
       onClick={() => setVista(v)}
       aria-pressed={vista === v}
-      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${vista === v ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${vista === v ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
     >
       {texto}
     </button>
   );
 
   return (
-    <section className="rounded-xl border border-border bg-card p-4 sm:p-5" data-testid="paises-de-entrada">
+    <section data-testid="paises-de-entrada">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-semibold text-sm flex items-center gap-2">
-            <GlobeHemisphereWest size={16} /> {t.titulo}
+            {t.titulo}
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             {t.explica}
@@ -125,17 +126,17 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
       ) : !filas.some(clave) ? (
         <p className="text-sm text-muted-foreground">Ningún campus de este ámbito separa por país en estas fechas.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="-mx-4 overflow-x-auto lg:-mx-6">
+          <Tabla envolver={false}>
             <thead>
-              <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                <th className="py-2 pr-3 font-medium">{t.columna}</th>
-                <th className="py-2 px-3 font-medium text-right">Prospectos</th>
-                <th className="py-2 px-3 font-medium text-right">Convertidos</th>
-                <th className="py-2 px-3 font-medium text-right">Tasa</th>
-                <th className="py-2 px-3 font-medium text-right">Ventas</th>
-                <th className="py-2 px-3 font-medium text-right">Vendido</th>
-                <th className="py-2 pl-3 font-medium text-right">Cobrado</th>
+              <tr>
+                <Th>{t.columna}</Th>
+                <Th numero>Prospectos</Th>
+                <Th numero>Convertidos</Th>
+                <Th numero>Tasa</Th>
+                <Th numero>Ventas</Th>
+                <Th numero>Vendido</Th>
+                <Th numero>Cobrado</Th>
               </tr>
             </thead>
             <tbody>
@@ -145,19 +146,19 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
                   ? `${f.campus || '—'} · ${t.sin}`
                   : vista === 'pais' ? etiquetaCampusPais(f.campus, k) : `${f.campus || '—'} · ${k}`;
                 return (
-                  <tr key={`${f.project_id}-${k || 'sin'}`} className="border-b border-border/60 last:border-0">
-                    <td className={`py-2 pr-3 ${k ? '' : 'text-muted-foreground'}`}>{etiqueta}</td>
-                    <td className="py-2 px-3 text-right tabular-nums">{num(f.leads)}</td>
-                    <td className="py-2 px-3 text-right tabular-nums">{num(f.leads_convertidos)}</td>
-                    <td className="py-2 px-3 text-right tabular-nums">{f.leads ? `${f.tasa_conversion}%` : '—'}</td>
-                    <td className="py-2 px-3 text-right tabular-nums">{num(f.ventas)}</td>
-                    <td className="py-2 px-3 text-right tabular-nums">{eur(f.vendido)}</td>
-                    <td className="py-2 pl-3 text-right tabular-nums">{eur(f.cobrado)}</td>
-                  </tr>
+                  <Fila key={`${f.project_id}-${k || 'sin'}`}>
+                    <Td className={`${k ? '' : 'text-muted-foreground'}`}>{etiqueta}</Td>
+                    <Td numero>{num(f.leads)}</Td>
+                    <Td numero>{num(f.leads_convertidos)}</Td>
+                    <Td numero>{f.leads ? `${f.tasa_conversion}%` : '—'}</Td>
+                    <Td numero>{num(f.ventas)}</Td>
+                    <Td numero>{eur(f.vendido)}</Td>
+                    <Td numero>{eur(f.cobrado)}</Td>
+                  </Fila>
                 );
               })}
             </tbody>
-          </table>
+          </Tabla>
         </div>
       )}
     </section>

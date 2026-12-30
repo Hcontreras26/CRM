@@ -11,6 +11,7 @@ import {
   TIPOS_DE_ACCESO, EVENTO_PEDIR_ACCESO, formularioVacio, erroresDe, cuerpoDePeticion, pedirAcceso,
   type FormularioDeAcceso, type PeticionInicial, type TipoDeAcceso,
 } from '../lib/accesos';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * «Pedir acceso o permiso» (CRM#820).
@@ -83,7 +84,7 @@ function Formulario({ inicial, onCerrar }: { inicial: PeticionInicial; onCerrar:
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={() => !enviando && onCerrar()} />
+        <div className="fixed inset-0 !m-0 bg-black/40" onClick={() => !enviando && onCerrar()} />
         <div
           ref={ref}
           role="dialog"
@@ -188,7 +189,7 @@ function Formulario({ inicial, onCerrar }: { inicial: PeticionInicial; onCerrar:
               Cancelar
             </button>
             <button type="button" onClick={enviar} disabled={enviando}
-              className="h-9 px-3 inline-flex items-center gap-1.5 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-60">
+              className={buttonVariants()}>
               <PaperPlaneRight size={14} weight="bold" /> {enviando ? 'Enviando…' : 'Enviar a soporte'}
             </button>
           </footer>

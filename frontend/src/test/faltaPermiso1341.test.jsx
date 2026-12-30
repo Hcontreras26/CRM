@@ -32,7 +32,7 @@ const { textoFaltaPermiso, usePorQueNo, olvidarNombres } = await import('@/share
 const { default: AccionNoPermitida } = await import('@/shared/components/ui/AccionNoPermitida');
 const { default: QuickActions } = await import('@/modules/leads/components/QuickActions');
 const { default: ConversionsTab } = await import('@/modules/conversions/components/ConversionsTab');
-const { default: LeadSidebar } = await import('@/modules/leads/components/lead-detail/LeadSidebar');
+const { default: FichaColumnaDatos } = await import('@/modules/leads/components/lead-detail/FichaColumnaDatos');
 
 beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset());
@@ -94,7 +94,7 @@ describe('en las pantallas', () => {
     const { unmount } = render(<ConversionsTab lead={{ id: 3, nombre: 'Ana' }} projectId={1} canManage porQueNoBorrar={sinBorrar} />);
     const borrar = await screen.findByTestId('borrar-venta-no-permitido');
     expect(borrar.title).toContain('«Borrar conversiones»');
-    expect(screen.getByRole('button', { name: /Editar/ }).getAttribute('aria-disabled')).toBeNull();
+    expect(screen.getByRole('menuitem', { name: /Editar/ }).getAttribute('aria-disabled')).toBeNull();
     unmount();
 
     render(<ConversionsTab lead={{ id: 3, nombre: 'Ana' }} projectId={1} canManage={false}
@@ -105,25 +105,24 @@ describe('en las pantallas', () => {
     expect(toast).toHaveBeenCalled();
   }, 30000);
 
-  it('«Fusionar duplicado» de la barra: al admin, como siempre; sin «Editar prospectos», apagado y dice cuál', async () => {
+  it('«Fusionar duplicado» de la ficha: con el permiso, se pulsa; sin «Editar prospectos», apagado y dice cuál', async () => {
     const props = {
-      lead: { id: 1, nombre: 'Ana', status: 'nuevo' }, interacciones: [], reminders: [],
-      selectedEstado: '', onSelectedEstadoChange: () => {}, statusLoading: false, onEstadoUpdate: () => {},
-      onOpenInteraction: () => {}, onOpenReminder: () => {}, onOpenReassign: () => {}, onOpenMerge: vi.fn(),
+      lead: { id: 1, nombre: 'Ana', estado: 'nuevo' },
+      resumen: { cargando: false, ventas: [], cuotas: [], campus: null, diplomas: [], recargar: () => {} },
+      contacto: null, proceso: null, extras: null, onVerPagos: () => {}, onVerCampus: () => {}, onFusionar: vi.fn(),
     };
     permisos.mapa = { 'leads.edit': true };
-    const a = render(<LeadSidebar {...props} isAdmin />);
+    const a = render(<MemoryRouter><FichaColumnaDatos {...props} /></MemoryRouter>);
+    fireEvent.click(screen.getAllByRole('button', { name: /Duplicados y fusión/ }).at(-1));
     expect(screen.getByTitle(/Fusionar este prospecto/)).toBeTruthy();
-    a.unmount();
-    // La gestora con el permiso fusiona desde la cabecera: aquí, nada nuevo (#423).
-    const b = render(<LeadSidebar {...props} isAdmin={false} />);
     expect(screen.queryByTestId('fusionar-no-permitido')).toBeNull();
-    b.unmount();
+    a.unmount();
     permisos.mapa = {};
-    render(<LeadSidebar {...props} isAdmin={false} />);
+    render(<MemoryRouter><FichaColumnaDatos {...props} /></MemoryRouter>);
+    fireEvent.click(screen.getAllByRole('button', { name: /Duplicados y fusión/ }).at(-1));
     const apagado = screen.getByTestId('fusionar-no-permitido');
     await waitFor(() => expect(apagado.title).toContain('«Editar prospectos»'));
     fireEvent.click(apagado);
-    expect(props.onOpenMerge).not.toHaveBeenCalled();
+    expect(props.onFusionar).not.toHaveBeenCalled();
   }, 30000);
 });

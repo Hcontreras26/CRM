@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 
 /**
  * #423 · Los botones que reflejan un permiso del servidor también obedecen al
@@ -12,16 +12,31 @@ import { render, screen } from '@testing-library/react';
 const auth = vi.hoisted(() => ({ user: null, permissions: null }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }));
 
-const { default: LeadSidebar } = await import('@/modules/leads/components/lead-detail/LeadSidebar');
+vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn(async () => ({ success: true, data: [] })) } }));
 
-const pintar = (isAdmin) => render(
-  <LeadSidebar
-    lead={{ id: 1, nombre: 'Ana', status: 'nuevo' }}
-    interacciones={[]} reminders={[]} isAdmin={isAdmin}
-    selectedEstado="" onSelectedEstadoChange={() => {}} statusLoading={false} onEstadoUpdate={() => {}}
-    onOpenInteraction={() => {}} onOpenReminder={() => {}} onOpenReassign={() => {}} onOpenMerge={() => {}}
-  />,
-);
+const { MemoryRouter } = await import('react-router-dom');
+const { default: FichaCabecera } = await import('@/modules/leads/components/lead-detail/FichaCabecera');
+const { default: FichaColumnaDatos } = await import('@/modules/leads/components/lead-detail/FichaColumnaDatos');
+
+// La ficha nueva (rediseño #1441): «Reasignar» va en el «⋮» de la cabecera (y en
+// «asignado a…»), y «Fusionar duplicado», en la sección «Duplicados y fusión».
+const lead = { id: 1, nombre: 'Ana', estado: 'nuevo', responsable_nombre: 'Laura' };
+const resumen = { cargando: false, ventas: [], cuotas: [], campus: null, diplomas: [], recargar: () => {} };
+const nada = () => {};
+const pintar = (isAdmin) => {
+  const r = render(
+  <MemoryRouter>
+    <FichaCabecera lead={lead} isAdmin={isAdmin} onEstadoCambiado={nada} onConvertir={nada} onNota={nada}
+      onRecordatorio={nada} onCorreo={nada} onReasignar={nada} onFusionar={nada} />
+    <FichaColumnaDatos lead={lead} resumen={resumen} contacto={null} proceso={null} extras={null}
+      onVerPagos={nada} onVerCampus={nada} onFusionar={nada} />
+  </MemoryRouter>,
+  );
+  // «Duplicados y fusión» sale plegada, como en la propuesta: se abre para mirar dentro.
+  fireEvent.click(screen.getByRole('button', { name: /Duplicados y fusión/ }));
+  return r;
+};
+const reasignar = () => screen.queryByRole('menuitem', { name: 'Reasignar' });
 
 describe('botones por permiso (#423)', () => {
   beforeEach(() => { auth.user = { id: 3, role: 'admin' }; });
@@ -31,22 +46,28 @@ describe('botones por permiso (#423)', () => {
     // pide ahora «Reasignar» (también la líder de equipo, 25/11/2026).
     auth.permissions = { 'leads.assign': true, 'leads.edit': true, 'users.view': true };
     pintar(true);
-    expect(screen.getByText('Reasignar')).toBeTruthy();
+    expect(reasignar()).toBeTruthy();
     expect(screen.getByTitle(/Fusionar este prospecto/)).toBeTruthy();
   });
 
   it('al admin al que se le quita «Asignar prospectos» ya no le sale «Reasignar»', () => {
     auth.permissions = { 'leads.assign': false, 'leads.edit': true };
     pintar(true);
-    expect(screen.queryByText('Reasignar')).toBeNull();
+    expect(reasignar()).toBeNull();
     expect(screen.getByTitle(/Fusionar este prospecto/)).toBeTruthy();
   });
 
-  it('a quien no es admin no le aparece aunque tenga el permiso: nada nuevo en pantalla', () => {
+  it('la gestora no reasigna aunque tenga el permiso; fusiona, como ya hacía desde la cabecera', () => {
     auth.user = { id: 4, role: 'gestor' };
     auth.permissions = { 'leads.assign': true, 'leads.edit': true };
     pintar(false);
-    expect(screen.queryByText('Reasignar')).toBeNull();
+    expect(reasignar()).toBeNull();
+    expect(screen.getByTitle(/Fusionar este prospecto/)).toBeTruthy();
+  });
+
+  it('sin «Editar prospectos», nadie fusiona', () => {
+    auth.permissions = { 'leads.assign': true };
+    pintar(true);
     expect(screen.queryByTitle(/Fusionar este prospecto/)).toBeNull();
   });
 });

@@ -6,8 +6,11 @@ import { DownloadSimple, FileXls, FileCsv, CalendarBlank, ChartBar, UsersThree, 
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
+import { formatDate } from '@/shared/lib/format';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { nombreDelPais, opcionesDePais } from '@/shared/lib/paises';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
 
 type ColType = 'string' | 'number' | 'date' | 'estado' | 'pais';
 interface Col { h: string; k: string; t?: ColType }
@@ -83,11 +86,11 @@ const REPORTS: ReportDef[] = [
     cols: [
       { h: 'Asesora', k: 'asesora' }, { h: 'Fecha venta', k: 'fecha_venta', t: 'date' },
       { h: 'Cliente', k: 'cliente' }, { h: 'Email', k: 'cliente_email' },
-      { h: 'Telefono', k: 'cliente_telefono' }, { h: 'Pais', k: 'pais' },
+      { h: 'Teléfono', k: 'cliente_telefono' }, { h: 'País', k: 'pais' },
       { h: 'País de entrada', k: 'pais_entrada', t: 'pais' },
-      { h: 'Formacion', k: 'formacion' }, { h: 'Venta total EUR', k: 'venta_total', t: 'number' },
+      { h: 'Formación', k: 'formacion' }, { h: 'Venta total EUR', k: 'venta_total', t: 'number' },
       { h: 'Cobrado EUR', k: 'cobrado', t: 'number' }, { h: 'Pendiente EUR', k: 'pendiente', t: 'number' },
-      { h: 'Estado pago', k: 'estado_pago' }, { h: 'Metodo', k: 'metodo_pago' },
+      { h: 'Estado pago', k: 'estado_pago' }, { h: 'Método', k: 'metodo_pago' },
       { h: 'N cobros', k: 'num_cobros', t: 'number' },
       { h: 'Cuotas pendientes', k: 'cuotas_pendientes', t: 'number' },
       { h: 'N facturas', k: 'facturas', t: 'number' },
@@ -97,13 +100,13 @@ const REPORTS: ReportDef[] = [
   },
   {
     key: 'asesoras-mes', label: 'Asesoras por mes', icon: UsersThree,
-    desc: 'Por asesora y mes: leads que le entraron, ventas cerradas, tasa de conversion, lo vendido y lo cobrado ese mes.',
+    desc: 'Por asesora y mes: leads que le entraron, ventas cerradas, tasa de conversión, lo vendido y lo cobrado ese mes.',
     cols: [
       { h: 'Mes', k: 'mes' }, { h: 'Asesora', k: 'asesora' },
       { h: 'Leads', k: 'leads', t: 'number' }, { h: 'Ventas', k: 'ventas', t: 'number' },
       { h: 'Mensualidades cobradas', k: 'mensualidades', t: 'number' },
       { h: 'Clientes', k: 'clientes', t: 'number' },
-      { h: 'Tasa conversion %', k: 'tasa_conversion', t: 'number' },
+      { h: 'Tasa conversión %', k: 'tasa_conversion', t: 'number' },
       { h: 'Vendido EUR', k: 'vendido', t: 'number' }, { h: 'Cobrado EUR', k: 'cobrado', t: 'number' },
       { h: 'Cobrado de ventas EUR', k: 'cobrado_venta', t: 'number' },
       { h: 'Cobrado de cuotas EUR', k: 'cobrado_cuotas', t: 'number' },
@@ -312,7 +315,7 @@ export default function ReportsDownloadSection({ projectId, issuerId, projectNam
   }
 
   return (
-    <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
+    <section className="border-b border-border bg-card px-4 py-4 lg:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
         <div>
           <h2 className="text-base font-semibold text-foreground">Reportes descargables</h2>
@@ -326,7 +329,7 @@ export default function ReportsDownloadSection({ projectId, issuerId, projectNam
             <select
               value={paisEntrada}
               onChange={(e) => setPaisEntrada(e.target.value)}
-              className="h-9 px-2 rounded-md border border-border bg-card text-sm text-foreground"
+              className="h-8 rounded-[7px] bg-card px-2.5 text-sm border border-border text-foreground"
               aria-label="País de entrada de las descargas"
             >
               <option value="">Todos</option>
@@ -334,16 +337,15 @@ export default function ReportsDownloadSection({ projectId, issuerId, projectNam
             </select>
           </label>
         )}
-        <button
+        <Button
           type="button"
           onClick={() => comprobarAntes(bajarTodo)}
           disabled={bajandoTodo}
-          className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50"
           title="Un solo Excel con resumen, evolución, asesoras, países, formaciones y el detalle de ventas"
         >
           <DownloadSimple size={16} weight="bold" />
           {comprobando ? 'Comprobando…' : bajandoTodo ? 'Generando…' : 'Descargar reporte principal'}
-        </button>
+        </Button>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -352,27 +354,25 @@ export default function ReportsDownloadSection({ projectId, issuerId, projectNam
           return (
             <div key={r.key} className="flex flex-col rounded-lg border border-border bg-background/40 p-3">
               <div className="flex items-start gap-2">
-                <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                  <Icon size={16} weight="regular" />
-                </div>
+                <Icon size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
                 <div className="min-w-0">
                   <h3 className="text-sm font-semibold text-foreground">{r.label}</h3>
-                  <p className="text-[11px] leading-snug text-muted-foreground">{r.desc}</p>
+                  <p className="text-xs leading-snug text-muted-foreground">{r.desc}</p>
                 </div>
               </div>
               <div className="mt-3 flex items-center gap-2">
-                <button type="button" disabled={busy !== null || !ready} onClick={() => openPreview(r)}
-                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground disabled:opacity-60 text-xs font-medium">
+                <Button type="button" disabled={busy !== null || !ready} onClick={() => openPreview(r)}
+                  variant="outline">
                   <Eye size={13} weight="bold" /> {busy === `${r.key}:preview` ? 'Cargando…' : 'Vista previa'}
-                </button>
-                <button type="button" disabled={busy !== null || !ready} onClick={() => comprobarAntes(() => run(r, 'xlsx'))}
-                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60 text-xs font-semibold">
+                </Button>
+                <Button type="button" disabled={busy !== null || !ready} onClick={() => comprobarAntes(() => run(r, 'xlsx'))}
+                  variant="outline">
                   <FileXls size={13} weight="bold" /> {busy === `${r.key}:xlsx` ? 'Generando…' : 'Excel'}
-                </button>
-                <button type="button" disabled={busy !== null || !ready} onClick={() => comprobarAntes(() => run(r, 'csv'))}
-                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground disabled:opacity-60 text-xs font-medium">
+                </Button>
+                <Button type="button" disabled={busy !== null || !ready} onClick={() => comprobarAntes(() => run(r, 'csv'))}
+                  variant="outline">
                   <FileCsv size={13} weight="bold" /> {busy === `${r.key}:csv` ? 'Generando…' : 'CSV'}
-                </button>
+                </Button>
               </div>
             </div>
           );
@@ -382,52 +382,51 @@ export default function ReportsDownloadSection({ projectId, issuerId, projectNam
       {/* Vista previa del reporte (primeras filas) con descarga desde el modal. */}
       {preview && (
         <div className="fixed inset-0 z-[85] flex items-center justify-center p-4" onClick={() => setPreview(null)}>
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
-          <div role="dialog" className="relative bg-card rounded-xl border border-border w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+          <div className="fixed inset-0 bg-black/40" />
+          <div role="dialog" className="relative bg-card rounded-lg border border-border w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-4 h-12 border-b border-border">
               <div className="min-w-0">
-                <h3 className="text-sm font-bold truncate">{preview.report.label}</h3>
-                <p className="text-[11px] text-muted-foreground">{preview.rows.length} fila{preview.rows.length === 1 ? '' : 's'} · mostrando las primeras {Math.min(50, preview.rows.length)}</p>
+                <h3 className="text-sm font-semibold truncate">{preview.report.label}</h3>
+                <p className="text-xs text-muted-foreground">{preview.rows.length} fila{preview.rows.length === 1 ? '' : 's'} · mostrando las primeras {Math.min(50, preview.rows.length)}</p>
               </div>
               <div className="flex items-center gap-2">
-                <button onClick={() => comprobarAntes(() => run(preview.report, 'xlsx', preview))} disabled={busy !== null}
-                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60 text-xs font-semibold">
+                <Button onClick={() => comprobarAntes(() => run(preview.report, 'xlsx', preview))} disabled={busy !== null}>
                   <FileXls size={13} weight="bold" /> Excel
-                </button>
-                <button onClick={() => comprobarAntes(() => run(preview.report, 'csv', preview))} disabled={busy !== null}
-                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-card hover:bg-muted text-xs font-medium">
+                </Button>
+                <Button onClick={() => comprobarAntes(() => run(preview.report, 'csv', preview))} disabled={busy !== null}
+                  variant="outline">
                   <FileCsv size={13} weight="bold" /> CSV
-                </button>
-                <button onClick={() => setPreview(null)} className="p-1 rounded hover:bg-muted text-muted-foreground"><X size={16} weight="bold" /></button>
+                </Button>
+                <Button onClick={() => setPreview(null)} variant="ghost" size="icon" className="h-7 w-7"><X size={16} weight="bold" /></Button>
               </div>
             </div>
             <div className="overflow-auto">
-              <table className="w-full text-xs">
-                <thead className="bg-muted/50 sticky top-0">
-                  <tr>{preview.report.cols.map((c) => <th key={c.k} className="text-left px-3 py-2 font-bold whitespace-nowrap">{c.h}</th>)}</tr>
+              <Tabla envolver={false}>
+                <thead className="sticky top-0">
+                  <tr>{preview.report.cols.map((c) => <Th key={c.k}>{c.h}</Th>)}</tr>
                 </thead>
                 <tbody>
                   {preview.rows.slice(0, 50).map((row, i) => (
-                    <tr key={i} className="border-b border-border last:border-0 hover:bg-muted/30">
+                    <Fila key={i}>
                       {preview.report.cols.map((c) => (
-                        <td key={c.k} className={`px-3 py-1.5 whitespace-nowrap ${c.t === 'number' ? 'text-right tabular-nums' : ''} ${SIN_ASIGNAR.has(c.k) && (row[c.k] == null || row[c.k] === '') ? 'text-warning italic' : ''}`}>
+                        <Td key={c.k} className={`h-11 border-b border-border/60 px-3 first:pl-4 whitespace-nowrap ${c.t === 'number' ? 'text-right tabular-nums' : ''} ${SIN_ASIGNAR.has(c.k) && (row[c.k] == null || row[c.k] === '') ? 'text-warning italic' : ''}`}>
                           {cellText(c, row)}
-                        </td>
+                        </Td>
                       ))}
-                    </tr>
+                    </Fila>
                   ))}
                 </tbody>
-              </table>
+              </Tabla>
             </div>
           </div>
         </div>
       )}
       {aviso && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
           onClick={() => { setAviso(null); setPendiente(null); }}>
           <div onClick={(e) => e.stopPropagation()}
-            className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-lg p-5 space-y-3">
-            <h2 className="font-bold text-base">
+            className="bg-card border border-border rounded-lg w-full max-w-lg p-4 space-y-3">
+            <h2 className="font-semibold text-base">
               Hay {aviso.ventas} {aviso.ventas === 1 ? 'venta cobrada sin facturar' : 'ventas cobradas sin facturar'}
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
@@ -442,7 +441,7 @@ export default function ReportsDownloadSection({ projectId, issuerId, projectNam
                 <li key={v.id} className="px-3 py-1.5 flex items-center gap-2">
                   <span className="flex-1 truncate">{v.cliente}</span>
                   <span className="text-muted-foreground truncate max-w-[10rem] hidden sm:block">{v.curso}</span>
-                  <span className="tabular-nums text-muted-foreground">{String(v.ultimo_cobro).slice(0, 10)}</span>
+                  <span className="tabular-nums text-muted-foreground">{v.ultimo_cobro ? formatDate(String(v.ultimo_cobro).slice(0, 10)) : '—'}</span>
                   <span className="tabular-nums font-semibold">
                     {Number(v.cobrado).toLocaleString('es-ES', { minimumFractionDigits: 2 })} €
                   </span>
@@ -456,15 +455,14 @@ export default function ReportsDownloadSection({ projectId, issuerId, projectNam
             </p>
 
             <div className="flex items-center justify-end gap-2 pt-1">
-              <button type="button" onClick={() => { setAviso(null); setPendiente(null); }}
-                className="h-9 px-3 rounded-md border border-border text-sm hover:bg-muted/50">
+              <Button type="button" onClick={() => { setAviso(null); setPendiente(null); }}
+                variant="outline">
                 Cancelar
-              </button>
-              <button type="button"
-                onClick={() => { const f = pendiente; setAviso(null); setPendiente(null); f?.(); }}
-                className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold">
+              </Button>
+              <Button type="button"
+                onClick={() => { const f = pendiente; setAviso(null); setPendiente(null); f?.(); }}>
                 Descargar igual
-              </button>
+              </Button>
             </div>
           </div>
         </div>

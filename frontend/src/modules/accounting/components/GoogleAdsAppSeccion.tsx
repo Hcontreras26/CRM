@@ -39,10 +39,10 @@ const mensajeDe = (e: unknown) => {
 export const idDeClienteValido = (v: string) => /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test(v.trim());
 
 function DeDonde({ o }: { o: Origen }) {
-  const base = 'text-[10px] px-1.5 py-0.5 rounded-full font-semibold whitespace-nowrap';
-  if (o === 'pantalla') return <span className={`${base} bg-primary/10 text-primary`}>del CRM</span>;
-  if (o === 'servidor') return <span className={`${base} bg-muted text-muted-foreground`}>del servidor</span>;
-  return <span className={`${base} bg-destructive-soft text-destructive-soft-foreground`}>falta</span>;
+  const base = 'text-[11px] px-1.5 py-0.5 rounded-full font-medium whitespace-nowrap';
+  if (o === 'pantalla') return <span className={`${base} bg-primary/10 text-primary`}>Del CRM</span>;
+  if (o === 'servidor') return <span className={`${base} bg-muted text-muted-foreground`}>Del servidor</span>;
+  return <span className={`${base} bg-destructive-soft text-destructive-soft-foreground`}>Falta</span>;
 }
 
 function Enlace({ href, children }: { href: string; children: React.ReactNode }) {
@@ -130,7 +130,7 @@ export default function GoogleAdsAppSeccion({ alCambiar }: { alCambiar?: () => v
   return (
     <div className="rounded-md border border-border p-3 space-y-3 text-xs" data-testid="google-ads-app">
       <div>
-        <p className="text-[11px] font-semibold text-muted-foreground">App de Google del CRM (de todos los campus)</p>
+        <p className="text-xs font-semibold text-muted-foreground">App de Google del CRM (de todos los campus)</p>
         <p className="text-muted-foreground">
           El cliente OAuth con el que el CRM habla con Google y el developer token de la MCC. Sin ellos ningún campus sincroniza.
           {data.puesta_por && <> Puesta por {data.puesta_por}.</>}
@@ -181,14 +181,14 @@ export default function GoogleAdsAppSeccion({ alCambiar }: { alCambiar?: () => v
 
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <label htmlFor="google-app-client-id" className="text-[11px] font-semibold text-muted-foreground block mb-1">ID de cliente de OAuth</label>
+          <label htmlFor="google-app-client-id" className="text-xs font-semibold text-muted-foreground block mb-1">ID de cliente de OAuth</label>
           <input id="google-app-client-id" value={clientId} onChange={(e) => setClientId(e.target.value)}
             placeholder="123456789012-abc….apps.googleusercontent.com" aria-invalid={idMal}
             className={`w-full h-9 px-2 rounded-md border bg-card font-mono ${idMal ? 'border-destructive' : 'border-border'}`} />
           {idMal && <p role="alert" className="text-destructive mt-0.5">Acaba en .apps.googleusercontent.com.</p>}
         </div>
         <div>
-          <label htmlFor="google-app-secreto" className="text-[11px] font-semibold text-muted-foreground block mb-1">
+          <label htmlFor="google-app-secreto" className="text-xs font-semibold text-muted-foreground block mb-1">
             Secreto del cliente {data.cliente.origen === 'pantalla' && <span className="font-normal">(vacío = el guardado)</span>}
           </label>
           <input id="google-app-secreto" type="password" autoComplete="off" value={secreto} onChange={(e) => setSecreto(e.target.value)}
@@ -196,7 +196,7 @@ export default function GoogleAdsAppSeccion({ alCambiar }: { alCambiar?: () => v
           {faltaSecreto && <p className="text-warning-soft-foreground mt-0.5">Con el ID va su secreto.</p>}
         </div>
         <div>
-          <label htmlFor="google-app-developer" className="text-[11px] font-semibold text-muted-foreground block mb-1">
+          <label htmlFor="google-app-developer" className="text-xs font-semibold text-muted-foreground block mb-1">
             Developer token {data.developer_token.origen === 'pantalla' && <span className="font-normal">(vacío = el guardado)</span>}
           </label>
           <input id="google-app-developer" type="password" autoComplete="off" value={developer} onChange={(e) => setDeveloper(e.target.value)}
@@ -212,16 +212,16 @@ export default function GoogleAdsAppSeccion({ alCambiar }: { alCambiar?: () => v
 
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={guardar} disabled={guardando || !hayAlgo || idMal || faltaSecreto}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground font-semibold disabled:opacity-50">
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground font-semibold disabled:opacity-50">
           <FloppyDisk size={14} weight="bold" /> {guardando ? 'Guardando…' : 'Guardar la app'}
         </button>
         <button type="button" onClick={probar} disabled={probando || (!data.cliente.configurado && !(clientId.trim() && secreto.trim()))}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card font-semibold hover:bg-muted disabled:opacity-50">
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card font-semibold hover:bg-muted disabled:opacity-50">
           <PlugsConnected size={14} weight="bold" /> {probando ? 'Probando…' : 'Probar'}
         </button>
         {data.guardada && (
           <button type="button" onClick={() => setQuitarAbierto(true)}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card font-semibold text-destructive hover:bg-destructive-soft">
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card font-semibold text-destructive hover:bg-destructive-soft">
             <Trash size={14} weight="bold" /> Quitar
           </button>
         )}

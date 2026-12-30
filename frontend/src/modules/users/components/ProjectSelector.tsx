@@ -115,7 +115,7 @@ export default function ProjectSelector({
               {conCabeceras && (
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1">
                   <Buildings size={13} className="text-muted-foreground flex-shrink-0" />
-                  <span className="text-tabla uppercase text-muted-foreground truncate min-w-0 flex-1" title={g.nombre}>
+                  <span className="text-tabla text-muted-foreground truncate min-w-0 flex-1" title={g.nombre}>
                     {g.nombre}
                   </span>
                   <span className="text-secundario text-muted-foreground">

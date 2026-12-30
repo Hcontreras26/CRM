@@ -1,5 +1,6 @@
 import { Check, X, FacebookLogo, CircleNotch, ClockCounterClockwise } from '@phosphor-icons/react';
 import type { MetaUpload, MetaUploadHistoryItem } from '../api/audiences.api';
+import { conMayuscula } from '@/shared/lib/fechas';
 
 const fmtNum = (n: number | string | null | undefined) => new Intl.NumberFormat('es-ES').format(Number(n || 0));
 
@@ -15,7 +16,7 @@ export function UploadStatusCard({ upload, onReset }: { upload: MetaUpload; onRe
   const isDone = upload.status === 'completed';
 
   return (
-    <div className="bg-card border border-border rounded-lg p-4">
+    <div className="border-b border-border py-4">
       <div className="flex items-start gap-3 mb-4">
         <div className="w-9 h-9 rounded-md bg-info-soft text-info-soft-foreground flex items-center justify-center flex-shrink-0">
           <FacebookLogo size={18} weight="bold" />
@@ -48,7 +49,7 @@ export function UploadStatusCard({ upload, onReset }: { upload: MetaUpload; onRe
                 active ? 'text-info' :
                 'text-muted-foreground'
               }`}>
-                <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-semibold ${
                   completed ? 'bg-success-soft text-success-soft-foreground' :
                   active ? 'bg-info-soft text-info-soft-foreground' :
                   'bg-muted'
@@ -81,7 +82,7 @@ export function MetaHistorySection({ history, loading }: { history: MetaUploadHi
   if (loading || !history || history.length === 0) return null;
 
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden">
+    <div className="border-y border-border">
       <div className="px-4 py-3 border-b border-border flex items-center gap-2">
         <ClockCounterClockwise size={16} className="text-muted-foreground" />
         <h3 className="font-semibold text-sm">Historial uploads Meta</h3>
@@ -89,13 +90,13 @@ export function MetaHistorySection({ history, loading }: { history: MetaUploadHi
       </div>
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-[11px] text-muted-foreground">
+          <thead className="bg-muted/50 text-xs text-muted-foreground">
             <tr>
-              <th className="text-left px-4 py-2 font-bold">Audiencia</th>
-              <th className="text-left px-4 py-2 font-bold">Fecha</th>
-              <th className="text-right px-4 py-2 font-bold">Prospectos</th>
-              <th className="text-right px-4 py-2 font-bold">Match rate</th>
-              <th className="text-left px-4 py-2 font-bold">Estado</th>
+              <th className="text-left px-4 py-2 font-semibold">Audiencia</th>
+              <th className="text-left px-4 py-2 font-semibold">Fecha</th>
+              <th className="text-right px-4 py-2 font-semibold">Prospectos</th>
+              <th className="text-right px-4 py-2 font-semibold">Match rate</th>
+              <th className="text-left px-4 py-2 font-semibold">Estado</th>
             </tr>
           </thead>
           <tbody>
@@ -103,7 +104,7 @@ export function MetaHistorySection({ history, loading }: { history: MetaUploadHi
               <tr key={h.audienceId} className="border-b last:border-0 hover:bg-muted/30">
                 <td className="px-4 py-2.5">
                   <div className="font-semibold truncate max-w-[280px]">{h.audienceName}</div>
-                  <div className="text-[10px] text-muted-foreground font-mono">{h.audienceId}</div>
+                  <div className="text-[11px] text-muted-foreground font-mono">{h.audienceId}</div>
                 </td>
                 <td className="px-4 py-2.5 text-muted-foreground">
                   {new Date(h.uploadedAt).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
@@ -113,11 +114,11 @@ export function MetaHistorySection({ history, loading }: { history: MetaUploadHi
                   {h.matchRate != null ? <span className="font-semibold">{h.matchRate}%</span> : <span className="text-muted-foreground">—</span>}
                 </td>
                 <td className="px-4 py-2.5">
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${
+                  <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${
                     h.status === 'completed' ? 'bg-success-soft text-success-soft-foreground' :
                     h.status === 'error' ? 'bg-destructive-soft text-destructive-soft-foreground' :
                     'bg-info-soft text-info-soft-foreground'
-                  }`}>{h.status}</span>
+                  }`}>{conMayuscula(h.status)}</span>
                 </td>
               </tr>
             ))}
@@ -130,13 +131,13 @@ export function MetaHistorySection({ history, loading }: { history: MetaUploadHi
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="font-semibold truncate">{h.audienceName}</div>
-                <div className="text-[10px] text-muted-foreground font-mono">{h.audienceId}</div>
+                <div className="text-[11px] text-muted-foreground font-mono">{h.audienceId}</div>
               </div>
-              <span className={`px-2 py-0.5 rounded text-[10px] font-medium flex-shrink-0 ${
+              <span className={`px-2 py-0.5 rounded text-[11px] font-medium flex-shrink-0 ${
                 h.status === 'completed' ? 'bg-success-soft text-success-soft-foreground' :
                 h.status === 'error' ? 'bg-destructive-soft text-destructive-soft-foreground' :
                 'bg-info-soft text-info-soft-foreground'
-              }`}>{h.status}</span>
+              }`}>{conMayuscula(h.status)}</span>
             </div>
             <div className="flex items-center gap-3 text-xs">
               <span className="text-muted-foreground">{new Date(h.uploadedAt).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}</span>

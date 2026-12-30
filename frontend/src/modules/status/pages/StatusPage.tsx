@@ -10,6 +10,8 @@ import {
   CheckCircle, WarningCircle, ArrowClockwise,
   EnvelopeSimple, ChartBar, MagnifyingGlass, CreditCard, ShoppingBag,
 } from '@phosphor-icons/react';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { Button } from '@/shared/components/ui/button';
 
 type ServiceKey = 'brevo' | 'meta' | 'google_ads' | 'gsc' | 'stripe' | 'woocommerce';
 type Status = 'ok' | 'missing' | 'loading';
@@ -33,25 +35,25 @@ interface WooCredential {
 const INTEGRATIONS: ReadonlyArray<Integration> = [
   { service: 'brevo', name: 'Brevo', desc: 'Email transaccional y notificaciones', icon: EnvelopeSimple, color: 'text-info' },
   { service: 'meta', name: 'Meta Marketing', desc: 'Meta Ads API — campañas y estadísticas', icon: ChartBar, color: 'text-info' },
-  { service: 'google_ads', name: 'Google Ads', desc: 'Google Ads API — campañas y métricas', icon: ChartBar, color: 'text-amber-500' },
+  { service: 'google_ads', name: 'Google Ads', desc: 'Google Ads API — campañas y métricas', icon: ChartBar, color: 'text-warning-soft-foreground' },
     { service: 'gsc', name: 'Google Search Console', desc: 'Datos de tráfico orgánico y SEO', icon: MagnifyingGlass, color: 'text-success' },
   { service: 'stripe', name: 'Stripe', desc: 'Pagos, suscripciones y métricas SaaS', icon: CreditCard, color: 'text-primary' }, 
-   { service: 'woocommerce', name: 'WooCommerce', desc: 'Sincronización de productos e importación', icon: ShoppingBag, color: 'text-orange-500' },
+   { service: 'woocommerce', name: 'WooCommerce', desc: 'Sincronización de productos e importación', icon: ShoppingBag, color: 'text-warning-soft-foreground' },
 ];
 
 function StatusBadge({ status }: { status: Status }) {
   if (status === 'ok') return (
-       <span className="flex items-center gap-1.5 text-xs font-semibold text-success-soft-foreground bg-success-soft border border-success/30 px-2.5 py-1 rounded-full">
+       <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium gap-1.5 bg-success-soft text-success-soft-foreground">
       <CheckCircle size={13} weight="fill" /> Configurado
     </span>
   );
   if (status === 'missing') return (
-    <span className="flex items-center gap-1.5 text-xs font-semibold text-warning-soft-foreground bg-warning-soft border border-warning/30 px-2.5 py-1 rounded-full">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-warning-soft px-2 py-px text-xs font-medium text-warning-soft-foreground">
       <WarningCircle size={13} weight="fill" /> Sin credenciales
     </span>
   );
   return (
-    <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground bg-muted border border-border px-2.5 py-1 rounded-full">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-muted px-2 py-px text-xs font-medium text-muted-foreground">
       <WarningCircle size={13} /> Comprobando…
     </span>
   );
@@ -99,19 +101,19 @@ export default function StatusPage() {
   const configured = integraciones.filter(i => getStatus(i.service) === 'ok').length;
 
   return (
-    <div className="space-y-6 pb-8">
+    <Pantalla>
       <PageHeader
         title="Estado del sistema"
         subtitle={activeProject ? (integraciones.length ? `${activeProject.nombre} — ${configured}/${integraciones.length} integraciones configuradas` : activeProject.nombre) : 'Selecciona un proyecto'}
         actions={
-          <button
+          <Button
             onClick={load}
             disabled={loading}
-            className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-sm font-medium transition-colors text-muted-foreground disabled:opacity-50"
+            variant="outline"
           >
             <ArrowClockwise size={14} weight="bold" className={loading ? 'animate-spin' : ''} />
             Actualizar
-          </button>
+          </Button>
         }
       />
 
@@ -121,14 +123,14 @@ export default function StatusPage() {
       {veEstado && <PiezasDelSistema />}
 
       {integraciones.length > 0 && <>
-      <h2 className="font-bold pt-2">Credenciales guardadas</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 !mt-3">
+      <h2 className="px-4 pb-1.5 pt-4 text-sm font-semibold lg:px-6">Credenciales guardadas</h2>
+      <div className="grid grid-cols-1 border-b border-border sm:grid-cols-2 lg:grid-cols-3 sm:[&>*]:border-r [&>*]:border-border/60">
         {integraciones.map(({ service, name, desc, icon: Icon, color }) => {
           const status = loading ? 'loading' : getStatus(service);
           return (
-            <div key={service} className={`bg-card border rounded-xl p-5 flex items-start gap-4 transition-colors ${status === 'ok' ? 'border-success/30' : status === 'missing' ? 'border-warning/30' : 'border-border'}`}>
-              <div className={`w-10 h-10 rounded-lg bg-muted flex items-center justify-center flex-shrink-0 ${color}`}>
-                <Icon size={20} weight="duotone" />
+            <div key={service} className="flex items-start gap-4 border-b border-border/60 px-4 py-4 lg:px-6">
+              <div className={`grid h-8 w-8 flex-shrink-0 place-items-center rounded-[7px] bg-muted ${color}`}>
+                <Icon size={16} />
               </div>
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -148,11 +150,11 @@ export default function StatusPage() {
           salio. Antes habia que entrar a Postgres para saberlo. */}
       {veEstado && <CorreosEnviados />}
 
-      <p className="text-xs text-muted-foreground text-center">
+      <p className="px-4 py-4 text-center text-xs text-muted-foreground lg:px-6">
         Las credenciales se configuran en <strong>Configuración → APIs</strong> de cada proyecto.
         Este bloque solo dice si hay una credencial guardada — que esté puesta no significa que valga.
         Si funciona o no lo dice <strong>Cómo está ahora mismo</strong>, arriba.
       </p>
-    </div>
+    </Pantalla>
   );
 }

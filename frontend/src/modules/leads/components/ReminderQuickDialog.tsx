@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { CalendarPlus } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
-import Portal from '@/shared/components/ui/portal';
+import Dialogo from '@/shared/components/ui/Dialogo';
 
 interface LeadLite {
   id: number;
@@ -19,7 +18,8 @@ interface Props {
 
 /**
  * Mini-dialog inline para crear un recordatorio rápido sobre un lead.
- * Pre-rellena fecha = mañana 10:00 al abrirse.
+ * Pre-rellena fecha = mañana 10:00 al abrirse. La forma (fondo, foco atrapado, pie y
+ * hoja que sube desde abajo en el móvil) la pone `Dialogo`.
  */
 export default function ReminderQuickDialog({ open, lead, onClose, onSaved }: Props) {
   const [fecha, setFecha] = useState('');
@@ -69,64 +69,45 @@ export default function ReminderQuickDialog({ open, lead, onClose, onSaved }: Pr
   ];
 
   return (
-    <Portal>
-    <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-      <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div role="dialog" className="relative bg-card sm:rounded-lg border border-border w-full max-w-md flex flex-col">
-        <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-          <div className="w-9 h-9 rounded-md bg-info-soft text-info flex items-center justify-center flex-shrink-0">
-            <CalendarPlus size={18} weight="regular" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="font-semibold text-base">Programar siguiente contacto</h3>
-            <p className="text-xs text-muted-foreground truncate">{lead.nombre}</p>
-          </div>
+    <Dialogo
+      open={open}
+      onClose={onClose}
+      bloqueado={saving}
+      titulo="Programar siguiente contacto"
+      ayuda={<span className="block truncate">{lead.nombre}</span>}
+      accion={{ texto: saving ? 'Guardando…' : 'Crear recordatorio', onClick: handleSave, disabled: saving || !fecha }}
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor="recordatorio-fecha" className="text-xs text-muted-foreground mb-1 block">Fecha</label>
+          <input id="recordatorio-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} data-autofocus
+            className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm" />
         </div>
-        <div className="p-5 space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Fecha</label>
-              <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)}
-                className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm" />
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Hora</label>
-              <input type="time" value={hora} onChange={(e) => setHora(e.target.value)}
-                className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm" />
-            </div>
-          </div>
-          <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Nota (opcional)</label>
-            <textarea value={nota} onChange={(e) => setNota(e.target.value)} rows={2}
-              placeholder="Ej. Llamar para cerrar venta del Master"
-              className="w-full px-3 py-2 rounded-md border border-border bg-card text-sm resize-none" />
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            {presets.map((p) => (
-              <button key={p.label} type="button"
-                onClick={() => {
-                  const d = p.getDate ? p.getDate() : new Date(Date.now() + p.delta);
-                  setFecha(d.toISOString().slice(0, 10));
-                  setHora(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
-                }}
-                className="px-2.5 py-1 rounded-md border border-border bg-card text-xs hover:bg-muted">
-                {p.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
-          <button onClick={onClose} disabled={saving}
-            className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
-            Cancelar
-          </button>
-          <button onClick={handleSave} disabled={saving || !fecha}
-            className="inline-flex items-center h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
-            {saving ? 'Guardando...' : 'Crear recordatorio'}
-          </button>
+        <div>
+          <label htmlFor="recordatorio-hora" className="text-xs text-muted-foreground mb-1 block">Hora</label>
+          <input id="recordatorio-hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)}
+            className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm" />
         </div>
       </div>
-    </div>
-    </Portal>
+      <div>
+        <label htmlFor="recordatorio-nota" className="text-xs text-muted-foreground mb-1 block">Nota (opcional)</label>
+        <textarea id="recordatorio-nota" value={nota} onChange={(e) => setNota(e.target.value)} rows={2}
+          placeholder="Ej. Llamar para cerrar venta del Master"
+          className="w-full px-3 py-2 rounded-md border border-border bg-card text-sm resize-none" />
+      </div>
+      <div className="flex items-center gap-2 flex-wrap">
+        {presets.map((p) => (
+          <button key={p.label} type="button"
+            onClick={() => {
+              const d = p.getDate ? p.getDate() : new Date(Date.now() + p.delta);
+              setFecha(d.toISOString().slice(0, 10));
+              setHora(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+            }}
+            className="px-2.5 py-1 rounded-md border border-border bg-card text-xs hover:bg-muted">
+            {p.label}
+          </button>
+        ))}
+      </div>
+    </Dialogo>
   );
 }

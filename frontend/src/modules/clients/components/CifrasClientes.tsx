@@ -1,6 +1,6 @@
-import { UserCheck, Receipt, CheckCircle, Wallet } from '@phosphor-icons/react';
-import { Cifra, FilaDeCifras } from '@/shared/components/ui/Cifra';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 
+import { euros as importe } from '@/shared/lib/format';
 /**
  * Las cuatro cifras de la pantalla de Clientes.
  *
@@ -19,10 +19,8 @@ import { Cifra, FilaDeCifras } from '@/shared/components/ui/Cifra';
 
 function euros(n: number): string {
   // Con centimos: facturado, cobrado y pendiente tienen que cuadrar al centimo.
-  return new Intl.NumberFormat('es-ES', {
-    style: 'currency', currency: 'EUR',
-    minimumFractionDigits: 2, maximumFractionDigits: 2,
-  }).format(n || 0);
+  // Cifras grandes: «19.550 €», con céntimos solo si los hay (rediseño #1441).
+  return importe(n || 0);
 }
 
 export default function CifrasClientes({
@@ -39,36 +37,32 @@ export default function CifrasClientes({
   const pctCobrado = facturado > 0 ? Math.round((cobrado / facturado) * 100) : 0;
 
   return (
+    // Rediseño #1441: en una franja de borde a borde, sin tarjetas.
     // `data-recorrido`: el paso «Las cifras» del recorrido de Clientes (#941).
     <div data-recorrido="clientes-cifras">
-    <FilaDeCifras>
-      <Cifra
-        icon={UserCheck}
-        etiqueta="Clientes"
-        valor={totalClientes}
-        detalle="con los filtros puestos"
+    <FranjaCifras etiqueta="Las cifras de los clientes">
+      <CifraFranja
+        titulo="Clientes"
+        cifra={totalClientes}
+        detalle="Con los filtros puestos"
       />
-      <Cifra
-        icon={Receipt}
-        etiqueta="Facturado"
-        valor={euros(facturado)}
-        detalle="lo vendido a estos clientes"
+      <CifraFranja
+        titulo="Facturado"
+        cifra={euros(facturado)}
+        detalle="Lo vendido a estos clientes"
       />
-      <Cifra
-        icon={CheckCircle}
-        etiqueta="Cobrado"
-        valor={euros(cobrado)}
-        detalle={facturado > 0 ? `${pctCobrado}% de lo facturado` : 'todavía nada'}
-        tono="bien"
+      <CifraFranja
+        titulo="Cobrado"
+        cifra={euros(cobrado)}
+        detalle={facturado > 0 ? `${pctCobrado}% de lo facturado` : 'Todavía nada'}
       />
-      <Cifra
-        icon={Wallet}
-        etiqueta="Pendiente"
-        valor={euros(pendiente)}
-        detalle={pendiente > 0 ? `${100 - pctCobrado}% sin cobrar` : 'todo al día'}
-        tono={pendiente > 0 ? 'aviso' : 'bien'}
+      <CifraFranja
+        titulo="Pendiente"
+        cifra={euros(pendiente)}
+        detalle={pendiente > 0 ? `${100 - pctCobrado}% sin cobrar` : 'Todo al día'}
+
       />
-    </FilaDeCifras>
+    </FranjaCifras>
     </div>
   );
 }

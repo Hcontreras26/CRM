@@ -72,12 +72,12 @@ export const RECORRIDOS_FINANZAS: Record<IdRecorridoFinanzas, RecorridoFinanzas>
       {
         donde: anclaje('dashboard-fechas'),
         titulo: 'Las fechas',
-        texto: 'Desde y hasta. Todas las cifras de la pantalla se calculan con ellas: cambia una y se recalcula todo.',
+        texto: 'Elige el periodo, o «Elegir fechas» para poner desde y hasta. Todas las cifras de la pantalla se calculan con él.',
       },
       {
         donde: anclaje('dashboard-tarjetas'),
-        titulo: 'Las tarjetas',
-        texto: '«Ingresos cobrados»: lo que ha entrado. «Facturado»: las facturas emitidas. «Por cobrar» y «Vencido»: lo que deben las ventas y lo que ya pasó de fecha. «Egresos» y «Balance neto»: lo gastado y lo que queda.',
+        titulo: 'Las cifras',
+        texto: '«Ingresos cobrados»: lo que ha entrado. «Facturado (emitido)»: las facturas emitidas. «Por cobrar» y «Vencido»: lo que deben las ventas y lo que ya pasó de fecha. «Egresos» y «Balance neto»: lo gastado y lo que queda.',
       },
       {
         donde: anclaje('dashboard-evolucion'),
@@ -97,7 +97,7 @@ export const RECORRIDOS_FINANZAS: Record<IdRecorridoFinanzas, RecorridoFinanzas>
       {
         donde: anclaje('dashboard-por-cobrar'),
         titulo: 'Cuentas por cobrar',
-        texto: 'Las ventas con dinero pendiente, las que antes vencen primero; en rojo, las vencidas. Pulsa una para abrir la ficha del prospecto. «Ver todas» lleva a Cuentas por cobrar.',
+        texto: 'Las ventas con dinero pendiente, las que antes vencen primero; las vencidas, con su importe en rojo. Pulsa una para abrir la ficha del prospecto. «Ver todas» lleva a Cuentas por cobrar.',
       },
       { titulo: 'Y listo', texto: FINAL },
     ],
@@ -126,7 +126,7 @@ export const RECORRIDOS_FINANZAS: Record<IdRecorridoFinanzas, RecorridoFinanzas>
       },
       {
         donde: anclaje('ventas-tarjetas'),
-        titulo: 'Las tarjetas',
+        titulo: 'Las cifras',
         texto: 'Las ventas nuevas de esas fechas, lo que suman y lo cobrado de ellas hasta hoy. Una venta a plazos se cobra durante meses: por eso vendido y cobrado no coinciden.',
       },
       {
@@ -246,17 +246,17 @@ export const RECORRIDOS_FINANZAS: Record<IdRecorridoFinanzas, RecorridoFinanzas>
       {
         donde: anclaje('cobrar-vista'),
         titulo: 'Lista o calendario',
-        texto: 'La lista enseña los cobros pendientes uno a uno; el calendario, cuánto vence cada día del mes.',
+        texto: 'Arriba a la derecha. La lista enseña los cobros pendientes uno a uno; el calendario, cuánto vence cada día del mes.',
       },
       {
         donde: anclaje('cobrar-tarjetas'),
-        titulo: 'Las tarjetas',
+        titulo: 'Las cifras',
         texto: 'Cuántos cobros quedan y cuánto suman; y de ellos, los que ya pasaron de fecha (vencidas) y su importe.',
       },
       {
         donde: anclaje('cobrar-filtros'),
         titulo: 'Los filtros',
-        texto: 'Proyecto, gestora y fechas de vencimiento. «Este mes», «Próx. mes» y «Todas» cambian las fechas de un clic; «Solo vencidas» deja las que ya pasaron.',
+        texto: '«Solo vencidas» deja las que ya pasaron. Luego, proyecto, gestora y fechas de vencimiento: «Este mes», «Próx. mes» y «Todas» las cambian de un clic, y a la derecha van desde y hasta.',
       },
       {
         donde: anclaje('cobrar-lista'),
@@ -266,7 +266,7 @@ export const RECORRIDOS_FINANZAS: Record<IdRecorridoFinanzas, RecorridoFinanzas>
       {
         donde: anclaje('cobrar-calendario'),
         titulo: 'El calendario',
-        texto: 'Cada día, lo que vence y cuántos cobros son. Pulsa un día para ver cuáles; con ◀ ▶ cambias de mes.',
+        texto: 'Cada día, lo que vence y cuántos cobros son. Pulsa un día para ver cuáles; con las flechas cambias de mes.',
       },
       { titulo: 'Y listo', texto: FINAL },
     ],
@@ -286,8 +286,8 @@ export const RECORRIDOS_FINANZAS: Record<IdRecorridoFinanzas, RecorridoFinanzas>
       },
       {
         donde: anclaje('pagar-tarjetas'),
-        titulo: 'Las tarjetas',
-        texto: 'Lo facturado por los proveedores, lo pagado, lo pendiente y cuántas facturas han vencido sin pagar.',
+        titulo: 'Las cifras',
+        texto: 'Arriba, en una franja: lo facturado por los proveedores, lo pagado, lo pendiente y cuántas facturas han vencido sin pagar (en rojo si hay alguna).',
       },
       {
         donde: anclaje('pagar-filtros'),
@@ -324,7 +324,7 @@ export const RECORRIDOS_FINANZAS: Record<IdRecorridoFinanzas, RecorridoFinanzas>
       {
         donde: anclaje('comisiones-periodo'),
         titulo: 'El periodo',
-        texto: 'Un mes concreto o todo el histórico. «Mes anterior» y «Mes actual» te llevan de un clic. La lista y las tarjetas cuentan lo de ese periodo; a la derecha, cuántas comisiones hay.',
+        texto: 'Un mes concreto o todo el histórico. «Mes anterior» y «Mes actual» te llevan de un clic. La lista y las cifras de arriba cuentan lo de ese periodo; a la derecha, cuántas comisiones hay.',
       },
       {
         donde: anclaje('comisiones-tarjetas'),
@@ -512,36 +512,40 @@ export const RECORRIDOS_FINANZAS: Record<IdRecorridoFinanzas, RecorridoFinanzas>
     rutas: ['/finanzas/ventas-analisis'],
     titulo: 'Análisis de ventas',
     permiso: 'ventas.view_equipo',
-    pantalla: ['modules/sales/pages/SalesAnalysisPage.tsx'],
+    pantalla: [
+      'modules/sales/pages/SalesAnalysisPage.tsx',
+      'modules/sales/components/MyGoalCard.tsx',
+      'modules/sales/components/TopProductsCard.tsx',
+    ],
     pasos: [
       {
         titulo: 'Análisis de ventas',
-        texto: 'Las ventas del campus o la empresa elegidos arriba, de tres maneras: un resumen, por asesora y por cliente. Son {pasos} pasos.',
+        texto: 'Las ventas del campus o la empresa elegidos arriba, de tres maneras, con las pestañas de arriba: un resumen, por asesora y por cliente. Al cambiar de pestaña los filtros se mantienen. Son {pasos} pasos.',
       },
       {
         donde: anclaje('analisis-filtros'),
         titulo: 'Los filtros',
-        texto: 'Valen para las tres vistas: fechas (con atajos como «Este mes»), ventas compartidas o de una sola gestora, y una búsqueda por cliente, email o programa. «Quitar filtros» los quita todos.',
-      },
-      {
-        donde: anclaje('analisis-vistas'),
-        titulo: 'Tres vistas',
-        texto: '«Resumen», «Por asesora» y «Por cliente». Cambia aquí: los filtros se mantienen.',
+        texto: 'Debajo de las pestañas, y valen para las tres: fechas (con atajos como «Este mes»), ventas compartidas o de una sola gestora, y una búsqueda por cliente, email o programa. «Quitar filtros» los quita todos.',
       },
       {
         donde: anclaje('analisis-tarjetas'),
         titulo: 'El resumen',
-        texto: 'Ventas y clientes, importe vendido y ticket medio, lo cobrado (y cuántas están liquidadas) y lo que queda por cobrar.',
-      },
-      {
-        donde: anclaje('analisis-cobrado-de-mas'),
-        titulo: 'Cobrado de más',
-        texto: 'Ventas con más cobrado que su importe. Suele ser un cobro repetido o un importe mal puesto: hay que revisarlas una a una.',
+        texto: 'Ventas y clientes, importe vendido y ticket medio, lo cobrado (y cuántas están liquidadas) y lo que queda por cobrar. Si alguna venta tiene más cobrado que su importe, sale un aviso «Cobrado de más» para revisarla.',
       },
       {
         donde: anclaje('analisis-fraccionado'),
         titulo: 'Cobro fraccionado',
         texto: 'Las ventas a plazos: cuotas cobradas y pendientes, lo que queda por cobrar y lo vencido.',
+      },
+      {
+        donde: anclaje('mi-meta'),
+        titulo: 'Mi meta del mes',
+        texto: 'Tus ventas y lo que has cobrado este mes, frente a tu meta. La barra se pone verde al llegar. La meta la pones tú o tu admin; si no hay, dice «Sin meta configurada».',
+      },
+      {
+        donde: anclaje('programas-mas-vendidos'),
+        titulo: 'Programas más vendidos',
+        texto: 'Los cinco programas con más ventas en estas fechas. Antes estaban en Ventas; ahora van aquí, en el resumen.',
       },
       {
         donde: anclaje('analisis-tabla'),

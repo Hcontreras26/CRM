@@ -25,9 +25,17 @@ import { CERTIFEX_PANEL_AL_COMPILAR, useCertifexPanel } from '@/shared/lib/certi
 import { tipoDelMenu } from '@/shared/lib/proyectosIA';
 import { rolesDe } from '@/shared/lib/roles';
 import client from '@/shared/api/client';
+import { abrirChatCrm } from '@/shared/lib/abrirChatCrm';
+import { useLinksPagoEncendidos } from '@/shared/lib/linksPago';
+import Iniciales from '@/shared/components/ui/Iniciales';
+import { euros as importe } from '@/shared/lib/format';
+import { STATUS_LABELS, STATUS_STYLES } from '@/shared/components/ui/StatusBadge';
 import {
   MagnifyingGlass,
   SquaresFour,
+  LinkSimple,
+  ChatCircle,
+  NoteBlank,
   Package,
   User,
   ArrowRight,
@@ -65,8 +73,11 @@ export function movidasDe(traslados = TRASLADOS_DE_MENU, pestanas = TABS) {
   return traslados.flatMap((t) => t.de.map((d) => {
     // `t.a` va con los nombres de antes del reparto por bloques (#534, parte 3):
     // la sección que se enseña es la de ahora («Conexión» → «Configuración»).
-    const a = reubicar(t.a);
-    const [seccion, entrada = seccion] = a.includes(' › ') ? a.split(' › ') : [a];
+    // Con el menú corto (#1441) puede ser una pestaña de una entrada («Ajustes ›
+    // Conexiones › Webhooks»): la entrada es la última, y lo de antes, dónde está.
+    const partes = reubicar(t.a).split(' › ');
+    const entrada = partes.at(-1);
+    const seccion = partes.length > 1 ? partes.slice(0, -1).join(' › ') : entrada;
     const pestana = pestanas.find((x) => x.to === d.a)?.label;
     return { antes: d.ruta, ahora: d.a, seccion, entrada, pestana };
   }));
@@ -346,6 +357,7 @@ export function legible(valor, etiquetas = {}) {
 export default function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const linksEncendidos = useLinksPagoEncendidos();
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [recents, setRecents] = useState(() => getRecents());
   const inputRef = useRef(null);
@@ -587,7 +599,8 @@ export default function CommandPalette() {
             type: 'recent',
             // Movido: con los nombres que este campus da a su menú, desde los de serie.
             label: r.movido ? nombreMovido(applyLabel(r.movido.entrada, activeProject?.sidebar_labels), r.movido.pestana) : r.label,
-            sublabel: r.movido ? applyLabel(r.movido.seccion, activeProject?.sidebar_labels) : r.sublabel,
+            // La sección puede tener varias partes («Ajustes › Conexiones»): el nombre del campus, en cada una.
+            sublabel: r.movido ? r.movido.seccion.split(' › ').map((s) => applyLabel(s, activeProject?.sidebar_labels)).join(' › ') : r.sublabel,
             movido: r.movido,
             to: r.to,
             tipo: r.tipo,
@@ -620,29 +633,45 @@ export default function CommandPalette() {
       .sort((a, b) => b.score - a.score)
       .slice(0, 5);
 
-    if (actionMatches.length > 0) {
-      out.push({
-        label: 'Acciones',
-        items: actionMatches.map((a) => ({ type: 'action', ...a })),
-      });
-    }
-    if (sectionMatches.length > 0) {
-      out.push({
-        label: 'Páginas',
-        items: sectionMatches.map((s) => ({ type: 'section', ...s })),
-      });
-    }
+    // Primero las personas, que es lo que más se busca; luego acciones y pantallas.
     if (leadResults.length > 0) {
+      const campusDe = (id) => (projects || []).find((p) => Number(p.id) === Number(id))?.nombre;
       out.push({
         label: 'Personas',
         items: leadResults.map((l) => ({
           type: 'lead',
           label: l.nombre,
-          sublabel: (l.email || l.telefono || `#${l.id}`)
-            + (l.status === 'convertido' ? ' · cliente' : ''),
+          // A la derecha, qué es y de qué campus; el correo o el teléfono, al pasar el ratón.
+          sublabel: [l.status === 'convertido' ? 'Cliente' : 'Prospecto', campusDe(l.project_id)].filter(Boolean).join(' · '),
+          title: l.email || l.telefono || `#${l.id}`,
           to: destinoDePersona(l),
+          // El estado, como píldora junto al nombre: es el dato que ya trae la búsqueda.
+          estado: l.status || null,
           icon: User,
         })),
+      });
+    }
+    // Lo que se hace con la primera persona encontrada, sin abrir antes su ficha (#1441):
+    // cobrarle, escribirle o apuntarle una nota. Cada una, con el permiso que pide en la ficha.
+    const primera = leadResults[0];
+    const conPersona = primera ? [
+      linksEncendidos && can('links_pago.crear') && { id: 'persona-cobrar', label: `Enviar link de pago a ${primera.nombre}`, icon: LinkSimple,
+        run: () => navigate(`/prospectos/${primera.id}?accion=cobrar`) },
+      primera.telefono && { id: 'persona-whatsapp', label: `Escribir por WhatsApp a ${primera.nombre}`, icon: ChatCircle,
+        run: () => { abrirChatCrm({ leadId: primera.id, telefono: primera.telefono }).then((d) => navigate(d || `/prospectos/${primera.id}`)); } },
+      { id: 'persona-nota', label: `Añadir nota a ${primera.nombre}`, icon: NoteBlank,
+        run: () => navigate(`/prospectos/${primera.id}?accion=nota`) },
+    ].filter(Boolean) : [];
+    if (conPersona.length > 0 || actionMatches.length > 0) {
+      out.push({
+        label: 'Acciones',
+        items: [...conPersona, ...actionMatches].map((a) => ({ type: 'action', ...a })),
+      });
+    }
+    if (sectionMatches.length > 0) {
+      out.push({
+        label: 'Pantallas',
+        items: sectionMatches.map((s) => ({ type: 'section', ...s })),
       });
     }
     if (productResults.length > 0) {
@@ -658,7 +687,7 @@ export default function CommandPalette() {
         })),
       });
     }
-    const euros = (n) => (n != null && n !== '' ? `${Number(n).toLocaleString('es-ES', { maximumFractionDigits: 2 })} €` : '');
+    const euros = (n) => (n != null && n !== '' ? importe(n) : '');
     const grupo = (label, filas, item) => { if (filas.length) out.push({ label, items: filas.map(item) }); };
     grupo('Ventas', otros.ventas, (v) => ({
       type: 'venta', label: `Venta ${v.id}`, icon: Receipt, to: destinoDeVenta(v), projectId: v.project_id,
@@ -697,7 +726,7 @@ export default function CommandPalette() {
       sublabel: [c.nombre_corto, c.categoria, legible(c.estado)].filter(Boolean).join(' · '),
     }));
     return out;
-  }, [query, recents, quickActions, projectActions, pages, busca, can, activeProject?.modules, activeProject?.type, activeProject?.sidebar_labels, leadResults, productResults, otros]);
+  }, [query, recents, quickActions, projectActions, pages, busca, can, linksEncendidos, navigate, activeProject?.modules, activeProject?.type, activeProject?.sidebar_labels, leadResults, productResults, otros, projects]);
 
   const flatItems = useMemo(() => groups.flatMap((g) => g.items), [groups]);
 
@@ -737,6 +766,10 @@ export default function CommandPalette() {
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setSelectedIdx((prev) => Math.max(prev - 1, 0));
+    } else if (e.key === 'Tab' && !e.shiftKey) {
+      // Tab salta a las acciones (las de la persona encontrada, si las hay).
+      const i = flatItems.findIndex((it) => it.type === 'action');
+      if (i >= 0) { e.preventDefault(); setSelectedIdx(i); }
     } else if (e.key === 'Enter' && flatItems[selectedIdx]) {
       e.preventDefault();
       executeItem(flatItems[selectedIdx]);
@@ -747,12 +780,13 @@ export default function CommandPalette() {
 
   let runningIdx = 0;
   return (
-    <div role="dialog" aria-label="Búsqueda rápida" className="fixed inset-0 !m-0 z-[60] flex items-start justify-center pt-[15vh]">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setOpen(false)} />
-      <div className="relative bg-card rounded-lg border border-border shadow-dialog w-full max-w-xl mx-4 overflow-hidden">
-        {/* Search input */}
-        <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-5 border-b border-border">
-          <MagnifyingGlass size={18} className="text-muted-foreground flex-shrink-0" />
+    <div role="dialog" aria-label="Búsqueda rápida" className="fixed inset-0 !m-0 z-[60] flex items-start justify-center pt-[110px] max-sm:pt-[12vh]">
+      {/* El velo, del color del texto al 32 %: oscurece sin tapar del todo lo de detrás. En oscuro, negro: el color del texto aclaraba. */}
+      <div className="absolute inset-0 bg-foreground/[.32] dark:bg-black/60" onClick={() => setOpen(false)} />
+      <div className="relative mx-4 w-full max-w-[640px] overflow-hidden rounded-2xl border border-border bg-card shadow-dialog">
+        {/* La búsqueda: 52 px, letra de 15 y la lupa a 18. */}
+        <div className="flex h-[52px] items-center gap-2.5 border-b border-border px-3 sm:px-[18px]">
+          <MagnifyingGlass size={20} className="flex-shrink-0 text-tenue" />
           <input
             ref={inputRef}
             value={query}
@@ -763,34 +797,34 @@ export default function CommandPalette() {
             aria-expanded="true"
             aria-controls="command-palette-results"
             aria-activedescendant={flatItems[selectedIdx] ? `command-palette-opcion-${selectedIdx}` : undefined}
-            className="min-w-0 w-full h-12 sm:h-14 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            className="h-full min-w-0 w-full bg-transparent text-base outline-none placeholder:text-tenue"
           />
-          {searching && <span className="hidden sm:inline text-[10px] text-muted-foreground font-mono animate-pulse flex-shrink-0">buscando…</span>}
-          <kbd className="hidden sm:inline-flex items-center gap-0.5 px-2 py-1 rounded-md bg-muted text-[10px] font-medium text-muted-foreground border border-border flex-shrink-0">
-            ESC
+          {searching && flatItems.length > 0 && <span className="hidden sm:inline text-xs text-tenue animate-pulse flex-shrink-0">Buscando…</span>}
+          <kbd className="hidden sm:inline-flex flex-shrink-0 items-center rounded border border-border bg-card px-1 font-sans text-[11px] font-normal text-tenue">
+            Esc
           </kbd>
         </div>
 
-        {/* Results */}
-        <div ref={listRef} id="command-palette-results" role="listbox" className="max-h-[400px] overflow-y-auto p-2 sidebar-scroll">
+        {/* Resultados de lado a lado, sin margen alrededor: como las filas de una lista. */}
+        <div ref={listRef} id="command-palette-results" role="listbox" className="max-h-[400px] overflow-y-auto pb-1 sidebar-scroll">
           {flatItems.length === 0 ? (
             <div className="py-10 text-center">
-              <Lightning size={28} weight="regular" className="text-muted-foreground/40 mx-auto mb-2" />
+              <Lightning size={28} weight="regular" className="text-tenue/50 mx-auto mb-2" />
               <p className="text-sm text-muted-foreground" role="status">
                 {!query ? 'Empieza a escribir para buscar.'
                   : searching ? 'Buscando…'
                     : `No hay resultados para “${query}”`}
               </p>
               {query && !searching && (
-                <p className="text-[11px] text-muted-foreground/70 mt-1">
+                <p className="text-xs text-tenue mt-1">
                   Prueba con un nombre, correo, teléfono, número de venta o factura, o el nombre de una pantalla.
                 </p>
               )}
             </div>
           ) : (
             groups.map((group) => (
-              <div key={group.label} className="mb-1">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 px-3 py-1.5">
+              <div key={group.label}>
+                <p className="px-[18px] pb-1 pt-2.5 text-xs font-medium text-tenue">
                   {group.label}
                 </p>
                 {group.items.map((item) => {
@@ -806,18 +840,26 @@ export default function CommandPalette() {
                       aria-selected={active}
                       onClick={() => executeItem(item)}
                       onMouseEnter={() => setSelectedIdx(idx)}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] transition-colors ${
-                        active ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted'
+                      title={item.title}
+                      className={`flex h-[38px] w-full items-center gap-2.5 px-[18px] text-sm text-foreground transition-colors ${
+                        active ? 'bg-info-soft/50' : 'hover:bg-muted/60'
                       }`}
                     >
-                      <Icon size={16} weight={active ? 'duotone' : 'regular'} className="flex-shrink-0" />
-                      <div className="flex-1 min-w-0 text-left">
-                        <span className="font-medium block truncate">{item.label}</span>
-                        {item.sublabel && (
-                          <span className="text-[11px] text-muted-foreground truncate block">{item.sublabel}</span>
-                        )}
-                      </div>
-                      <ArrowRight size={12} className="ml-auto opacity-30 flex-shrink-0" />
+                      {/* Una persona lleva sus iniciales en gris; lo demás, su icono. */}
+                      {item.type === 'lead'
+                        ? <Iniciales nombre={item.label} tamano="xs" neutro className="h-[22px] w-[22px] text-xs" />
+                        : <Icon size={16} weight="regular" className="flex-shrink-0 text-tenue" />}
+                      {/* Rediseño #1441: una línea por resultado; el estado junto al nombre y el detalle, a la derecha. */}
+                      <span className="min-w-0 truncate text-left">{item.label}</span>
+                      {item.estado && (
+                        <span className={`ml-1 inline-flex flex-shrink-0 items-center rounded-full px-2 py-px text-xs font-medium ${STATUS_STYLES[item.estado] || 'bg-muted text-muted-foreground'}`}>
+                          {STATUS_LABELS[item.estado] || item.estado}
+                        </span>
+                      )}
+                      <span className="flex-1" />
+                      {item.sublabel && (
+                        <span className="max-w-[45%] truncate text-xs text-tenue">{item.sublabel}</span>
+                      )}
                     </button>
                   );
                 })}
@@ -827,13 +869,16 @@ export default function CommandPalette() {
         </div>
 
         {/* Footer */}
-        <div className="hidden sm:flex px-4 py-2.5 border-t border-border items-center gap-4 text-[10px] text-muted-foreground">
-          <span className="flex items-center gap-1"><kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-medium">↑↓</kbd> navegar</span>
-          <span className="flex items-center gap-1"><kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-medium">↵</kbd> seleccionar</span>
-          <span className="flex items-center gap-1"><kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-medium">esc</kbd> cerrar</span>
-          <span className="flex items-center gap-1"><kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-medium">?</kbd> atajos</span>
-          {activeProject?.nombre && (
-            <span className="ml-auto truncate min-w-0">en <strong>{activeProject.nombre}</strong></span>
+        {/* «Esc» ya va arriba, junto a la búsqueda; aquí, moverse, abrir y los atajos. */}
+        <div className="hidden sm:flex items-center gap-4 border-t border-border px-[18px] py-[9px] text-xs text-tenue">
+          <span className="flex items-center gap-1"><kbd className="rounded border border-border px-1 font-sans text-[11px] font-normal">↑↓</kbd> moverse</span>
+          <span className="flex items-center gap-1"><kbd className="rounded border border-border px-1 font-sans text-[11px] font-normal">Enter</kbd> abrir</span>
+          {flatItems.some((it) => it.type === 'action')
+            ? <span className="flex items-center gap-1"><kbd className="rounded border border-border px-1 font-sans text-[11px] font-normal">Tab</kbd> ver acciones</span>
+            : <span className="flex items-center gap-1"><kbd className="rounded border border-border px-1 font-sans text-[11px] font-normal">?</kbd> atajos</span>}
+          {/* Con un solo campus no hace falta decir en cuál se busca. */}
+          {activeProject?.nombre && (projects || []).length > 1 && (
+            <span className="ml-auto truncate min-w-0">En <strong>{activeProject.nombre}</strong></span>
           )}
         </div>
       </div>

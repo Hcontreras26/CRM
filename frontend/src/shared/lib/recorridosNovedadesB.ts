@@ -136,7 +136,7 @@ export const RECORRIDOS_NOVEDADES_B: Record<IdRecorridoNovedadesB, RecorridoNove
     pasos: [
       {
         titulo: 'Tu campus',
-        texto: 'Todo lo que te toca en Moodle, sin entrar en Moodle. Arriba, la cuenta de lo de hoy; «Actualizar» lo vuelve a leer, y la pestaña «Mis cursos y comisiones» tiene tus cursos en el CRM y lo que te corresponde. Son {pasos} pasos.',
+        texto: 'Todo lo que te toca en Moodle, sin entrar en Moodle. Arriba, la cuenta de lo de hoy; «Actualizar», en el «⋮», lo vuelve a leer, y la pestaña «Mis cursos y comisiones» tiene tus cursos en el CRM y lo que te corresponde. Son {pasos} pasos.',
       },
       {
         donde: anclaje('mi-campus-selector'),
@@ -151,17 +151,17 @@ export const RECORRIDOS_NOVEDADES_B: Record<IdRecorridoNovedadesB, RecorridoNove
       {
         donde: anclaje('mi-campus-responder'),
         titulo: 'Por responder',
-        texto: 'Las consultas de tus alumnos que esperan respuesta, con su último mensaje. «Responder» abre el cuadro aquí mismo y la respuesta le llega al alumno en Moodle, a tu nombre. «Abrir» lleva a la conversación entera.',
-      },
-      {
-        donde: anclaje('mi-campus-corregir'),
-        titulo: 'Por corregir',
-        texto: 'Cada entrega sin nota, la más antigua primero. «Corregir» abre esa entrega: ves lo que ha subido el alumno, pones la nota y el comentario, y los ve en Moodle.',
+        texto: 'Las consultas de tus alumnos que esperan respuesta, con su último mensaje. «Responder» abre el cuadro aquí mismo y la respuesta le llega al alumno en Moodle, a tu nombre. Su nombre lleva a la conversación entera.',
       },
       {
         donde: anclaje('mi-campus-curso'),
         titulo: 'Cada curso',
         texto: 'Púlsalo para abrirlo: lo pendiente de ese curso, todas sus tareas y sus alumnos con el último acceso y el % hecho.',
+      },
+      {
+        donde: anclaje('mi-campus-corregir'),
+        titulo: 'Por corregir',
+        texto: 'Cada entrega sin nota, la más antigua primero. «Corregir» abre esa entrega: ves lo que ha subido el alumno, pones la nota y el comentario, y los ve en Moodle.',
       },
       {
         donde: anclaje('mi-campus-por-desarrollar'),
@@ -245,22 +245,22 @@ export const RECORRIDOS_NOVEDADES_B: Record<IdRecorridoNovedadesB, RecorridoNove
       {
         donde: anclaje('prospectos-vistas'),
         titulo: 'Lista y Equipo',
-        texto: 'Se abre en la lista. En «Equipo» están las cifras, cómo vas este mes y el resumen del día.',
+        texto: 'Dos pestañas arriba, junto a Pipeline y Audiencias. Se abre en «Lista». En «Equipo» están las cifras, cómo vas este mes y el resumen del día.',
       },
       {
         donde: anclaje('prospectos-filtros'),
         titulo: 'Buscar y filtrar',
-        texto: 'Busca por nombre, correo o teléfono. «Filtros» trae el resto: estado, paso, origen, país, gestora, programa y fechas. Lo puesto sale en píldoras.',
+        texto: 'Busca por nombre, correo o teléfono. Gestora, estado, programa, canal y seguimiento van a la vista, y lo puesto se quita con la «×». «Más filtros» trae el resto: proyecto, paso, país, fechas y el orden.',
       },
       {
         donde: anclaje('prospectos-campus'),
         titulo: 'El filtro de campus',
-        texto: 'Dentro de «Filtros», «Proyecto» enseña solo los campus de la empresa elegida arriba. Con «Todos», sin los campus de pruebas.',
+        texto: 'Dentro de «Más filtros», «Proyecto» enseña solo los campus de la empresa elegida arriba. Con «Todos», sin los campus de pruebas.',
       },
       {
         donde: anclaje('prospectos-lista'),
         titulo: 'La lista',
-        texto: 'Pulsa una fila para abrir la ficha rápida. Encima, «Cuándo toca» la deja en los vencidos, los de hoy o los de mañana.',
+        texto: 'Pulsa una fila para abrir la ficha rápida. Encima de los filtros, «Cuándo toca» la deja en los vencidos, los de hoy, los de mañana o los sin contacto, con cuántos hay en cada uno. En el móvil va dentro de «Más filtros».',
       },
       {
         donde: anclaje('prospectos-lo-que-toca'),

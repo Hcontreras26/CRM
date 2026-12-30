@@ -13,7 +13,7 @@ export const ROUTE_TITLES = {
   '/prospectos': 'Prospectos',
   '/whatsapp': 'Chat de WhatsApp',
   '/whatsapp/chat': 'Chat de WhatsApp',
-  '/whatsapp/conexion': 'Conexion de WhatsApp',
+  '/whatsapp/conexion': 'Conexión de WhatsApp',
   // Las tres de abajo son pantallas de WhatsApp que llegaron después del marco.
   // Sin su línea aquí, la cabecera busca hacia arriba y encuentra `/whatsapp`:
   // las tres se anunciarían como «Chat de WhatsApp», que es otra pantalla.
@@ -31,6 +31,11 @@ export const ROUTE_TITLES = {
   '/campanas/meta': 'Meta Ads',
   '/campanas/google': 'Google Ads',
   '/google-ads': 'Google Ads',
+  '/meta-ads': 'Meta Ads',
+  '/google-analytics': 'Google Analytics',
+  '/trafico-organico': 'Tráfico orgánico',
+  // La ficha de una consulta no trae cabecera propia: sin esto, la barra salía vacía.
+  '/consultas': 'Consultas',
   '/campanas/seo': 'Tráfico orgánico',
   '/productos': 'Productos',
   // Cada pantalla se llama igual en el menú, en la ruta, en la pestaña del
@@ -93,7 +98,7 @@ export const ROUTE_TITLES = {
   '/informes/preguntar': 'Pregunta a tus datos',
   '/mensajes': 'Mensajes',
   '/manual': 'Manual',
-  '/configuracion': 'Configuración',
+  '/configuracion': 'Ajustes',
   '/perfil': 'Mi cuenta',
   '/dev/components': 'Las 22 primitivas',
   '/prueba_ui': 'Laboratorio UI',
@@ -102,7 +107,7 @@ export const ROUTE_TITLES = {
   '/prueba_ui_finanzas': 'Prueba UI Finanzas',
   '/prueba_ui_productos': 'Prueba UI Productos',
   '/prueba_ui_reportes': 'Prueba UI Reportes',
-  '/prueba_ui_configuracion': 'Prueba UI Configuracion',
+  '/prueba_ui_configuracion': 'Prueba UI Configuración',
   '/testeo2': 'Prospectos',
   '/suite-dash': 'Maqueta SuiteDash',
 };

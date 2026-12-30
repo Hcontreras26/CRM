@@ -138,8 +138,8 @@ describe('la app de Google del CRM (#1273)', () => {
     render(<GoogleAdsCard projectId={10} />);
     const app = await screen.findByTestId('google-ads-app');
     expect(within(app).getByTestId('app-client-id').textContent).toBe('111-abc.apps.googleusercontent.com');
-    expect(within(app).getByText('del CRM')).toBeTruthy();
-    expect(within(app).getByText('del servidor')).toBeTruthy();
+    expect(within(app).getByText('Del CRM')).toBeTruthy();
+    expect(within(app).getByText(/^del servidor$/i)).toBeTruthy();
     expect(app.textContent).toContain('••••1145');
     expect(within(app).getByTestId('app-developer-token').textContent).toBe('••••9876');
   });

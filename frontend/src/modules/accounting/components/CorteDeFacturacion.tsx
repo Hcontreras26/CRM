@@ -111,7 +111,7 @@ export default function CorteDeFacturacion({ projectId }: { projectId: number })
         </p>
       )}
 
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px]">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
         {([
           ['Corte puesto a mano', c.corteMano, 'corte_mano'],
           ['Primera factura de la sociedad', c.primeraFactura, 'primera_factura'],
@@ -123,7 +123,7 @@ export default function CorteDeFacturacion({ projectId }: { projectId: number })
             </dt>
             <dd className={`tabular-nums ${c.manda === clave ? 'font-semibold' : 'text-muted-foreground'}`}>
               {dia(valor)}
-              {c.manda === clave && <span className="ml-1.5 text-[10px] text-primary">← manda</span>}
+              {c.manda === clave && <span className="ml-1.5 text-xs text-primary">← manda</span>}
             </dd>
           </div>
         ))}
@@ -133,13 +133,13 @@ export default function CorteDeFacturacion({ projectId }: { projectId: number })
         // Sin sociedad emisora el segundo escalón no existe, y además no hay de
         // dónde sacar los datos fiscales de la factura. Se dice aquí porque es
         // el momento de arreglarlo, no cuando falle la primera factura.
-        <p className="text-[11px] text-warning">
+        <p className="text-xs text-warning">
           El proyecto no tiene <strong>sociedad emisora</strong>. Sin ella no hay datos fiscales
           para facturar, y el segundo escalón del corte no se puede calcular.
         </p>
       )}
 
-      <p className="text-[11px] text-muted-foreground border-t border-border/60 pt-2">
+      <p className="text-xs text-muted-foreground border-t border-border/60 pt-2">
         Guardar el token <strong>arranca la sincronización</strong>: cada cinco minutos el CRM
         pregunta a Stripe por los cobros nuevos. No hace falta pulsar nada, y no se puede
         «deshacer» trayendo de menos — lo que entra, entra.

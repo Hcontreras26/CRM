@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { GraduationCap, Warning } from '@phosphor-icons/react';
+import { Warning } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import { formatDateTime } from '@/shared/lib/format';
 import { inputClass } from '@/shared/lib/ui';
@@ -12,6 +12,7 @@ import {
   buscarCuentaMoodle, desenlazarCuentaMoodle, enlazarCuentaMoodle, getCuentasMoodle,
   type CampusCuentaMoodle, type CuentaMoodleEncontrada, type CuentasMoodleDeLaFicha, type EstadoCuentaMoodle,
 } from '../api/users.api';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * «Cuenta de Moodle por campus», en la ficha de una persona (CRM#1263).
@@ -95,7 +96,7 @@ export default function CuentaMoodlePorCampus({ userId, nombre }: { userId: numb
     <section className="rounded-lg border border-border p-3" aria-labelledby={titulo} data-testid="cuenta-moodle-por-campus">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={titulo} className="flex items-center gap-1.5 text-sm font-medium">
-          <GraduationCap size={14} weight="bold" /> Cuenta de Moodle por campus
+          Cuenta de Moodle por campus
         </h3>
         <VerRecorrido id="cuenta-moodle" compacto dentroDe={FICHA} />
       </div>
@@ -244,7 +245,7 @@ function BuscarCuenta({ userId, campus, ocupado, alCerrar, alEnlazar }: {
             <span className="text-muted-foreground"> · {cuenta.email || 'sin correo visible'}{cuenta.suspendido ? ' · suspendida' : ''}</span>
           </span>
           <button type="button" disabled={ocupado} onClick={() => alEnlazar(cuenta, false)}
-            className="h-7 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
+            className={buttonVariants({ size: 'sm' })}>
             Enlazar
           </button>
         </div>

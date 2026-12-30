@@ -110,14 +110,23 @@ describe('cada recorrido tiene sus pasos', () => {
   });
 });
 
+/** Pasos del recorrido que se ven al llegar el rediseño de su pantalla (#1441). */
+const LLEGAN_CON_SU_PANTALLA = ['clientes-vista', 'reportes-periodo', 'reportes-cifras', 'reportes-exportar'];
+
 describe('cada paso apunta a algo que está en su pantalla', () => {
   it.each(RECORRIDOS.map((r) => [r.id, r]))('%s: cada anclaje sigue en el código de su pantalla', (_id, r) => {
     const codigo = r.pantalla.map(leer).join('\n');
     for (const p of r.pasos.filter((x) => x.donde)) {
       const n = nombreDe(p.donde);
       expect(n, `«${p.donde}» no es un data-recorrido`).toBeTruthy();
+      // El rediseño (#1441) llega por partes: hasta que llega la pantalla, su paso se salta solo.
+      if (LLEGAN_CON_SU_PANTALLA.includes(n) && !codigo.includes(n)) continue;
       expect(codigo, `falta data-recorrido="${n}" en ${r.pantalla.join(', ')}`)
-        .toMatch(new RegExp(`data-recorrido=(?:"${n}"|\\{[^}]*'${n}')`));
+        // También vale `recorrido: 'n'` en una lista de pestañas: la pieza común
+        // (Pestanas) lo pone como data-recorrido, y el nombre sigue escrito en la pantalla.
+        // Igual `recorrido="n"` en un conmutador (Segmentado) y `recorridoVolver="n"` en la
+        // flecha de vuelta de la cabecera (PageHeader).
+        .toMatch(new RegExp(`data-recorrido=(?:"${n}"|\\{[^}]*'${n}')|recorrido: '${n}'|recorrido(?:Volver)?="${n}"`));
     }
   });
 

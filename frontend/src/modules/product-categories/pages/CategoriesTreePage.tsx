@@ -22,14 +22,19 @@ import {
   Plus,
   Pencil,
   Trash,
-  X,
   MagnifyingGlass,
   ArrowsClockwise,
-  CheckCircle,
-  WarningCircle,
+  TreeStructure,
 } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import EmptyState from '@/shared/components/ui/EmptyState';
+import FilaFiltros from '@/shared/components/ui/FilaFiltros';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { Badge } from '@/shared/components/ui/badge';
+import { Button } from '@/shared/components/ui/button';
+import { inputClass } from '@/shared/lib/ui';
 
 type SourceFilter = 'all' | 'manual' | 'wc' | 'wp_menu';
 
@@ -41,11 +46,11 @@ interface CategoryFormState {
   nombre: string;
 }
 
-function badgeStyleFor(source: string) {
-  if (source === 'wp_menu') return 'bg-primary/10 text-primary';
-  if (source === 'wc') return 'bg-info-soft text-info-soft-foreground';
-  return 'bg-success-soft text-success-soft-foreground';
-}
+// De dónde sale cada categoría, dicho con palabras.
+const ORIGEN: Record<string, string> = { manual: 'Manual', wc: 'WooCommerce', wp_menu: 'Menú WP' };
+
+// Los avisos de la pantalla: una tira de borde a borde.
+const AVISO = 'border-b border-border px-4 py-2.5 text-sm lg:px-6';
 
 function NodeRow({
   node,
@@ -84,8 +89,8 @@ function NodeRow({
   return (
     <div>
       <div
-        className="group flex flex-wrap items-center gap-x-2 gap-y-1 py-2 hover:bg-muted/50 rounded px-2"
-        style={{ paddingLeft: `${depth * 24 + 8}px` }}
+        className="group flex flex-wrap items-center gap-x-2 gap-y-1 py-2 border-b border-border/60 pr-4 text-sm hover:bg-muted/40 sm:py-1 lg:pr-6"
+        style={{ paddingLeft: `${Math.min(depth, 5) * 22 + 14}px` }}
       >
         {hasChildren ? (
           <button
@@ -93,52 +98,47 @@ function NodeRow({
             onClick={() => setOpen((o) => !o)}
             aria-label={open ? `Plegar ${node.nombre}` : `Desplegar ${node.nombre}`}
             aria-expanded={open}
-            className="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded hover:bg-muted"
+            className="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted"
           >
-            {open ? <CaretDown size={16} /> : <CaretRight size={16} />}
+            {open ? <CaretDown size={14} aria-hidden="true" /> : <CaretRight size={14} aria-hidden="true" />}
           </button>
         ) : (
           <span className="inline-block h-6 w-6 flex-shrink-0" aria-hidden="true" />
         )}
         <span className="min-w-[8rem] flex-1 font-medium truncate">{node.nombre}</span>
         {node.productos_count > 0 && (
-          <span className="text-xs px-2 py-0.5 rounded bg-primary/10 text-foreground font-mono">
-            {node.productos_count}
+          <span className="text-xs tabular-nums text-muted-foreground">
+            {node.productos_count} {node.productos_count === 1 ? 'producto' : 'productos'}
           </span>
         )}
-        <span
-          className={`text-[10px] uppercase tracking-wide font-medium px-1.5 py-0.5 rounded ${badgeStyleFor(node.source)}`}
-        >
-          {node.source}
-        </span>
-        {/* En el móvil o una pantalla táctil, siempre a la vista: allí no hay «encima» (#941, tanda I). */}
+        <Badge variant={node.source === 'manual' ? 'secondary' : 'default'}>{ORIGEN[node.source] || node.source}</Badge>
         <div className="ml-auto flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
           <button
             type="button"
             title="Crear subcategoría"
             aria-label={`Crear subcategoría en ${node.nombre}`}
             onClick={() => onCreate(node)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-primary/10 text-primary"
+            className="inline-flex h-8 w-8 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            <Plus size={14} />
+            <Plus size={16} aria-hidden="true" />
           </button>
           <button
             type="button"
             title="Editar"
             aria-label={`Editar ${node.nombre}`}
             onClick={() => onEdit(node)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-warning-soft text-warning"
+            className="inline-flex h-8 w-8 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            <Pencil size={14} />
+            <Pencil size={16} aria-hidden="true" />
           </button>
           <button
             type="button"
             title="Borrar"
             aria-label={`Borrar ${node.nombre}`}
             onClick={() => onDelete(node)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-destructive/10 text-destructive"
+            className="inline-flex h-8 w-8 items-center justify-center rounded text-muted-foreground hover:bg-destructive-soft hover:text-destructive-soft-foreground"
           >
-            <Trash size={14} />
+            <Trash size={16} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -192,51 +192,34 @@ function FormModal({
   const isEdit = state.mode === 'edit';
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <div className="bg-card border rounded-lg shadow-lg w-full max-w-md">
-        <div className="flex items-center justify-between p-4 border-b">
-          <h3 className="font-semibold">
-            {isEdit ? 'Editar categoría' : state.parent_id ? 'Nueva subcategoría' : 'Nueva categoría raíz'}
-          </h3>
-          <button onClick={onCancel} className="p-1 hover:bg-muted rounded">
-            <X size={18} />
-          </button>
-        </div>
-        <div className="p-4 space-y-3">
-          {state.parent_name && (
-            <div className="text-sm text-muted-foreground">
-              Bajo: <span className="font-mono">{state.parent_name}</span>
-            </div>
-          )}
-          <div>
-            <label className="text-sm text-muted-foreground block mb-1">Nombre</label>
-            <input
-              autoFocus
-              type="text"
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && nombre.trim()) onSubmit(nombre.trim());
-              }}
-              className="w-full px-3 py-2 border rounded bg-background"
-              placeholder="Ej: Adicciones y conductas compulsivas"
-            />
-          </div>
-        </div>
-        <div className="flex justify-end gap-2 p-4 border-t">
-          <button onClick={onCancel} className="px-3 py-1.5 text-sm hover:bg-muted rounded">
-            Cancelar
-          </button>
-          <button
-            onClick={() => nombre.trim() && onSubmit(nombre.trim())}
-            disabled={!nombre.trim() || saving}
-            className="px-3 py-1.5 text-sm bg-primary text-primary-foreground rounded hover:opacity-90 disabled:opacity-50"
-          >
-            {saving ? 'Guardando…' : isEdit ? 'Guardar' : 'Crear'}
-          </button>
-        </div>
+    <Dialogo
+      open
+      onClose={onCancel}
+      titulo={isEdit ? 'Editar categoría' : state.parent_id ? 'Nueva subcategoría' : 'Nueva categoría raíz'}
+      ayuda={state.parent_name ? <>Bajo: {state.parent_name}</> : undefined}
+      bloqueado={saving}
+      accion={{
+        texto: saving ? 'Guardando…' : isEdit ? 'Guardar' : 'Crear',
+        onClick: () => { if (nombre.trim()) onSubmit(nombre.trim()); },
+        disabled: !nombre.trim() || saving,
+      }}
+    >
+      <div>
+        <label htmlFor="categoria-nombre" className="mb-1 block text-sm font-medium">Nombre</label>
+        <input
+          id="categoria-nombre"
+          data-autofocus
+          type="text"
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && nombre.trim()) onSubmit(nombre.trim());
+          }}
+          className={inputClass}
+          placeholder="Ej: Adicciones y conductas compulsivas"
+        />
       </div>
-    </div>
+    </Dialogo>
   );
 }
 
@@ -384,9 +367,11 @@ export default function CategoriesTreePage() {
     return { total, productos };
   }, [tree]);
 
+  const sincronizando = sync?.status === 'running';
+
   if (general) {
     return (
-      <div className="container mx-auto py-6 max-w-5xl [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+      <Pantalla>
         <PageHeader
           title="Árbol de categorías"
           subtitle="El de cada campus, solo para ver. Para crear, cambiar o sincronizar categorías, entra en el campus."
@@ -395,96 +380,88 @@ export default function CategoriesTreePage() {
         <div data-recorrido="arbol-campus">
           <ArbolesDeLosCampus ambito={ambito} />
         </div>
-      </div>
+      </Pantalla>
     );
   }
 
   return (
-    /* El margen de scroll de lo que señala el recorrido (#941, tanda I): que la
-       barra fija de arriba no tape el principio de lo señalado. */
-    <div className="container mx-auto py-6 max-w-5xl [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <Pantalla>
       <PageHeader
         title="Árbol de categorías"
         subtitle="Jerarquía de N niveles. Cada categoría tiene sus botones para crear una subcategoría, editarla o borrarla."
-        actions={<VerRecorrido id="arbol-categorias" listo={!loading} />}
-      />
-      <div className="flex items-start justify-end gap-4 mb-6 flex-wrap">
-        <div data-recorrido="arbol-acciones" className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={handleStartSync}
-            disabled={syncStarting || sync?.status === 'running'}
-            className="px-3 py-2 text-sm border rounded hover:bg-muted flex items-center gap-2 disabled:opacity-50"
-          >
-            <ArrowsClockwise size={16} className={sync?.status === 'running' ? 'animate-spin' : ''} />
-            {sync?.status === 'running' ? 'Sincronizando…' : 'Sincronizar WC'}
-          </button>
-          <button
-            onClick={openCreateRoot}
-            className="px-3 py-2 text-sm bg-primary text-primary-foreground rounded hover:opacity-90 flex items-center gap-2"
-          >
-            <Plus size={16} /> Categoría raíz
-          </button>
-        </div>
-      </div>
-
-      {/* Banner de progreso del sync */}
-      {sync && (
-        <div className={`mb-4 p-3 rounded-lg border text-sm flex items-center gap-3 ${
-          sync.status === 'running' ? 'bg-info-soft border-info/30' :
-          sync.status === 'success' ? 'bg-success-soft border-success/30' :
-          'bg-destructive/10 border-destructive/30'
-        }`}>
-          {sync.status === 'running' && <ArrowsClockwise size={18} className="animate-spin text-info" />}
-          {sync.status === 'success' && <CheckCircle size={18} className="text-success" />}
-          {sync.status === 'error' && <WarningCircle size={18} className="text-destructive" />}
-          <div className="flex-1">
-            {sync.status === 'running' && (
-              <span>
-                Sincronización en curso · <strong>{sync.elapsed_seconds}s</strong> transcurridos
-                {sync.total_fetched ? ` · ${sync.total_fetched} traídos / ${sync.total_created} nuevos / ${sync.total_updated} actualizados` : ''}
-              </span>
-            )}
-            {sync.status === 'success' && (
-              <span>
-                Última sync OK · <strong>{sync.total_fetched}</strong> productos
-                ({sync.total_created} nuevos, {sync.total_updated} actualizados, {sync.total_skipped} omitidos)
-                · {sync.elapsed_seconds}s · finalizó {new Date(sync.finished_at!).toLocaleTimeString('es-ES')}
-              </span>
-            )}
-            {sync.status === 'error' && (
-              <span>
-                Error en última sync: <strong>{sync.error_message || 'desconocido'}</strong>
-              </span>
-            )}
+        detalle={stats.total > 0 ? `${stats.total} ${stats.total === 1 ? 'categoría' : 'categorías'} · ${stats.productos} ${stats.productos === 1 ? 'producto asignado' : 'productos asignados'}` : null}
+        actions={(
+          <>
+          <VerRecorrido id="arbol-categorias" listo={!loading} />
+          <div data-recorrido="arbol-acciones" className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              onClick={handleStartSync}
+              disabled={syncStarting || sincronizando}
+              aria-label={sincronizando ? 'Sincronizando…' : 'Sincronizar WC'}
+              title="Traer las categorías de WooCommerce"
+              className="max-sm:w-8 max-sm:px-0"
+            >
+              <ArrowsClockwise size={16} aria-hidden="true" className={sincronizando ? 'animate-spin' : ''} />
+              <span className="max-sm:hidden">{sincronizando ? 'Sincronizando…' : 'Sincronizar WC'}</span>
+            </Button>
+            <Button onClick={openCreateRoot}>
+              <Plus size={16} aria-hidden="true" /> Categoría raíz
+            </Button>
           </div>
-        </div>
+          </>
+        )}
+      />
+
+      {/* La sincronización: en curso o con error, un aviso; la última buena, una línea gris. */}
+      {sync?.status === 'running' && (
+        <p role="status" className={`${AVISO} bg-info-soft text-info-soft-foreground`}>
+          Sincronización en curso · <strong>{sync.elapsed_seconds}s</strong> transcurridos
+          {sync.total_fetched ? ` · ${sync.total_fetched} traídos / ${sync.total_created} nuevos / ${sync.total_updated} actualizados` : ''}
+        </p>
+      )}
+      {sync?.status === 'success' && (
+        <p className={`${AVISO} text-muted-foreground`}>
+          Última sync OK · <strong className="font-medium text-foreground">{sync.total_fetched}</strong> productos
+          ({sync.total_created} nuevos, {sync.total_updated} actualizados, {sync.total_skipped} omitidos)
+          · {sync.elapsed_seconds}s · finalizó {new Date(sync.finished_at!).toLocaleTimeString('es-ES')}
+        </p>
+      )}
+      {sync?.status === 'error' && (
+        <p className={`${AVISO} bg-destructive-soft text-destructive-soft-foreground [overflow-wrap:anywhere]`}>
+          Error en última sync: <strong>{sync.error_message || 'desconocido'}</strong>
+        </p>
       )}
 
-      {/* Filtros */}
-      <div data-recorrido="arbol-filtros" className="flex flex-wrap items-center gap-3 mb-4 p-3 border rounded-lg bg-muted/30">
-        <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-          <MagnifyingGlass size={16} className="text-muted-foreground" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nombre…"
-            aria-label="Buscar categoría"
-            className="flex-1 px-2 py-1 text-sm bg-transparent border-b focus:outline-none focus:border-primary"
-          />
-        </div>
+      <div data-recorrido="arbol-filtros">
+      <FilaFiltros
+        etiqueta="Filtros de las categorías"
+        buscador={(
+          <label className="flex h-9 w-full items-center gap-2 rounded-md border border-border bg-card px-2.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/40 sm:h-8 sm:w-72">
+            <MagnifyingGlass size={16} aria-hidden="true" className="shrink-0 text-tenue" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar por nombre…"
+              aria-label="Buscar categoría"
+              className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-tenue"
+            />
+          </label>
+        )}
+      >
         <select
           value={sourceFilter}
           onChange={(e) => setSourceFilter(e.target.value as SourceFilter)}
           aria-label="Origen de la categoría"
-          className="px-3 py-1.5 text-sm border rounded bg-background"
+          className={`${inputClass} sm:w-auto`}
         >
           <option value="all">Todos los orígenes</option>
           <option value="manual">Solo manuales</option>
           <option value="wc">Solo WC</option>
           <option value="wp_menu">Solo del menú WP</option>
         </select>
-        <label className="flex items-center gap-2 text-sm cursor-pointer">
+        <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={hideEmpty}
@@ -492,33 +469,28 @@ export default function CategoriesTreePage() {
           />
           Ocultar vacías
         </label>
+      </FilaFiltros>
       </div>
 
-      {loading && <div className="text-muted-foreground">Cargando árbol…</div>}
+      {loading && <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando árbol…</p>}
 
       {error && (
-        <div role="alert" className="rounded border border-destructive/40 bg-destructive/10 p-3 text-sm text-foreground">
-          No se ha podido cargar el árbol de categorías ({error}).
-          <button type="button" onClick={reload} className="ml-2 inline-flex h-8 items-center rounded-md border border-border bg-card px-3 font-semibold hover:bg-muted">Reintentar</button>
+        <div role="alert" className={`${AVISO} flex flex-wrap items-center gap-x-3 gap-y-2 bg-destructive-soft text-destructive-soft-foreground`}>
+          <span className="min-w-0">No se ha podido cargar el árbol de categorías ({error}).</span>
+          <Button variant="outline" size="sm" onClick={reload} className="text-foreground">Reintentar</Button>
         </div>
       )}
 
       {!loading && !error && tree.length === 0 && (
-        <div className="bg-muted rounded p-8 text-center text-muted-foreground">
-          Sin categorías en este proyecto.
-          <br />
-          <button onClick={openCreateRoot} className="text-primary hover:underline mt-2 inline-block">
-            Crear la primera
-          </button>
-        </div>
+        <EmptyState
+          icon={TreeStructure}
+          title="Sin categorías en este proyecto."
+          action={<Button variant="outline" onClick={openCreateRoot}>Crear la primera</Button>}
+        />
       )}
 
       {!loading && tree.length > 0 && (
-        <>
-          <div className="text-xs text-muted-foreground mb-3">
-            <strong>{stats.total}</strong> categorías · <strong>{stats.productos}</strong> productos asignados
-          </div>
-          <div data-recorrido="arbol-lista" className="border rounded-lg p-2 bg-card">
+          <div data-recorrido="arbol-lista" className="bg-card">
             {tree
               .filter((n) => nodeMatchesRecursive(n, search, hideEmpty, sourceFilter))
               .map((node) => (
@@ -535,7 +507,6 @@ export default function CategoriesTreePage() {
                 />
               ))}
           </div>
-        </>
       )}
 
       {form && (
@@ -558,6 +529,6 @@ export default function CategoriesTreePage() {
         onCancel={() => setABorrar(null)}
         onConfirm={borrarConfirmado}
       />
-    </div>
+    </Pantalla>
   );
 }

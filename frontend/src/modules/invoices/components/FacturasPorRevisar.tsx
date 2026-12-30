@@ -1,4 +1,4 @@
-import { X } from '@phosphor-icons/react';
+import { Button } from '@/shared/components/ui/button';
 import { formatDateNumeric } from '@/shared/lib/format';
 import type { Invoice } from '../api/invoices.api';
 
@@ -20,47 +20,31 @@ export default function FacturasPorRevisar({ items, onMarcar }: {
 }) {
   if (items.length === 0) return null;
   return (
-    <div className="bg-warning-soft/60 border border-warning/40 rounded-lg overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-warning/40 flex items-center gap-2">
-        <X size={15} weight="bold" className="text-warning" />
-        <span className="font-semibold text-sm">Facturas por revisar</span>
-        <span className="text-[11px] text-muted-foreground">· {items.length} factura{items.length !== 1 ? 's' : ''} con un abono por el total, sin marcar anulada{items.length !== 1 ? 's' : ''}</span>
+    <section className="border-b border-border bg-warning-soft/40" aria-label="Facturas por revisar">
+      <div className="px-4 py-2.5 text-sm text-warning-soft-foreground lg:px-6">
+        <h3 className="font-semibold">Facturas por revisar · <span className="tabular-nums">{items.length}</span></h3>
+        <p className="mt-0.5 text-xs">
+          Su abono ya cubre el total, pero {items.length === 1 ? 'quedó' : 'quedaron'} sin marcar «Anulada». Revísala{items.length === 1 ? '' : 's'} y, si procede, márcala{items.length === 1 ? '' : 's'} a mano.
+        </p>
       </div>
-      <p className="px-4 py-2 text-[11px] leading-snug text-muted-foreground border-b border-warning/30">
-        El abono ya cubre el total de la factura, pero quedó sin marcar «Anulada». Revísala y, si procede, márcala a mano.
-      </p>
-      <div className="overflow-x-auto">
-        <table className="tabla-cifras w-full text-[13px]">
-          <thead className="bg-warning-soft/40 border-b border-warning/40">
-            <tr>
-              <th className="px-3 py-2 text-left text-xs text-muted-foreground">Fecha</th>
-              <th className="px-3 py-2 text-left text-xs text-muted-foreground">Factura</th>
-              <th className="px-3 py-2 text-left text-xs text-muted-foreground">Cliente</th>
-              <th className="px-3 py-2 text-right text-xs text-muted-foreground">Total</th>
-              <th className="px-3 py-2 text-right text-xs text-muted-foreground">Abonado</th>
-              <th className="px-3 py-2 text-right text-xs text-muted-foreground">Acción</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((f) => (
-              <tr key={f.id} className="border-b border-warning/20 last:border-0">
-                <td className="px-3 py-2">{fmtDate(f.fecha_emision)}</td>
-                <td className="px-3 py-2 font-medium">{f.codigo || `#${f.id}`}</td>
-                <td className="px-3 py-2">{f.cliente_nombre}</td>
-                <td className="px-3 py-2 text-right tabular-nums font-semibold">{fmt(Number(f.total))}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{fmt(Number(f.abonado))}</td>
-                <td className="px-3 py-2 text-right">
-                  <button onClick={() => onMarcar(f.id, f.codigo)}
-                    title="Marcar esta factura como Anulada: ya tiene un abono por el total"
-                    className="h-7 px-2 rounded border border-destructive/40 text-[11px] text-destructive hover:bg-destructive-soft inline-flex items-center gap-1">
-                    <X size={11} weight="bold" /> Marcar como Anulada
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <ul className="border-t border-border/60 bg-card">
+        {items.map((f) => (
+          <li key={f.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border/60 px-4 py-2.5 text-sm last:border-b-0 lg:px-6">
+            <div className="min-w-0 flex-1 basis-56">
+              <p className="truncate" title={f.cliente_nombre || undefined}>
+                <span className="font-medium">{f.codigo || `#${f.id}`}</span> · <span>{f.cliente_nombre}</span>
+              </p>
+              <p className="text-xs tabular-nums text-muted-foreground">
+                {fmtDate(f.fecha_emision)} · Total <span className="font-medium text-foreground">{fmt(Number(f.total))}</span> · Abonado {fmt(Number(f.abonado))}
+              </p>
+            </div>
+            <Button type="button" variant="outline" onClick={() => onMarcar(f.id, f.codigo)}
+              title="Marcar esta factura como Anulada: ya tiene un abono por el total">
+              Marcar como Anulada
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

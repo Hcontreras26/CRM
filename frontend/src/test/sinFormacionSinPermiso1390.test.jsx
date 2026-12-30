@@ -34,12 +34,12 @@ afterEach(cleanup);
 describe('#1390 · Ventas sin formación, el enlace de Ingresos', () => {
   it('en Ingresos, el enlace solo sale con el permiso', async () => {
     const { unmount } = render(<MemoryRouter><IncomePage /></MemoryRouter>);
-    expect(await screen.findByRole('link', { name: 'Análisis de ventas' })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Ventas sin formación' })).toBeNull();
+    expect(await screen.findByRole('menuitem', { name: 'Análisis de ventas', hidden: true })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Ventas sin formación', hidden: true })).toBeNull();
     unmount();
     h.permisos.add('ventas.view_equipo');
     render(<MemoryRouter><IncomePage /></MemoryRouter>);
-    expect(await screen.findByRole('link', { name: 'Ventas sin formación' })).toBeTruthy();
+    expect(await screen.findByRole('menuitem', { name: 'Ventas sin formación', hidden: true })).toBeTruthy();
   });
 });
 

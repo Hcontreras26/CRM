@@ -69,7 +69,9 @@ describe('las tarjetas si falla el resumen', () => {
     const aviso = screen.getByRole('alert');
     expect(aviso.textContent).toContain('No se pudieron cargar las cifras');
     expect(aviso.textContent).toContain('Certifex no responde');
-    expect(screen.getAllByText('Por decidir')[0].parentElement.textContent).toContain('—');
+    // La tarjeta del rediseño pone el rótulo en una fila con su icono: la cifra está en la tarjeta.
+    const rotulo = screen.getAllByText('Por decidir')[0];
+    expect((rotulo.closest('.bg-card') || rotulo.parentElement).textContent).toContain('—');
     expect(screen.queryByText('…')).toBeNull();
     // La lista sigue.
     expect(screen.getByText('Ana Con Documento')).toBeTruthy();

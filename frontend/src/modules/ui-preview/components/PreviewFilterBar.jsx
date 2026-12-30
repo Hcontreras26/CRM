@@ -8,6 +8,7 @@ import {
   X,
 } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 const PERIOD_OPTIONS = [
   { value: '7d', label: 'Ultimos 7 dias' },
@@ -51,13 +52,13 @@ function activePills(filters, options, defaults) {
 function SelectField({ label, value, onChange, options }) {
   return (
     <label className="grid gap-1.5">
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <span className="text-[11px] font-semibold text-muted-foreground">
         {label}
       </span>
       <select
         value={value || ''}
         onChange={(event) => onChange(event.target.value)}
-        className="h-9 w-full min-w-0 rounded-md border border-border bg-background px-3 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
+        className="h-9 w-full min-w-0 rounded-md border border-border bg-background px-3 text-[14px] outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
       >
         {options.map((option) => (
           <option key={option.value || option.label} value={option.value}>
@@ -92,7 +93,7 @@ export function PreviewMetricsRow({ summary = [], className }) {
       {summary.map((item) => (
         <div key={item.label} className="min-w-0 rounded-lg border border-border bg-card p-3">
           <div className="truncate text-xs font-medium text-muted-foreground">{item.label}</div>
-          <div className="mt-2 truncate text-2xl font-semibold tabular-nums">{item.value}</div>
+          <div className="mt-2 truncate text-[24px] font-semibold tabular-nums">{item.value}</div>
         </div>
       ))}
     </div>
@@ -171,7 +172,7 @@ export default function PreviewFilterBar({
             onClick={() => setOpen((current) => !current)}
             aria-expanded={open}
             className={cn(
-              'h-10 inline-flex items-center gap-2 rounded-md border px-3 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30',
+              'h-10 inline-flex items-center gap-2 rounded-md border px-3 text-[14px] font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30',
               pills.length
                 ? 'border-primary/40 bg-primary/10 text-primary'
                 : 'border-border bg-background hover:bg-muted',
@@ -192,7 +193,7 @@ export default function PreviewFilterBar({
               <div className="max-h-[70vh] overflow-y-auto p-3">
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                   <label className="grid gap-1.5 md:col-span-2 xl:col-span-3">
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <span className="text-[11px] font-semibold text-muted-foreground">
                       Busqueda
                     </span>
                     <div className="relative">
@@ -201,7 +202,7 @@ export default function PreviewFilterBar({
                         value={value.search}
                         onChange={(event) => update('search', event.target.value)}
                         placeholder="Nombre, email, telefono, programa o referencia"
-                        className="h-9 w-full rounded-md border border-border bg-background pl-9 pr-3 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
+                        className="h-9 w-full rounded-md border border-border bg-background pl-9 pr-3 text-[14px] outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
                   </label>
@@ -217,22 +218,22 @@ export default function PreviewFilterBar({
                   {showDateRange && (
                     <>
                       <label className="grid gap-1.5">
-                        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Desde</span>
+                        <span className="text-[11px] font-semibold text-muted-foreground">Desde</span>
                         <input
                           type="date"
                           value={value.dateFrom || ''}
                           onChange={(event) => update('dateFrom', event.target.value)}
-                          className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                          className="h-9 w-full rounded-md border border-border bg-background px-3 text-[14px] outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                         />
                       </label>
                       <label className="grid gap-1.5">
-                        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Hasta</span>
+                        <span className="text-[11px] font-semibold text-muted-foreground">Hasta</span>
                         <input
                           type="date"
                           value={value.dateTo || ''}
                           min={value.dateFrom || undefined}
                           onChange={(event) => update('dateTo', event.target.value)}
-                          className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                          className="h-9 w-full rounded-md border border-border bg-background px-3 text-[14px] outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                         />
                       </label>
                     </>
@@ -283,7 +284,7 @@ export default function PreviewFilterBar({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="h-8 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+                  className={buttonVariants()}
                 >
                   Aplicar
                 </button>
@@ -327,7 +328,7 @@ export default function PreviewFilterBar({
           <button
             type="button"
             onClick={onClear}
-            className="h-10 inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 text-sm font-semibold hover:bg-muted transition-colors"
+            className="h-10 inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 text-[14px] font-semibold hover:bg-muted transition-colors"
           >
             <X size={14} weight="bold" />
             Limpiar
@@ -335,7 +336,7 @@ export default function PreviewFilterBar({
           <button
             type="button"
             onClick={onRefresh}
-            className="h-10 inline-flex items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
+            className={buttonVariants({ size: 'lg' })}
           >
             <ArrowClockwise size={14} weight="bold" />
             Actualizar

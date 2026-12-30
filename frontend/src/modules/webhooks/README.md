@@ -12,14 +12,14 @@ el módulo `forms/`.
 - `lib/types.ts` — contratos TS: `Webhook`, `WebhookDestination`, `WebhookFieldMapping`, `WebhookTarget`
 - `pages/WebhooksPage.tsx` — listado, crear/borrar/toggle activo
 - `pages/WebhookDetailPage.tsx` — editor: nombre, destination, listen mode, payload mapper
-- `components/ListenModePanel.tsx` — pulsa "Esperar payload", el backend lo captura, polling cada 2s
+- `components/ListenModePanel.tsx` — pulsa "Esperar envío", el backend lo captura, polling cada 2s
 - `components/PayloadMapper.tsx` — árbol JSON del payload capturado, click en valor → mapear a campo CRM
 - `components/WebhookCard.tsx` — card en el listado con toggle activo/listen
 
 ## Flujo Listen Mode
 
 1. Usuario crea webhook → se asigna `embed_id` único
-2. Pulsa "Esperar payload" → `POST /api/forms/:id/listen` marca `awaiting_sample = true`
+2. Pulsa "Esperar envío" → `POST /api/forms/:id/listen` marca `awaiting_sample = true`
 3. El sistema externo envía un POST de prueba a `/api/webhook-tokens/receive/:embed_id` con cualquier shape
 4. Backend guarda el body en `sample_payload` y baja `awaiting_sample`
 5. Frontend hace polling y, al detectar `sample_payload`, lo muestra en árbol

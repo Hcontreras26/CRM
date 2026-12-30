@@ -3,6 +3,7 @@ import { X, MagnifyingGlass, MegaphoneSimple } from '@phosphor-icons/react';
 import { inputClass } from '@/shared/lib/ui';
 import { cn } from '@/shared/lib/utils';
 import type { AnuncioMeta, FormacionSinTutor } from '../api/tutores.api';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * «¿Se está buscando tutor para esta formación?».
@@ -109,7 +110,7 @@ export default function DialogoBusquedaTutor({
 
             <div className="mt-2 max-h-56 overflow-y-auto rounded-md border border-border divide-y divide-border">
               {cargandoAnuncios ? (
-                <p className="p-3 text-sm text-muted-foreground">cargando anuncios…</p>
+                <p className="p-3 text-sm text-muted-foreground">Cargando anuncios…</p>
               ) : lista.length === 0 ? (
                 <p className="p-3 text-sm text-muted-foreground">
                   {anuncios.length === 0
@@ -130,7 +131,7 @@ export default function DialogoBusquedaTutor({
                     a.status === 'ACTIVE'
                       ? 'bg-success-soft text-success-soft-foreground'
                       : 'bg-muted text-muted-foreground')}>
-                    {a.status === 'ACTIVE' ? 'activo' : 'pausado'}
+                    {a.status === 'ACTIVE' ? 'Activo' : 'Pausado'}
                   </span>
                 </button>
               ))}
@@ -158,7 +159,7 @@ export default function DialogoBusquedaTutor({
               adsetId: adsetId || null,
               nota: nota.trim() || null,
             })}
-            className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+            className={buttonVariants()}>
             {guardando ? 'Guardando…' : 'Guardar'}
           </button>
         </div>

@@ -38,7 +38,7 @@ export function setFloatingDockHidden(hidden, mode = 'persist') {
  * El toggle de visibilidad vive en el menu de avatar (sidebar).
  * Cuando estan ocultas se muestra una pildora pequena en la esquina para restaurar.
  */
-export default function FloatingDock() {
+export default function FloatingDock({ enSoporte = false }) {
   const [hidden, setHidden] = useState(() => isFloatingDockHidden());
 
   useEffect(() => {
@@ -54,6 +54,16 @@ export default function FloatingDock() {
     };
   }, []);
 
+  // En Soporte el panel lo abre la propia pantalla («Nuevo ticket», las filas): tiene que
+  // estar aunque las herramientas flotantes estén ocultas, y sin su botón.
+  if (enSoporte) {
+    return (
+      <Suspense fallback={null}>
+        <TicketsLauncher sinBoton />
+      </Suspense>
+    );
+  }
+
   if (hidden) {
     return (
       <button
@@ -61,9 +71,9 @@ export default function FloatingDock() {
         onClick={() => setFloatingDockHidden(false)}
         aria-label="Mostrar herramientas flotantes"
         title="Mostrar herramientas (soporte)"
-        className="fixed bottom-4 right-4 z-50 w-9 h-9 rounded-full bg-card border border-border shadow-md text-muted-foreground hover:text-foreground hover:bg-muted hover:scale-110 transition-all flex items-center justify-center"
+        className="fixed bottom-4 max-lg:bottom-20 right-4 z-50 w-9 h-9 rounded-full bg-card border border-border shadow-md text-muted-foreground hover:text-foreground hover:bg-muted hover:scale-110 transition-all flex items-center justify-center"
       >
-        <Wrench size={14} weight="regular" />
+        <Wrench size={16} weight="regular" />
       </button>
     );
   }

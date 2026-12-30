@@ -219,7 +219,7 @@ export default function RecorridoGuiado({ pasos, clave, alCerrar }: {
           <h2 id="recorrido-titulo" className="text-sm font-semibold">{actual.titulo}</h2>
           <button type="button" onClick={cerrar} aria-label="Cerrar el recorrido"
             className="-mr-1 -mt-1 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
-            <X size={14} />
+            <X size={16} />
           </button>
         </div>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{actual.texto.replace('{pasos}', String(pasos.length))}</p>
@@ -232,13 +232,13 @@ export default function RecorridoGuiado({ pasos, clave, alCerrar }: {
             {/* «Atrás» guarda su sitio aunque no se pueda usar: «Siguiente» no se mueve bajo el ratón. */}
             <Button type="button" variant="ghost" size="sm" onClick={atras} disabled={paso === 0}
               style={paso === 0 ? { visibility: 'hidden' } : undefined} tabIndex={paso === 0 ? -1 : 0}>
-              <ArrowLeft size={13} className="mr-1" /> Atrás
+              <ArrowLeft size={16} className="mr-1" /> Atrás
             </Button>
             {ultimo ? (
               <Button type="button" size="sm" onClick={cerrar} data-autofocus>Entendido</Button>
             ) : (
               <Button type="button" size="sm" onClick={saltar} data-autofocus>
-                Siguiente <ArrowRight size={13} className="ml-1" />
+                Siguiente <ArrowRight size={16} className="ml-1" />
               </Button>
             )}
           </div>

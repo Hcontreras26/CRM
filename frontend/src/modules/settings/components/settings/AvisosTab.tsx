@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Megaphone, CaretDown, CaretRight, ArrowCounterClockwise, Warning, ArrowSquareOut } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import { avisosApi, type AvisoAjuste, type AvisoGrupo, type AvisosSistema } from '../../api/avisos.api';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Configuración → «Avisos del sistema» (CRM#1275).
@@ -40,7 +41,7 @@ function Campo({ ajuste, valor, onCambio, onQuitar }: {
     <div className="py-3 border-t border-border/60 first:border-t-0">
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor={id} className="text-sm font-medium flex-1 min-w-[220px]">{ajuste.etiqueta}</label>
-        <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${ajuste.origen === 'pantalla'
+        <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${ajuste.origen === 'pantalla'
           ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}
         >{ORIGEN[ajuste.origen]}</span>
         {esBooleano ? (
@@ -56,14 +57,14 @@ function Campo({ ajuste, valor, onCambio, onQuitar }: {
             className="h-8 w-full sm:w-96 px-2 rounded-md border border-border bg-background text-sm" />
         )}
         {ajuste.origen === 'pantalla' && (
-          <button type="button" onClick={onQuitar} title="Quitarlo del CRM: vuelve a mandar el servidor"
-            className="inline-flex items-center gap-1 h-8 px-2 rounded-md border border-border text-xs hover:bg-muted">
+          <Button type="button" onClick={onQuitar} title="Quitarlo del CRM: vuelve a mandar el servidor"
+            variant="outline">
             <ArrowCounterClockwise size={12} /> Devolver al servidor
-          </button>
+          </Button>
         )}
       </div>
-      <p className="text-[11px] text-muted-foreground mt-1">{ajuste.descripcion}</p>
-      <p className="text-[11px] text-muted-foreground mt-0.5">{pie}</p>
+      <p className="text-xs text-muted-foreground mt-1">{ajuste.descripcion}</p>
+      <p className="text-xs text-muted-foreground mt-0.5">{pie}</p>
       {ajuste.clave === 'EMAIL_LISTA_BLANCA' && valor.trim() && (
         <div className="mt-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 flex items-start gap-2">
           <Warning size={16} weight="fill" className="text-warning flex-shrink-0 mt-0.5" />
@@ -142,7 +143,7 @@ export default function AvisosTab() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div>
         <h2 className="text-seccion">Avisos del sistema</h2>
         <p className="text-normal text-muted-foreground mt-0.5">A quién llegan los avisos de soporte y suscripciones, y la lista blanca de pruebas. Antes solo se tocaba en el servidor.</p>
@@ -178,7 +179,7 @@ export default function AvisosTab() {
           <div className="flex flex-wrap items-center gap-2">
             <Megaphone size={16} className="text-muted-foreground flex-shrink-0" />
             <h4 className="text-sm font-semibold flex-1">{datos.mcpAvisoEmail.etiqueta}</h4>
-            <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-muted text-muted-foreground">
+            <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-muted text-muted-foreground">
               {ORIGEN[datos.mcpAvisoEmail.origen]}
             </span>
           </div>
@@ -194,13 +195,12 @@ export default function AvisosTab() {
       {datos && (
         <div className="flex items-center gap-2 justify-end">
           {cambiados.length > 0 && (
-            <button type="button" onClick={() => setBorrador({})} disabled={guardando}
-              className="h-9 px-3 rounded-md border border-border text-sm hover:bg-muted">Descartar</button>
+            <Button type="button" onClick={() => setBorrador({})} disabled={guardando}
+              variant="outline">Descartar</Button>
           )}
-          <button type="button" onClick={guardar} disabled={guardando || cambiados.length === 0}
-            className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
+          <Button type="button" onClick={guardar} disabled={guardando || cambiados.length === 0}>
             {guardando ? 'Guardando…' : cambiados.length ? `Guardar (${cambiados.length})` : 'Guardar'}
-          </button>
+          </Button>
         </div>
       )}
     </div>

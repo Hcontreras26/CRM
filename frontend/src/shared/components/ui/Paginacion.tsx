@@ -1,5 +1,6 @@
 import { CaretDoubleLeft, CaretDoubleRight, CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
+import { ELEGIDO } from './Segmentado';
 import Select from '@/shared/components/ui/Select';
 
 /**
@@ -61,8 +62,8 @@ export default function Paginacion({
     return (
       <div className={cn('flex items-center gap-2 text-xs text-muted-foreground', className)}>
         <span className="tabular-nums">{rango}</span>
-        <button type="button" aria-label="Página anterior" disabled={pagina <= 1} onClick={() => onPagina(pagina - 1)} className={BOTON}><CaretLeft size={13} weight="bold" /></button>
-        <button type="button" aria-label="Página siguiente" disabled={pagina >= paginas} onClick={() => onPagina(pagina + 1)} className={BOTON}><CaretRight size={13} weight="bold" /></button>
+        <button type="button" aria-label="Página anterior" disabled={pagina <= 1} onClick={() => onPagina(pagina - 1)} className={BOTON}><CaretLeft size={16} /></button>
+        <button type="button" aria-label="Página siguiente" disabled={pagina >= paginas} onClick={() => onPagina(pagina + 1)} className={BOTON}><CaretRight size={16} /></button>
       </div>
     );
   }
@@ -89,8 +90,8 @@ export default function Paginacion({
         )}
         {paginas > 1 && (
           <div className="flex flex-wrap items-center gap-1">
-            <button type="button" aria-label="Primera página" disabled={pagina <= 1} onClick={() => onPagina(1)} className={cn(BOTON, 'hidden sm:inline-flex')}><CaretDoubleLeft size={13} weight="bold" /></button>
-            <button type="button" aria-label="Página anterior" disabled={pagina <= 1} onClick={() => onPagina(pagina - 1)} className={BOTON}><CaretLeft size={13} weight="bold" /></button>
+            <button type="button" aria-label="Primera página" disabled={pagina <= 1} onClick={() => onPagina(1)} className={cn(BOTON, 'hidden sm:inline-flex')}><CaretDoubleLeft size={16} /></button>
+            <button type="button" aria-label="Página anterior" disabled={pagina <= 1} onClick={() => onPagina(pagina - 1)} className={BOTON}><CaretLeft size={16} /></button>
             {paginasVisibles(pagina, paginas).map((n, i) => (n === '…' ? (
               <span key={`p${i}`} className="px-1 text-muted-foreground" aria-hidden="true">…</span>
             ) : (
@@ -100,13 +101,13 @@ export default function Paginacion({
                 aria-label={`Página ${n}`}
                 aria-current={n === pagina ? 'page' : undefined}
                 onClick={() => onPagina(n)}
-                className={cn(BOTON, 'tabular-nums', n === pagina && 'border-primary bg-primary text-primary-foreground hover:bg-primary')}
+                className={cn(BOTON, 'tabular-nums', n === pagina && ELEGIDO)}
               >
                 {n}
               </button>
             )))}
-            <button type="button" aria-label="Página siguiente" disabled={pagina >= paginas} onClick={() => onPagina(pagina + 1)} className={BOTON}><CaretRight size={13} weight="bold" /></button>
-            <button type="button" aria-label="Última página" disabled={pagina >= paginas} onClick={() => onPagina(paginas)} className={cn(BOTON, 'hidden sm:inline-flex')}><CaretDoubleRight size={13} weight="bold" /></button>
+            <button type="button" aria-label="Página siguiente" disabled={pagina >= paginas} onClick={() => onPagina(pagina + 1)} className={BOTON}><CaretRight size={16} /></button>
+            <button type="button" aria-label="Última página" disabled={pagina >= paginas} onClick={() => onPagina(paginas)} className={cn(BOTON, 'hidden sm:inline-flex')}><CaretDoubleRight size={16} /></button>
           </div>
         )}
       </div>

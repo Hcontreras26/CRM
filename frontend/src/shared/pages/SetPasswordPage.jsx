@@ -64,13 +64,13 @@ export default function SetPasswordPage() {
       <div className="w-full max-w-[400px]">
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">
-          <div className="w-12 h-12 rounded-xl bg-success text-success-foreground flex items-center justify-center shadow-sm mb-4">
-            <ShieldCheck size={22} weight="bold" />
+          <div className="w-12 h-12 rounded-lg bg-success text-success-foreground flex items-center justify-center shadow-sm mb-4">
+            <ShieldCheck size={22} />
           </div>
           <h1 className="font-semibold text-base">{MARCA}</h1>
         </div>
 
-        <div className="bg-card rounded-xl border border-border p-7">
+        <div className="bg-card rounded-lg border border-border p-7">
           <div className="mb-6">
             <h2 className="text-lg font-semibold">Establece tu contraseña</h2>
             <p className="text-muted-foreground text-sm mt-1">Crea una contraseña segura para acceder al CRM.</p>
@@ -79,7 +79,7 @@ export default function SetPasswordPage() {
           {success ? (
             <div className="text-center py-8 animate-in fade-in zoom-in-95 duration-300">
               <div className="w-16 h-16 rounded-full bg-success-soft flex items-center justify-center mx-auto mb-4">
-                <Check size={32} className="text-success" weight="bold" />
+                <Check size={32} className="text-success" />
               </div>
               <h2 className="text-lg font-semibold">Contraseña guardada</h2>
               <p className="text-muted-foreground text-sm mt-2">Redirigiendo al login...</p>
@@ -136,15 +136,15 @@ export default function SetPasswordPage() {
               </div>
 
               <div className="bg-muted/40 border border-border rounded-lg p-4 space-y-2">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">Requisitos</p>
+                <p className="text-secundario font-medium text-muted-foreground mb-1">Requisitos</p>
                 {checks.map((check) => (
                   <div key={check.id} className="flex items-center gap-2.5 text-xs">
                     <div className={`w-5 h-5 rounded-full flex items-center justify-center transition-all flex-shrink-0 ${
                       check.passed ? 'bg-success scale-100' : 'bg-border scale-95'
                     }`}>
                       {check.passed
-                        ? <Check size={11} weight="bold" className="text-white" />
-                        : <X size={11} weight="bold" className="text-muted-foreground/50" />
+                        ? <Check size={11} className="text-white" />
+                        : <X size={11} className="text-muted-foreground/50" />
                       }
                     </div>
                     <span className={`font-medium transition-colors ${
@@ -182,7 +182,7 @@ export default function SetPasswordPage() {
 
         {!token && (
           <div role="alert" className="mt-4 flex items-start gap-2 text-xs text-warning-soft-foreground bg-warning-soft rounded-lg px-4 py-3 font-medium border border-warning/30">
-            <X size={14} weight="bold" className="flex-shrink-0 mt-0.5" />
+            <X size={14} className="flex-shrink-0 mt-0.5" />
             <span>Token no detectado — esta página normalmente se accede desde el email de invitación.</span>
           </div>
         )}

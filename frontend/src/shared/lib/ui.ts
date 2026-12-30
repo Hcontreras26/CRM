@@ -53,8 +53,10 @@ export function getInitials(name: string | null | undefined): string {
   return (letras.join('').toUpperCase().slice(0, 2)) || '??';
 }
 
+// Rediseño #1441: la casilla de la propuesta, la misma del buscador de Cobros: 32 px,
+// esquinas de 7, fondo de tarjeta, letra de 13 y un anillo fino al enfocar.
 export const inputClass =
-  'w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm outline-none transition-all focus:border-primary focus:ring-4 focus:ring-primary/10 focus:bg-card placeholder:text-muted-foreground';
+  'w-full h-8 px-2.5 rounded-md border border-border bg-card text-[13px] outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-ring/40 placeholder:text-tenue';
 
 /**
  * Los colores con los que se distinguen los roles a medida (#31).

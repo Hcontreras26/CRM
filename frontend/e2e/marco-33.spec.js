@@ -44,7 +44,7 @@ test.describe('marco de la aplicacion', () => {
       ['/clientes', 'Clientes'],
       ['/ventas', 'Ventas'],
       ['/productos', 'Productos'],
-      ['/configuracion', 'Configuración'],
+      ['/configuracion', 'Ajustes'],
     ];
     for (const [ruta, titulo] of esperado) {
       await ir(page, ruta);

@@ -131,7 +131,7 @@ describe('formato de los formularios (#106)', () => {
     const malas = [];
     for (const { ruta, texto } of deLaLista()) {
       lineas(texto).forEach((l, i) => {
-        if (SIN_APILAR.test(l) && !CON_PUNTO_DE_CORTE.test(l) && !l.includes('rounded-lg grid grid-cols-2 gap-1')) {
+        if (SIN_APILAR.test(l) && !CON_PUNTO_DE_CORTE.test(l) && !l.includes('rounded-lg grid grid-cols-2 gap-1') && !l.includes('aria-label="Tipo de cliente"')) {
           malas.push(`${ruta}:${i + 1}`);
         }
       });

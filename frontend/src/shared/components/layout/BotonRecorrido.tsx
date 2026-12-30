@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Compass, CaretDown } from '@phosphor-icons/react';
+import { Compass, CaretDown, Question, BookOpen } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCertifexPanel } from '@/shared/lib/certifexPanel';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -67,7 +67,21 @@ export function bloquesQueVe(
 
 const ES_PC = '(min-width: 1024px)';
 
-export default function BotonRecorrido({ className }: { className?: string }) {
+// `lateral` (#1441): en el pie del menú del PC, un icono que siempre abre la lista
+// (los de la pantalla y el general), hacia arriba. `extraGeneral`: lo que se añade al
+// general, como el recorrido del menú por bloques.
+// `enFilas` (#1441): en el «Más» del móvil, dentro de «Ayuda y manual», la misma
+// lista sin desplegable: una fila por recorrido de esta pantalla y otra para el
+// general. `claseFila` es la de las filas del «Más»; `alElegirDePantalla` cierra el
+// «Más» antes de abrir uno de la pantalla, que señala lo que hay debajo.
+// `alManual` (pasada 1): en el pie del PC, el botón es el de la ayuda («?») y el
+// manual va al final de la misma lista, como «Ayuda y manual» en el «Más» del
+// móvil. Un icono menos en el pie, para que se lea el nombre de quien entra.
+export default function BotonRecorrido({ className, lateral = false, extraGeneral = null, enFilas = false, claseFila = '', alElegirDePantalla, alManual }: {
+  className?: string; lateral?: boolean; extraGeneral?: React.ReactNode;
+  enFilas?: boolean; claseFila?: string; alElegirDePantalla?: () => void;
+  alManual?: () => void;
+}) {
   const { pathname } = useLocation();
   const { user, view } = useAuth() as { user: Usuario; view?: { rutas_escondidas?: string[] } | null };
   const { can } = usePermission();
@@ -132,7 +146,7 @@ export default function BotonRecorrido({ className }: { className?: string }) {
   function alTeclear(e: React.KeyboardEvent<HTMLDivElement>) {
     const items = Array.from(caja.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') || []);
     const i = items.indexOf(document.activeElement as HTMLElement);
-    if (e.key === 'Escape') { e.preventDefault(); setAbierto(false); (deLaPantalla.length > 1 ? boton : flecha).current?.focus(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); setAbierto(false); (lateral || deLaPantalla.length <= 1 ? flecha : boton).current?.focus(); return; }
     if (e.key === 'Tab') { setAbierto(false); return; }
     if (!items.length) return;
     if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
@@ -159,9 +173,104 @@ export default function BotonRecorrido({ className }: { className?: string }) {
   if (!user) return null;
 
   const item = 'w-full text-left px-3 py-2 rounded-md text-sm hover:bg-muted focus:bg-muted focus:outline-none';
+  const menu = (donde: string) => (
+      <div
+        ref={caja}
+        id="menu-recorrido"
+        role="menu"
+        aria-label="Recorridos"
+        onKeyDown={alTeclear}
+        className={cn('absolute z-50 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-border bg-card p-1.5 shadow-xl', donde)}
+      >
+        <p className="px-3 pb-1 pt-1.5 text-xs font-medium text-muted-foreground" id="recorrido-de-esta-pantalla">
+          Recorrido de esta pantalla
+        </p>
+        <div role="group" aria-labelledby="recorrido-de-esta-pantalla">
+          {deLaPantalla.length === 0 ? (
+            <p className="px-3 py-2 text-xs text-muted-foreground">Esta pantalla todavía no tiene recorrido.</p>
+          ) : deLaPantalla.map((o) => (
+            <button key={o.clave} type="button" role="menuitem" tabIndex={-1} className={item}
+              data-recorrido-opcion={o.clave} onClick={() => elegir(o)}>
+              {o.titulo}
+            </button>
+          ))}
+        </div>
+        <div className="my-1.5 border-t border-border" aria-hidden="true" />
+        <p className="px-3 pb-1 pt-0.5 text-xs font-medium text-muted-foreground" id="recorrido-general-titulo">
+          Recorrido general
+        </p>
+        <div role="group" aria-labelledby="recorrido-general-titulo">
+          <button type="button" role="menuitem" tabIndex={-1} className={item}
+            data-recorrido-opcion="general" onClick={() => elegir({ clave: 'general', titulo: 'Recorrido general', abrir: lanzarGeneral })}>
+            <span className="block">Tu menú, paso a paso</span>
+            <span className="block text-xs text-muted-foreground">{nombreRol ? `Como ${nombreRol}: lo que tú ves y para qué sirve` : 'Lo que tú ves y para qué sirve'}</span>
+          </button>
+          {extraGeneral}
+        </div>
+        {alManual && (
+          <>
+            <div className="my-1.5 border-t border-border" aria-hidden="true" />
+            <button type="button" role="menuitem" tabIndex={-1} className={cn(item, 'flex items-center gap-2')}
+              onClick={() => { setAbierto(false); alManual(); }}>
+              <BookOpen size={16} weight="regular" aria-hidden="true" className="flex-shrink-0 text-muted-foreground" />
+              El manual del CRM
+            </button>
+          </>
+        )}
+      </div>
+  );
+
+  if (enFilas) {
+    // El general, sin cerrar nada: sus pasos señalan los bloques de este mismo «Más».
+    return (
+      <div className={className} data-recorrido="cabecera-recorrido" role="group" aria-label="Recorridos">
+        {deLaPantalla.map((o) => (
+          <button key={o.clave} type="button" className={cn(claseFila, 'w-full text-left')}
+            data-recorrido-opcion={o.clave} onClick={() => { alElegirDePantalla?.(); o.abrir(); }}>
+            <Compass size={16} weight="regular" aria-hidden="true" className="flex-shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1 truncate">{o.titulo}</span>
+            <span className="flex-shrink-0 text-xs font-normal text-muted-foreground">Esta pantalla</span>
+          </button>
+        ))}
+        <button type="button" className={cn(claseFila, 'w-full text-left')} data-recorrido-opcion="general" onClick={lanzarGeneral}
+          title={nombreRol ? `Como ${nombreRol}: lo que tú ves y para qué sirve` : 'Lo que tú ves y para qué sirve'}>
+          <Compass size={16} weight="regular" aria-hidden="true" className="flex-shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1 truncate">Recorrido general</span>
+        </button>
+        {extraGeneral}
+      </div>
+    );
+  }
+
+  if (lateral) {
+    return (
+      <div className={cn('relative flex-shrink-0', className)} data-recorrido="cabecera-recorrido">
+        <button
+          ref={flecha}
+          type="button"
+          onClick={() => setAbierto((v) => !v)}
+          aria-label={alManual ? 'Ayuda: recorridos y manual' : 'Recorrido'}
+          aria-haspopup="menu"
+          aria-expanded={abierto}
+          aria-controls="menu-recorrido"
+          title={alManual ? 'Ayuda: los recorridos y el manual del CRM' : `Recorridos: ${queAbre}`}
+          className={cn(
+            'grid h-6 w-6 place-items-center rounded-md text-tenue transition-colors hover:bg-lienzo hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            abierto && 'bg-lienzo text-foreground',
+          )}
+        >
+          {alManual
+            ? <Question size={16} weight="regular" aria-hidden="true" />
+            : <Compass size={16} weight="regular" aria-hidden="true" />}
+        </button>
+        {abierto && menu('bottom-full left-0 mb-1.5')}
+      </div>
+    );
+  }
+
   return (
     <div className={cn('relative flex-shrink-0', className)}>
-      <div className="inline-flex h-9 items-stretch rounded-md border border-border bg-card" data-recorrido="cabecera-recorrido">
+      <div className="inline-flex h-8 items-stretch rounded-md border border-border bg-card" data-recorrido="cabecera-recorrido">
         <button
           ref={boton}
           type="button"
@@ -171,9 +280,9 @@ export default function BotonRecorrido({ className }: { className?: string }) {
           aria-expanded={deLaPantalla.length > 1 ? abierto : undefined}
           title={`Abre ${queAbre}`}
           data-abre={deLaPantalla.length === 1 ? 'pantalla' : deLaPantalla.length === 0 ? 'general' : 'menu'}
-          className="inline-flex items-center gap-1.5 rounded-l-md px-2.5 text-sm font-semibold hover:bg-muted"
+          className="inline-flex items-center gap-1.5 rounded-l-md px-2.5 text-sm font-medium hover:bg-muted"
         >
-          <Compass size={16} weight="bold" aria-hidden="true" />
+          <Compass size={16} aria-hidden="true" />
           <span className="hidden sm:inline">Recorrido</span>
         </button>
         <button
@@ -187,44 +296,10 @@ export default function BotonRecorrido({ className }: { className?: string }) {
           title="Elegir: el de esta pantalla o el general"
           className="inline-flex items-center rounded-r-md border-l border-border px-1.5 hover:bg-muted"
         >
-          <CaretDown size={11} weight="bold" aria-hidden="true" className={cn('transition-transform', abierto && 'rotate-180')} />
+          <CaretDown size={11} aria-hidden="true" className={cn('transition-transform', abierto && 'rotate-180')} />
         </button>
       </div>
-      {abierto && (
-        <div
-          ref={caja}
-          id="menu-recorrido"
-          role="menu"
-          aria-label="Recorridos"
-          onKeyDown={alTeclear}
-          className="absolute right-0 top-full z-50 mt-1.5 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-border bg-card p-1.5 shadow-xl"
-        >
-          <p className="px-3 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground" id="recorrido-de-esta-pantalla">
-            Recorrido de esta pantalla
-          </p>
-          <div role="group" aria-labelledby="recorrido-de-esta-pantalla">
-            {deLaPantalla.length === 0 ? (
-              <p className="px-3 py-2 text-xs text-muted-foreground">Esta pantalla todavía no tiene recorrido.</p>
-            ) : deLaPantalla.map((o) => (
-              <button key={o.clave} type="button" role="menuitem" tabIndex={-1} className={item}
-                data-recorrido-opcion={o.clave} onClick={() => elegir(o)}>
-                {o.titulo}
-              </button>
-            ))}
-          </div>
-          <div className="my-1.5 border-t border-border" aria-hidden="true" />
-          <p className="px-3 pb-1 pt-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground" id="recorrido-general-titulo">
-            Recorrido general
-          </p>
-          <div role="group" aria-labelledby="recorrido-general-titulo">
-            <button type="button" role="menuitem" tabIndex={-1} className={item}
-              data-recorrido-opcion="general" onClick={() => elegir({ clave: 'general', titulo: 'Recorrido general', abrir: lanzarGeneral })}>
-              <span className="block">Tu menú, paso a paso</span>
-              <span className="block text-xs text-muted-foreground">{nombreRol ? `Como ${nombreRol}: lo que tú ves y para qué sirve` : 'Lo que tú ves y para qué sirve'}</span>
-            </button>
-          </div>
-        </div>
-      )}
+      {abierto && menu('right-0 top-full mt-1.5')}
     </div>
   );
 }

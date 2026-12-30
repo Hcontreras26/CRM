@@ -33,7 +33,7 @@ const AccordionTrigger = React.forwardRef(({ className, children, ...props }, re
       {...props}
     >
       {children}
-      <CaretDown className="h-4 w-4 shrink-0 transition-transform duration-200" weight="bold" />
+      <CaretDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
     </AccordionPrimitive.Trigger>
   </AccordionPrimitive.Header>
 ));

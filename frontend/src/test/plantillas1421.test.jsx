@@ -56,7 +56,7 @@ describe('Plantillas, tanda 9b (#1421)', () => {
   it('una plantilla «De la casa» se previsualiza y se edita con su permiso, pero no se ofrece borrarla', async () => {
     permisos.actuales = { ...TODOS, 'email_templates.comunes': true };
     const t = await tarjeta('Avisar tutor · comisiones del mes');
-    expect(t.getByRole('button', { name: /Preview/ })).toBeTruthy();
+    expect(t.getByRole('button', { name: /Vista previa/ })).toBeTruthy();
     expect(t.getByRole('button', { name: /Editar/ })).toBeTruthy();
     expect(t.queryByRole('button', { name: /Eliminar/ })).toBeNull();
   });
@@ -64,7 +64,7 @@ describe('Plantillas, tanda 9b (#1421)', () => {
   // Revisión de Diego (14/12): guardar una común cambia la de todos los campus.
   it('sin el permiso de las comunes, una «De la casa» no ofrece «Editar»; la del campus sí', async () => {
     const comun = await tarjeta('Avisar tutor · comisiones del mes');
-    expect(comun.getByRole('button', { name: /Preview/ })).toBeTruthy();
+    expect(comun.getByRole('button', { name: /Vista previa/ })).toBeTruthy();
     expect(comun.queryByRole('button', { name: /Editar/ })).toBeNull();
     const delCampus = within(screen.getByRole('heading', { name: 'Bienvenida del campus' }).closest('article'));
     expect(delCampus.getByRole('button', { name: /Editar/ })).toBeTruthy();
@@ -133,7 +133,7 @@ describe('Plantillas, tanda 9b (#1421)', () => {
 
   it('la vista previa se anuncia con su asunto y Escape la cierra', async () => {
     const t = await tarjeta('Bienvenida del campus');
-    fireEvent.click(t.getByRole('button', { name: /Preview/ }));
+    fireEvent.click(t.getByRole('button', { name: /Vista previa/ }));
     await screen.findByRole('dialog', { name: 'Hola Ana' });
     fireEvent.keyDown(document.body, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hola Ana' })).toBeNull());

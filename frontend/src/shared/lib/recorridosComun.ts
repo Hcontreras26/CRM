@@ -10,4 +10,4 @@ export const anclaje = (nombre: string) => `[data-recorrido="${nombre}"]`;
  * El último paso de cada recorrido. Desde la #1012 ninguno se abre solo: se
  * abren con el botón «Recorrido» de la cabecera (y con «Ver recorrido» donde lo hay).
  */
-export const FINAL_RECORRIDO = 'Ninguno sale solo. Para repasarlo, pulsa «Recorrido» arriba, en la cabecera, cuando quieras.';
+export const FINAL_RECORRIDO = 'Ninguno sale solo. Para repasarlo, pulsa la ayuda cuando quieras (el «?» de abajo a la izquierda, junto a tu nombre; en el móvil, «Más» › «Ayuda y manual»): ahí está su «Recorrido».';

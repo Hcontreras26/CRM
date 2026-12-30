@@ -62,7 +62,7 @@ export default function WebhookTab({ project }) {
           <label className="text-secundario font-medium text-muted-foreground block mb-1">URL del webhook</label>
           <div className="flex gap-2">
             <input readOnly value={url} className={inputClass + ' font-mono text-xs'} />
-            <button onClick={() => doCopy(url, 'url')} className="h-10 px-3 rounded-lg border border-border bg-card text-xs font-semibold hover:bg-muted flex items-center gap-1">
+            <button onClick={() => doCopy(url, 'url')} className="h-9 px-3 rounded-lg border border-border bg-card text-xs font-semibold hover:bg-muted flex items-center gap-1">
               {copied === 'url' ? <CheckCircle size={12} weight="bold" className="text-success" /> : <Copy size={12} />} Copiar
             </button>
           </div>
@@ -71,13 +71,13 @@ export default function WebhookTab({ project }) {
           <label className="text-secundario font-medium text-muted-foreground block mb-1">API Key</label>
           <div className="flex gap-2">
             <input readOnly value={revealed ? apiKey : '•'.repeat(Math.min(40, (apiKey || '').length))} className={inputClass + ' font-mono text-xs'} />
-            <button onClick={() => setRevealed(!revealed)} className="h-10 px-3 rounded-lg border border-border bg-card text-xs font-semibold hover:bg-muted">
+            <button onClick={() => setRevealed(!revealed)} className="h-9 px-3 rounded-lg border border-border bg-card text-xs font-semibold hover:bg-muted">
               {revealed ? <EyeSlash size={14} /> : <Eye size={14} />}
             </button>
-            <button onClick={() => doCopy(apiKey, 'key')} className="h-10 px-3 rounded-lg border border-border bg-card text-xs font-semibold hover:bg-muted flex items-center gap-1">
+            <button onClick={() => doCopy(apiKey, 'key')} className="h-9 px-3 rounded-lg border border-border bg-card text-xs font-semibold hover:bg-muted flex items-center gap-1">
               {copied === 'key' ? <CheckCircle size={12} weight="bold" className="text-success" /> : <Copy size={12} />} Copiar
             </button>
-            <button onClick={regenerate} className="h-10 px-3 rounded-lg bg-destructive-soft text-destructive text-xs font-semibold hover:bg-destructive-soft flex items-center gap-1">
+            <button onClick={regenerate} className="h-9 px-3 rounded-lg bg-destructive-soft text-destructive text-xs font-semibold hover:bg-destructive-soft flex items-center gap-1">
               <ArrowsClockwise size={14} weight="bold" /> Regenerar
             </button>
           </div>
@@ -87,20 +87,20 @@ export default function WebhookTab({ project }) {
       <SectionTitle title="Como usar el webhook" />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-secundario">
         <div className="p-3 rounded-lg bg-muted/40">
-          <p className="font-bold mb-1">1. Campos aceptados</p>
+          <p className="font-semibold mb-1">1. Campos aceptados</p>
           <p className="text-muted-foreground"><code className="font-mono text-secundario">nombre, email, telefono, canal, utm_source, utm_campaign, producto_interes</code></p>
         </div>
         <div className="p-3 rounded-lg bg-muted/40">
-          <p className="font-bold mb-1">2. Autenticación</p>
+          <p className="font-semibold mb-1">2. Autenticación</p>
           <p className="text-muted-foreground">Header <code className="font-mono text-secundario">X-API-Key</code> o <code className="font-mono text-secundario">Authorization: Bearer</code></p>
         </div>
         <div className="p-3 rounded-lg bg-muted/40">
-          <p className="font-bold mb-1">3. Asignación automática</p>
+          <p className="font-semibold mb-1">3. Asignación automática</p>
           <p className="text-muted-foreground">Round-robin entre gestores activos del proyecto</p>
         </div>
         <div className="p-3 rounded-lg bg-muted/40">
-          <p className="font-bold mb-1">4. Notificación</p>
-          <p className="text-muted-foreground">Email automatico via Brevo al gestor asignado (no bloquea la respuesta)</p>
+          <p className="font-semibold mb-1">4. Notificación</p>
+          <p className="text-muted-foreground">Email automático via Brevo al gestor asignado (no bloquea la respuesta)</p>
         </div>
       </div>
       {confirmDialog}

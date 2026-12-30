@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { CalendarBlank, CheckCircle, XCircle, Clock, WarningCircle } from '@phosphor-icons/react';
-import { avatarColorFor, getInitials } from '@/shared/lib/ui';
+import Iniciales from '@/shared/components/ui/Iniciales';
 import useAvailabilityMap from '@/modules/users/hooks/useAvailabilityMap';
 import AvailabilityDialog from '@/modules/users/components/AvailabilityDialog';
 import { formatFecha, ROLE_LABELS } from '@/modules/users/lib/usersUi';
 import type { AvailabilityUser } from '@/modules/users/api/availability.api';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Vista de conjunto: quién está fuera hoy, de un vistazo.
@@ -46,33 +47,31 @@ export default function AvailabilityTab() {
       {usuarios.length === 0 && !error ? (
         <div className="p-8 text-center text-sm text-muted-foreground">Cargando…</div>
       ) : (
-        <div className="bg-card border border-border rounded-lg divide-y">
+        <div className="-mx-4 divide-y divide-border/60 border-y border-border lg:-mx-6">
           {usuarios.map((u) => {
             const bloqueado = !!u.bloque_activo;
             return (
-                           <div key={u.id} className={`p-4 flex items-center gap-3 flex-wrap ${!u.active || u.ya_no_trabaja_aqui ? 'opacity-60' : ''}`}>
-                <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold ${avatarColorFor(u.id)}`}>
-                  {getInitials(u.nombre)}
-                </div>
+              <div key={u.id} className={`flex flex-wrap items-center gap-3 px-4 py-3 lg:px-6 ${!u.active || u.ya_no_trabaja_aqui ? 'opacity-60' : ''}`}>
+                <Iniciales nombre={u.nombre} neutro />
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-sm">{u.nombre}</span>
-                    <span className="text-secundario px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                    <span className="text-sm font-medium">{u.nombre}</span>
+                    <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-muted text-muted-foreground">
                       {ROLE_LABELS[u.role] || u.role}
                     </span>
                     {!u.active && (
-                      <span className="text-secundario px-1.5 py-0.5 rounded bg-destructive-soft text-destructive-soft-foreground">
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-destructive-soft text-destructive-soft-foreground">
                         Inactivo
                       </span>
                     )}
                     {u.ya_no_trabaja_aqui && (
-                      <span className="text-secundario px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-muted text-muted-foreground">
                         Ya no trabaja aquí
                       </span>
                     )}
                     {bloqueado && (
-                      <span className="text-secundario px-1.5 py-0.5 rounded bg-warning-soft text-warning-soft-foreground inline-flex items-center gap-1">
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-warning-soft text-warning-soft-foreground gap-1">
                         <Clock size={10} weight="bold" />
                         Ausente hasta {formatFecha(u.bloque_activo!.fecha_fin)}
                       </span>
@@ -100,19 +99,19 @@ export default function AvailabilityTab() {
                       : <><XCircle size={13} weight="duotone" /> No disponible</>}
                 </span>
 
-                <button
+                <Button
                   type="button"
                   onClick={() => setSeleccionado(u)}
-                  className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md text-xs font-medium border border-border bg-card hover:bg-muted"
+                  variant="outline"
                 >
                   <CalendarBlank size={13} />
                   Gestionar
                   {u.bloques_futuros > 0 && (
-                    <span className="text-secundario font-bold bg-primary/15 text-primary rounded-full px-1.5">
+                    <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-info-soft text-info-soft-foreground">
                       {u.bloques_futuros}
                     </span>
                   )}
-                </button>
+                </Button>
               </div>
             );
           })}

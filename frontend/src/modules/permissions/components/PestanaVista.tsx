@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Lock, FloppyDisk, ArrowCounterClockwise, House, EyeSlash, SquaresFour } from '@phosphor-icons/react';
+import { Lock, FloppyDisk, ArrowCounterClockwise } from '@phosphor-icons/react';
 import { RUTAS_ATERRIZAJE } from '@/shared/lib/rutasAterrizaje';
 import { toast } from '@/shared/hooks/useToast';
 import * as api from '../api/permissions.api';
 import type { RoleView, SystemDefaults } from '../api/permissions.api';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * La vista con la que arranca un rol. Tarea #7, parte 4.
@@ -75,11 +76,11 @@ export default function PestanaVista({ roleKey, esFijo, customId, defaults }: Pr
       const guardada = await api.setRoleView(customId, vista);
       setOriginal(guardada);
       setVista(guardada);
-      toast({ title: 'Vista guardada', description: 'Sus usuarios la veran la proxima vez que entren.' });
+      toast({ title: 'Vista guardada', description: 'Sus usuarios la verán la próxima vez que entren.' });
     } catch (e: any) {
       toast({
         title: 'No se pudo guardar',
-        description: e?.response?.data?.error || 'Intentalo de nuevo.',
+        description: e?.response?.data?.error || 'Inténtalo de nuevo.',
         variant: 'destructive',
       });
     } finally {
@@ -100,15 +101,15 @@ export default function PestanaVista({ roleKey, esFijo, customId, defaults }: Pr
         <div className="flex items-start gap-2.5 p-3 rounded-lg bg-muted/50 border border-border text-xs text-muted-foreground">
           <Lock size={14} className="flex-shrink-0 mt-0.5" />
           <p>
-            Los cuatro roles del sistema traen su vista de fabrica y no se editan desde aqui.
+            Los cuatro roles del sistema traen su vista de fábrica y no se editan desde aquí.
             Para una a medida, crea un rol propio.
           </p>
         </div>
       )}
 
       <section className="space-y-2">
-        <h3 className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-1.5">
-          <House size={13} weight="bold" /> Donde entra
+        <h3 className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+          Donde entra
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {RUTAS_ATERRIZAJE.map((r) => {
@@ -124,7 +125,7 @@ export default function PestanaVista({ roleKey, esFijo, customId, defaults }: Pr
                 } ${esFijo && !elegida ? 'opacity-50' : ''}`}
               >
                 <span className="block text-sm font-semibold">{r.label}</span>
-                <span className="block text-[11px] text-muted-foreground">{r.pista}</span>
+                <span className="block text-xs text-muted-foreground">{r.pista}</span>
               </button>
             );
           })}
@@ -132,9 +133,9 @@ export default function PestanaVista({ roleKey, esFijo, customId, defaults }: Pr
       </section>
 
       <section className="space-y-2">
-        <h3 className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-1.5">
-          <EyeSlash size={13} weight="bold" /> Que no ve en el menu
-          <span className="font-normal normal-case text-[11px]">
+        <h3 className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+          Que no ve en el menu
+          <span className="font-normal normal-case text-xs">
             ({escondidos.length} de {itemsMenu.length} escondidos)
           </span>
         </h3>
@@ -161,9 +162,9 @@ export default function PestanaVista({ roleKey, esFijo, customId, defaults }: Pr
       </section>
 
       <section className="space-y-2">
-        <h3 className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-1.5">
-          <SquaresFour size={13} weight="bold" /> Bloques del dashboard
-          <span className="font-normal normal-case text-[11px]">({widgets.length} activos)</span>
+        <h3 className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+          Bloques del dashboard
+          <span className="font-normal normal-case text-xs">({widgets.length} activos)</span>
         </h3>
         <div className="flex flex-wrap gap-1.5">
           {itemsWidgets.map((w) => {
@@ -198,7 +199,7 @@ export default function PestanaVista({ roleKey, esFijo, customId, defaults }: Pr
           />
           <span>
             Menu estrecho al entrar
-            <span className="block text-[11px] text-muted-foreground">Solo los iconos, sin los nombres.</span>
+            <span className="block text-xs text-muted-foreground">Solo los iconos, sin los nombres.</span>
           </span>
         </label>
       </section>
@@ -209,7 +210,7 @@ export default function PestanaVista({ roleKey, esFijo, customId, defaults }: Pr
             type="button"
             onClick={guardar}
             disabled={!sucio || guardando}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+            className={buttonVariants()}
           >
             <FloppyDisk size={14} weight="bold" /> {guardando ? 'Guardando…' : 'Guardar vista'}
           </button>
@@ -217,7 +218,7 @@ export default function PestanaVista({ roleKey, esFijo, customId, defaults }: Pr
             <button
               type="button"
               onClick={() => setVista(original)}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-card text-sm font-medium hover:bg-muted"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border bg-card text-sm font-medium hover:bg-muted"
             >
               <ArrowCounterClockwise size={14} /> Descartar
             </button>

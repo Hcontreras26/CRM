@@ -1,13 +1,15 @@
 
 import { inputClass } from '@/shared/lib/ui';import { useState, useEffect, lazy, Suspense } from 'react';
-import { Key, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import client from '@/shared/api/client';
+import { Button, buttonVariants } from '@/shared/components/ui/button';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { toast } from '@/shared/hooks/useToast';
 import { SERVICES_CATALOG } from './shared';
 import { lista } from '@/shared/lib/lista';
 import PasoAPaso, { EnlaceFuera, Ruta } from '@/shared/components/ui/PasoAPaso';
+import { cn } from '@/shared/lib/utils';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 
@@ -65,20 +67,20 @@ export default function ApisTab() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div>
-        <h2 className="text-seccion">APIs globales</h2>
-        <p className="text-normal text-muted-foreground mt-0.5">Credenciales compartidas por todos los proyectos (ej: Claude AI para reportes). Las APIs por proyecto se configuran en Proyectos &gt; Configurar &gt; APIs.</p>
+        <h2 className="text-base font-semibold leading-tight">APIs globales</h2>
+        <p className="mt-0.5 text-sm text-muted-foreground">Credenciales compartidas por todos los proyectos (ej: Claude AI para reportes). Las APIs por proyecto se configuran en Proyectos &gt; Configurar &gt; APIs.</p>
       </div>
 
       {loading ? (
         <SkeletonTable rows={6} columns={1} />
       ) : (
-        <div className="space-y-3">
+        <div className="-mx-4 divide-y divide-border/60 border-y border-border lg:-mx-6">
           {SERVICES_CATALOG.filter(s => s.global).map((svc) => {
             const cred = getCredFor(svc.service, null);
             return (
-              <div key={svc.service} className="space-y-1.5">
+              <div key={svc.service} className="space-y-2 px-4 py-3 lg:px-6">
                 <CredentialCard
                   service={svc}
                   projectName="Global (todos los proyectos)"
@@ -117,12 +119,9 @@ export default function ApisTab() {
 
 function CredentialCard({ service, projectName, credential, onConfigure, onTest, onDelete }) {
   return (
-    <div className="bg-card p-5 rounded-lg border border-border flex items-center gap-4">
-      <div className="w-10 h-10 rounded-md bg-muted flex items-center justify-center">
-        <Key size={18} className="text-muted-foreground" />
-      </div>
-      <div className="flex-1">
-        <p className="font-semibold text-sm">{service.name}</p>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="min-w-0 flex-[1_1_16rem]">
+        <p className="text-sm font-medium">{service.name}</p>
         <p className="text-secundario text-muted-foreground">
           {service.description} - {projectName}
           {credential && <> - <span className="font-mono">{credential.masked_value}</span></>}
@@ -130,19 +129,19 @@ function CredentialCard({ service, projectName, credential, onConfigure, onTest,
       </div>
       {credential ? (
         <>
-          <span className={`px-2.5 py-1 rounded-full text-secundario font-medium ${
+          <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${
             credential.last_test_result === 'ok'
               ? 'bg-success-soft text-success-soft-foreground'
               : 'bg-warning-soft text-warning-soft-foreground'
-          }`}>{credential.last_test_result || 'sin probar'}</span>
-          <button onClick={onTest} className="px-3 py-1.5 rounded-lg bg-info-soft text-info text-xs font-semibold">Test</button>
-          <button onClick={onConfigure} className="px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-semibold hover:bg-muted">Editar</button>
-          <button onClick={onDelete} aria-label="Eliminar credencial" className="p-2 rounded-lg hover:bg-destructive-soft text-destructive focus:outline-none focus:ring-2 focus:ring-destructive/40"><X size={14} /></button>
+          }`}>{credential.last_test_result || 'Sin probar'}</span>
+          <button onClick={onTest} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>Test</button>
+          <button onClick={onConfigure} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Editar</button>
+          <Button onClick={onDelete} aria-label="Eliminar credencial" variant="ghost" size="icon" className="h-7 w-7 hover:bg-destructive-soft text-destructive"><X size={14} /></Button>
         </>
       ) : (
         <>
-          <span className="px-2.5 py-1 rounded-full text-secundario font-medium bg-warning-soft text-warning-soft-foreground">sin configurar</span>
-          <button onClick={onConfigure} className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90">Configurar</button>
+          <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-warning-soft text-warning-soft-foreground">Sin configurar</span>
+          <button onClick={onConfigure} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Configurar</button>
         </>
       )}
     </div>
@@ -171,7 +170,7 @@ function CredentialDialog({ open, onClose, service, projectId, existing, onSaved
       let parsedMeta = null;
       if (metadata.trim()) {
         try { parsedMeta = JSON.parse(metadata); }
-        catch { toast({ title: 'Metadata JSON invalido', variant: 'destructive' }); setSaving(false); return; }
+        catch { toast({ title: 'Metadata JSON no válido', variant: 'destructive' }); setSaving(false); return; }
       }
       await client.post('/credentials', {
         project_id: projectId,
@@ -191,31 +190,31 @@ function CredentialDialog({ open, onClose, service, projectId, existing, onSaved
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+        <div className="fixed inset-0 !m-0 bg-black/40" onClick={onClose} />
         <div className="relative bg-card rounded-lg border border-border w-full max-w-md p-6">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-lg font-semibold">{existing ? 'Editar' : 'Configurar'} {service.name}</h2>
+              <h2 className="text-base font-semibold">{existing ? 'Editar' : 'Configurar'} {service.name}</h2>
               <p className="text-xs text-muted-foreground mt-0.5">{service.description}</p>
             </div>
-            <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-lg hover:bg-muted"><X size={18} /></button>
+            <Button onClick={onClose} aria-label="Cerrar" variant="ghost" size="icon" className="h-7 w-7"><X size={18} /></Button>
           </div>
 
           <form onSubmit={handleSave} className="space-y-3">
             <div>
               <label className="text-secundario font-medium text-muted-foreground mb-1 block">API Key / Token *</label>
-              <input type="password" value={value} onChange={e => setValue(e.target.value)} placeholder={service.placeholder} className={inputClass + ' font-mono'} required autoFocus />
+              <input type="password" value={value} onChange={e => setValue(e.target.value)} placeholder={service.placeholder} className={cn(inputClass, 'h-9 font-mono')} required autoFocus />
               <p className="text-secundario text-muted-foreground mt-1">Se cifra con AES-256-GCM antes de guardar</p>
             </div>
             <div>
               <label className="text-secundario font-medium text-muted-foreground mb-1 block">Metadata (JSON opcional)</label>
-              <textarea value={metadata} onChange={e => setMetadata(e.target.value)} placeholder='{"account_id": "12345", "refresh_token": "..."}' rows={3} className="w-full px-3 py-2 rounded-lg border border-border bg-muted/50 text-xs outline-none font-mono resize-none focus:border-primary" />
+              <textarea value={metadata} onChange={e => setMetadata(e.target.value)} placeholder='{"account_id": "12345", "refresh_token": "..."}' rows={3} className={cn(inputClass, 'h-auto py-2 font-mono resize-none text-xs')} />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted">Cancelar</button>
-              <button type="submit" disabled={saving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
-                {saving ? 'Guardando...' : 'Guardar'}
-              </button>
+              <Button type="button" onClick={onClose} variant="outline">Cancelar</Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? 'Guardando…' : 'Guardar'}
+              </Button>
             </div>
           </form>
         </div>

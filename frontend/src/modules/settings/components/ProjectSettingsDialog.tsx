@@ -72,7 +72,7 @@ export default function ProjectSettingsDialog({ project, onClose, onSaved, initi
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+        <div className="fixed inset-0 !m-0 bg-black/40" onClick={onClose} />
         {/* Se anuncia como ventana: antes el lector de pantalla no sabía que se había abierto (QA, 07/12). */}
         <div ref={ventana} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Configurar ${visto.nombre}`} className="outline-none relative bg-card sm:rounded-lg border border-border w-full max-w-4xl flex flex-col h-full sm:h-auto sm:max-h-[92vh]">
           <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-border">
@@ -97,7 +97,7 @@ export default function ProjectSettingsDialog({ project, onClose, onSaved, initi
                     onClick={() => setTab(t.id)}
                     className={`lg:w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors whitespace-nowrap ${
                       tab === t.id
-                        ? 'bg-primary text-primary-foreground font-semibold'
+                        ? 'bg-muted text-foreground font-semibold'
                         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                     }`}
                   >
@@ -113,7 +113,7 @@ export default function ProjectSettingsDialog({ project, onClose, onSaved, initi
               {!completo && fallo && (
                 <div role="alert" className="space-y-3">
                   <p className="text-sm">No se ha podido cargar la configuración de este campus. Comprueba la conexión y vuelve a intentarlo.</p>
-                  <button onClick={() => { setFallo(false); cargar(); }} className="h-9 px-4 rounded-md border bg-card text-sm font-medium hover:bg-muted">Reintentar</button>
+                  <button onClick={() => { setFallo(false); cargar(); }} className="h-8 px-4 rounded-md border bg-card text-sm font-medium hover:bg-muted">Reintentar</button>
                 </div>
               )}
               {completo && (

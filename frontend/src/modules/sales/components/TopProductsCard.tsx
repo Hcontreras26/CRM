@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Trophy } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { nombreDelRango } from '@/shared/lib/rangosDeFecha';
+import { cn } from '@/shared/lib/utils';
 
+import { formatCurrency } from '@/shared/lib/format';
+import { conMayuscula } from '@/shared/lib/fechas';
 interface Row {
   product_id: number | null;
   producto: string;
@@ -32,7 +34,7 @@ interface Props {
 }
 
 function fmt(n: number) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
+  return formatCurrency(n || 0);
 }
 
 interface SinAsignar { ventas: number; facturado: number; cobrado?: number }
@@ -106,13 +108,12 @@ export default function TopProductsCard({ projectId, issuerId = null, responsabl
 
   return (
     // `data-recorrido`: el paso «Programas más vendidos» del recorrido de Ventas (#941).
-    <div data-recorrido="programas-mas-vendidos" className={`bg-card border border-border rounded-lg p-4 ${className}`}>
+    <div data-recorrido="programas-mas-vendidos" className={`py-4 ${className}`}>
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-semibold flex items-center gap-2">
-          <Trophy size={16} weight="duotone" className="text-warning" />
+        <h3 className="text-sm font-semibold">
           {title}
         </h3>
-        <span className="text-[11px] text-muted-foreground">{periodo}</span>
+        <span className="text-xs text-muted-foreground">{conMayuscula(periodo)}</span>
       </div>
       {loading ? (
         <div className="space-y-2">
@@ -121,20 +122,15 @@ export default function TopProductsCard({ projectId, issuerId = null, responsabl
           ))}
         </div>
       ) : rows.length === 0 && !sinAsignar ? (
-        <p className="text-xs text-muted-foreground text-center py-4">{from && to ? `Sin ventas en este periodo (${periodo}).` : 'Sin ventas registradas todavía.'}</p>
+        <p className="text-xs text-muted-foreground text-center py-4">{from && to ? `Sin ventas en este periodo (${conMayuscula(periodo)}).` : 'Sin ventas registradas todavía.'}</p>
       ) : (
         <ul className="divide-y divide-border">
           {rows.map((r, i) => (
             <li key={`${r.product_id ?? 'np'}-${i}`} className="py-2 flex items-center gap-3">
-              <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0 ${
-                i === 0 ? 'bg-warning-soft text-warning-soft-foreground'
-                : i === 1 ? 'bg-muted text-muted-foreground'
-                : i === 2 ? 'bg-warning-soft text-warning-soft-foreground'
-                : 'bg-muted text-muted-foreground'
-              }`}>{i + 1}</span>
+              <span className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-medium flex-shrink-0 bg-muted text-muted-foreground">{i + 1}</span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium truncate" title={r.producto}>{r.producto}</p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {r.ventas} {esFacturado
                     ? (r.ventas === 1 ? 'venta facturada' : 'ventas facturadas')
                     : <>{r.ventas === 1 ? 'venta' : 'ventas'} · cobrado {fmt(r.cobrado)}</>}
@@ -147,7 +143,7 @@ export default function TopProductsCard({ projectId, issuerId = null, responsabl
       )}
 
       {sinAsignar && (
-        <p className="mt-3 pt-2.5 border-t border-border text-[11px] text-warning-soft-foreground leading-relaxed">
+        <p className="mt-3 pt-2.5 border-t border-border text-xs text-warning-soft-foreground leading-relaxed">
           <strong>{sinAsignar.ventas}</strong>{' '}
           {sinAsignar.ventas === 1 ? 'venta no dice qué programa se vendió' : 'ventas no dicen qué programa se vendió'}
           {' '}({fmt(sinAsignar.facturado)}). No entran en este ranking porque «pendiente
@@ -159,7 +155,7 @@ export default function TopProductsCard({ projectId, issuerId = null, responsabl
       {/* Las ventas sin ningún cobro no entran en el ranking —es la regla de
           Ventas— pero se dicen (#225): cuando se cobren, contarán. */}
       {sinCobro && (
-        <p className="mt-2 text-[11px] text-muted-foreground leading-relaxed">
+        <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
           <strong className="text-foreground">{sinCobro.ventas}</strong>{' '}
           {sinCobro.ventas === 1 ? 'venta sin cobro' : 'ventas sin cobro'} ({fmt(sinCobro.importe)}, en proformas):
           entran en el ranking cuando se cobran.

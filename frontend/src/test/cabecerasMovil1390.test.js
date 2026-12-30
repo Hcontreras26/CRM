@@ -8,11 +8,11 @@ import path from 'node:path';
 
 const leer = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const PANTALLAS = [
-  'modules/sales/pages/SaleDetailPage.tsx',
   'modules/accounting/pages/StripePaymentsPage.tsx',
   'modules/links-pago/pages/LinksDePagoPage.tsx',
 ];
 
+// La ficha de la venta ya no lleva grupo (#1441): solo «Crear link de pago» y el «⋮», que caben siempre.
 describe('los botones de la cabecera bajan de línea en el móvil (#1413)', () => {
   it.each(PANTALLAS)('%s', (f) => {
     const src = leer(f);

@@ -72,7 +72,7 @@ describe('«Emitidos» con un aviso sin quién lo aprobó', () => {
     await abrir({}, '/?pestana=enviados');
     expect(await screen.findByText('Rosa Emitida')).toBeTruthy();
     expect(screen.getByText('Pedro Con Quien')).toBeTruthy();
-    expect(screen.getAllByText(/aprobado por/)).toHaveLength(1);
-    expect(screen.getByText('aprobado por Adriana')).toBeTruthy();
+    expect(screen.getAllByText(/Aprobado por/)).toHaveLength(1);
+    expect(screen.getByText('Aprobado por Adriana')).toBeTruthy();
   });
 });

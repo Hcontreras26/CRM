@@ -1,20 +1,22 @@
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { usePreferences } from '../hooks/usePreferences';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { tonoElegido } from '@/shared/components/ui/Segmentado';
 import { Eye, Sliders } from '@phosphor-icons/react';
 import AvisosPorCorreo from '../components/AvisosPorCorreo';
 import MiVista from '../components/MiVista';
 import MisEquipos from '../components/MisEquipos';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 
 export default function PreferencesPage() {
   const { activeProject } = useProjectContext();
   const { preferences, update, loading } = usePreferences(activeProject?.id);
 
   return (
-    <div className="space-y-6 pb-8 max-w-3xl mx-auto">
+    <Pantalla>
       <PageHeader
         title="Mis preferencias"
-        subtitle="Personaliza como ves el CRM. Solo afecta a tu cuenta."
+        subtitle="Personaliza cómo ves el CRM. Solo afecta a tu cuenta."
       />
 
         {/* Los avisos por correo van los PRIMEROS: es lo unico de esta
@@ -24,25 +26,25 @@ export default function PreferencesPage() {
 
       <MisEquipos />
 
-      <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+      <div className="space-y-4 border-b border-border py-4 px-4 lg:px-6">
         <div className="flex items-center gap-2">
-          <Sliders size={18} weight="duotone" className="text-primary" />
-          <h3 className="font-bold">Densidad de tablas</h3>
+          <Sliders size={16} className="text-muted-foreground" aria-hidden="true" />
+          <h3 className="text-sm font-semibold">Densidad de tablas</h3>
         </div>
         <div className="flex gap-2">
           {['comfortable', 'compact'].map(d => (
             <button key={d} onClick={() => update({ table_density: d })}
-              className={`px-4 py-2 rounded-lg text-sm font-bold border ${preferences.table_density === d ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-muted/30'}`}>
-              {d === 'comfortable' ? 'Comodo' : 'Compacto'}
+              className={`inline-flex border items-center justify-center gap-2 h-8 px-3 rounded-[7px] text-sm font-medium border-border ${tonoElegido(preferences.table_density === d)}`}>
+              {d === 'comfortable' ? 'Cómodo' : 'Compacto'}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+      <div className="space-y-4 border-b border-border py-4 px-4 lg:px-6">
         <div className="flex items-center gap-2">
-          <Eye size={18} weight="duotone" className="text-primary" />
-          <h3 className="font-bold">Tema preferido</h3>
+          <Eye size={16} className="text-muted-foreground" aria-hidden="true" />
+          <h3 className="text-sm font-semibold">Tema preferido</h3>
         </div>
         <div className="flex gap-2">
           {[
@@ -51,7 +53,7 @@ export default function PreferencesPage() {
             { v: 'dark', label: 'Oscuro' },
           ].map(t => (
             <button key={t.label} onClick={() => update({ theme_preference: t.v })}
-              className={`px-4 py-2 rounded-lg text-sm font-bold border ${preferences.theme_preference === t.v ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-muted/30'}`}>
+              className={`inline-flex border items-center justify-center gap-2 h-8 px-3 rounded-[7px] text-sm font-medium border-border ${tonoElegido(preferences.theme_preference === t.v)}`}>
               {t.label}
             </button>
           ))}
@@ -60,11 +62,11 @@ export default function PreferencesPage() {
 
       <MiVista preferences={preferences} update={update} />
 
-      <div className="bg-card border border-border rounded-2xl p-5">
-        <h3 className="font-bold mb-2">Filtros guardados</h3>
+      <div className="border-b border-border py-4 px-4 lg:px-6">
+        <h3 className="mb-1 text-sm font-semibold">Filtros guardados</h3>
         <p className="text-xs text-muted-foreground mb-3">Filtros personalizados de listados.</p>
         {preferences.saved_filters.length === 0 ? (
-          <p className="text-sm text-muted-foreground italic">No tienes filtros guardados aun. Aparecen aqui cuando guardas un filtro desde Leads.</p>
+          <p className="text-sm text-muted-foreground italic">No tienes filtros guardados aún. Aparecen aquí cuando guardas un filtro desde Leads.</p>
         ) : (
           <ul className="space-y-1">
             {preferences.saved_filters.map(f => (
@@ -74,7 +76,7 @@ export default function PreferencesPage() {
         )}
       </div>
 
-      {loading && <p className="text-xs text-muted-foreground">Cargando...</p>}
-    </div>
+      {loading && <p className="text-xs text-muted-foreground">Cargando…</p>}
+    </Pantalla>
   );
 }

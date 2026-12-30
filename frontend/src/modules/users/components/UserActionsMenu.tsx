@@ -38,7 +38,9 @@ export default function UserActionsMenu({
     if (!isOpen) { setSitio(null); return; }
     const colocar = () => {
       const r = boton.current?.getBoundingClientRect();
-      if (!r) return;
+      // La lista pinta tabla y tarjetas y esconde una de las dos: el menú de la escondida
+      // (su botón no mide nada) salía también, fuera de la pantalla.
+      if (!r || !r.width) { setSitio(null); return; }
       // Si no cabe debajo, va encima: en la última fila de la tabla, el menú
       // se salía por el pie de la ventana.
       const alto = 132;

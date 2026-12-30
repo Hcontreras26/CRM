@@ -56,19 +56,19 @@ function Estado({ conexion }: { conexion: Conexion | undefined }) {
   const cuando = fecha(conexion?.last_test_at ?? null);
   const titulo = cuando ? `Última prueba: ${cuando}` : undefined;
   if (e === 'ok') return (
-    <span title={titulo} className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-success-soft text-success-soft-foreground">
+    <span title={titulo} className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full bg-success-soft text-success-soft-foreground">
       <CheckCircle size={10} weight="fill" /> Conectado
     </span>
   );
   if (e === 'error') return (
-    <span title={titulo} className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-destructive-soft text-destructive-soft-foreground">
+    <span title={titulo} className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full bg-destructive-soft text-destructive-soft-foreground">
       <WarningCircle size={10} weight="fill" /> Error
     </span>
   );
   if (e === 'sin_probar') return (
-    <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-info-soft text-info-soft-foreground">Guardado · sin probar</span>
+    <span className="text-[11px] font-medium px-2 py-1 rounded-full bg-info-soft text-info-soft-foreground">Guardado · sin probar</span>
   );
-  return <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-muted text-muted-foreground">Sin configurar</span>;
+  return <span className="text-[11px] font-medium px-2 py-1 rounded-full bg-muted text-muted-foreground">Sin configurar</span>;
 }
 
 export default function EstadoDeLasIntegraciones() {
@@ -124,7 +124,7 @@ export default function EstadoDeLasIntegraciones() {
             {p === 'supabase' && c.type !== 'ia'
               ? <span className="text-muted-foreground">—</span>
               : (p === 'stripe' || p === 'stripe_links') && prestado && estadoDe(c.integraciones.find((i) => i.provider === p)) === 'sin'
-                ? <span data-testid="stripe-prestado" className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-success-soft text-success-soft-foreground">
+                ? <span data-testid="stripe-prestado" className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full bg-success-soft text-success-soft-foreground">
                     <CheckCircle size={10} weight="fill" /> {textoStripePrestado(prestado)}
                   </span>
                 : <Estado conexion={c.integraciones.find((i) => i.provider === p)} />}
@@ -166,7 +166,7 @@ export default function EstadoDeLasIntegraciones() {
           {conEmpresas ? grupos.map((g) => (
             <tbody key={g.id ?? 'sin'} data-testid="grupo-empresa">
               <tr className="bg-muted/40 border-b border-border">
-                <th scope="colgroup" colSpan={columnas.length + 2} className="px-5 py-1.5 text-left text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                <th scope="colgroup" colSpan={columnas.length + 2} className="px-5 py-1.5 text-left text-xs font-semibold text-muted-foreground">
                   {g.nombre}
                 </th>
               </tr>

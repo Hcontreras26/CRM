@@ -12,20 +12,25 @@ Guía visual del CRM MultiProyecto. Tokens vivos en `tailwind.config.js` y `src/
 
 Definidos en `src/index.css` como HSL. **Usar siempre los tokens semánticos, nunca colores hex hardcodeados** salvo paletas específicas (status, canal, gráficas).
 
-| Token | Light | Dark | Uso |
+Desde el rediseño (CRM#1441, aprobado por Diego el 09/12/2026) el estilo es profesional y sobrio: blanco, grises zinc y **un solo azul** para lo que se pulsa. Sustituye a la paleta slate + cian de #78.
+
+- El azul solo marca la acción principal, la selección, el foco y los enlaces: como mucho un botón azul por zona.
+- Verde, ámbar y rojo solo en pastillas de estado y avisos, nunca como fondo de filas ni de tarjetas.
+- Cada pareja pasa AA (4,5:1); lo comprueba `src/test/contraste-tokens.test.js`.
+
+| Token | Claro | Oscuro | Uso |
 |---|---|---|---|
-| `background` | `0 0% 98%` | `240 10% 4%` | Fondo principal de la app |
-| `foreground` | `240 10% 3.9%` | `0 0% 95%` | Texto principal |
-| `card` | `0 0% 100%` | `240 10% 6%` | Fondo de tarjetas, dialogs, panels |
-| `card-foreground` | `240 10% 3.9%` | `0 0% 95%` | Texto sobre `card` |
-| `primary` | `230 75% 55%` | `230 75% 60%` | CTAs, links, focus rings |
-| `primary-foreground` | `0 0% 100%` | `0 0% 100%` | Texto sobre `primary` |
-| `secondary` / `accent` | `240 5% 96%` | `240 5% 12-14%` | Hovers sutiles, fondos de chips |
-| `muted` | `240 5% 96%` | `240 5% 12%` | Fondos discretos (filas alternas, skeletons) |
-| `muted-foreground` | `240 4% 46%` | `240 4% 55%` | Texto secundario, labels |
-| `destructive` | `0 84% 60%` | `0 72% 51%` | Errores, acciones destructivas |
-| `border` / `input` | `240 6% 90%` | `240 6% 15%` | Bordes y bordes de inputs |
-| `ring` | igual a `primary` | igual a `primary` | Focus ring (`ring-2 ring-primary/40`) |
+| `background` | `#fafafa` | `#121214` | Fondo de la app |
+| `foreground` | `#18181b` | `#ededf0` | Texto principal |
+| `card` | `#ffffff` | `#18181b` | Tarjetas, diálogos, paneles (con borde de 1 px, sin sombra) |
+| `primary` | `#2451d6` | `#4263eb` | Botón principal, selección, foco. Letra blanca en los dos temas |
+| `primary-text` | = `primary` | `#93aaff` | El azul como letra (`text-primary`, enlaces) |
+| `secondary` / `accent` / `muted` | `#f4f4f5` | `#27272a` | Fondos discretos y el de pasar por encima |
+| `muted-foreground` | `240 4% 42%` | `#a8a8b1` | Texto secundario y etiquetas |
+| `destructive` | `#b91c1c` | `#dc2626` | Errores y acciones destructivas |
+| `border` | `#e4e4e7` | `#2b2b30` | Líneas de 1 px |
+| `input` | `#d4d4d8` | `240 5% 26%` | Borde de los campos, un punto más marcado |
+| `ring` | = `primary` | = `primary` | Anillo de foco |
 
 **Patrón de uso en JSX:**
 ```jsx

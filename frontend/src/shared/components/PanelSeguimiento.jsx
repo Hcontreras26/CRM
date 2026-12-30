@@ -20,6 +20,7 @@ import { useEffect, useState } from 'react';
 import { UserFocus, Clock, Handshake, ChatCircleText, Phone, EnvelopeSimple, NotePencil, WhatsappLogo, Microphone, Paperclip } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
+import ComoSeCuenta from '@/shared/components/ui/ComoSeCuenta';
 
 /** Un hueco de tiempo dicho como lo diría una persona. */
 function comoSeDice(segundos) {
@@ -49,11 +50,11 @@ function dias(n) {
 function Dato({ icon: Icon, titulo, valor, pie }) {
   return (
     <div className="rounded-lg border border-border bg-card p-3">
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
         {Icon && <Icon size={13} />} {titulo}
       </div>
       <div className="mt-1 text-2xl font-bold tabular-nums">{valor}</div>
-      {pie && <div className="mt-0.5 text-[11px] text-muted-foreground">{pie}</div>}
+      {pie && <div className="mt-0.5 text-xs text-muted-foreground">{pie}</div>}
     </div>
   );
 }
@@ -113,16 +114,13 @@ export default function PanelSeguimiento({ projectId, issuerId, from, to , onDat
   ].filter((x) => Number(t[x.k] || 0) > 0);
 
   return (
-    <div className="bg-card border border-border rounded-lg p-4 space-y-4">
+    <div className="bg-card border border-border rounded-lg p-4 space-y-6">
       <div>
         <h3 className="font-semibold text-sm flex items-center gap-2">
-          <UserFocus size={16} /> Seguimiento y tiempos
+          Seguimiento y tiempos
         </h3>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          De los <strong className="text-foreground">{c.entraron}</strong> prospectos que{' '}
-          <strong className="text-foreground">entraron</strong> en el periodo — se les sigue a ellos, no a los
-          que se tocaron. Los tiempos son la <strong className="text-foreground">mediana</strong>: la media la
-          rompe un solo lead viejo contactado ayer.
+        <p className="mt-0.5 text-secundario text-muted-foreground">
+          De los <strong className="text-foreground tabular-nums">{c.entraron}</strong> prospectos que entraron en el periodo.
         </p>
       </div>
 
@@ -137,7 +135,7 @@ export default function PanelSeguimiento({ projectId, issuerId, from, to , onDat
           icon={Clock}
           titulo="Hasta el 1er contacto"
           valor={primerContacto || '—'}
-          pie={primerContacto ? 'sin contar notas internas' : 'nadie contactado todavía'}
+          pie={primerContacto ? 'Sin contar notas internas' : 'Nadie contactado todavía'}
         />
         <Dato
           icon={Handshake}
@@ -149,7 +147,7 @@ export default function PanelSeguimiento({ projectId, issuerId, from, to , onDat
           icon={Clock}
           titulo="Hasta la venta"
           valor={hastaVenta || '—'}
-          pie={hastaVenta ? 'desde que entró la persona' : 'sin ventas de esta entrada'}
+          pie={hastaVenta ? 'Desde que entró la persona' : 'Sin ventas de esta entrada'}
         />
       </div>
 
@@ -157,21 +155,21 @@ export default function PanelSeguimiento({ projectId, issuerId, from, to , onDat
           seguimiento» en algo accionable: enseña DONDE se cae la gente. */}
       {embudo.length > 0 && (
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="text-secundario font-medium text-muted-foreground">
             Hasta qué seguimiento llega cada uno
           </p>
           {/* Siete columnas de ancho fijo no caben en un móvil (375 px): la tabla se
               desliza por dentro, como las demás, en vez de ensanchar la página. */}
           <div className="mt-2 overflow-x-auto">
-          <div className="space-y-1 min-w-[28rem]" data-embudo-seguimiento>
+          <div className="min-w-[28rem]" data-embudo-seguimiento>
             {embudo.map((f) => {
               const ancho = c.entraron > 0 ? Math.max(2, (f.personas * 100) / c.entraron) : 0;
               return (
-                <div key={f.nivel} className="flex items-center gap-2 text-[11px]">
+                <div key={f.nivel} className="flex h-7 items-center gap-3 text-sm">
                   <span className="w-14 shrink-0 font-semibold tabular-nums">{f.nivel}.º</span>
                   <span className="w-12 shrink-0 text-right tabular-nums font-semibold">{f.personas}</span>
-                  <span className="h-3 min-w-0 flex-1 rounded-sm bg-muted overflow-hidden">
-                    <span className="block h-full rounded-sm bg-primary/70" style={{ width: `${ancho}%` }} />
+                  <span className="h-2 min-w-0 flex-1 rounded-full bg-muted overflow-hidden">
+                    <span className="block h-full rounded-full bg-primary/70" style={{ width: `${ancho}%` }} />
                   </span>
                   <span className="w-10 shrink-0 text-right tabular-nums text-muted-foreground">{f.pct}%</span>
                   <span className="w-28 shrink-0 text-right tabular-nums text-muted-foreground">
@@ -186,22 +184,13 @@ export default function PanelSeguimiento({ projectId, issuerId, from, to , onDat
             })}
           </div>
           </div>
-          <p className="mt-1.5 text-[11px] text-muted-foreground">
-            Cuántos llegaron a cada contacto, cuántos de ellos compraron, y cuánto se tardó desde el anterior
-            (desde que entró, en el primero). Es <strong className="text-foreground">acumulativo</strong>: quien
-            llega al 3.º está contado también en el 1.º y el 2.º — por eso la columna de compras baja sola.
-          </p>
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            El número sale del <strong className="text-foreground">orden</strong> de los contactos, no del paso
-            comercial: hoy el CRM no guarda a qué paso corresponde cada toque.
-          </p>
         </div>
       )}
 
       {/* La actividad es OTRA pregunta: lo que se hizo, entrara quien entrara.
           Va debajo y dicho aparte para que no se lea como parte de la cohorte. */}
-      <div className="rounded-lg border border-dashed border-border p-3">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <div className="border-t border-border pt-5">
+        <p className="text-secundario font-medium text-muted-foreground">
           Trabajo hecho en el periodo
         </p>
         <p className="mt-1 text-normal">
@@ -215,7 +204,7 @@ export default function PanelSeguimiento({ projectId, issuerId, from, to , onDat
           )}
         </p>
         {CANALES.length > 0 && (
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-secundario text-muted-foreground">
             {CANALES.map(({ k, label, icon: Icon }) => (
               <span key={k} className="inline-flex items-center gap-1">
                 <Icon size={12} />
@@ -231,7 +220,7 @@ export default function PanelSeguimiento({ projectId, issuerId, from, to , onDat
             Solo lo que SALE: los audios que recibe una gestora dirían que
             trabaja más quien tiene clientes habladores. */}
         {(vs.escrito > 0 || vs.voz > 0 || vs.adjunto > 0) && (
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-secundario text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <WhatsappLogo size={12} />
               De lo que sale por WhatsApp:
@@ -254,11 +243,30 @@ export default function PanelSeguimiento({ projectId, issuerId, from, to , onDat
             )}
           </p>
         )}
-        <p className="mt-1.5 text-[11px] text-muted-foreground">
+      </div>
+
+      {/* Las explicaciones, plegadas (pasada 3): abiertas junto a los datos se veía todo amontonado. */}
+      <ComoSeCuenta>
+        <p>
+          De los <strong className="text-foreground">{c.entraron}</strong> prospectos que{' '}
+          <strong className="text-foreground">entraron</strong> en el periodo — se les sigue a ellos, no a los
+          que se tocaron. Los tiempos son la <strong className="text-foreground">mediana</strong>: la media la
+          rompe un solo lead viejo contactado ayer.
+        </p>
+          <p>
+            Cuántos llegaron a cada contacto, cuántos de ellos compraron, y cuánto se tardó desde el anterior
+            (desde que entró, en el primero). Es <strong className="text-foreground">acumulativo</strong>: quien
+            llega al 3.º está contado también en el 1.º y el 2.º — por eso la columna de compras baja sola.
+          </p>
+          <p>
+            El número sale del <strong className="text-foreground">orden</strong> de los contactos, no del paso
+            comercial: hoy el CRM no guarda a qué paso corresponde cada toque.
+          </p>
+        <p>
           Cuenta a cualquiera que se tocara en estas fechas, entrara cuando entrara — por eso puede ser más
           gente que la de arriba.
         </p>
-      </div>
+      </ComoSeCuenta>
     </div>
   );
 }

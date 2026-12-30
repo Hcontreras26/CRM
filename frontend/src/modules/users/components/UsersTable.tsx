@@ -2,7 +2,7 @@ import { Users, Clock } from '@phosphor-icons/react';
 import type { Project } from '@/shared/types';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import StatusDot from '@/shared/components/ui/StatusDot';
-import { avatarColorFor, getInitials } from '@/shared/lib/ui';
+import { getInitials } from '@/shared/lib/ui';
 import type { AvailabilityUser } from '../api/availability.api';
 import type { BrevoBloqueo, CrmUser } from '../api/users.api';
 import { textoDelBloqueo } from '../lib/brevoBloqueo';
@@ -121,18 +121,18 @@ export default function UsersTable({
         <table className="w-full text-normal">
           <thead className="bg-muted/50 border-b">
             <tr>
-              <th className="px-4 py-2.5 text-left text-tabla uppercase text-muted-foreground whitespace-nowrap">Usuario</th>
-              <th className="px-4 py-2.5 text-left text-tabla uppercase text-muted-foreground whitespace-nowrap hidden min-[1800px]:table-cell">Email</th>
-              <th className="px-4 py-2.5 text-left text-tabla uppercase text-muted-foreground whitespace-nowrap">Rol</th>
-              <th className="px-4 py-2.5 text-left text-tabla uppercase text-muted-foreground whitespace-nowrap">Proyectos</th>
-              <th className="px-4 py-2.5 text-left text-tabla uppercase text-muted-foreground whitespace-nowrap hidden min-[1800px]:table-cell">Última conexión</th>
-              <th className="px-4 py-2.5 text-left text-tabla uppercase text-muted-foreground whitespace-nowrap">Estado</th>
+              <th className="px-3 py-2.5 text-left text-tabla text-muted-foreground whitespace-nowrap">Usuario</th>
+              <th className="px-3 py-2.5 text-left text-tabla text-muted-foreground whitespace-nowrap hidden min-[1800px]:table-cell">Email</th>
+              <th className="px-3 py-2.5 text-left text-tabla text-muted-foreground whitespace-nowrap">Rol</th>
+              <th className="px-3 py-2.5 text-left text-tabla text-muted-foreground whitespace-nowrap">Proyectos</th>
+              <th className="px-3 py-2.5 text-left text-tabla text-muted-foreground whitespace-nowrap hidden min-[1800px]:table-cell">Última conexión</th>
+              <th className="px-3 py-2.5 text-left text-tabla text-muted-foreground whitespace-nowrap">Estado</th>
               {/* Fija a la derecha (#221): editar y desactivar siempre a la vista, aunque
                   la tabla tenga que desplazarse. Necesita fondo opaco para tapar lo que pasa
                   por debajo: el de la tarjeta con el mismo gris al 50 % encima, que es el
                   color que se ve en el resto de la cabecera. El borde (token del CRM, sin
                   colores a mano) la separa de lo que se desliza por debajo. */}
-              <th className="sticky right-0 bg-card bg-gradient-to-r from-muted/50 to-muted/50 border-l border-border px-4 py-2.5 text-right text-tabla uppercase text-muted-foreground whitespace-nowrap">Acciones</th>
+              <th className="sticky right-0 bg-card bg-gradient-to-r from-muted/50 to-muted/50 border-l border-border px-3 py-2.5 text-right text-tabla text-muted-foreground whitespace-nowrap">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -147,9 +147,9 @@ export default function UsersTable({
                   key={u.id}
                   className="group border-b last:border-0 hover:bg-muted/50 transition-colors"
                 >
-                  <td className={`px-4 py-3 ${apagada}`}>
+                  <td className={`px-3 py-3 ${apagada}`}>
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-secundario font-semibold flex-shrink-0 ${avatarColorFor(u.id)}`}>
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-secundario font-semibold flex-shrink-0 bg-muted text-muted-foreground`}>
                         {getInitials(u.nombre)}
                       </div>
                       {/* Ancho máximo en un bloque, no en la celda: una <td> ignora
@@ -160,14 +160,14 @@ export default function UsersTable({
                       </div>
                     </div>
                   </td>
-                  <td className={`px-4 py-3 text-muted-foreground hidden min-[1800px]:table-cell ${apagada}`}>
+                  <td className={`px-3 py-3 text-muted-foreground hidden min-[1800px]:table-cell ${apagada}`}>
                     <div className="max-w-[220px] truncate" title={u.email}>{u.email}</div>
                   </td>
-                  <td className={`px-4 py-3 ${apagada}`}><RolBadge user={u} /></td>
-                  <td className={`px-4 py-3 text-muted-foreground ${apagada}`}>
-                    <div className="max-w-[160px] truncate" title={proyectos}>{proyectos}</div>
+                  <td className={`px-3 py-3 ${apagada}`}><RolBadge user={u} /></td>
+                  <td className={`px-3 py-3 text-muted-foreground ${apagada}`}>
+                    <div className="max-w-[130px] truncate" title={proyectos}>{proyectos}</div>
                   </td>
-                  <td className={`px-4 py-3 text-muted-foreground hidden min-[1800px]:table-cell ${apagada}`}>
+                  <td className={`px-3 py-3 text-muted-foreground hidden min-[1800px]:table-cell ${apagada}`}>
                     {u.last_login_at ? (
                       <span className="flex items-center gap-1.5 text-secundario">
                         <Clock size={12} weight="regular" />
@@ -177,14 +177,14 @@ export default function UsersTable({
                       <span className="text-secundario italic text-muted-foreground/60">Nunca</span>
                     )}
                   </td>
-                  <td className={`px-4 py-3 ${apagada}`}>
-                    <div className="flex flex-col gap-1">
+                  <td className={`px-3 py-3 ${apagada}`}>
+                    <div className="flex flex-col gap-1 whitespace-nowrap">
                       <EstadoBadge user={u} />
                       <AusenciaBadge estado={disponibilidad.get(u.id)} />
                       <BrevoBadge bloqueo={bloqueosBrevo?.get(u.id)} />
                     </div>
                   </td>
-                  <td className="sticky right-0 bg-card group-hover:bg-gradient-to-r group-hover:from-muted/50 group-hover:to-muted/50 border-l border-border px-4 py-3 text-right whitespace-nowrap">
+                  <td className="sticky right-0 bg-card group-hover:bg-gradient-to-r group-hover:from-muted/50 group-hover:to-muted/50 border-l border-border px-3 py-3 text-right whitespace-nowrap">
                     {/* La celda, siempre opaca; atenuado solo el botón. */}
                     {u.role !== 'superadmin' && (
                       <span className={`inline-block ${apagada}`}>
@@ -214,7 +214,7 @@ export default function UsersTable({
           return (
             <div key={u.id} className={`p-4 space-y-2 ${!u.active ? 'opacity-50' : ''}`}>
               <div className="flex items-center gap-2.5">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-secundario font-semibold ${avatarColorFor(u.id)}`}>
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-secundario font-semibold bg-muted text-muted-foreground`}>
                   {getInitials(u.nombre)}
                 </div>
                 <div className="flex-1 min-w-0">

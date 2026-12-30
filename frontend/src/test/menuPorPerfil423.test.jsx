@@ -145,8 +145,10 @@ describe('menú por perfil (#423)', () => {
     const { TRASLADOS_DE_MENU } = await import('@/shared/components/layout/trasladosDeMenu');
     for (const t of TRASLADOS_DE_MENU) {
       // `t.a` está escrito con los nombres de antes del reparto por bloques (#534).
-      const [seccion, etiqueta] = reubicar(t.a).split(' › ');
-      const entrada = NAV_SECTIONS.find((s) => s.label === seccion)?.items.find((i) => i.label === etiqueta);
+      // Con el menú corto (#1441) puede ser una pestaña: «Bloque › Entrada › Pestaña».
+      const [seccion, etiqueta, pestana] = reubicar(t.a).split(' › ');
+      const deLaSeccion = NAV_SECTIONS.find((s) => s.label === seccion)?.items.find((i) => i.label === etiqueta);
+      const entrada = pestana ? deLaSeccion?.children?.find((c) => c.label === pestana) : deLaSeccion;
       expect(entrada, t.a).toBeTruthy();
       expect(new Set([].concat(entrada.permiso)), t.id).toEqual(new Set(t.de.map((d) => d.permiso)));
       expect('aprobadoPor' in t, `${t.id}: falta aprobadoPor (null hasta que Diego lo apruebe)`).toBe(true);

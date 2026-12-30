@@ -4,13 +4,13 @@
 // En vez de ir preguntando caso por caso, se pulsa el número y se ven.
 // Lleva buscador y descarga en CSV de lo que estés viendo.
 import { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import client from '@/shared/api/client';
-import { X, MagnifyingGlass, FileCsv } from '@phosphor-icons/react';
+import { MagnifyingGlass, FileCsv } from '@phosphor-icons/react';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import { formatCurrency } from '@/shared/lib/format';
 
-const fmtEur = (n) => new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2,
-}).format(Number(n || 0));
+// Columna de una tabla: con dos decimales siempre, para que las cifras alineen.
+const fmtEur = formatCurrency;
 
 function fecha(d) {
   if (!d) return '—';
@@ -138,13 +138,7 @@ export default function DetalleMetricaDialog({ abierto, onClose, consulta, subti
     return () => { vivo = false; };
   }, [abierto, consulta]);
 
-  // Cerrar con Escape, que es lo que espera todo el mundo.
-  useEffect(() => {
-    if (!abierto) return;
-    const h = (e) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
-  }, [abierto, onClose]);
+  // Escape cierra, el foco queda dentro y vuelve al número pulsado: lo hace `Dialogo`.
 
   const cols = COLUMNAS[consulta?.tipo] || COLUMNAS.ventas;
 
@@ -176,93 +170,90 @@ export default function DetalleMetricaDialog({ abierto, onClose, consulta, subti
 
   if (!abierto) return null;
 
-  return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="bg-card border border-border rounded-xl shadow-dialog w-full max-w-6xl max-h-[86vh] flex flex-col">
-        <div className="flex items-start justify-between gap-3 p-4 border-b border-border">
-          <div className="min-w-0">
-            <h3 className="font-semibold">{TITULOS[consulta?.tipo] || 'Detalle'}</h3>
-            <p className="text-[11px] text-muted-foreground">
-              {subtitulo}
-              {filas.length >= 500 && ' · mostrando las 500 más recientes'}
-            </p>
-          </div>
-          <button type="button" onClick={onClose}
-            className="p-1.5 rounded-md hover:bg-muted flex-shrink-0" aria-label="Cerrar">
-            <X size={16} weight="bold" />
-          </button>
+  return (
+    <Dialogo
+      open={abierto}
+      onClose={onClose}
+      capa="z-[100]"
+      ancho="6xl"
+      cuerpoLibre
+      cancelar={false}
+      titulo={TITULOS[consulta?.tipo] || 'Detalle'}
+      ayuda={(subtitulo || filas.length >= 500) ? (
+        <>
+          {subtitulo}
+          {filas.length >= 500 && ' · mostrando las 500 más recientes'}
+        </>
+      ) : null}
+    >
+      <div className="flex items-center gap-2 px-4 py-3 sm:px-6 border-b border-border flex-wrap">
+        <div className="relative flex-1 min-w-[200px]">
+          <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <input
+            data-autofocus
+            aria-label="Buscar en estas filas"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar en estas filas…"
+            className="w-full h-9 pl-8 pr-2 rounded-md border border-border bg-background text-sm"
+          />
         </div>
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {visibles.length} de {filas.length}
+          {total != null && ` · ${fmtEur(total)}`}
+        </span>
+        <button type="button" onClick={descargarCsv} disabled={!visibles.length}
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border text-sm font-semibold hover:bg-muted disabled:opacity-40">
+          <FileCsv size={14} /> CSV
+        </button>
+      </div>
 
-        <div className="flex items-center gap-2 p-3 border-b border-border flex-wrap">
-          <div className="relative flex-1 min-w-[200px]">
-            <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input
-              autoFocus
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar en estas filas…"
-              className="w-full h-9 pl-8 pr-2 rounded-md border border-border bg-background text-sm"
-            />
-          </div>
-          <span className="text-[11px] text-muted-foreground tabular-nums">
-            {visibles.length} de {filas.length}
-            {total != null && ` · ${fmtEur(total)}`}
-          </span>
-          <button type="button" onClick={descargarCsv} disabled={!visibles.length}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border text-sm font-semibold hover:bg-muted disabled:opacity-40">
-            <FileCsv size={14} weight="bold" /> CSV
-          </button>
-        </div>
-
-        <div className="overflow-auto flex-1">
-          {cargando ? (
-            <p className="p-6 text-sm text-muted-foreground">Cargando…</p>
-          ) : !visibles.length ? (
-            <p className="p-6 text-sm text-muted-foreground">
-              {filas.length ? 'Nada coincide con la búsqueda.' : 'No hay registros.'}
-            </p>
-          ) : (
-            <table className="w-full text-[11px]">
-              <thead className="bg-muted/50 text-muted-foreground sticky top-0">
-                <tr>
+      <div className="overflow-auto flex-1">
+        {cargando ? (
+          <p className="p-6 text-sm text-muted-foreground">Cargando…</p>
+        ) : !visibles.length ? (
+          <p className="p-6 text-sm text-muted-foreground">
+            {filas.length ? 'Nada coincide con la búsqueda.' : 'No hay registros.'}
+          </p>
+        ) : (
+          <table className="w-full text-xs">
+            <thead className="bg-muted/50 text-muted-foreground sticky top-0">
+              <tr>
+                {cols.map((c) => (
+                  <th key={c.k}
+                    className={`px-3 py-2 font-bold whitespace-nowrap ${ES_CIFRA.has(c.t) ? 'text-right' : 'text-left'}`}>
+                    {c.h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {visibles.map((f) => (
+                <tr key={f.id} className="border-b border-border/50 last:border-0 hover:bg-muted/30">
                   {cols.map((c) => (
-                    <th key={c.k}
-                      className={`px-3 py-2 font-bold whitespace-nowrap ${ES_CIFRA.has(c.t) ? 'text-right' : 'text-left'}`}>
-                      {c.h}
-                    </th>
+                    <td key={c.k}
+                      className={`px-3 py-1.5 ${ES_CIFRA.has(c.t) ? 'text-right tabular-nums' : ''} ${c.t === 'eur' ? 'font-semibold' : ''} ${c.t === 'esmens' && f[c.k] ? 'text-warning-soft-foreground font-semibold' : ''} ${c.t === 'pagos' && Number(f[c.k] || 0) > 1 ? 'text-info-soft-foreground font-semibold' : ''}`}>
+                      <span className="block max-w-[240px] truncate" title={titulo(c, f)}>
+                        {celda(c, f)}
+                        {/* Cual de las filas es la compartida. El importe que
+                            se enseña ya es la parte de esta asesora. */}
+                        {c.k === 'cliente' && f.compartida && (
+                          <span
+                            title={f.asesora ? `Compartida con ${f.asesora} · aquí se ve su parte` : 'Venta compartida'}
+                            className="ml-1.5 inline-block px-1.5 py-0.5 rounded text-[11px] font-bold align-middle bg-indigo-soft text-indigo-soft-foreground"
+                          >
+                            Compartido
+                          </span>
+                        )}
+                      </span>
+                    </td>
                   ))}
                 </tr>
-              </thead>
-              <tbody>
-                {visibles.map((f) => (
-                  <tr key={f.id} className="border-b border-border/50 last:border-0 hover:bg-muted/30">
-                    {cols.map((c) => (
-                      <td key={c.k}
-                        className={`px-3 py-1.5 ${ES_CIFRA.has(c.t) ? 'text-right tabular-nums' : ''} ${c.t === 'eur' ? 'font-semibold' : ''} ${c.t === 'esmens' && f[c.k] ? 'text-amber-600 dark:text-amber-500 font-semibold' : ''} ${c.t === 'pagos' && Number(f[c.k] || 0) > 1 ? 'text-sky-600 dark:text-sky-400 font-semibold' : ''}`}>
-                        <span className="block max-w-[240px] truncate" title={titulo(c, f)}>
-                          {celda(c, f)}
-                          {/* Cual de las filas es la compartida. El importe que
-                              se enseña ya es la parte de esta asesora. */}
-                          {c.k === 'cliente' && f.compartida && (
-                            <span
-                              title={f.asesora ? `Compartida con ${f.asesora} · aquí se ve su parte` : 'Venta compartida'}
-                              className="ml-1.5 inline-block px-1.5 py-0.5 rounded text-[9px] font-bold align-middle bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300"
-                            >
-                              COMPARTIDO
-                            </span>
-                          )}
-                        </span>
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
-    </div>,
-    document.body,
+    </Dialogo>
   );
 }

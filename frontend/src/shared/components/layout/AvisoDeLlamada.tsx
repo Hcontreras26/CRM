@@ -122,28 +122,28 @@ function Cartel() {
     <div
       role="alert"
       aria-live="assertive"
-      className="fixed z-[70] bottom-4 right-4 left-4 sm:left-auto sm:w-[340px]
-                 rounded-lg border border-emerald-300 dark:border-emerald-800
-                 bg-emerald-50 dark:bg-emerald-950/90 shadow-lg p-4"
+      className="fixed z-[70] bottom-4 max-lg:bottom-20 right-4 left-4 sm:left-auto sm:w-[340px]
+                 rounded-lg border border-success/30
+                 bg-success-soft shadow-lg p-4"
     >
       <div className="flex items-start gap-3">
         {/* La campanita late: si el aviso no se mueve, con la vista en otra
             parte de la pantalla no se ve en los treinta segundos que dura. */}
         <span className="relative shrink-0 mt-0.5">
-          <Icono size={22} weight="fill" className="text-emerald-600 dark:text-emerald-400" />
+          <Icono size={22} weight="fill" className="text-success-soft-foreground" />
           <BellRinging
             size={12} weight="fill"
-            className="absolute -top-1 -right-1 text-emerald-600 dark:text-emerald-400 animate-pulse"
+            className="absolute -top-1 -right-1 text-success-soft-foreground animate-pulse"
           />
         </span>
 
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-sm text-emerald-950 dark:text-emerald-100">
+          <p className="font-semibold text-sm text-success-soft-foreground">
             {llamada.esVideo ? 'Videollamada' : 'Llamada'} de WhatsApp
           </p>
-          <p className="text-sm text-emerald-900 dark:text-emerald-200 truncate">{quien}</p>
+          <p className="text-sm text-success-soft-foreground truncate">{quien}</p>
           {/* Lo importante, y por eso va en negrita: aqui no se coge. */}
-          <p className="text-xs text-emerald-800 dark:text-emerald-300/90 mt-1 leading-relaxed">
+          <p className="text-xs text-success-soft-foreground mt-1 leading-relaxed">
             <strong>Cógela en tu móvil</strong> — desde el CRM no se puede hablar.
             Si no llegas, quedara apuntada como perdida.
           </p>
@@ -156,13 +156,13 @@ function Cartel() {
                 setLlamada(null);
                 navigate(`/whatsapp/chat?conv=${llamada.conversacionId}`);
               }}
-              className="h-8 px-3 rounded-md bg-emerald-600 hover:bg-emerald-700
+              className="h-8 px-3 rounded-md bg-success hover:bg-success/90
                          text-white text-xs font-semibold"
             >
-              Ver la conversacion
+              Ver la conversación
             </button>
-            <span className="text-[11px] text-emerald-700 dark:text-emerald-400 tabular-nums">
-              sonando {llamada.segundos}s
+            <span className="text-xs text-success-soft-foreground tabular-nums">
+              Sonando {llamada.segundos}s
             </span>
           </div>
 
@@ -172,7 +172,7 @@ function Cartel() {
             <button
               type="button"
               onClick={() => { Notification.requestPermission().catch(() => {}); }}
-              className="text-[11px] underline text-emerald-700 dark:text-emerald-400 mt-2 block"
+              className="text-xs underline text-success-soft-foreground mt-2 block"
             >
               Avisarme aunque no tenga el CRM delante
             </button>
@@ -183,7 +183,7 @@ function Cartel() {
           type="button"
           aria-label="Quitar el aviso"
           onClick={() => { descartada.current = llamada.id; setLlamada(null); }}
-          className="shrink-0 text-emerald-700 dark:text-emerald-400 hover:opacity-70"
+          className="shrink-0 text-success-soft-foreground hover:opacity-70"
         >
           <X size={16} />
         </button>

@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
   QA (#1443) de la tanda 7 (#1391), ronda 8 · las ventanas de la lista de
   Facturas no se manejaban con teclado: el foco se quedaba en la página de
   detrás, Tab se salía de la ventana y Escape no la cerraba. Cuatro de ellas ni
-  se anunciaban como diálogo. Ahora todas usan la pieza común (useModalAccesible).
+  se anunciaban como diálogo. Ahora todas usan la pieza común (Dialogo, #1441).
 */
 
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
@@ -36,16 +36,12 @@ const esperar = () => act(async () => { await new Promise((r) => setTimeout(r, 5
 describe('#1391 · las ventanas de Facturas se manejan con teclado', () => {
   afterEach(cleanup);
 
-  it.each(DIALOGOS)('%s se anuncia como diálogo modal con nombre y usa la pieza común', (nombre) => {
+  it.each(DIALOGOS)('%s usa el diálogo común, con su título (no uno hecho a mano)', (nombre) => {
     const s = readFileSync(resolve(__dirname, `../modules/invoices/components/${nombre}.tsx`), 'utf8');
-    // El ref puede llamarse dlgRef o ventana, y el título ir con un id fijo o
-    // con useId (EmitirBorradorDialog, desde staging): lo que cuenta es que la
-    // ventana use la pieza común y se llame como su título.
-    const ref = s.match(/useModalAccesible\((\w+), \{ onClose/)?.[1];
-    expect(ref).toBeTruthy();
-    const div = s.match(new RegExp(`ref=\\{${ref}\\} tabIndex=\\{-1\\} role="dialog" aria-modal="true" aria-labelledby=(?:"([a-z-]+)"|\\{(\\w+)\\})`));
-    expect(div).toBeTruthy();
-    expect(s).toContain(div[1] ? `<h3 id="${div[1]}"` : `<h3 id={${div[2]}}`);
+    // `Dialogo` pone el role, el aria-modal, el nombre (su título), el foco y Escape (#1441).
+    expect(s).toContain("import Dialogo from '@/shared/components/ui/Dialogo'");
+    expect(s).toMatch(/<Dialogo open onClose=\{onClose\}[^>]*?\btitulo=/s);
+    expect(s).not.toMatch(/role="dialog"|fixed inset-0/);
   });
 
   it.each([
@@ -66,10 +62,10 @@ describe('#1391 · las ventanas de Facturas se manejan con teclado', () => {
 
   it('las tres ventanas que pinta la propia lista (descargar, eliminar, proyecto de la sociedad), igual', () => {
     const s = readFileSync(resolve(__dirname, '../modules/invoices/pages/InvoicesPage.tsx'), 'utf8');
-    for (const [ref, id] of [['descargarRef', 'descargar-factura-titulo'], ['eliminarRef', 'eliminar-factura-titulo'], ['sociedadRef', 'sociedad-proyecto-titulo']]) {
-      expect(s).toContain(`useModalAccesible(${ref}, { open:`);
-      expect(s).toContain(`ref={${ref}} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="${id}"`);
-      expect(s).toContain(`<h3 id="${id}"`);
+    expect(s).toContain("import Dialogo from '@/shared/components/ui/Dialogo'");
+    for (const estado of ['descargarInv', 'deletingInv', 'socPrompt']) {
+      expect(s).toMatch(new RegExp(`\\{${estado} && \\(\\s*<Dialogo open onClose=`));
     }
+    expect(s).not.toMatch(/role="dialog"|fixed inset-0/);
   });
 });

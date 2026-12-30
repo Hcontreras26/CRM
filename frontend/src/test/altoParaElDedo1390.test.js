@@ -20,8 +20,8 @@ function clasesDe(src, marca) {
 describe('alto para el dedo (#1413)', () => {
   const com = leer('modules/commissions/pages/CommissionsPage.tsx');
   it('Comisiones: «Mes anterior» y «Mes actual»', () => {
-    expect(clasesDe(com, 'Mes anterior')).toContain('min-h-8');
-    expect(clasesDe(com, 'Mes actual')).toContain('min-h-8');
+    expect(clasesDe(com, 'Mes anterior')).toContain('h-8');
+    expect(clasesDe(com, 'Mes actual')).toContain('h-8');
   });
   it('Comisiones: «Pagar», en la tabla y en las tarjetas del móvil', () => {
     const botones = [...com.matchAll(/onClick=\{\(\) => setPagarUna\(r\)\} className="([^"]+)"/g)];
@@ -30,15 +30,19 @@ describe('alto para el dedo (#1413)', () => {
   });
   it('Ingresos: los enlaces a «Análisis de ventas» y «Ventas sin formación»', () => {
     const src = leer('modules/accounting/pages/IncomePage.tsx');
-    const enlaces = [...src.matchAll(/<Link to="\/finanzas\/ventas-(?:analisis|sin-formacion)" className="([^"]+)"/g)];
+    const enlaces = [...src.matchAll(/<Link role="menuitem" to="\/finanzas\/ventas-(?:analisis|sin-formacion)" className=\{(OPCION)\}/g)];
     expect(enlaces).toHaveLength(2);
-    for (const e of enlaces) expect(e[1].split(/\s+/)).toContain('min-h-8');
+    // Van en el «⋮», con el alto de cualquier opción del menú (32 px).
+    expect(leer('shared/components/ui/MenuAcciones.tsx')).toMatch(/OPCION = 'flex h-8 /);
   });
   it('Ficha de venta: «Volver»', () => {
-    const src = leer('modules/sales/pages/SaleDetailPage.tsx');
-    const m = /onClick=\{\(\) => navigate\(-1\)\}\s*className="([^"]+)"/.exec(src);
+    // La flecha de volver es la de la cabecera común de las fichas (PageHeader): 32 px.
+    expect(leer('modules/sales/pages/SaleDetailPage.tsx')).toMatch(/alVolver=\{\(\) => navigate\(-1\)\}/);
+    const cabecera = leer('shared/components/ui/PageHeader.jsx');
+    expect(cabecera).toMatch(/onClick=\{alVolver\}[^>]*className=\{FLECHA\}/);
+    const m = /const FLECHA = '([^']+)'/.exec(cabecera);
     expect(m).not.toBeNull();
-    expect(m[1].split(/\s+/)).toContain('min-h-8');
+    expect(m[1].split(/\s+/)).toContain('h-8');
   });
   it('Ventas: los desplegables de los filtros ocupan toda su caja', () => {
     const src = leer('modules/sales/pages/SalesPage.tsx');

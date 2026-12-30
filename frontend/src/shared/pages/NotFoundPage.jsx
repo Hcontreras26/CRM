@@ -1,5 +1,6 @@
 import { useNavigate, Link } from 'react-router-dom';
 import { Compass, ArrowLeft, House, MagnifyingGlass } from '@phosphor-icons/react';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 const QUICK_LINKS = [
   { to: '/', label: 'Dashboard', icon: House },
@@ -16,7 +17,7 @@ export default function NotFoundPage() {
         <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-5">
           <Compass size={28} weight="regular" className="text-muted-foreground" />
         </div>
-        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Error 404</p>
+        <p className="text-secundario font-medium text-muted-foreground mb-2">Error 404</p>
         <h1 className="text-2xl font-semibold mb-2">Página no encontrada</h1>
         <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
           La ruta que buscas no existe o se ha movido. Puedes volver atrás, ir al dashboard o usar la búsqueda rápida.
@@ -26,21 +27,21 @@ export default function NotFoundPage() {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted transition-colors"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted transition-colors"
           >
-            <ArrowLeft size={14} weight="bold" /> Volver atrás
+            <ArrowLeft size={14} /> Volver atrás
           </button>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event('crm:open-palette'))}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+            className={buttonVariants()}
           >
-            <MagnifyingGlass size={14} weight="bold" /> Buscar (⌘K)
+            <MagnifyingGlass size={14} /> Buscar (⌘K)
           </button>
         </div>
 
         <div className="border-t border-border pt-5">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 mb-3">Atajos</p>
+          <p className="text-secundario font-medium text-muted-foreground/70 mb-3">Atajos</p>
           <div className="grid grid-cols-2 gap-2">
             {QUICK_LINKS.map((l) => {
               const Icon = l.icon;
@@ -48,7 +49,7 @@ export default function NotFoundPage() {
                 <Link
                   key={l.to}
                   to={l.to}
-                  className="inline-flex items-center gap-2 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors text-foreground"
+                  className="inline-flex items-center gap-2 h-8 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors text-foreground"
                 >
                   <Icon size={14} weight="regular" className="text-muted-foreground" />
                   {l.label}

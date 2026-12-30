@@ -32,7 +32,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
   subtitle="12 leads activos en Psiko Aprende"
   actions={
     <button onClick={...} className="...">
-      <Plus size={14} weight="bold" /> Nuevo
+      <Plus size={16} /> Nuevo
     </button>
   }
 />
@@ -109,24 +109,25 @@ import ChannelBadge from '@/shared/components/ui/ChannelBadge';
 <ChannelBadge channel="google_ads" showIcon />   // 'directo', 'meta_ads', 'google_ads', 'tiktok_ads', 'organico', 'referido', 'chatgpt_ia'
 ```
 
-## Portal
+## Dialogo
 
-Renderiza children fuera del flujo del DOM (en `document.body`). Usar para dialogs, dropdowns, tooltips que deben estar por encima de todo.
+Todo diálogo que flota usa esta pieza (regla 7): un fondo, `aria-modal`, foco atrapado, título y línea de ayuda, y abajo «Cancelar» y la acción. En el móvil (< 640 px) sube desde abajo como hoja. `ConfirmDialog` y `PromptDialog` la usan por dentro.
 
 ```jsx
-import Portal from '@/shared/components/ui/portal';
+import Dialogo from '@/shared/components/ui/Dialogo';
 
-{isOpen && (
-  <Portal>
-    <div className="fixed inset-0 z-[70] flex items-center justify-center">
-      <div className="fixed inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-card rounded-2xl p-6">
-        {/* contenido del dialog */}
-      </div>
-    </div>
-  </Portal>
-)}
+<Dialogo open={abierto} onClose={cerrar} titulo="Programar recordatorio" ayuda={persona.nombre}
+  bloqueado={guardando}
+  accion={{ texto: 'Crear recordatorio', onClick: guardar, disabled: !fecha }}>
+  {/* los campos */}
+</Dialogo>
 ```
+
+`accion.tono: 'peligro'` la pone en rojo; `as="form"` con `accion.type: 'submit'` para formularios; `cuerpoLibre` para los que llevan su barra y su tabla; `pie` para un pie a medida (`PieDialogo` le da la misma forma).
+
+## Portal
+
+Renderiza children fuera del flujo del DOM (en `document.body`). Para menús y avisos que deben estar por encima de todo; para un diálogo, `Dialogo`.
 
 ## Button
 

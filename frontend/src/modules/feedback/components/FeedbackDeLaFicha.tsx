@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { EnvelopeSimple, ChatCircleText, Eye } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import { envioDeUnLead, enviarLoRevisado, noEnviar, type EnvioDeUnLead } from '../api/feedback.api';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * El correo de «¿por qué has desistido?» de ESTA persona, en su ficha.
@@ -88,7 +89,7 @@ export default function FeedbackDeLaFicha({ leadId }: { leadId: number }) {
         </p>
         <div className="mt-2 flex gap-2">
           <button type="button" disabled={yendo} onClick={() => decidir(true)}
-            className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50">Enviar ahora</button>
+            className={buttonVariants()}>Enviar ahora</button>
           <button type="button" disabled={yendo} onClick={() => decidir(false)}
             className="rounded-md border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-50">No enviar</button>
         </div>

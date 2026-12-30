@@ -11,7 +11,7 @@ const leer = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 describe('los datos largos se leen enteros en el móvil (#1413)', () => {
   it('Comisiones: el nombre de la tarjeta parte en vez de cortarse', () => {
     const src = leer('modules/commissions/pages/CommissionsPage.tsx');
-    expect(src).toMatch(/className="font-semibold break-words">\{r\.lead_nombre\}/);
+    expect(src).toMatch(/className="font-(semibold|medium) break-words">\{r\.lead_nombre\}/);
     expect(src).not.toMatch(/truncate">\{r\.(lead_nombre|product_nombre)/);
   });
   it('Comisiones: los botones de la cabecera bajan de línea', () => {
@@ -32,7 +32,9 @@ describe('los datos largos se leen enteros en el móvil (#1413)', () => {
   it('Comisiones: un importe de siete cifras cabe en su tarjeta y no se pega al porcentaje', () => {
     const src = leer('modules/commissions/pages/CommissionsPage.tsx');
     // La cifra de la tarjeta puede partir; antes se cortaba y perdía el «€».
-    expect(src).toMatch(/text-xl sm:text-2xl[^`]*\[overflow-wrap:anywhere\]/);
+    // Desde el rediseño la cifra es la de la franja (CifraFranja), que parte igual.
+    expect(src).toMatch(/<CifraFranja titulo=\{label\}/);
+    expect(leer('shared/components/ui/FranjaCifras.tsx')).toMatch(/text-xl font-semibold[^']*\[overflow-wrap:anywhere\]/);
     // Base y Comisión se llevan el ancho; el % solo el suyo.
     expect(src).toMatch(/grid grid-cols-\[1fr_auto_1fr\] gap-3 text-sm/);
   });

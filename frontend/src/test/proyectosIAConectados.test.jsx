@@ -93,14 +93,14 @@ describe('el recuento de conectados', () => {
     conEstados({ 4: { stripe: { has_secret: true, secret_preview: 'rk_t...0000', last_test_status: 'error' } } });
     render(<ProyectosIAConectados />);
     expect(await screen.findByText(/0 de 2 con la conexión probada/)).toBeTruthy();
-    expect(screen.getByText(/la última prueba falló/)).toBeTruthy();
+    expect(screen.getByText(/La última prueba falló/)).toBeTruthy();
   });
 
   it('sin probar tampoco cuenta', async () => {
     conEstados({ 4: { stripe: { has_secret: true, secret_preview: 'rk_t...0000', last_test_status: null } } });
     render(<ProyectosIAConectados />);
     expect(await screen.findByText(/0 de 2 con la conexión probada/)).toBeTruthy();
-    expect(screen.getByText(/sin probar/)).toBeTruthy();
+    expect(screen.getByText(/Sin probar/)).toBeTruthy();
   });
 
   it('conectado por SUPABASE también cuenta', async () => {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import client from '@/shared/api/client';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 /**
  * «He olvidado la contraseña» (#37).
@@ -44,7 +45,8 @@ export default function OlvideLaClave({ correoInicial = '' }: { correoInicial?: 
       <p className="text-xs text-center pt-1">
         <button
           type="button"
-          onClick={() => setAbierto(true)}
+          // El correo que ya se ha escrito arriba (el estado inicial se leyó vacío, al pintar).
+          onClick={() => { if (!email.trim()) setEmail(correoInicial); setAbierto(true); }}
           className="text-muted-foreground hover:text-foreground hover:underline underline-offset-2 focus:outline-none focus:ring-2 focus:ring-primary/40 rounded"
         >
           ¿Has olvidado tu contraseña?
@@ -88,12 +90,12 @@ export default function OlvideLaClave({ correoInicial = '' }: { correoInicial?: 
           type="button"
           onClick={pedir}
           disabled={enviando}
-          className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className={buttonVariants()}
         >
           {enviando ? 'Enviando...' : 'Enviar'}
         </button>
       </div>
-      {fallo && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{fallo}</p>}
+      {fallo && <p role="alert" className="text-xs text-destructive">{fallo}</p>}
       <button
         type="button"
         onClick={() => setAbierto(false)}

@@ -26,7 +26,7 @@ export default function AjustesConexion({ campus, funciones, onCerrar, onCambiad
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onCerrar} />
+        <div className="fixed inset-0 !m-0 bg-black/40" onClick={onCerrar} />
         <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tituloId} data-testid="ajustes-conexion" className="relative flex max-h-full w-full max-w-lg flex-col overflow-y-auto border border-border bg-card sm:rounded-lg">
           <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
             <div className="min-w-0">
@@ -46,7 +46,7 @@ export default function AjustesConexion({ campus, funciones, onCerrar, onCambiad
 
           <div className="flex items-center justify-between gap-3 border-t border-border bg-muted/20 px-5 py-3">
             <button type="button" onClick={onDesconectar} className="text-sm font-medium text-destructive hover:underline">Desconectar este Moodle</button>
-            <button type="button" onClick={onCerrar} className="inline-flex h-9 items-center rounded-md border border-border bg-card px-4 text-sm font-medium hover:bg-muted">Cerrar</button>
+            <button type="button" onClick={onCerrar} className="inline-flex h-8 items-center rounded-md border border-border bg-card px-4 text-sm font-medium hover:bg-muted">Cerrar</button>
           </div>
         </div>
       </div>

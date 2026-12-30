@@ -47,11 +47,11 @@ describe('en /crm (apagado), un proyecto IA se ve como hasta ahora', () => {
     expect(tipoDelMenu('educacion')).toBe('educacion');
   });
 
-  it('el menú no tiene «Proyecto IA» y conserva Prospectos y Finanzas', () => {
+  it('el menú no tiene «Proyecto IA» y conserva Prospectos y Dinero (antes Finanzas)', () => {
     const secciones = seccionesDelMenu(IA, false);
     expect(secciones).not.toContain('Proyecto IA');
     // Prospectos, en «Comercial» desde el reparto por bloques (#534, parte 3).
-    expect(secciones).toEqual(expect.arrayContaining(['Comercial › Prospectos', 'Finanzas']));
+    expect(secciones).toEqual(expect.arrayContaining(['Comercial › Prospectos', 'Dinero']));
     // Mismo menú que un campus normal.
     expect(secciones).toEqual(seccionesDelMenu(EDUCACION, false));
   });
@@ -73,7 +73,7 @@ describe('encendido (/testeo, local), lo del #44 sí', () => {
     const secciones = seccionesDelMenu(IA, true);
     expect(secciones).toContain('Proyecto IA');
     expect(secciones).not.toContain('Principal › Prospectos');
-    expect(secciones).not.toContain('Finanzas');
+    expect(secciones).not.toContain('Dinero');
     expect(esProyectoIA(IA, true)).toBe(true);
     expect(esProyectoIA(EDUCACION, true)).toBe(false);
   });

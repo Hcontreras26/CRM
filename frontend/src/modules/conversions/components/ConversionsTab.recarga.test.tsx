@@ -80,4 +80,15 @@ describe('ConversionsTab · el diálogo abierto sobrevive a la recarga (25/11, v
     expect(container.querySelector('[aria-busy="true"]')).toBeTruthy();
     await screen.findByRole('button', { name: /Cuotas/ });
   });
+
+  // CLICK-PATH-005 (QA de CRM#1523): lo que se cobra aquí tiene que llegar a la ficha.
+  it('tras cobrar avisa a la ficha (`alCambiar`); al cargar la primera vez, no', async () => {
+    const alCambiar = vi.fn();
+    render(<ConversionsTab lead={{ id: 3524 }} projectId={2} canManage alCambiar={alCambiar} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Cuotas/ }));
+    expect(alCambiar).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'cobrar cuota' }));
+    await act(async () => { byLeadPendiente?.({ success: true, data: [venta] }); });
+    await waitFor(() => expect(alCambiar).toHaveBeenCalledTimes(1));
+  });
 });

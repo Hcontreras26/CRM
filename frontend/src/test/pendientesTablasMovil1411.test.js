@@ -9,7 +9,8 @@ const pagina = readFileSync('src/modules/cursos-pendientes/pages/CursosPendiente
 const bloque = pagina.slice(pagina.indexOf('function SupervisionCarga'));
 describe('Cursos pendientes: carga y tiempos en el móvil', () => {
   it('la rejilla es de una columna que encoge y las tarjetas se desplazan por dentro', () => {
-    expect(bloque).toMatch(/className="grid grid-cols-1 gap-4 md:grid-cols-2"/);
-    expect((bloque.match(/className="min-w-0 overflow-x-auto rounded-lg border border-border bg-card p-4"/g) || []).length).toBe(2);
+    // Rediseño (#1441): sin tarjetas; se defiende la columna única que encoge y el desplazamiento por dentro.
+    expect(bloque).toMatch(/className="grid grid-cols-1 [^"]*md:grid-cols-2"/);
+    expect((bloque.match(/className="min-w-0 overflow-x-auto [^"]*"/g) || []).length).toBe(2);
   });
 });

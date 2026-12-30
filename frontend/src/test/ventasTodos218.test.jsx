@@ -64,7 +64,7 @@ describe('Ventas con «Todos» (#218)', () => {
     render(<MemoryRouter><SalesPage /></MemoryRouter>);
     await esperar();
     expect(screen.getByText('Ventas · Todos los proyectos')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Hoy' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Hoy' })).toBeInTheDocument();
   });
 
   it('con una empresa, el título dice la empresa, no «Todos los proyectos»', async () => {
@@ -73,7 +73,7 @@ describe('Ventas con «Todos» (#218)', () => {
     await esperar();
     expect(screen.getByText('Ventas · CEDIA Investigación y Desarrollo SL')).toBeInTheDocument();
     expect(screen.queryByText('Ventas · Todos los proyectos')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Hoy' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Hoy' })).toBeInTheDocument();
     // Las cifras van con su empresa.
     expect(get.mock.calls.map(([u]) => u).some((u) => u.startsWith('/ventas/resumen') && u.includes('issuerId=8'))).toBe(true);
   });

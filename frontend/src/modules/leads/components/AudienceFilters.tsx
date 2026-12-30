@@ -11,7 +11,7 @@ export function FilterSection({ title, count = 0, children }: { title: string; c
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-semibold text-foreground">{title}</span>
         {count > 0 && (
-          <span className="text-[10px] font-semibold bg-primary/10 text-primary rounded-full px-1.5 py-0.5">{count}</span>
+          <span className="text-[11px] font-medium bg-primary/10 text-primary rounded-full px-1.5 py-0.5">{count}</span>
         )}
       </div>
       {children}
