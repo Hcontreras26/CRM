@@ -108,6 +108,8 @@ export default function PanelDeCola({
     ['Formación', fila.producto],
     ['Campus', fila.proyecto],
     ['Gestora', fila.gestora],
+    ['Teléfono', fila.lead_telefono],
+    ['Correo', fila.lead_email],
     ['Le toca', textoUrgencia ? null : diaCorto(fila.fecha_prevista)],
     // Si va tarde, los contactos ya los dice el aviso de debajo.
     ['Contactos', tarde && !textoUrgencia ? null : fila.contactos === 0 ? 'Ninguno todavía' : String(fila.contactos)],
