@@ -174,7 +174,7 @@ export default function UsersTable({
                         {formatLastLogin(u.last_login_at)}
                       </span>
                     ) : (
-                      <span className="text-secundario italic text-muted-foreground/60">Nunca</span>
+                      <span className="text-secundario italic text-tenue">Nunca</span>
                     )}
                   </td>
                   <td className={`px-3 py-3 ${apagada}`}>
@@ -240,12 +240,12 @@ export default function UsersTable({
                 <BrevoBadge bloqueo={bloqueosBrevo?.get(u.id)} />
                 <span className="text-secundario text-muted-foreground truncate max-w-[200px]" title={proyectos}>{proyectos}</span>
                 {u.last_login_at ? (
-                  <span className="text-secundario text-muted-foreground/70 flex items-center gap-1 ml-auto">
+                  <span className="text-secundario text-tenue flex items-center gap-1 ml-auto">
                     <Clock size={10} weight="regular" />
                     {new Date(u.last_login_at).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' })}
                   </span>
                 ) : (
-                  <span className="text-secundario text-muted-foreground/60 italic ml-auto">Nunca</span>
+                  <span className="text-secundario text-tenue italic ml-auto">Nunca</span>
                 )}
               </div>
             </div>
