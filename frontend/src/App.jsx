@@ -121,6 +121,8 @@ const CobrosExternosPage = lazy(() => import('./modules/accounting/pages/CobrosE
 const ImpagosPage = lazy(() => import('./modules/impagos/pages/ImpagosPage'));
 // Equipo › Actividad (#236): lo que registra Monitask y el cotejo con las facturas.
 const MonitaskActividadPage = lazy(() => import('./modules/monitask/pages/MonitaskActividadPage'));
+// Horas (#1712): el control de horas propio.
+const HorasPage = lazy(() => import('./modules/horas/pages/HorasPage'));
 const DisputasStripePage = lazy(() => import('./modules/accounting/pages/DisputasStripePage'));
 // Finanzas › Conciliación (#905): el contenedor con sus pestañas y «Facturas y cobros».
 const ConciliacionLayout = lazy(() => import('./modules/accounting/pages/ConciliacionLayout'));
@@ -525,6 +527,8 @@ function App() {
           <Route path="/mi-factura" element={<MiFacturaPage />} />
           {/* Monitask (#236): la pantalla dice si el servidor lo tiene apagado (MONITASK_ACTIVO). */}
           <Route path="/equipo/actividad" element={<ConPermiso permiso="monitask.view"><MonitaskActividadPage /></ConPermiso>} />
+          {/* Horas (#1712): la pantalla dice si el servidor lo tiene apagado (HORAS_ACTIVO). */}
+          <Route path="/horas" element={<ConPermiso permiso={['horas.fichar', 'horas.view', 'horas.configurar']}><HorasPage /></ConPermiso>} />
           <Route path="/external/:panelId" element={<ExternalPanelPage />} />
           <Route path="/configuracion" element={<SettingsPage />} />
           <Route path="/perfil" element={<ProfilePage />} />
