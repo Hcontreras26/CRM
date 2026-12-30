@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1152 rutas en 81 módulos, y 35 acciones con condición dentro de una ruta.
+1154 rutas en 81 módulos, y 35 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -1540,10 +1540,12 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | finEnvio | `POST /api/whatsapp-app/app/fin-envio` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | estadoWhatsapp | `GET /api/whatsapp-app/app/whatsapp/estado` | (no existía) | (ruta nueva) | — |
 | conectarWhatsapp | `POST /api/whatsapp-app/app/whatsapp/conectar` | (no existía) | (ruta nueva) | — |
+| instalador | `GET /api/whatsapp-app/instalador` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | mia | `GET /api/whatsapp-app/mia` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | generarClave | `POST /api/whatsapp-app/clave` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | anularClave | `DELETE /api/whatsapp-app/clave` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | descargar | `GET /api/whatsapp-app/descarga` | (no existía) | (ruta nueva) | `whatsapp.usar` |
+| enlaceDescarga | `GET /api/whatsapp-app/descarga-enlace` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | equipo | `GET /api/whatsapp-app/equipo` | (no existía) | (ruta nueva) | `whatsapp.supervisar` |
 
 ## widget
