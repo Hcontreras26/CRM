@@ -179,7 +179,7 @@ Cada una se marca con su id, así que volver a pulsar no duplica nada.
             y desde qué país.
           </p>
         </div>
-        <span className={`text-[10px] font-bold px-2 py-1 rounded-full h-fit whitespace-nowrap ${conectado
+        <span className={`text-[11px] font-semibold px-2 py-1 rounded-full h-fit whitespace-nowrap ${conectado
           ? 'bg-success-soft text-success-soft-foreground'
           : 'bg-muted text-muted-foreground'}`}
         >
@@ -190,30 +190,30 @@ Cada una se marca con su id, así que volver a pulsar no duplica nada.
       <div className="p-5 space-y-4">
         <div className="grid sm:grid-cols-2 gap-3">
           <div>
-            <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">
+            <label className="text-xs font-semibold text-muted-foreground mb-1 block">
               Access token{' '}
               {data?.has_secret && (
                 <span className="font-normal">
-                  (actual: <code className="bg-muted px-1 rounded text-[10px]">{data.secret_preview}</code>)
+                  (actual: <code className="bg-muted px-1 rounded text-[11px]">{data.secret_preview}</code>)
                 </span>
               )}
             </label>
             <input
               type="password" value={token} onChange={(e) => setToken(e.target.value)}
               placeholder={data?.has_secret ? 'Sin cambios' : 'sbp_…'}
-              className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm font-mono"
+              className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm font-mono"
             />
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">
+            <label className="text-xs font-semibold text-muted-foreground mb-1 block">
               Referencia del proyecto
             </label>
             <input
               value={ref} onChange={(e) => setRef(e.target.value)}
               placeholder="abcdefghijklmnopqrst"
-              className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm font-mono"
+              className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm font-mono"
             />
-            <p className="text-[11px] text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               No es secreta: sale en la dirección del proyecto en Supabase.
             </p>
           </div>
@@ -221,7 +221,7 @@ Cada una se marca con su id, así que volver a pulsar no duplica nada.
 
         {/* Los tokens de Supabase caducan y no hay forma de dejarlos fijos. El
             día que venza, esto deja de traer datos. */}
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Los tokens de Supabase <strong>caducan</strong>. Cuando venza, esto deja de traer datos —
           la fecha está en el panel de Supabase, al lado del token.
         </p>
@@ -262,23 +262,23 @@ Cada una se marca con su id, así que volver a pulsar no duplica nada.
 
         <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
           <button onClick={guardar} disabled={guardando}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
             <FloppyDisk size={14} weight="bold" /> {guardando ? 'Guardando…' : 'Guardar'}
           </button>
           <button onClick={probar} disabled={probando || !data?.has_secret}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
             <PlugsConnected size={14} weight="bold" /> {probando ? 'Probando…' : 'Probar conexión'}
           </button>
           {/* «Ver qué hay» no escribe una fila: es para saber a qué se dice que
               sí antes de decirlo. */}
           <button onClick={mirar} disabled={trayendo || !conectado}
             title={!conectado ? 'Prueba antes la conexión' : 'Mira qué hay al otro lado, sin escribir nada'}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
             Ver qué hay
           </button>
           <button onClick={traer} disabled={trayendo || !conectado}
             title={!conectado ? 'Prueba antes la conexión' : 'Crea los clientes y las ventas en el CRM'}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-success/40 bg-card text-sm font-semibold text-success hover:bg-success-soft disabled:opacity-50 ml-auto">
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-success/40 bg-card text-sm font-semibold text-success hover:bg-success-soft disabled:opacity-50 ml-auto">
             <ArrowsClockwise size={14} weight="bold" className={trayendo ? 'animate-spin' : ''} /> Traer al CRM
           </button>
         </div>

@@ -118,7 +118,7 @@ export default function ProyectosIAConectados() {
         </div>
         <div className="flex-1 min-w-0">
           <h3 className="font-semibold text-sm">Proyectos IA</h3>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Se conectan con un access token, sin webhook — por Stripe, por su Supabase, o por los dos.
             {' '}{conectados} de {filas.length} con la conexión probada.
           </p>
@@ -157,7 +157,7 @@ export default function ProyectosIAConectados() {
                 <span className="text-sm font-medium">{f.nombre}</span>
               </div>
 
-              <div className="flex-1 min-w-[220px] text-[11px] text-muted-foreground space-y-0.5">
+              <div className="flex-1 min-w-[220px] text-xs text-muted-foreground space-y-0.5">
                 <p>
                   {f.sociedad_emisora_id
                     ? <>Sociedad: <span className="text-foreground">{f.sociedad_nombre || `#${f.sociedad_emisora_id}`}</span></>
@@ -172,20 +172,20 @@ export default function ProyectosIAConectados() {
                           {COMO_SE_LLAMA[nombre]}{' '}
                           <code className="px-1 rounded bg-muted">{e?.secret_preview || '—'}</code>{' '}
                           {e?.last_test_status === 'success'
-                            ? <span className="text-success">probado</span>
+                            ? <span className="text-success">Probado</span>
                             : e?.last_test_status === 'error'
-                              ? <span className="text-destructive">la última prueba falló</span>
-                              : <span className="text-warning">sin probar</span>}
+                              ? <span className="text-destructive">La última prueba falló</span>
+                              : <span className="text-warning">Sin probar</span>}
                         </span>
                       ))}
                 </p>
               </div>
 
               {esElActivo ? (
-                <span className="text-[11px] text-primary font-semibold px-2">Lo estás configurando abajo</span>
+                <span className="text-xs text-primary font-semibold px-2">Lo estás configurando abajo</span>
               ) : !esMio ? (
                 <span
-                  className="text-[11px] text-warning px-2 text-right max-w-[220px]"
+                  className="text-xs text-warning px-2 text-right max-w-[220px]"
                   title="El proyecto activo solo puede ser uno de los asignados a tu usuario"
                 >
                   No está asignado a tu usuario — asígnatelo en Ajustes → Usuarios para poder configurarlo
