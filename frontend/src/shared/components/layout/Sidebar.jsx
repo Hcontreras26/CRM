@@ -109,7 +109,7 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
 
 import { reagruparMenu } from './bloquesDelMenu';
-import { BotonFijar, FilaDelMenu, nombreFijada, resolverFijadas, useMenuFijado } from './MenuFijado';
+import { BotonFijar, FilaDelMenu, nombreDeLaEntrada, nombreFijada, resolverFijadas, useMenuFijado } from './MenuFijado';
 import SelectorProyecto from './SelectorProyecto';
 import BotonRecorrido from './BotonRecorrido';
 import BotonAtajos, { useAtajos, iconoDelAtajo } from './BotonAtajos';
@@ -1836,7 +1836,7 @@ export default function Sidebar({ onNavigate, collapsed = false, onToggleCollaps
         to={destino}
         href={unica?.href}
         icon={e.item.icon || e.paginas[0]?.icon}
-        label={e.item.label}
+        label={nombreDeLaEntrada(e)}
         detail={unica?.detail}
         featured={unica?.featured}
         comingSoon={unica?.comingSoon}
