@@ -91,7 +91,7 @@ export default function MisTareas() {
       <ConfirmDialog
         open={!!porArchivar}
         title="Archivar tarea"
-        message={`¿Archivar «${porArchivar?.nombre}»? Si ya tiene horas, se conservan con su nombre; si no tiene ninguna, se borra.`}
+        message={`¿Archivar «${porArchivar?.nombre}»? Deja de salir en tu lista, pero sus horas se conservan con su nombre.`}
         confirmLabel="Archivar"
         onConfirm={() => archivar(porArchivar!)}
         onCancel={() => setPorArchivar(null)}
