@@ -5,7 +5,12 @@
   gestora, contactos y la nota— y no se leía ninguno. Aquí va lo que hace falta
   para elegir a quién llamar: quién es, qué toca, desde cuándo y de quién es. Lo
   demás está en la ventana que abre la fila (PanelDeCola).
+
+  En el móvil, lo que toca ocupa el ancho entero (hasta dos líneas) y debajo va de
+  quién es: en dos mitades se cortaban las dos cosas.
 */
+import { cn } from '@/shared/lib/utils';
+
 export default function FilaDeCola({ nombre, detalle, cuando, urgente = false, dia, quien, onAbrir }: {
   nombre: string | null;
   /** Qué toca: el paso y la formación. */
@@ -22,20 +27,20 @@ export default function FilaDeCola({ nombre, detalle, cuando, urgente = false, d
     <button
       type="button"
       onClick={onAbrir}
-      className="flex w-full items-start gap-4 px-4 py-2.5 text-left transition-colors hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:px-6"
+      className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 px-4 py-2.5 text-left transition-colors hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:px-6"
     >
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{nombre || 'Sin nombre'}</span>
-        {detalle && <span className="mt-0.5 block truncate text-xs text-muted-foreground" title={detalle}>{detalle}</span>}
-      </span>
-      <span className="max-w-[45%] shrink-0 text-right">
-        {cuando && (
-          <span title={dia || undefined} className={`block text-xs font-medium leading-5 tabular-nums ${urgente ? 'text-destructive' : 'text-muted-foreground'}`}>
-            {cuando}
-          </span>
-        )}
-        {quien && <span className="mt-0.5 block truncate text-xs text-muted-foreground" title={quien}>{quien}</span>}
-      </span>
+      <span className={cn('truncate text-sm font-medium', !cuando && 'col-span-2')}>{nombre || 'Sin nombre'}</span>
+      {cuando && (
+        <span title={dia || undefined} className={cn('text-right text-xs font-medium tabular-nums', urgente ? 'text-destructive' : 'text-muted-foreground')}>
+          {cuando}
+        </span>
+      )}
+      {detalle && (
+        <span className={cn('col-span-2 line-clamp-2 text-xs text-muted-foreground sm:line-clamp-1', quien && 'sm:col-span-1')} title={detalle}>{detalle}</span>
+      )}
+      {quien && (
+        <span className={cn('col-span-2 truncate text-xs text-muted-foreground', detalle && 'sm:col-span-1 sm:max-w-80 sm:text-right')} title={quien}>{quien}</span>
+      )}
     </button>
   );
 }

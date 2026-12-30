@@ -109,7 +109,8 @@ export default function PanelDeCola({
     ['Campus', fila.proyecto],
     ['Gestora', fila.gestora],
     ['Le toca', textoUrgencia ? null : diaCorto(fila.fecha_prevista)],
-    ['Contactos', fila.contactos === 0 ? 'Ninguno todavía' : String(fila.contactos)],
+    // Si va tarde, los contactos ya los dice el aviso de debajo.
+    ['Contactos', tarde && !textoUrgencia ? null : fila.contactos === 0 ? 'Ninguno todavía' : String(fila.contactos)],
   ] as Array<[string, string | null]>).filter((d): d is [string, string] => Boolean(d[1]));
 
   return (

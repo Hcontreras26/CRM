@@ -305,7 +305,8 @@ export default function ColaDelDiaPage() {
     <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-72">
       <PageHeader
         title={titulo}
-        detalle={resumen ? fraseDeSalud(resumen).texto : null}
+        // En el móvil no cabe junto al título: lo dicen los contadores.
+        detalle={resumen ? <span className="max-sm:hidden">{fraseDeSalud(resumen).texto}</span> : null}
         subtitle={
           activeIssuer && !proyecto
             ? `Los ${campus.length} campus de ${activeIssuer.nombre}. A quién le toca hoy, y quién viene arrastrado.`
@@ -360,6 +361,20 @@ export default function ColaDelDiaPage() {
           lee al lado del título. */}
       {resumen && (
         <section aria-label="Cómo va la cola" data-recorrido="cola-salud">
+          <FranjaCifras etiqueta="La cola por tramo" recorrido="cola-tramos">
+            <CifraFranja titulo={<ConPunto color="bg-destructive">Atrasados</ConPunto>} cifra={resumen.atrasados} tono={resumen.atrasados > 0 ? 'peligro' : 'neutro'}
+              activo={tramo === 'atrasados'}
+              onClick={() => setTramo(tramo === 'atrasados' ? 'pendiente' : 'atrasados')} />
+            <CifraFranja titulo={<ConPunto color="bg-warning">Para hoy</ConPunto>} cifra={resumen.hoy}
+              activo={tramo === 'hoy'}
+              onClick={() => setTramo(tramo === 'hoy' ? 'pendiente' : 'hoy')} />
+            <CifraFranja titulo={<ConPunto color="bg-info">Para mañana</ConPunto>} cifra={resumen.manana}
+              activo={tramo === 'manana'}
+              onClick={() => setTramo(tramo === 'manana' ? 'pendiente' : 'manana')} />
+            <CifraFranja titulo={<ConPunto color="bg-muted-foreground/30">Esta semana</ConPunto>} cifra={resumen.esta_semana}
+              activo={tramo === 'semana'}
+              onClick={() => setTramo(tramo === 'semana' ? 'pendiente' : 'semana')} />
+          </FranjaCifras>
           {totalDeLaCola(resumen) > 0 && (
             <div className="flex h-1 overflow-hidden bg-muted" aria-hidden="true">
               {tramosDeSalud(resumen).filter((t) => t.valor > 0).map((t) => (
@@ -376,20 +391,6 @@ export default function ColaDelDiaPage() {
               ))}
             </div>
           )}
-          <FranjaCifras etiqueta="La cola por tramo" recorrido="cola-tramos">
-            <CifraFranja titulo={<ConPunto color="bg-destructive">Atrasados</ConPunto>} cifra={resumen.atrasados} tono={resumen.atrasados > 0 ? 'peligro' : 'neutro'}
-              activo={tramo === 'atrasados'}
-              onClick={() => setTramo(tramo === 'atrasados' ? 'pendiente' : 'atrasados')} />
-            <CifraFranja titulo={<ConPunto color="bg-warning">Para hoy</ConPunto>} cifra={resumen.hoy}
-              activo={tramo === 'hoy'}
-              onClick={() => setTramo(tramo === 'hoy' ? 'pendiente' : 'hoy')} />
-            <CifraFranja titulo={<ConPunto color="bg-info">Para mañana</ConPunto>} cifra={resumen.manana}
-              activo={tramo === 'manana'}
-              onClick={() => setTramo(tramo === 'manana' ? 'pendiente' : 'manana')} />
-            <CifraFranja titulo={<ConPunto color="bg-muted-foreground/30">Esta semana</ConPunto>} cifra={resumen.esta_semana}
-              activo={tramo === 'semana'}
-              onClick={() => setTramo(tramo === 'semana' ? 'pendiente' : 'semana')} />
-          </FranjaCifras>
         </section>
       )}
 
