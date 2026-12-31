@@ -259,7 +259,7 @@ function TicketCard({ ticket, onOpen }: { ticket: TicketDato; onOpen: () => void
         </ul>
       )}
       {ticket.description && <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5 whitespace-pre-wrap">{ticket.description}</p>}
-      <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground/70 flex-wrap">
+      <div className="flex items-center gap-2 mt-2 text-xs text-tenue flex-wrap">
         <span>{fechaCorta(ticket.createdAt)}</span>
         {ticket.autor && <><span>·</span><span>{ticket.autor}</span></>}
         <span>·</span><span>{ticket.projectName || 'General'}</span>

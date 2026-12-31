@@ -75,7 +75,8 @@
   "Sistema › Registro",
   "Sistema › Correos",
   "Sistema › Status",
-  "Sistema › Manual de usuario"
+  "Sistema › Manual de usuario",
+  "Equipo de Desarrollo › Horas"
  ],
  "admin": [
   "Testeo › TESTEO2",
@@ -149,7 +150,8 @@
   "Sistema › Registro",
   "Sistema › Correos",
   "Sistema › Status",
-  "Sistema › Manual de usuario"
+  "Sistema › Manual de usuario",
+  "Equipo de Desarrollo › Horas"
  ],
  "soporte": [
   "Testeo › TESTEO2",
@@ -287,7 +289,8 @@
  "colaborador": [
   "Equipo de Desarrollo › Mi tablero",
   "Equipo de Desarrollo › Mi factura",
-  "Sistema › Mis preferencias"
+  "Sistema › Mis preferencias",
+  "Equipo de Desarrollo › Horas"
  ],
  "gestora+admin": [
   "Testeo › TESTEO2",
@@ -360,7 +363,8 @@
   "Sistema › Registro",
   "Sistema › Correos",
   "Sistema › Status",
-  "Sistema › Manual de usuario"
+  "Sistema › Manual de usuario",
+  "Equipo de Desarrollo › Horas"
  ],
  "gestora+tutor": [
   "Testeo › TESTEO2",

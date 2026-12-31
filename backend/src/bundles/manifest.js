@@ -25,7 +25,7 @@ export const BUNDLES = {
   accounting: {
     label: 'Contabilidad',
     description: 'Ingresos + egresos + cuentas por cobrar/pagar + integraciones (Stripe/Brevo)',
-    modules: ['accounting', 'expenses', 'accounts-payable', 'integrations', 'stripe-payments', 'invoices', 'facturacion-auditoria', 'facturacion-ajustes', 'conciliacion', 'facturas-colaborador', 'links-pago', 'cobros-externos', 'factura-automatica', 'monitask', 'impagos'],
+    modules: ['accounting', 'expenses', 'accounts-payable', 'integrations', 'stripe-payments', 'invoices', 'facturacion-auditoria', 'facturacion-ajustes', 'conciliacion', 'facturas-colaborador', 'links-pago', 'cobros-externos', 'factura-automatica', 'monitask', 'horas', 'impagos'],
     requires: ['core'],
   },
   payroll: {

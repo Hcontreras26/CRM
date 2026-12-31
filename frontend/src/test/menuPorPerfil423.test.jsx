@@ -37,6 +37,7 @@ const mapaDeAhora = (p) => resolverPermisos({
   excepciones: { ...excepcionesDeCasillas(p), ...sinArchivadas(p) },
 }).mapa;
 
+// Y «Horas» (#1712), el control de horas propio: pantalla nueva, apagada de serie.
 const FOTO = path.resolve(__dirname, 'fixtures/menu-por-perfil-423.json');
 
 const persona = (role, extra = {}) => ({

@@ -105,6 +105,9 @@ import linksPagoModule from './modules/links-pago/index.js';
 // Registro automático de cobros: PayPal y extractos del banco (#766). Cada parte, con su interruptor.
 import cobrosExternosModule from './modules/cobros-externos/index.js';
 import monitaskModule from './modules/monitask/index.js';
+import horasModule from './modules/horas/index.js';
+import { startHorasBorradoScheduler } from './jobs/horasBorradoScheduler.js';
+import { cuerpoDeCaptura } from './modules/horas/horas.routes.js';
 import { resolveActiveModules } from './bundles/manifest.js';
 import { query } from './shared/config/db.js';
 import { startEmailSequenceScheduler } from './jobs/emailSequenceScheduler.js';
@@ -245,6 +248,9 @@ app.use('/api/paypal-webhook', express.raw({ type: 'application/json', limit: '1
 // 19 MB: por debajo de los 20 MB de Nginx, como la admisión, para que lo que no
 // quepa lo diga la app («demasiado grande») y no un 413 de Nginx.
 app.use('/api/whatsapp-app/app/adjunto', express.raw({ type: () => true, limit: '19mb' }));
+
+// Las capturas del contador de horas (#1712), en bruto.
+app.use('/api/horas/contador/captura', ...cuerpoDeCaptura);
 
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));  // Elementor envía form-encoded
@@ -455,6 +461,8 @@ const ALL_MODULES = [
   { name: 'cobros-externos', mod: cobrosExternosModule },
   // Monitask (#236): siempre montado; cada ruta contesta 404 con MONITASK_ACTIVO apagado.
   { name: 'monitask', mod: monitaskModule },
+  // Control de horas propio (#1712): cada ruta contesta 404 con HORAS_ACTIVO apagado.
+  { name: 'horas', mod: horasModule },
   // Configuración › Módulos y tareas programadas (#1276): solo super admin.
   { name: 'tareas-programadas', mod: tareasProgramadasModule },
 ];
@@ -623,6 +631,8 @@ if (process.env.NODE_ENV !== 'test') {
     startPaypalCobrosSyncScheduler();
     // Monitask (#236): cada noche, solo con MONITASK_ACTIVO=1.
     startMonitaskSyncScheduler();
+    // Control de horas (#1329): las capturas de meses pagados. Apagado de serie: HORAS_BORRADO_ACTIVO.
+    startHorasBorradoScheduler();
     // Zadarma: un correo al día a quien diga la tarjeta cuando queda poco saldo.
     startZadarmaSaldoScheduler();
     startZadarmaAsignarScheduler();
