@@ -137,7 +137,8 @@ export async function fichaDeHerramientas(userId, quien) {
  * Enciende o apaga herramientas de una persona: `{ id: true | false }`.
  *
  * Con las mismas reglas que sus permisos (un admin, a gente de sus campus, no a
- * otros admins ni a sí mismo). El cambio y su apunte van en la misma
+ * otros admins ni a sí mismo, y nadie enciende lo que él no puede hacer: apagar
+ * no es dar). El cambio y su apunte van en la misma
  * transacción. Al guardar queda la foto de lo que ya conocía, para distinguir
  * después lo nuevo; lo «Nueva» que no se ha tocado sigue siéndolo.
  */
@@ -148,6 +149,9 @@ export async function guardarHerramientas(userId, cambios, quien) {
   const { exigirQuePuedaTocarA } = await import('../permissions/permissions.editar.js');
   await exigirQuePuedaTocarA(quien, userId);
   const { registrarCambio } = await import('../permissions/permissions.model.js');
+  // Antes del BEGIN: dentro, el error de «no existe la tabla» deja la transacción inservible.
+  const { rows: [{ hay }] } = await query("SELECT to_regclass('mcp_herramientas_persona') IS NOT NULL AS hay");
+  if (!hay) throw new AppError('Falta aplicar la migración 416 en este servidor: hasta entonces no se puede encender ni apagar nada.', 409, 'FALTA_MIGRACION');
 
   const client = await getClient();
   try {
@@ -159,6 +163,12 @@ export async function guardarHerramientas(userId, cambios, quien) {
     const sinPermiso = cambiadas.filter(([id, v]) => v && antes.get(id).faltan.length).map(([id]) => POR_ID.get(id).titulo);
     if (sinPermiso.length) {
       throw new AppError(`No se puede encender lo que la persona no puede hacer en el CRM: ${sinPermiso.join(', ')}. Dale antes el permiso.`, 400, 'MCP_FALTA_PERMISO');
+    }
+    if (quien.role !== 'superadmin') {
+      const { explicarPermisos } = await import('../permissions/permissions.service.js');
+      const mios = (await explicarPermisos(quien.userId, client))?.mapa || {};
+      const deMas = cambiadas.filter(([id, v]) => v && permisosQueFaltan(POR_ID.get(id).permisos, mios).length).map(([id]) => POR_ID.get(id).titulo);
+      if (deMas.length) throw new AppError(`No puedes encender lo que tú no puedes hacer en el CRM: ${deMas.join(', ')}.`, 403, 'NO_LO_TIENES');
     }
     const foto = CATALOGO.filter((h) => h.id in cambios || !antes.get(h.id).nueva)
       .map((h) => ({ herramienta: h.id, tipo: h.tipo, encendida: cambios[h.id] ?? antes.get(h.id).encendida, cambiada: cambiadas.some(([id]) => id === h.id) }));

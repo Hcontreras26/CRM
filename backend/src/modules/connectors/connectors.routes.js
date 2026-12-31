@@ -10,13 +10,15 @@ router.use(verifyToken);
 // Conectores es solo de admin y super admin (Diego, 29/09).
 
 router.get('/', puede('connectors.view'), ctrl.list);
+// La sesión lleva `userId`; la lectura de mensajes espera `id`, como la fila de `users`.
+const quienMira = (req) => ({ ...req.user, id: req.user.userId });
 // Conexión → Lectura de mensajes con IA: cómo va el Claude de cada empresa (los chats de WhatsApp).
 router.get('/lectura-mensajes', puede('connectors.view'), async (req, res, next) => {
-  try { res.json({ success: true, data: await estadoLecturaMensajes(req.user) }); } catch (err) { next(err); }
+  try { res.json({ success: true, data: await estadoLecturaMensajes(quienMira(req)) }); } catch (err) { next(err); }
 });
 // Quién lo ha pedido: lo de otras personas, así que con el permiso de la Actividad del MCP.
 router.get('/lectura-mensajes/:empresaId/control', puede('mcp.administrar'), async (req, res, next) => {
-  try { res.json({ success: true, data: await controlLecturaMensajes(req.user, Number(req.params.empresaId)) }); } catch (err) { next(err); }
+  try { res.json({ success: true, data: await controlLecturaMensajes(quienMira(req), Number(req.params.empresaId)) }); } catch (err) { next(err); }
 });
 // «Servidor MCP»: tu URL para Claude en ese conector (una nueva revoca la anterior).
 router.post('/:id/mcp-url', puede('connectors.edit'), ctrl.mcpUrl);

@@ -7,7 +7,8 @@
  */
 import { query } from '../../shared/config/db.js';
 import { proyectosDeLaPersona } from '../mcp/mcp.model.js';
-import { puedeEvaluarIA } from '../mcp/mcp.seguimiento.js';
+import { estadoDe } from '../mcp/mcp.permisos.js';
+import { POR_ID } from '../mcp/mcp.catalogo.js';
 import { SALE_HOY } from '../whatsapp/seguimiento.calculo.js';
 import { diaDeMadrid } from '../whatsapp/seguimiento.model.js';
 import { AppError } from '../../shared/utils/AppError.js';
@@ -22,7 +23,12 @@ export async function estado(user, { fecha = diaDeMadrid() } = {}) {
     empresas.get(id).campus.push(p.nombre);
     empresas.get(id).campusIds.push(Number(p.id));
   }
-  const puede_evaluar = await puedeEvaluarIA(user.id);
+  // Hace falta el permiso Y tener encendidas la de leer y la de guardar (#1711): sin la
+  // segunda, Claude leería los chats y no dejaría nada en la Cola.
+  const suyas = await estadoDe(user.id);
+  const puede_evaluar = LECTURAS.every((h) => suyas.get(h).disponible);
+  const sin_permiso = LECTURAS.some((h) => suyas.get(h).faltan.length > 0);
+  const apagadas = sin_permiso ? [] : LECTURAS.filter((h) => !suyas.get(h).disponible).map((h) => POR_ID.get(h).titulo);
   const lista = [];
   for (const { campusIds, ...e } of empresas.values()) {
     const { rows: [c] } = await query(
@@ -42,7 +48,7 @@ export async function estado(user, { fecha = diaDeMadrid() } = {}) {
          FROM wa_seguimiento WHERE project_id = ANY($1::int[])`, [campusIds, fecha, SALE_HOY]);
     lista.push({ ...e, conector: c || null, hoy: { chats: n.chats, evaluados: n.evaluados }, ultima: n.ultima });
   }
-  return { fecha, puede_evaluar, empresas: lista };
+  return { fecha, puede_evaluar, apagadas, empresas: lista };
 }
 
 const LECTURAS = ['seguimiento_por_evaluar', 'guardar_evaluacion_seguimiento'];

@@ -17,11 +17,13 @@ const { resolverHerramientas, herramientasPara, motivoDeRechazo } = await import
 const { INFORMES } = await import('../src/modules/mcp/mcp.tools.js');
 const { CLAVES } = await import('../src/modules/permissions/catalogo.js');
 const { generarToken } = await import('../src/modules/mcp/mcp.acceso.js');
+const { default: conectores } = await import('../src/modules/connectors/index.js');
 const registro = await import('../src/modules/registro/registro.model.js');
 
 const app = express();
 app.use(express.json());
 app.use(mcp.prefix, mcp.router);
+app.use(conectores.prefix, conectores.router);
 app.use(errorHandler);
 const request = supertest(app);
 
@@ -226,7 +228,7 @@ describe('manda el permiso del CRM', () => {
     await dar('GEMA', 'mcp.escribir_prospectos');
     expect(await nombres('GEMA')).not.toContain('mover_paso_prospecto');
     expect((await llamar('GEMA', 'mover_paso_prospecto', { prospecto_id: 1, accion: 'marcar_hecho', motivo: 'prueba' })).texto).toMatch(/apagada/);
-    expect((await cambiar('ANA', 'GEMA', { mover_paso_prospecto: true })).status).toBe(200);
+    expect((await cambiar('SUPER', 'GEMA', { mover_paso_prospecto: true })).status).toBe(200);
     const t = (await lista('GEMA')).find((x) => x.name === 'mover_paso_prospecto');
     expect(t.annotations.readOnlyHint).toBe(false);
     // Encendida, sigue sin salirse de lo suyo.
@@ -241,6 +243,54 @@ describe('manda el permiso del CRM', () => {
     expect(r.body.code).toBe('MCP_FALTA_PERMISO');
     expect(await nombres('GEMA')).toContain('listar_ventas');
     expect(await q('SELECT 1 FROM mcp_herramientas_persona WHERE user_id = $1', [U.GEMA.id])).toEqual([]);
+  });
+
+  it('un admin no enciende lo que él no puede hacer, aunque la persona sí; apagarlo, sí puede', async () => {
+    await dar('GEMA', 'mcp.escribir_prospectos');
+    const r = await cambiar('ANA', 'GEMA', { listar_ventas: false, mover_paso_prospecto: true });
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({ code: 'NO_LO_TIENES', error: expect.stringMatching(/Mover el paso/) });
+    expect(await nombres('GEMA')).toContain('listar_ventas');
+    expect(await nombres('GEMA')).not.toContain('mover_paso_prospecto');
+    // La encendió el superadmin: Ana la puede apagar, pero no volver a encender.
+    await cambiar('SUPER', 'GEMA', { mover_paso_prospecto: true });
+    expect((await cambiar('ANA', 'GEMA', { mover_paso_prospecto: false })).status).toBe(200);
+    expect((await cambiar('ANA', 'GEMA', { mover_paso_prospecto: true })).status).toBe(403);
+    // Con el permiso, sí.
+    await dar('ANA', 'mcp.escribir_prospectos');
+    try {
+      expect((await cambiar('ANA', 'GEMA', { mover_paso_prospecto: true })).status).toBe(200);
+    } finally { await dar('ANA', 'mcp.escribir_prospectos', false); }
+  });
+
+  it('«Resumen de ventas» pide lo mismo que su pantalla', async () => {
+    await dar('GEMA', 'ventas.view', false);
+    try {
+      const hay = await nombres('GEMA');
+      expect(hay).not.toContain('resumen_ventas');
+      expect(hay).toContain('listar_ventas');
+    } finally { await dar('GEMA', 'ventas.view', true); }
+  });
+
+  it('«Lectura de mensajes con IA» no dice que está lista si falta encender la de guardar', async () => {
+    // Por HTTP, con la sesión de verdad: trae `userId` y no `id`, y así salía siempre «sin permiso».
+    const leer = async () => (await request.get('/api/connectors/lectura-mensajes').set('Authorization', sesion('ANA'))).body.data;
+    expect(await leer()).toMatchObject({ puede_evaluar: false, apagadas: [] });
+    await dar('ANA', 'whatsapp.evaluar_ia');
+    try {
+      expect(await leer()).toMatchObject({ puede_evaluar: false, apagadas: ['Guardar la evaluación del seguimiento'] });
+      await cambiar('SUPER', 'ANA', { guardar_evaluacion_seguimiento: true });
+      expect(await leer()).toMatchObject({ puede_evaluar: true, apagadas: [] });
+      // Y a un admin le salen las empresas de sus campus.
+      const [{ id: empresa }] = await q('INSERT INTO invoice_issuers (razon_social, nif) VALUES ($1, $2) RETURNING id', [`${MARCA} SL`, MARCA]);
+      await q('UPDATE projects SET sociedad_emisora_id = $1 WHERE id = $2', [empresa, P.A]);
+      try {
+        expect((await leer()).empresas.map((e) => e.nombre)).toEqual([`${MARCA} SL`]);
+      } finally {
+        await q('UPDATE projects SET sociedad_emisora_id = NULL WHERE id = $1', [P.A]);
+        await q('DELETE FROM invoice_issuers WHERE id = $1', [empresa]);
+      }
+    } finally { await dar('ANA', 'whatsapp.evaluar_ia', false); }
   });
 
   it('un superadmin tampoco tiene las de cambiar sin encenderlas', async () => {

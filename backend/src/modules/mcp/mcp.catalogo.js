@@ -44,7 +44,8 @@ export const FICHAS = Object.freeze({
   reasignar_prospecto: f(PROSPECTOS, [PERMISO_ESCRITURA, 'leads.assign']),
   unir_prospectos_duplicados: f(PROSPECTOS, [PERMISO_ESCRITURA, 'leads.edit']),
   listar_ventas: f(VENTAS, ['conversions.view']),
-  resumen_ventas: f(VENTAS, ['conversions.view']),
+  // La del resumen es otra pantalla, con su propio permiso.
+  resumen_ventas: f(VENTAS, ['conversions.view', 'ventas.view']),
   listar_pagos_stripe: f(VENTAS, ['stripe.view'], ADMIN),
   listar_facturas: f(VENTAS, ['facturas.view']),
   resumen_facturas: f(VENTAS, ['facturas.view']),

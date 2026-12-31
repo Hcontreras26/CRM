@@ -29,7 +29,8 @@ interface Empresa {
   hoy: { chats: number; evaluados: number };
   ultima: string | null;
 }
-interface Estado { fecha: string; puede_evaluar: boolean; empresas: Empresa[] }
+/** `apagadas`: con el permiso puesto, lo que su Claude tiene apagado (#1711). */
+interface Estado { fecha: string; puede_evaluar: boolean; apagadas?: string[]; empresas: Empresa[] }
 
 const cuando = (iso: string | null) => (iso
   ? new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null);
@@ -118,7 +119,12 @@ export default function LecturaMensajesPage() {
         actions={<VerRecorrido id="lectura-mensajes" listo={!!estado} />} />
 
       {fallo && <p role="alert" className="border-b border-border px-4 py-3 text-sm text-destructive-soft-foreground lg:px-6">No se pudo cargar: {fallo}</p>}
-      {estado && !estado.puede_evaluar && (
+      {estado && !estado.puede_evaluar && !!estado.apagadas?.length && (
+        <p className="border-b border-border bg-warning-soft px-4 py-3 text-sm text-warning-soft-foreground lg:px-6">
+          Tu Claude tiene apagado: <b>«{estado.apagadas.join('», «')}»</b>. Pide a un administrador que lo encienda; hasta entonces, los pendientes no llegarán a la Cola del día.
+        </p>
+      )}
+      {estado && !estado.puede_evaluar && !estado.apagadas?.length && (
         <p className="border-b border-border bg-warning-soft px-4 py-3 text-sm text-warning-soft-foreground lg:px-6">
           Tu usuario no tiene el permiso <b>«Evaluar los chats de WhatsApp con IA»</b>. Actívalo en tu ficha de usuario; sin él, Claude no puede leer los chats ni guardar los pendientes.
         </p>

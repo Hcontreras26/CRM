@@ -139,9 +139,3 @@ export const HERRAMIENTAS_IA = [
     }),
   },
 ];
-
-/** Si esta persona tiene el permiso, leído de la base en esta petición. */
-export async function puedeEvaluarIA(userId) {
-  const { explicarPermisos } = await import('../permissions/permissions.service.js');
-  return (await explicarPermisos(userId))?.mapa?.[PERMISO_IA] === true;
-}
