@@ -1,3 +1,4 @@
+import { leerMenuFijado } from '../users/menu-fijado.js';
 import * as authService from './auth.service.js';
 import { sanitizeProjects } from './auth.service.js';
 import * as authModel from './auth.model.js';
@@ -131,13 +132,14 @@ export async function me(req, res, next) {
       throw new AppError('Usuario no encontrado', 404, 'USER_NOT_FOUND');
     }
 
-    const [projects, permissions, view, equipo] = await Promise.all([
+    const [projects, permissions, view, equipo, menu_fijado] = await Promise.all([
       authModel.getUserProjects(user.id, user.role),
       buildPermissionsMap(user.id, user.role, user.custom_role_id, user.roles_extra),
       resolveUserView(user.id, user.role, user.custom_role_id),
       // El equipo comercial que lleva (QA del 09/11/2026). No puede tumbar /me:
       // sin él, la pantalla se queda como estaba.
       alcanceDeLider({ userId: user.id, role: user.role, roles_extra: user.roles_extra }).catch(() => null),
+      leerMenuFijado(user.id),
     ]);
 
     res.json({
@@ -201,7 +203,8 @@ export async function me(req, res, next) {
         permissions,
         // null = sin recorte por equipo; si lleva uno, [ella, ...sus gestoras].
         alcance_comercial: equipo,
-        view,
+        // Con lo que esta persona ha fijado arriba del menú.
+        view: { ...view, menu_fijado },
         projects: sanitizeProjects(projects, user.role),
       },
     });

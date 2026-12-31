@@ -79,17 +79,17 @@ const conRouter = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
 describe('el menú: «Comercial › Links de pago»', () => {
   const cargarMenu = async () => {
     const { NAV_SECTIONS, canSeeItem } = await import('@/shared/components/layout/Sidebar');
-    // Menú corto (#1441): es una pestaña de Comercial › Ventas, detrás de Ventas.
-    const ventas = NAV_SECTIONS.find((s) => s.label === 'Comercial').items.find((i) => i.label === 'Ventas');
-    const entrada = ventas.children.find((i) => i.label === 'Links de pago');
-    return { ventas, entrada, canSeeItem };
+    // Entrada propia de Comercial, a la vista (Diego, 30/12), detrás de Ventas.
+    const comercial = NAV_SECTIONS.find((s) => s.label === 'Comercial');
+    const entrada = comercial.items.find((i) => i.label === 'Links de pago');
+    return { comercial, entrada, canSeeItem };
   };
 
-  it('está en Comercial › Ventas, justo detrás de Ventas, y lleva a /links-pago', async () => {
-    const { ventas, entrada } = await cargarMenu();
+  it('está en Comercial, justo detrás de Ventas, y lleva a /links-pago', async () => {
+    const { comercial, entrada } = await cargarMenu();
     expect(entrada).toBeTruthy();
     expect(entrada.to).toBe('/links-pago');
-    const etiquetas = ventas.children.map((i) => i.label);
+    const etiquetas = comercial.items.map((i) => i.label);
     expect(etiquetas.indexOf('Links de pago')).toBe(etiquetas.indexOf('Ventas') + 1);
   });
 
