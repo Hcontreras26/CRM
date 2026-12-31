@@ -1,5 +1,6 @@
 import { query } from '../../shared/config/db.js';
 import { AppError } from '../../shared/utils/AppError.js';
+import { guardarMenuFijado } from './menu-fijado.js';
 
 const DEFAULT_VIEW = {
   hidden_sidebar_items: [],
@@ -58,6 +59,13 @@ export async function setViews(req, res, next) {
     if (!canEdit(req.user, userId)) throw new AppError('Solo superadmin o el propio user', 403, 'FORBIDDEN');
 
     const fields = req.body || {};
+    // Lo fijado arriba del menú va siempre a la fila global, sin tocar lo demás.
+    if (fields.menu_fijado !== undefined) {
+      const menu_fijado = await guardarMenuFijado(userId, fields.menu_fijado);
+      if (Object.keys(fields).every((k) => k === 'menu_fijado' || k === 'projectId')) {
+        return res.json({ success: true, data: { menu_fijado } });
+      }
+    }
     // «Mi vista» (menú y bloques del Dashboard) va siempre a la fila global,
     // venga o no un campus: /auth/me la lee de ahí (CRM#1420). El resto de
     // preferencias, donde diga `projectId`, como siempre.
