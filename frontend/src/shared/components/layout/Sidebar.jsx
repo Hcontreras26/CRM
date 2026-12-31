@@ -296,6 +296,9 @@ export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
       // `funciones.monitask`), también en /crm. Antes iba detrás de SOLO_EN_PRUEBAS
       // y en producción no salía nunca, aunque se encendiera.
       { label: 'Actividad', to: '/equipo/actividad', detail: 'Horas de Monitask y cotejo', icon: ChartBar, roles: ['superadmin', 'admin'], permiso: 'monitask.view', funcion: 'monitask' },
+      // Horas (#1712): el control de horas propio, una sola entrada. Con HORAS_ACTIVO en el
+      // servidor y alguno de sus permisos; las gestoras no lo traen.
+      { label: 'Horas', to: '/horas', detail: 'El control de horas propio', icon: Clock, roles: ['superadmin', 'admin', 'colaborador', 'tutor_redactor'], permiso: ['horas.fichar', 'horas.view', 'horas.configurar'], oPermiso: ['horas.fichar', 'horas.view', 'horas.configurar'], colaboradorConPermiso: 'horas.fichar', funcion: 'horas' },
     ],
   },
   {

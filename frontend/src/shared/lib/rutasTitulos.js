@@ -68,6 +68,7 @@ export const ROUTE_TITLES = {
   '/finanzas/facturas-colaboradores': 'Facturas de colaboradores',
   '/mi-factura': 'Mi factura',
   '/moodle/subir': 'Subir al campus',
+  '/horas': 'Horas',
   '/equipo/actividad': 'Actividad del equipo',
   '/factura-colaborador/pago': 'Confirmar el pago',
   '/factura-colaborador': 'Tu factura del mes',

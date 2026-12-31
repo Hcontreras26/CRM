@@ -14,6 +14,7 @@ import { buildPermissionsMap, resolveUserView } from '../permissions/permissions
 import { alcanceDeLider } from '../../shared/utils/roles.js';
 import { contenidoMoodleActivo, linksPagoActivos, pluginMoodleActivo, seguimientoLinksActivo, suspensionesMoodleActivas, certifexPanelActivo } from '../../shared/config/soloEnPruebas.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
+import { horasActivas } from '../horas/interruptor.js';
 
 function getClientIp(req) {
   return req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip;
@@ -191,6 +192,8 @@ export async function me(req, res, next) {
             plugin_moodle: pluginMoodleActivo(),
             recordatorios_links: seguimientoLinksActivo(),
             monitask: monitaskActivo(),
+            // Control de horas propio (#1712): HORAS_ACTIVO. Apagado, ni la entrada «Horas».
+            horas: horasActivas(),
             suspensiones_moodle: suspensionesMoodleActivas(),
             // Subir contenido a los módulos de Moodle (tutoras redactoras, plugin 1.19.0):
             // CONTENIDO_MOODLE_EN_PRODUCCION y, como todo lo que escribe en Moodle, el plugin.
