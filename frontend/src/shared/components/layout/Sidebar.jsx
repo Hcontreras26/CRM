@@ -109,6 +109,7 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
 
 import { reagruparMenu } from './bloquesDelMenu';
+import { BotonFijar, FilaDelMenu, nombreDeLaEntrada, nombreFijada, resolverFijadas, useMenuFijado } from './MenuFijado';
 import SelectorProyecto from './SelectorProyecto';
 import BotonRecorrido from './BotonRecorrido';
 import BotonAtajos, { useAtajos, iconoDelAtajo } from './BotonAtajos';
@@ -660,7 +661,9 @@ export const BLOQUES_PLEGADOS = ['Captación', 'Más', 'Testeo'];
 /** El bloque de arriba no lleva rótulo: Hoy, WhatsApp y Tareas, siempre a la vista. */
 export const BLOQUE_SIN_ROTULO = 'Hoy';
 /** Hasta cuántas entradas (fuera de las de arriba) van juntas bajo «Registros». */
-export const MAXIMO_PARA_REGISTROS = 6;
+export const MAXIMO_PARA_REGISTROS = 7;
+/** Con tantas pantallas o menos, las de dentro de cada entrada salen abiertas de serie. */
+export const PANTALLAS_A_LA_VISTA = 14;
 
 /**
  * Cuál de las entradas está encendida. Gana la más concreta (#131).
@@ -1526,6 +1529,9 @@ export default function Sidebar({ onNavigate, collapsed = false, onToggleCollaps
   const entradasMenu = entradasDelMenu(ctxMenu, navSections);
   const entradaEncendida = entradaDeLaRuta(location.pathname, entradasMenu);
   const bloqueEncendido = entradaEncendida?.seccion.label;
+  // Con pocas pantallas (los tutores redactores), el menú las enseña todas ya abiertas.
+  const todoALaVista = entradasMenu.reduce((t, e) => t + e.paginas.length, 0) <= PANTALLAS_A_LA_VISTA;
+  const { fijadas, alternar: alternarFijada } = useMenuFijado();
 
   // Qué bloques están abiertos. Persistido en localStorage. Por defecto, todos
   // menos los que arrancan plegados (Captación, Más, Testeo); el de la ruta
@@ -1824,13 +1830,13 @@ export default function Sidebar({ onNavigate, collapsed = false, onToggleCollaps
     const destino = destinoDeLaEntrada(e.paginas);
     // Una entrada de una sola pantalla que lleva a otra compilación (Testeo).
     const unica = !e.item.children ? e.item : null;
-    return (
+    const fila = (
       <NavItem
         key={`${e.seccion.label}›${e.item.label}`}
         to={destino}
         href={unica?.href}
         icon={e.item.icon || e.paginas[0]?.icon}
-        label={e.item.label}
+        label={nombreDeLaEntrada(e)}
         detail={unica?.detail}
         featured={unica?.featured}
         comingSoon={unica?.comingSoon}
@@ -1843,6 +1849,21 @@ export default function Sidebar({ onNavigate, collapsed = false, onToggleCollaps
         movil={movil}
         flecha={flecha}
       />
+    );
+    // En el PC, abierto: la flecha con sus pantallas o la chincheta (MenuFijado.jsx).
+    if (movil || collapsed) return fila;
+    return (
+      <FilaDelMenu
+        key={`${e.seccion.label}›${e.item.label}`}
+        entrada={e}
+        pathname={location.pathname}
+        fijadas={fijadas}
+        alternar={alternarFijada}
+        abiertaDeSerie={todoALaVista}
+        onNavigate={onNavigate}
+      >
+        {fila}
+      </FilaDelMenu>
     );
   };
 
@@ -1992,8 +2013,43 @@ export default function Sidebar({ onNavigate, collapsed = false, onToggleCollaps
     );
   };
 
+  // Lo que esta persona ha fijado (Diego, 30/12): lo primero del menú, sin quitarlo de su sitio.
+  const loFijado = resolverFijadas(fijadas, entradasMenu);
+  const bloqueFijado = loFijado.length > 0 && (
+    <div key="fijado" className={movil ? 'border-b border-border py-2' : 'space-y-0.5'} data-testid="menu-fijado">
+      {!collapsed && (
+        <p className={movil ? 'px-4 pb-0.5 pt-2 text-xs font-medium leading-[1.45] text-tenue' : 'px-2 pb-1 text-xs font-medium text-tenue'}>Fijado</p>
+      )}
+      {loFijado.map((f) => {
+        const nombre = applyLabel(nombreFijada(f), activeProject?.sidebar_labels);
+        const fila = (
+          <NavItem
+            key={f.pagina.to}
+            to={f.pagina.irA || f.pagina.to}
+            icon={f.pagina.icon || f.entrada.item.icon}
+            label={nombre}
+            activa={location.pathname === f.pagina.to || location.pathname === f.pagina.irA}
+            onClick={onNavigate}
+            collapsed={collapsed}
+            movil={movil}
+          />
+        );
+        if (collapsed || movil) return fila;
+        return (
+          <div key={f.pagina.to} className="group/fila relative [&>a]:pr-9">
+            {fila}
+            <span className="absolute right-1.5 top-1">
+              <BotonFijar nombre={nombre} fijada onClick={() => alternarFijada(f.pagina.to)} />
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   const contenidoDelMenu = (
     <>
+      {bloqueFijado}
       {(() => {
         if (movil) return gruposDelMas();
         if (!enRegistros) {
